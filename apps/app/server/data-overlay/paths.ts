@@ -22,6 +22,7 @@ export type DataRoute =
   | { kind: "index-json" }
   | { kind: "auth"; action: "signin" | "callback" | "signout" }
   | { kind: "private-root" }
+  | { kind: "legacy-public"; path: string }
   | { kind: "object"; visibility: "public" | "private"; key: string }
   | { kind: "invalid" };
 
@@ -30,6 +31,16 @@ const MAX_KEY_BYTES = 1024;
 const ENCODED_FORBIDDEN = /%(?:2e|2f|5c|25|00)/i;
 const DECODED_FORBIDDEN = /[\u0000-\u001f\u007f\\%]/;
 const AUTH_ACTIONS = new Set(["signin", "callback", "signout"]);
+const LEGACY_PUBLIC_INPUTS = new Set([
+  "2026-07-14-echo-personalis",
+  "2026-10-02-scrna-seq-kh022",
+  "2026-10-09-yuga-snrna-kh022",
+  "2026-11-23-natera-signatera-altera",
+]);
+const LEGACY_RESTRICTED_SLIDES = new Set([
+  "2026-07-30-h-and-e-slides",
+  "2026-10-21-h-and-e-slides",
+]);
 /** First segments that never name a public object. */
 export const RESERVED_FIRST_SEGMENTS = new Set(["private", "_auth"]);
 
@@ -73,6 +84,18 @@ export function parseDataPath(rawPath: string | null | undefined): DataRoute {
   if (!segments) return { kind: "invalid" };
 
   if (segments.length === 1 && segments[0] === "index.json") return { kind: "index-json" };
+  if (segments.length === 1 && segments[0] === "archive") return { kind: "legacy-public", path: "/" };
+  if (segments.length === 1 && segments[0] === "glacier-index.json") {
+    return { kind: "legacy-public", path: "/glacier-index.json" };
+  }
+  if (segments[0] === "inputs" && segments[1]) {
+    if (LEGACY_RESTRICTED_SLIDES.has(segments[1])) return { kind: "private-root" };
+    if (LEGACY_PUBLIC_INPUTS.has(segments[1])) {
+      if (!keyFor(PUBLIC_PREFIX, segments)) return { kind: "invalid" };
+      try { return { kind: "legacy-public", path: `/${segments.map(encodeURIComponent).join("/")}` }; }
+      catch { return { kind: "invalid" }; }
+    }
+  }
   if (segments[0] === "_auth") {
     return segments.length === 2 && AUTH_ACTIONS.has(segments[1]!)
       ? { kind: "auth", action: segments[1] as "signin" | "callback" | "signout" }
@@ -112,7 +135,8 @@ export function urlPathForKey(key: string) {
 export function safeDataNext(value: string | null | undefined) {
   if (!value) return "/";
   const route = parseDataPath(value);
-  return route.kind === "object" || route.kind === "private-root" || route.kind === "index" || route.kind === "index-json"
+  if (route.kind === "private-root") return "/private";
+  return route.kind === "object" || route.kind === "index" || route.kind === "index-json"
     ? value
     : "/";
 }

@@ -112,6 +112,38 @@ function expectPrivateHeaders(response: Response) {
   expect(response.headers.get("vercel-cdn-cache-control")).toBe("no-store");
 }
 
+test("shareable input pages retain their old destination without authorizing an S3 key", async () => {
+  const t = setup();
+  const archive = await t.request("/archive");
+  expect(archive.status).toBe(302);
+  expect(archive.headers.get("location")).toBe("https://diana-omics-open-data.vercel.app/");
+  const published = "/inputs/2026-07-14-echo-personalis/data/Sample%20A";
+  const response = await t.request(published);
+  expect(response.status).toBe(302);
+  expect(response.headers.get("location")).toBe(`https://diana-omics-open-data.vercel.app${published}`);
+  expect((await t.request("/glacier-index.json")).headers.get("location")).toBe("https://diana-omics-open-data.vercel.app/glacier-index.json");
+  expect((await t.request("/inputs/future-import")).status).toBe(404);
+  expect((await t.request("/inputs/2026-07-14-echo-personalis/../private")).status).toBe(400);
+  expect(t.presigned).toEqual([]);
+});
+
+test("historic slide links lead to the role-gated index", async () => {
+  const t = setup();
+  for (const folder of ["2026-07-30-h-and-e-slides", "2026-10-21-h-and-e-slides"]) {
+    const path = `/inputs/${folder}`;
+    const response = await t.request(path);
+    const target = new URL(response.headers.get("location")!);
+    expect(response.status).toBe(302);
+    expectPrivateHeaders(response);
+    expect(target.origin).toBe("https://diana-tnbc.com");
+    expect(target.searchParams.get("next")).toBe("/private");
+    const signed = await t.request(path, { cookie: session("patient") });
+    expect(signed.status).toBe(302);
+    expect(signed.headers.get("location")).toBe("/");
+  }
+  expect(t.presigned).toEqual([]);
+});
+
 test("only exact manifest paths receive a 15-minute public redirect", async () => {
   const t = setup({ manifest: JSON.stringify({ datasets: [PUBLIC_DATASET, { path: "privatex/a b.csv" }] }) });
   const response = await t.request(`/${PUBLIC_PATH}`);
