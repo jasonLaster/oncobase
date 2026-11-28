@@ -2,8 +2,9 @@
 
 `data.diana-tnbc.com` serves files from the S3 bucket
 `diana-omics-private-results-172630973301-us-east-1` (us-east-1) as
-redirects to short-lived presigned GET URLs. Public files are open to
-everyone. Private files use the visitor's diana-tnbc.com account and roles.
+redirects to short-lived presigned GET URLs. Files listed in the public
+manifest are open to everyone. Private files use the visitor's
+diana-tnbc.com account and roles.
 No bytes pass through Vercel.
 
 Code: `server/data-overlay/`. The policy is `server/data-overlay/prefix-roles.ts`.
@@ -32,7 +33,7 @@ Code: `server/data-overlay/`. The policy is `server/data-overlay/prefix-roles.ts
 | `/` | Index: HTML, or JSON with `Accept: application/json` |
 | `/index.json` | Index as JSON |
 | `/private/<path>` | S3 key `private/<path>`, role checked |
-| `/<anything else>` | S3 key `public/<anything else>`, open |
+| `/<anything else>` | S3 key `public/<anything else>`, exact manifest entry required |
 | `/_auth/signin?next=` | Start the sign-in handoff |
 | `/_auth/callback` | Finish the handoff |
 | `/_auth/signout` (POST) | End the data-host session |
@@ -57,8 +58,10 @@ strictly under `public/` or `private/`. Public keys under
 
 | Case | Response | Expiry | Cache-Control |
 |---|---|---|---|
-| Public file | 302 to a presigned GET | 900 s | `no-store` |
-| Private, permitted | 302 to a presigned GET; S3 is also asked to reply `private, no-store` | 300 s | `private, no-store` |
+| Public file listed in the manifest | 302 to a presigned GET | 900 s | `no-store` |
+| Public file unlisted, or manifest missing or malformed | 404 | — | `private, no-store` |
+| Public manifest read fails | 502, or 503 if storage is unconfigured | — | `no-store` |
+| Private, permitted | 302 to a presigned GET | 300 s | `private, no-store` |
 | Private, anonymous | 302 to diana-tnbc.com sign-in, the same for every path | — | `private, no-store` |
 | Private, signed in without the role | 404 `Not found`; nothing is signed | — | `private, no-store` |
 | Bad `Authorization: Bearer` | 401 (no redirect) | — | `private, no-store` |
@@ -67,9 +70,26 @@ strictly under `public/` or `private/`. Public keys under
 Every response also sends `CDN-Cache-Control: no-store`,
 `Vercel-CDN-Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 
-Public redirects aren't cached because signing is local HMAC work with no
-S3 call. Caching them would save almost nothing, and a cached `Location`
-would keep handing out a URL that is closer to expiry.
+Signed download URLs ask S3 to return the same Cache-Control value as
+the redirect. The presigner includes the override in the URL signature.
+
+## Public manifest
+
+The index and public downloads read `public/manifest.json`. It must
+contain a `datasets` array. Each entry needs a routable `path` relative
+to `public/`, in decoded form. Optional `bytes` must be a non-negative
+integer, and optional description, source, timepoint, de-identification,
+license and SHA-256 fields are strings. Optional fields may be null.
+
+Every public GET or HEAD requires an exact match for its decoded path.
+Each instance caches the manifest for 60 seconds and waits for the
+refresh once it expires. Missing and malformed manifests yield an empty
+public index and authorize no downloads. Read failures clear public
+authorization and are retried after 10 seconds. The index can still list
+private objects during a manifest read failure.
+
+A manifest change takes effect on refresh. Previously issued presigned
+URLs can remain usable until they expire.
 
 ## Who can read private keys
 
@@ -133,12 +153,17 @@ API and agent clients can skip all of this. They send
 
 ## Audit
 
-For every private request from a signed-in viewer, the overlay writes one
-JSON line to the function's stdout. It lands in Vercel runtime logs:
+Authenticated private file and index requests write one JSON line to the
+function's stdout. It lands in Vercel runtime logs.
 
 ```json
-{"event":"data_overlay.private_access","time":"…","outcome":"granted|denied","userId":"…","email":"…","via":"cookie|bearer","key":"private/…","expiresInSeconds":300}
+{"event":"data_overlay.private_access","time":"…","outcome":"granted|denied|error","actorId":"…","via":"cookie|bearer","resourceRef":"private-object|private-index","expiresInSeconds":300}
 ```
+
+The actor ID is a site-specific digest of the account ID and is stable
+across cookie and bearer sessions. The resource reference records only
+the resource type. Signing and listing errors use the `error` outcome.
+The expiry is null unless a download URL was issued.
 
 The repo has no other audit store. Keep logs for as long as the access
 record is needed, for example with a log drain.
@@ -157,8 +182,9 @@ record is needed, for example with a log drain.
 | `DATA_OVERLAY_SITE_SLUG` | no | Default `diana`. Only this site's accounts are trusted |
 | `DATA_OVERLAY_HOSTS` | no | Comma-separated host override for dispatch |
 
-Without S3 settings, file and index requests answer 503. A private
-request still checks auth first.
+Without S3 settings, public downloads and authorized private downloads
+or listings answer 503. The public index can still render with an empty
+dataset list. Private requests check authorization before accessing storage.
 
 ## Signer IAM permissions
 

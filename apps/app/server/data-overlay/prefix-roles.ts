@@ -76,8 +76,8 @@ function ruleAllows(rule: PrefixRoleRule, roles: Set<string>) {
   return rule.roles.some(role => roles.has(role.trim().toLowerCase()));
 }
 
-/** Whether a viewer holding `viewerRoles` may read `key`. Public keys are
- * open; any other key needs a matching rule and a shared role. */
+/** Whether the role policy permits `key`. Public keys need no role.
+ * The download handler separately checks their manifest membership. */
 export function canAccessKey(key: string, viewerRoles: Iterable<string>, rules: readonly PrefixRoleRule[] = PRIVATE_PREFIX_ROLES) {
   if (key.startsWith(PUBLIC_PREFIX) && key.length > PUBLIC_PREFIX.length) return true;
   const rule = ruleForKey(key, rules);

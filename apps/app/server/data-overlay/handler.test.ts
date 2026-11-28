@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import type { DataOverlayConfig } from "./config";
 import { createHandoffState, mintHandoffToken } from "./handoff";
 import {
@@ -11,7 +11,7 @@ import {
   type DataOverlaySessions,
   type DataUser,
 } from "./handler";
-import { MANIFEST_KEY } from "./index-page";
+import { MANIFEST_CACHE_TTL_MS, MANIFEST_ERROR_TTL_MS, MANIFEST_KEY } from "./index-page";
 import type { DataOverlayStorage } from "./storage";
 
 const NOW = 1_800_000_000_000;
@@ -35,12 +35,12 @@ const OBJECTS = [
   "private/companies/serova/deck.pdf", "private/curefirst/", "private/other/secret.txt", "staging/x",
 ];
 
-function setup({ manifest = JSON.stringify({ datasets: [
-  { path: "rna/kh022.h5ad", bytes: 2048, sha256: "abc", description: "KH022 <RNA>", source: "UCSF", timepoint: "2024", deidentification: "Safe Harbor", license: "CC-BY-4.0" },
-  { path: "../private/curefirst/plan.pdf", bytes: 1 },
-  { path: "private/x" },
-  { nope: true },
-] }) as string | null } = {}) {
+const PUBLIC_PATH = "rna/kh022.h5ad";
+const PUBLIC_DATASET = { path: PUBLIC_PATH, bytes: 2048, sha256: "abc", description: "KH022 <RNA>", source: "UCSF", timepoint: "2024", deidentification: "Safe Harbor", license: "CC-BY-4.0" };
+const VALID_MANIFEST = JSON.stringify({ datasets: [PUBLIC_DATASET] });
+
+function setup({ manifest = VALID_MANIFEST as string | null, defaultAudit = false } = {}) {
+  let readManifest: () => string | null | Promise<string | null> = () => manifest;
   const presigned: { key: string; expiresIn: number; private: boolean }[] = [];
   const listed: string[] = [];
   const audits: DataAuditEntry[] = [];
@@ -56,7 +56,7 @@ function setup({ manifest = JSON.stringify({ datasets: [
     async readText(key) {
       expect(key).toBe(MANIFEST_KEY);
       manifestReads += 1;
-      return manifest;
+      return readManifest();
     },
     async list(prefix, limit) {
       listed.push(prefix);
@@ -83,7 +83,10 @@ function setup({ manifest = JSON.stringify({ datasets: [
     },
     async revoke(token) { tokens.delete(token); },
   };
-  const handle = createDataOverlayHandler({ config, storage: () => storage, sessions, now: () => clock, audit: entry => { audits.push(entry); } });
+  const handle = createDataOverlayHandler({
+    config, storage: () => storage, sessions, now: () => clock,
+    audit: defaultAudit ? undefined : entry => { audits.push(entry); },
+  });
   const request = (path: string, { cookie, bearer, accept, method = "GET", authorization }: { cookie?: string; bearer?: string; accept?: string; method?: string; authorization?: string } = {}) => {
     const headers = new Headers();
     if (cookie) headers.set("cookie", cookie);
@@ -94,7 +97,8 @@ function setup({ manifest = JSON.stringify({ datasets: [
     return handle(new Request(`https://data.diana-tnbc.com${query ? `/?${query}` : "/"}`, { method, headers }), pathname!);
   };
   return {
-    request, presigned, listed, audits, created,
+    request, presigned, listed, audits, created, storage,
+    setManifestReader(reader: typeof readManifest) { readManifest = reader; },
     get manifestReads() { return manifestReads; },
     advance(ms: number) { clock += ms; },
   };
@@ -108,24 +112,66 @@ function expectPrivateHeaders(response: Response) {
   expect(response.headers.get("vercel-cdn-cache-control")).toBe("no-store");
 }
 
-test("public paths redirect to a 15-minute presigned URL for public/<path>, for anyone", async () => {
-  const t = setup();
-  const response = await t.request("/rna/kh022.h5ad");
+test("only exact manifest paths receive a 15-minute public redirect", async () => {
+  const t = setup({ manifest: JSON.stringify({ datasets: [PUBLIC_DATASET, { path: "privatex/a b.csv" }] }) });
+  const response = await t.request(`/${PUBLIC_PATH}`);
   expect(response.status).toBe(302);
-  expect(response.headers.get("location")).toContain("public/rna/kh022.h5ad");
+  expect(response.headers.get("location")).toContain(`public/${PUBLIC_PATH}`);
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(response.headers.get("cdn-cache-control")).toBe("no-store");
   expect(response.headers.get("vercel-cdn-cache-control")).toBe("no-store");
-  expect(t.presigned).toEqual([{ key: "public/rna/kh022.h5ad", expiresIn: PUBLIC_URL_EXPIRY_SECONDS, private: false }]);
+  expect(t.presigned).toEqual([{ key: `public/${PUBLIC_PATH}`, expiresIn: PUBLIC_URL_EXPIRY_SECONDS, private: false }]);
   expect(PUBLIC_URL_EXPIRY_SECONDS).toBe(900);
-  // A public-looking path can never reach a private key.
-  expect((await t.request("/privatex/a")).status).toBe(302);
-  expect(t.presigned.at(-1)!.key).toBe("public/privatex/a");
+  // Compare the exact decoded path, including spaces, and honor GET and HEAD.
+  expect((await t.request("/privatex/a%20b.csv", { method: "HEAD" })).status).toBe(302);
+  expect(t.presigned.at(-1)!.key).toBe("public/privatex/a b.csv");
+  for (const path of ["/rna", "/rna/sibling.h5ad", "/RNA/kh022.h5ad", "/rna/kh022.h5ad.bak", "/manifest.json"]) {
+    const denied = await t.request(path, { bearer: "token-admin" });
+    expect(denied.status).toBe(404);
+    expect(denied.headers.get("location")).toBeNull();
+  }
   for (const path of ["/public/../private/curefirst/plan.pdf", "/%2e%2e/private/curefirst/plan.pdf", "/a%2f..%2fprivate%2fcurefirst%2fplan.pdf", "//private/curefirst/plan.pdf"]) {
     expect((await t.request(path)).status).toBe(400);
   }
   expect(t.presigned).toHaveLength(2);
+  expect(t.manifestReads).toBe(1);
   expect(t.audits).toEqual([]);
+});
+
+test("a failed refresh blocks concurrent and subsequent public requests until a successful retry", async () => {
+  const logs = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const t = setup();
+    const path = `/${PUBLIC_PATH}`;
+    expect((await t.request(path)).status).toBe(302);
+    t.advance(MANIFEST_CACHE_TTL_MS);
+
+    let rejectRead!: (reason: Error) => void;
+    const pendingManifest = new Promise<never>((_resolve, reject) => { rejectRead = reject; });
+    t.setManifestReader(() => pendingManifest);
+    const first = t.request(path);
+    t.advance(MANIFEST_CACHE_TTL_MS + 1);
+    const second = t.request(path, { method: "HEAD" });
+    rejectRead(new Error("manifest storage error: private/curefirst/plan.pdf"));
+    for (const response of await Promise.all([first, second])) {
+      expect(response.status).toBe(502);
+      expect(response.headers.get("location")).toBeNull();
+    }
+    expect((await t.request(path)).status).toBe(502);
+    expect((await (await t.request("/index.json")).json()).datasets).toEqual([]);
+    expect(t.presigned).toHaveLength(1);
+    expect(t.manifestReads).toBe(2);
+    expect(logs.mock.calls.every(args => args.length === 1 && !String(args[0]).includes("plan.pdf"))).toBe(true);
+
+    t.setManifestReader(() => JSON.stringify({ datasets: [{ path: "rna/new.h5ad" }] }));
+    t.advance(MANIFEST_ERROR_TTL_MS);
+    expect((await t.request(path)).status).toBe(404);
+    expect((await t.request("/rna/new.h5ad")).status).toBe(302);
+    expect(t.presigned.map(({ key }) => key)).toEqual([`public/${PUBLIC_PATH}`, "public/rna/new.h5ad"]);
+    expect(t.manifestReads).toBe(3);
+  } finally {
+    logs.mockRestore();
+  }
 });
 
 test("anonymous private requests get the same sign-in redirect whether or not the key exists", async () => {
@@ -161,13 +207,12 @@ test("signed-in users without the role get a 404 and nothing is signed", async (
     expect(await response.text()).toBe("Not found");
   }
   expect(t.presigned).toEqual([]);
-  expect(t.audits.map(entry => [entry.email, entry.key, entry.outcome])).toEqual([
-    ["reader@example.com", "private/curefirst/plan.pdf", "denied"],
-    ["serova@example.com", "private/curefirst/plan.pdf", "denied"],
-    ["admin@example.com", "private/companies/serova/deck.pdf", "denied"],
-    ["patient@example.com", "private/other/secret.txt", "denied"],
-    ["patient@example.com", "private/curefirstX/plan.pdf", "denied"],
-  ]);
+  expect(t.audits).toHaveLength(5);
+  for (const entry of t.audits) {
+    expect(entry).toMatchObject({ outcome: "denied", resourceRef: "private-object", expiresInSeconds: null });
+    expect(entry.actorId).toMatch(/^[a-f0-9]{64}$/);
+  }
+  expect(new Set(t.audits.map(entry => entry.actorId)).size).toBe(4);
 });
 
 test("permitted users get a 5-minute private, uncacheable redirect, and it is audited", async () => {
@@ -180,7 +225,7 @@ test("permitted users get a 5-minute private, uncacheable redirect, and it is au
   expect(PRIVATE_URL_EXPIRY_SECONDS).toBeLessThanOrEqual(300);
   expect(t.audits).toEqual([{
     event: "data_overlay.private_access", time: new Date(NOW).toISOString(), outcome: "granted",
-    userId: "u-serova", email: "serova@example.com", via: "cookie", key: "private/companies/serova/deck.pdf", expiresInSeconds: 300,
+    actorId: expect.stringMatching(/^[a-f0-9]{64}$/), via: "cookie", resourceRef: "private-object", expiresInSeconds: 300,
   }]);
 });
 
@@ -188,7 +233,7 @@ test("account bearer tokens are accepted; invalid ones are refused without a red
   const t = setup();
   const ok = await t.request("/private/slides/ucsf-svs-deid/a.svs", { bearer: "token-admin" });
   expect(ok.status).toBe(302);
-  expect(t.audits.at(-1)).toMatchObject({ via: "bearer", userId: "u-admin", outcome: "granted" });
+  expect(t.audits.at(-1)).toMatchObject({ via: "bearer", resourceRef: "private-object", outcome: "granted" });
   for (const authorization of ["Bearer forged", "Bearer ", "Basic abc", "Bearer a b"]) {
     const response = await t.request("/private/slides/ucsf-svs-deid/a.svs", { authorization, cookie: session("admin") });
     expect(response.status).toBe(401);
@@ -328,12 +373,68 @@ test("the index is HTML by default and JSON on request, and escapes manifest tex
   expect(signedIn).not.toContain("serova/deck.pdf");
 });
 
-test("a missing or malformed manifest is an empty index", async () => {
-  for (const manifest of [null, "not json", JSON.stringify({ datasets: "x" })]) {
-    const t = setup({ manifest });
-    const response = await t.request("/index.json");
-    expect(response.status).toBe(200);
-    expect((await response.json()).datasets).toEqual([]);
+test("missing or malformed manifest refreshes clear the index and authorize no public keys", async () => {
+  const malformedEntries = [
+    { path: "../private/curefirst/plan.pdf" },
+    { path: "private/x" },
+    { path: "index.json" },
+    { path: "bad\ud800" },
+    { path: "bad-bytes.csv", bytes: "100" },
+    { nope: true },
+  ];
+  for (const manifest of [
+    null, "not json", JSON.stringify({ datasets: "x" }),
+    ...malformedEntries.map(entry => JSON.stringify({ datasets: [PUBLIC_DATASET, entry] })),
+  ]) {
+    const t = setup();
+    const path = `/${PUBLIC_PATH}`;
+    expect((await t.request(path)).status).toBe(302);
+    t.setManifestReader(() => manifest);
+    t.advance(MANIFEST_CACHE_TTL_MS);
+    const response = await t.request(path);
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
+    expect(t.presigned).toHaveLength(1);
+    const index = await t.request("/index.json");
+    expect(index.status).toBe(200);
+    expect((await index.json()).datasets).toEqual([]);
+  }
+});
+
+test("private signing and index outcomes appear in audit logs without raw keys, emails or error details", async () => {
+  const audit = spyOn(console, "info").mockImplementation(() => {});
+  const errors = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const t = setup({ defaultAudit: true });
+    const key = "private/curefirst/plan.pdf";
+    const detail = `sensitive details about ${key} for ${USERS.patient!.email}`;
+    t.storage.presignGet = async () => { throw new Error(detail); };
+    expect((await t.request(`/${key}`, { cookie: session("patient") })).status).toBe(502);
+
+    expect((await t.request("/index.json", { bearer: "token-patient" })).status).toBe(200);
+    expect((await t.request("/index.json", { bearer: "token-reader" })).status).toBe(200);
+    t.storage.list = async () => { throw detail; };
+    expect((await t.request("/", { cookie: session("patient") })).status).toBe(502);
+
+    const entries: DataAuditEntry[] = audit.mock.calls.map(([line]) => JSON.parse(String(line)));
+    const actorId = entries[0]!.actorId;
+    expect(actorId).toMatch(/^[a-f0-9]{64}$/);
+    expect(entries[2]!.actorId).not.toBe(actorId);
+    expect(entries.map(({ resourceRef, outcome, via, expiresInSeconds }) => [resourceRef, outcome, via, expiresInSeconds])).toEqual([
+      ["private-object", "error", "cookie", null],
+      ["private-index", "granted", "bearer", null],
+      ["private-index", "denied", "bearer", null],
+      ["private-index", "error", "cookie", null],
+    ]);
+    expect(entries.filter((_, i) => i !== 2).map(entry => entry.actorId)).toEqual([actorId, actorId, actorId]);
+    expect(errors.mock.calls).toEqual([["[data-overlay] storage failed"], ["[data-overlay] storage failed"]]);
+    const logs = JSON.stringify([...audit.mock.calls, ...errors.mock.calls]);
+    for (const value of [key, USERS.patient!.email, USERS.patient!._id, USERS.reader!.email, detail]) {
+      expect(logs).not.toContain(value);
+    }
+  } finally {
+    audit.mockRestore();
+    errors.mockRestore();
   }
 });
 

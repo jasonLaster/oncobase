@@ -1,8 +1,8 @@
 // The browsable index at data.diana-tnbc.com/: public datasets from
 // public/manifest.json, plus the private objects this viewer may read.
 
-import { PUBLIC_PREFIX, accessiblePrefixes, canAccessKey } from "./prefix-roles";
-import { safeSegments, RESERVED_FIRST_SEGMENTS, urlPathForKey } from "./paths";
+import { PUBLIC_PREFIX, canAccessKey } from "./prefix-roles";
+import { urlPathForKey } from "./paths";
 import type { DataOverlayStorage } from "./storage";
 
 export const MANIFEST_KEY = `${PUBLIC_PREFIX}manifest.json`;
@@ -31,9 +31,10 @@ export type DataIndex = {
   viewer: { email: string; roles: string[] } | null;
 };
 
+const TEXT_METADATA = ["sha256", "description", "source", "timepoint", "deidentification", "license"];
 const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
 
-/** Entries whose path cannot be served as a public URL are dropped. */
+/** A malformed manifest authorizes nothing, even if it contains some valid paths. */
 export function parseManifest(raw: string | null): ManifestDataset[] {
   if (!raw) return [];
   let parsed: unknown;
@@ -43,15 +44,15 @@ export function parseManifest(raw: string | null): ManifestDataset[] {
   if (!Array.isArray(datasets)) return [];
   const output: ManifestDataset[] = [];
   for (const entry of datasets) {
-    if (!entry || typeof entry !== "object") continue;
+    if (!entry || typeof entry !== "object") return [];
     const item = entry as Record<string, unknown>;
-    if (typeof item.path !== "string") continue;
-    const segments = safeSegments(item.path);
-    if (!segments || RESERVED_FIRST_SEGMENTS.has(segments[0]!)) continue;
-    if (!urlPathForKey(`${PUBLIC_PREFIX}${item.path}`)) continue;
+    if (typeof item.path !== "string" || !urlPathForKey(`${PUBLIC_PREFIX}${item.path}`)) return [];
+    const { bytes } = item;
+    if (bytes != null && (typeof bytes !== "number" || !Number.isSafeInteger(bytes) || bytes < 0)) return [];
+    if (TEXT_METADATA.some(field => item[field] != null && typeof item[field] !== "string")) return [];
     output.push({
       path: item.path,
-      bytes: typeof item.bytes === "number" && Number.isFinite(item.bytes) ? item.bytes : null,
+      bytes: bytes ?? null,
       sha256: text(item.sha256),
       description: text(item.description),
       source: text(item.source),
@@ -71,14 +72,19 @@ export function createManifestCache(storage: () => DataOverlayStorage | Promise<
     const at = now();
     if (entry && entry.expires > at) return entry.value;
     const current: Entry = {
-      expires: at + MANIFEST_CACHE_TTL_MS,
-      value: Promise.resolve(storage())
+      // Share the in-flight read, including with callers arriving after a slow
+      // refresh. An expired successful entry never serves during a refresh.
+      expires: Infinity,
+      value: Promise.resolve()
+        .then(storage)
         .then(store => store.readText(MANIFEST_KEY))
         .then(parseManifest)
-        .catch((error: unknown) => {
-          console.error("[data-overlay] manifest read failed", error instanceof Error ? error.message : error);
+        .then(datasets => {
+          current.expires = now() + MANIFEST_CACHE_TTL_MS;
+          return datasets;
+        }, error => {
           current.expires = now() + MANIFEST_ERROR_TTL_MS;
-          return [] as ManifestDataset[];
+          throw error;
         }),
     };
     entry = current;
@@ -90,15 +96,16 @@ export async function buildDataIndex({
   manifest,
   storage,
   viewer,
+  prefixes,
 }: {
   manifest: () => Promise<ManifestDataset[]>;
   storage: () => DataOverlayStorage | Promise<DataOverlayStorage>;
   viewer: { email: string; roles: string[] } | null;
+  prefixes: readonly string[];
 }): Promise<DataIndex> {
   const datasets = (await manifest()).map(dataset => ({ ...dataset, url: urlPathForKey(`${PUBLIC_PREFIX}${dataset.path}`)! }));
   const privateObjects: IndexPrivateObject[] = [];
   let privateTruncated = false;
-  const prefixes = viewer ? accessiblePrefixes(viewer.roles) : [];
   if (viewer && prefixes.length > 0) {
     const store = await storage();
     const listings = await Promise.all(prefixes.map(prefix => store.list(prefix, PRIVATE_LIST_LIMIT)));

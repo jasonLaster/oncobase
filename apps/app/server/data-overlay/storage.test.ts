@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { GetObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
-import { createS3Storage } from "./storage";
+import { createS3Storage, createS3StorageFromConfig } from "./storage";
 
-test("presigned GETs carry the bucket, key and expiry, and private ones ask S3 not to cache", async () => {
+test("presigned GETs carry the bucket, key and expiry, and ask S3 not to cache", async () => {
   const calls: { input: unknown; expiresIn: number }[] = [];
   const storage = createS3Storage({ bucket: "bucket-1" }, {
     client: { send: (async () => { throw new Error("presigning must not call S3"); }) as never },
@@ -15,9 +15,23 @@ test("presigned GETs carry the bucket, key and expiry, and private ones ask S3 n
   expect(await storage.presignGet("public/a.csv", 900, { private: false })).toBe("https://signed.example/");
   await storage.presignGet("private/curefirst/a.pdf", 300, { private: true });
   expect(calls).toEqual([
-    { input: { Bucket: "bucket-1", Key: "public/a.csv" }, expiresIn: 900 },
+    { input: { Bucket: "bucket-1", Key: "public/a.csv", ResponseCacheControl: "no-store" }, expiresIn: 900 },
     { input: { Bucket: "bucket-1", Key: "private/curefirst/a.pdf", ResponseCacheControl: "private, no-store" }, expiresIn: 300 },
   ]);
+});
+
+test("the final URL signs the S3 response cache control override", async () => {
+  const storage = createS3StorageFromConfig({
+    bucket: "test-overlay", region: "us-east-1", accessKeyId: "test-key", secretAccessKey: "test-secret",
+  });
+  for (const [key, isPrivate, cacheControl] of [
+    ["public/a.csv", false, "no-store"],
+    ["private/curefirst/a.pdf", true, "private, no-store"],
+  ] as const) {
+    const url = new URL(await storage.presignGet(key, 300, { private: isPrivate }));
+    expect(url.searchParams.get("response-cache-control")).toBe(cacheControl);
+    expect(url.searchParams.get("X-Amz-Signature")).toBeTruthy();
+  }
 });
 
 test("readText returns null for a missing object and rethrows other failures", async () => {

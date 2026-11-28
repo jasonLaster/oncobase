@@ -1,11 +1,12 @@
 // data.diana-tnbc.com: presigned redirects to S3, gated by diana-tnbc.com
 // accounts and roles. See specs/data-overlay.md.
 
+import { createHash } from "node:crypto";
 import type { DataOverlayConfig } from "./config";
 import { createHandoffState, verifyHandoffToken } from "./handoff";
-import { buildDataIndex, createManifestCache, renderDataIndexHtml, type ManifestDataset } from "./index-page";
+import { buildDataIndex, createManifestCache, renderDataIndexHtml } from "./index-page";
 import { parseDataPath, safeDataNext } from "./paths";
-import { canAccessKey } from "./prefix-roles";
+import { PUBLIC_PREFIX, accessiblePrefixes, canAccessKey } from "./prefix-roles";
 import type { DataOverlayStorage } from "./storage";
 
 export const PUBLIC_URL_EXPIRY_SECONDS = 900;
@@ -35,11 +36,10 @@ export type DataViewer = { user: DataUser; roles: string[]; via: "cookie" | "bea
 export type DataAuditEntry = {
   event: "data_overlay.private_access";
   time: string;
-  outcome: "granted" | "denied";
-  userId: string;
-  email: string;
+  outcome: "granted" | "denied" | "error";
+  actorId: string;
   via: "cookie" | "bearer";
-  key: string;
+  resourceRef: "private-object" | "private-index";
   expiresInSeconds: number | null;
 };
 
@@ -52,7 +52,6 @@ export type DataOverlayDeps = {
   /** Where private-access audit entries go. Default: one JSON line on stdout
    * (Vercel runtime logs). */
   audit?: (entry: DataAuditEntry) => void;
-  manifest?: () => Promise<ManifestDataset[]>;
 };
 
 /** Never cache at the Vercel edge or any shared cache. */
@@ -120,7 +119,7 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
   const now = deps.now ?? (() => Date.now());
   const audit = deps.audit ?? defaultAudit;
   const storage = deps.storage;
-  const manifest = deps.manifest ?? createManifestCache(storage, now);
+  const manifest = createManifestCache(storage, now);
 
   function redirect(location: string, headers: Record<string, string>, cookies: string[] = []) {
     const response = new Response(null, { status: 302, headers: { ...headers, Location: location } });
@@ -168,23 +167,58 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
 
   function storageFailure(error: unknown, headers: Record<string, string>) {
     if (error instanceof StorageNotConfiguredError) return textResponse(503, "Data storage is not configured", headers);
-    console.error("[data-overlay] storage failed", error instanceof Error ? error.message : error);
+    console.error("[data-overlay] storage failed");
     return textResponse(502, "Data storage is unavailable", headers);
+  }
+
+  function auditPrivateAccess(
+    viewer: DataViewer,
+    resourceRef: DataAuditEntry["resourceRef"],
+    outcome: DataAuditEntry["outcome"],
+    expiresInSeconds: number | null = null,
+  ) {
+    // The account ID is opaque. Hash it in a site-specific audit namespace
+    // so records correlate across sessions without exposing the account ID.
+    const actorId = createHash("sha256")
+      .update(JSON.stringify(["data-overlay/audit/actor", config.siteSlug, viewer.user._id]))
+      .digest("hex");
+    audit({
+      event: "data_overlay.private_access",
+      time: new Date(now()).toISOString(),
+      outcome,
+      actorId,
+      via: viewer.via,
+      resourceRef,
+      expiresInSeconds,
+    });
+  }
+
+  async function manifestForIndex() {
+    try {
+      return await manifest();
+    } catch {
+      console.error("[data-overlay] manifest read failed");
+      return [];
+    }
   }
 
   async function serveIndex(request: Request, json: boolean) {
     const viewer = await resolveViewer(request);
     if (viewer === "invalid") return invalidBearer();
+    const prefixes = viewer ? accessiblePrefixes(viewer.roles) : [];
     let index;
     try {
       index = await buildDataIndex({
-        manifest,
+        manifest: manifestForIndex,
         storage,
         viewer: viewer ? { email: viewer.user.email, roles: viewer.roles } : null,
+        prefixes,
       });
     } catch (error) {
+      if (viewer) auditPrivateAccess(viewer, "private-index", "error");
       return storageFailure(error, PRIVATE_HEADERS);
     }
+    if (viewer) auditPrivateAccess(viewer, "private-index", prefixes.length > 0 ? "granted" : "denied");
     if (json) {
       return new Response(JSON.stringify(index), { headers: { ...PRIVATE_HEADERS, "Content-Type": "application/json; charset=utf-8" } });
     }
@@ -236,27 +270,20 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
     if (viewer === "invalid") return invalidBearer();
     if (!viewer) return beginSignIn(rawPath);
     if (key === null) return redirect("/", PRIVATE_HEADERS);
-    const entry = {
-      event: "data_overlay.private_access" as const,
-      time: new Date(now()).toISOString(),
-      userId: viewer.user._id,
-      email: viewer.user.email,
-      via: viewer.via,
-      key,
-    };
     // The role check happens before anything is signed.
     if (!canAccessKey(key, viewer.roles)) {
-      audit({ ...entry, outcome: "denied", expiresInSeconds: null });
+      auditPrivateAccess(viewer, "private-object", "denied");
       return notFound();
     }
-    let location: string;
+    let response: Response;
     try {
-      location = await presign(key, PRIVATE_URL_EXPIRY_SECONDS, true);
+      response = redirect(await presign(key, PRIVATE_URL_EXPIRY_SECONDS, true), PRIVATE_HEADERS);
     } catch (error) {
+      auditPrivateAccess(viewer, "private-object", "error");
       return storageFailure(error, PRIVATE_HEADERS);
     }
-    audit({ ...entry, outcome: "granted", expiresInSeconds: PRIVATE_URL_EXPIRY_SECONDS });
-    return redirect(location, PRIVATE_HEADERS);
+    auditPrivateAccess(viewer, "private-object", "granted", PRIVATE_URL_EXPIRY_SECONDS);
+    return response;
   }
 
   return async function handleDataOverlayRequest(request: Request, rawPath: string | null): Promise<Response> {
@@ -285,6 +312,9 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
       case "object": {
         if (route.visibility === "private") return servePrivate(request, rawPath!, route.key);
         try {
+          const path = route.key.slice(PUBLIC_PREFIX.length);
+          const datasets = await manifest();
+          if (!datasets.some(dataset => dataset.path === path)) return notFound();
           return redirect(await presign(route.key, PUBLIC_URL_EXPIRY_SECONDS, false), PUBLIC_HEADERS);
         } catch (error) {
           return storageFailure(error, PUBLIC_HEADERS);

@@ -23,14 +23,20 @@ function loadStorage() {
   return storage;
 }
 
-export function handleDataOverlayRequest(request: Request, rawPath: string | null) {
-  if (!handler) {
-    const config = dataOverlayConfigFromEnv();
-    handler = createDataOverlayHandler({
-      config,
-      storage: loadStorage,
-      sessions: createConvexDataSessions(createBackendClient(), config.siteSlug),
-    });
+export async function handleDataOverlayRequest(request: Request, rawPath: string | null) {
+  try {
+    if (!handler) {
+      const config = dataOverlayConfigFromEnv();
+      handler = createDataOverlayHandler({
+        config,
+        storage: loadStorage,
+        sessions: createConvexDataSessions(createBackendClient(), config.siteSlug),
+      });
+    }
+    return await handler(request, rawPath);
+  } catch {
+    // Both server adapters log unhandled errors. Keep upstream auth and
+    // storage details out of those logs while retaining their error responses.
+    throw new Error("Data overlay request failed");
   }
-  return handler(request, rawPath);
 }

@@ -101,7 +101,9 @@ export function urlPathForKey(key: string) {
     segments = null;
   }
   if (!segments) return null;
-  const path = `/${segments.map(encodeURIComponent).join("/")}`;
+  let path: string;
+  try { path = `/${segments.map(encodeURIComponent).join("/")}`; }
+  catch { return null; } // A manifest string can contain a lone UTF-16 surrogate.
   const route = parseDataPath(path);
   return route.kind === "object" && route.key === key ? path : null;
 }

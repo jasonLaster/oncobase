@@ -9,8 +9,7 @@ import type { DataOverlayS3Config } from "./config";
 export type DataObjectSummary = { key: string; bytes: number; lastModified: string | null };
 
 export interface DataOverlayStorage {
-  /** A presigned GET URL for `key`. Private objects also ask S3 to answer
-   * with `Cache-Control: private, no-store`. */
+  /** A presigned GET URL for `key` with an S3 Cache-Control override. */
   presignGet(key: string, expiresInSeconds: number, options: { private: boolean }): Promise<string>;
   /** The object's text, or null when it does not exist. */
   readText(key: string): Promise<string | null>;
@@ -40,7 +39,7 @@ export function createS3Storage(
       const command = new GetObjectCommand({
         Bucket,
         Key: key,
-        ...(options.private ? { ResponseCacheControl: "private, no-store" } : {}),
+        ResponseCacheControl: options.private ? "private, no-store" : "no-store",
       });
       return presign(client, command, { expiresIn: expiresInSeconds });
     },
