@@ -229,26 +229,31 @@ async function createUserSession(
   client: ConvexHttpClient,
   siteSlug: string,
   userId: Id<"users">,
+  { expiresAt = Date.now() + USER_SESSION_TTL_MS, passwordUserUpdatedAt }:
+    { expiresAt?: number; passwordUserUpdatedAt?: number } = {},
 ) {
   const token = createSessionToken();
-  await client.mutation(
+  const session = await client.mutation(
     api.users.createSession,
     withSiteSlug(siteSlug, {
       userId,
       tokenHash: hashSessionToken(token),
-      expiresAt: Date.now() + USER_SESSION_TTL_MS,
+      expiresAt,
+      passwordUserUpdatedAt,
     }),
     { skipQueue: true },
   );
-  return token;
+  return session === null ? null : token;
 }
 
 export async function createUserSessionResponse(
   client: ConvexHttpClient,
   siteSlug: string,
   user: { _id: Id<"users">; email: string; name?: string | null },
+  passwordUserUpdatedAt?: number,
 ) {
-  const token = await createUserSession(client, siteSlug, user._id);
+  const token = await createUserSession(client, siteSlug, user._id, { passwordUserUpdatedAt });
+  if (!token) return Response.json({ error: "Invalid email or password" }, { status: 401 });
 
   return Response.json(
     { ok: true, user: publicSessionUser(user) },
@@ -328,7 +333,7 @@ export async function handleAuthSigninRequest(
     return Response.json({ error: "Invalid email or password" }, { status: 401 });
   }
 
-  return createUserSessionResponse(client, siteSlug, user);
+  return createUserSessionResponse(client, siteSlug, user, user.updatedAt);
 }
 
 export async function handleAuthSignupRequest(
@@ -561,6 +566,7 @@ export async function handleGoogleAuthCallbackRequest(
 
   try {
     const token = await createUserSession(client, siteSlug, user.userId);
+    if (!token) return fail("unavailable");
     return redirectResponse(redirect, [clearFlow, sessionCookieHeader(token)]);
   } catch {
     return fail("unavailable");
@@ -594,13 +600,9 @@ export async function handleAccessTokenRequest(
   if (!user?.passwordSalt || !user.passwordHash || !verifyUserPassword(password, user.passwordSalt, user.passwordHash)) {
     return Response.json({ error: "Invalid email or password" }, { status: 401, headers });
   }
-  const token = createSessionToken();
   const expiresAt = Date.now() + ACCESS_TOKEN_TTL_MS;
-  await client.mutation(
-    api.users.createSession,
-    withSiteSlug(siteSlug, { userId: user._id, tokenHash: hashSessionToken(token), expiresAt }),
-    { skipQueue: true },
-  );
+  const token = await createUserSession(client, siteSlug, user._id, { expiresAt, passwordUserUpdatedAt: user.updatedAt });
+  if (!token) return Response.json({ error: "Invalid email or password" }, { status: 401, headers });
   const origin = new URL(request.url).origin;
   return Response.json({
     token,

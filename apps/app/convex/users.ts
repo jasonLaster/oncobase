@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 import { mutation, query } from "./lib/serviceFunctions";
-import { requireSite, rowBelongsToSite } from "./lib/site";
-import { internalMutation } from "./_generated/server";
+import { requireSite, rowBelongsToSite, type SiteCtx } from "./lib/site";
+import { internalMutation, type MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { bumpAccessRevision } from "./lib/accessRevision";
 
 export const getByEmailForAuth = query({
@@ -65,10 +66,22 @@ export const create = mutation({
   },
 });
 
-/**
- * Resolve a Google subject to a user on this site. Linking a password
- * account requires a session for that same user as well as Google sign-in.
- */
+async function revokeUserSessions(ctx: MutationCtx, site: SiteCtx, userId: Id<"users">) {
+  const sessions = await ctx.db
+    .query("userSessions")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  let revoked = 0;
+  for (const session of sessions) {
+    if (rowBelongsToSite(session, site)) {
+      await ctx.db.delete(session._id);
+      revoked += 1;
+    }
+  }
+  return revoked;
+}
+
+/** Resolve a Google subject or first link an existing account by email. */
 export const signInWithGoogle = mutation({
   args: {
     googleSubject: v.string(),
@@ -115,13 +128,18 @@ export const signInWithGoogle = mutation({
     if (linkUserId && byEmail?._id !== linkUserId) return { error: "link_email_mismatch" } as const;
     if (byEmail) {
       if (byEmail.googleSubject) return { error: "account_conflict" } as const;
-      if (!linkUserId) return { error: "link_required" } as const;
+      if (!linkUserId && !authoritativeEmail) return { error: "link_required" } as const;
+      // An automatic link proves control of the email but cannot establish
+      // who chose the previous password. Retire those credentials atomically.
+      const automatic = !linkUserId;
       await ctx.db.patch(byEmail._id, {
         googleSubject,
         emailVerifiedAt,
+        ...(automatic ? { passwordHash: undefined, passwordSalt: undefined } : {}),
         ...(byEmail.name ? {} : name ? { name } : {}),
         updatedAt: now,
       });
+      if (automatic) await revokeUserSessions(ctx, site, byEmail._id);
       await bumpAccessRevision(ctx, siteId);
       return { userId: byEmail._id };
     }
@@ -174,19 +192,7 @@ export const resetPassword = internalMutation({
       updatedAt: Date.now(),
     });
 
-    let revokedSessions = 0;
-    if (revokeSessions ?? true) {
-      const sessions = await ctx.db
-        .query("userSessions")
-        .withIndex("by_user", (q) => q.eq("userId", user._id))
-        .collect();
-      for (const session of sessions) {
-        if (rowBelongsToSite(session, site)) {
-          await ctx.db.delete(session._id);
-          revokedSessions += 1;
-        }
-      }
-    }
+    const revokedSessions = (revokeSessions ?? true) ? await revokeUserSessions(ctx, site, user._id) : 0;
 
     return {
       userId: user._id,
@@ -201,14 +207,20 @@ export const createSession = mutation({
     userId: v.id("users"),
     tokenHash: v.string(),
     expiresAt: v.number(),
+    passwordUserUpdatedAt: v.optional(v.number()),
     siteSlug: v.optional(v.string()),
   },
-  handler: async (ctx, { userId, tokenHash, expiresAt, siteSlug }) => {
+  handler: async (ctx, { userId, tokenHash, expiresAt, passwordUserUpdatedAt, siteSlug }) => {
     const site = await requireSite(ctx, siteSlug);
     // Reject session creation for a user on a different site.
     const user = await ctx.db.get(userId);
     if (!user || !rowBelongsToSite(user, site)) {
       throw new Error("user does not belong to this site");
+    }
+    // A password check in flight can race a Google link or password reset.
+    if (passwordUserUpdatedAt !== undefined &&
+        (!user.passwordHash || user.updatedAt !== passwordUserUpdatedAt)) {
+      return null;
     }
     const now = Date.now();
     return await ctx.db.insert("userSessions", {

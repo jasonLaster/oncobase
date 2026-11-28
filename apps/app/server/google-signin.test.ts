@@ -12,7 +12,7 @@ import {
 import { handleToolsRequest } from "./api/tools";
 import { SECRET_BODY, SITE, cookieFor, createFixture, jsonRequest, type Fixture } from "./chat-security-fixture";
 import { fakeIdToken } from "./google-oauth.fixture";
-import { USER_SESSION_COOKIE } from "./user-auth";
+import { USER_SESSION_COOKIE, createPasswordSalt, hashPassword } from "./user-auth";
 
 const CLIENT_ID = "client-123.apps.googleusercontent.com";
 const ORIGIN = "http://127.0.0.1";
@@ -96,7 +96,40 @@ test("a new Google account signs in, lands on its page and gets a session", asyn
   expect(exchanges[0]!.get("redirect_uri")).toBe(authorize.searchParams.get("redirect_uri"));
 });
 
-test("linking an existing password account requires its active session", async () => {
+test("Google automatically links an existing account with a Google-hosted email", async () => {
+  const fixture = await createFixture({ passwordGate: true });
+  const email = "reader@gmail.com";
+  const password = "old-reader-password";
+  const passwordSalt = createPasswordSalt();
+  await fixture.t.run((ctx) => ctx.db.patch(fixture.ids.reader, {
+    email, passwordSalt, passwordHash: hashPassword(password, passwordSalt),
+  }));
+  const oldSession = cookieFor(fixture, "reader");
+  expect((await sessionUser(fixture, oldSession))?._id).toBe(fixture.ids.reader);
+
+  const account = { sub: "g-reader", email };
+  const { callback } = await signInWithGoogle(fixture, account);
+  expect(callback.headers.get("location")).toBe("/wiki/page");
+  const cookie = sessionCookie(callback)!;
+  expect(await sessionUser(fixture, cookie)).toMatchObject({ _id: fixture.ids.reader, googleLinked: true });
+  expect(await sessionUser(fixture, oldSession)).toBeNull();
+
+  const passwordSignin = await handleAuthSigninRequest(
+    jsonRequest("/api/auth/signin", { email, password }), fixture.client, SITE,
+  );
+  expect(passwordSignin.status).toBe(401);
+  const staleSession = await fixture.service.mutation(api.users.createSession, {
+    siteSlug: SITE, userId: fixture.ids.reader, passwordUserUpdatedAt: 1,
+    tokenHash: "stale-password-credential", expiresAt: Date.now() + 3600_000,
+  });
+  expect(staleSession).toBeNull();
+
+  const again = await signInWithGoogle(fixture, account);
+  expect((await sessionUser(fixture, sessionCookie(again.callback)!))?._id).toBe(fixture.ids.reader);
+  expect((await sessionUser(fixture, cookie))?._id).toBe(fixture.ids.reader);
+});
+
+test("linking a third-party email still requires the matching account session", async () => {
   const fixture = await createFixture({ passwordGate: false });
   const account = { sub: "g-reader", email: "reader@local.test" };
   const signedOut = await signInWithGoogle(fixture, account);
@@ -109,6 +142,7 @@ test("linking an existing password account requires its active session", async (
   const { callback } = await signInWithGoogle(fixture, account, { cookie: cookieFor(fixture, "reader"), link: true });
   const user = await sessionUser(fixture, sessionCookie(callback)!);
   expect(user?._id).toBe(fixture.ids.reader);
+  expect((await fixture.service.query(api.users.getByEmailForAuth, { siteSlug: SITE, email: account.email }))?.passwordHash).toBe("x");
 
   // Signing in again finds the user by Google subject even after an email change.
   const again = await signInWithGoogle(fixture, { sub: "g-reader", email: "reader.renamed@local.test" });
