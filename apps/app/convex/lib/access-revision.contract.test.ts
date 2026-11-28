@@ -46,6 +46,7 @@ const MUTATIONS: Record<string, Effect> = {
   "access:setRoleForUsers": "access",
   "access:deleteUsers": "access",
   "users:create": "access",
+  "users:signInWithGoogle": "access",
   "sites:ensureDiana": "access",
   "sites:setPasswordGate": "access",
   "sites:archive": "access",
@@ -210,6 +211,10 @@ const SCENARIOS: Record<string, (s: Setup) => Promise<unknown>> = {
   "access:setRoleForUsers": s => s.t.mutation(api.access.setRoleForUsers, { siteSlug: SITE, userIds: [s.fx.reader], roleId: s.fx.spare }),
   "access:deleteUsers": s => s.t.mutation(api.access.deleteUsers, { siteSlug: SITE, userIds: [s.fx.other] }),
   "users:create": s => s.t.mutation(api.users.create, { siteSlug: SITE, email: "new@example.test", passwordHash: "x", passwordSalt: "x" }),
+  "users:signInWithGoogle": s => s.t.mutation(api.users.signInWithGoogle, {
+    siteSlug: SITE, googleSubject: "reader-google-subject", email: "reader@example.test",
+    authoritativeEmail: true, allowCreate: false, linkUserId: s.fx.reader,
+  }),
   "sites:ensureDiana": s => s.t.mutation(internal.sites.ensureDiana, { passwordHash: "sha256:two" }),
   "sites:setPasswordGate": s => s.t.mutation(internal.sites.setPasswordGate, { slug: SITE, passwordGate: false }),
   "sites:archive": s => s.t.mutation(internal.sites.archive, { slug: SITE }).then(() => s.t.mutation(internal.sites.restore, { slug: SITE })),
@@ -551,6 +556,5 @@ test("the access policy code is fingerprinted with ACCESS_POLICY_VERSION", () =>
     source("lib/accessPolicy.ts"), source("lib/assetVisibility.ts"),
   ].join("\n--\n");
   const fingerprint = createHash("sha256").update(policy).digest("hex").slice(0, 16);
-  // Exporting the existing check for history does not change manifest access.
-  expect({ version: ACCESS_POLICY_VERSION, fingerprint }).toEqual({ version: 3, fingerprint: "529affb7cc4ac41d" });
+  expect({ version: ACCESS_POLICY_VERSION, fingerprint }).toEqual({ version: 4, fingerprint: "a73733b4a3afa1c5" });
 });

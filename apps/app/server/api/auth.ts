@@ -26,9 +26,66 @@ import {
   normalizeEmail,
   verifyPassword as verifyUserPassword,
 } from "../user-auth";
+import {
+  GoogleSignInError,
+  clearGoogleFlowCookieHeader,
+  createGoogleOAuthFlow,
+  exchangeGoogleCode,
+  googleAuthorizeUrl,
+  googleFlowCookieHeader,
+  googleFlowFromCookie,
+  googleOAuthConfig,
+  googleRedirectUri,
+  sameSecret,
+  verifyGoogleIdToken,
+} from "../google-oauth";
 import { publicSessionUser } from "./common";
 
 export const GATE_SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+
+/**
+ * Email and password accounts sit beside Google sign-in; `WIKI_PASSWORD_AUTH=0`
+ * turns them off for a Google-only deployment.
+ */
+export function passwordAuthEnabled(env: Record<string, string | undefined> = process.env) {
+  return env.WIKI_PASSWORD_AUTH !== "0";
+}
+
+/** The account sign-in methods this deployment offers, for the client. */
+function authProviders(request: Request) {
+  return {
+    google: googleOAuthConfig() !== null && googleRedirectUri(request) !== null,
+    password: passwordAuthEnabled(),
+  };
+}
+
+function passwordAuthDisabledResponse() {
+  return Response.json(
+    { error: "Email and password sign-in is turned off; continue with Google" },
+    { status: 410, headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+
+/**
+ * Whether this request may create a new account: on a gated site only a
+ * reader who has passed the site password gate can.
+ */
+async function accountCreationAccess(
+  request: Request,
+  client: ConvexHttpClient,
+  siteSlug: string,
+): Promise<"allowed" | "gate-required" | "unavailable"> {
+  let gateConfig: PasswordGateEntry;
+  try {
+    gateConfig = await getRequestPasswordGateConfig(request, client, siteSlug);
+  } catch {
+    return "unavailable";
+  }
+  if (gateConfig.enabled && !(await hasValidAuthCookie(request, client, siteSlug, gateConfig))) {
+    return "gate-required";
+  }
+  return "allowed";
+}
 
 export function sessionCookieHeader(token: string) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
@@ -168,21 +225,30 @@ export async function handleLoginRequest(
   );
 }
 
-export async function createUserSessionResponse(
+async function createUserSession(
   client: ConvexHttpClient,
   siteSlug: string,
-  user: { _id: Id<"users">; email: string; name?: string | null },
+  userId: Id<"users">,
 ) {
   const token = createSessionToken();
   await client.mutation(
     api.users.createSession,
     withSiteSlug(siteSlug, {
-      userId: user._id,
+      userId,
       tokenHash: hashSessionToken(token),
       expiresAt: Date.now() + USER_SESSION_TTL_MS,
     }),
     { skipQueue: true },
   );
+  return token;
+}
+
+export async function createUserSessionResponse(
+  client: ConvexHttpClient,
+  siteSlug: string,
+  user: { _id: Id<"users">; email: string; name?: string | null },
+) {
+  const token = await createUserSession(client, siteSlug, user._id);
 
   return Response.json(
     { ok: true, user: publicSessionUser(user) },
@@ -215,7 +281,8 @@ export async function handleAuthSessionRequest(
       ...publicSessionUser({ ...user, isAdmin }),
       _id: user._id,
       createdAt: user.createdAt,
-    } : null },
+      googleLinked: user.googleLinked,
+    } : null, authProviders: authProviders(request) },
     {
       headers: {
         "Cache-Control": "private, no-store",
@@ -236,6 +303,7 @@ export async function handleAuthSigninRequest(
       { status: 405, headers: { Allow: "POST" } },
     );
   }
+  if (!passwordAuthEnabled()) return passwordAuthDisabledResponse();
 
   const body = (await request.json().catch(() => null)) as {
     email?: string;
@@ -251,7 +319,12 @@ export async function handleAuthSigninRequest(
     api.users.getByEmailForAuth,
     withSiteSlug(siteSlug, { email }),
   );
-  if (!user || !verifyUserPassword(password, user.passwordSalt, user.passwordHash)) {
+  if (
+    !user ||
+    !user.passwordSalt ||
+    !user.passwordHash ||
+    !verifyUserPassword(password, user.passwordSalt, user.passwordHash)
+  ) {
     return Response.json({ error: "Invalid email or password" }, { status: 401 });
   }
 
@@ -270,14 +343,10 @@ export async function handleAuthSignupRequest(
     );
   }
 
-  let gateConfig: PasswordGateEntry;
-  try {
-    gateConfig = await getRequestPasswordGateConfig(
-      request,
-      client,
-      siteSlug,
-    );
-  } catch {
+  if (!passwordAuthEnabled()) return passwordAuthDisabledResponse();
+
+  const creation = await accountCreationAccess(request, client, siteSlug);
+  if (creation === "unavailable") {
     return Response.json(
       { error: "Unable to verify signup access" },
       {
@@ -289,10 +358,7 @@ export async function handleAuthSignupRequest(
       },
     );
   }
-  if (
-    gateConfig.enabled &&
-    !(await hasValidAuthCookie(request, client, siteSlug, gateConfig))
-  ) {
+  if (creation === "gate-required") {
     return Response.json(
       { error: "Password gate access is required to create an account" },
       {
@@ -385,6 +451,122 @@ export async function handleAuthSignoutRequest(
   );
 }
 
+const NO_STORE_REDIRECT_HEADERS = {
+  "Cache-Control": "private, no-store",
+  Vary: "Cookie, Host",
+} as const;
+
+/**
+ * Back to `redirect` with the sign-in dialog open on an error, so the reader
+ * lands where they started and sees why sign-in failed.
+ */
+function googleErrorLocation(request: Request, redirect: string, code: string) {
+  const target = new URL(redirect, request.url);
+  target.searchParams.set("reader-action", "signin");
+  target.searchParams.set("auth_error", code);
+  return `${target.pathname}${target.search}${target.hash}`;
+}
+
+function redirectResponse(location: string, cookies: string[]) {
+  const headers = new Headers(NO_STORE_REDIRECT_HEADERS);
+  headers.set("Location", location);
+  for (const cookie of cookies) headers.append("Set-Cookie", cookie);
+  return new Response(null, { status: 302, headers });
+}
+
+/** `GET /api/auth/google?redirect=/path`: start Google sign-in. */
+export async function handleGoogleAuthStartRequest(
+  request: Request,
+  _client: ConvexHttpClient,
+  _siteSlug: string,
+) {
+  if (request.method !== "GET") {
+    return Response.json(
+      { error: "Method not allowed" },
+      { status: 405, headers: { Allow: "GET" } },
+    );
+  }
+  const url = new URL(request.url);
+  const redirect = safeLocalRedirect(url.searchParams.get("redirect"));
+  const config = googleOAuthConfig();
+  const redirectUri = googleRedirectUri(request);
+  if (!config || !redirectUri) {
+    return redirectResponse(googleErrorLocation(request, redirect, "google_unavailable"), []);
+  }
+  const flow = createGoogleOAuthFlow(redirect, url.searchParams.get("link") === "1");
+  const authorizeUrl = googleAuthorizeUrl(config, redirectUri, flow);
+  return redirectResponse(authorizeUrl.toString(), [googleFlowCookieHeader(flow)]);
+}
+
+/** `GET /api/auth/google/callback`: finish Google sign-in and start a session. */
+export async function handleGoogleAuthCallbackRequest(
+  request: Request,
+  client: ConvexHttpClient,
+  siteSlug: string,
+) {
+  if (request.method !== "GET") {
+    return Response.json(
+      { error: "Method not allowed" },
+      { status: 405, headers: { Allow: "GET" } },
+    );
+  }
+  const url = new URL(request.url);
+  const flow = googleFlowFromCookie(request.headers.get("cookie") ?? "");
+  const clearFlow = clearGoogleFlowCookieHeader();
+  const redirect = safeLocalRedirect(flow?.redirect);
+  const fail = (code: string) =>
+    redirectResponse(googleErrorLocation(request, redirect, code), [clearFlow]);
+
+  const state = url.searchParams.get("state");
+  if (!flow || !state || !sameSecret(state, flow.state)) return fail("invalid_state");
+  // The reader declined consent or Google refused the request.
+  if (url.searchParams.get("error")) return fail("google_denied");
+  const code = url.searchParams.get("code");
+  if (!code) return fail("invalid_state");
+  const config = googleOAuthConfig();
+  const redirectUri = googleRedirectUri(request);
+  if (!config || !redirectUri) return fail("google_unavailable");
+
+  let identity;
+  try {
+    const idToken = await exchangeGoogleCode(config, { code, redirectUri, verifier: flow.verifier });
+    identity = verifyGoogleIdToken(idToken, { clientId: config.clientId, nonce: flow.nonce });
+  } catch (error) {
+    return fail(error instanceof GoogleSignInError ? error.code : "exchange_failed");
+  }
+
+  const creation = await accountCreationAccess(request, client, siteSlug);
+  if (creation === "unavailable") return fail("unavailable");
+
+  let user;
+  try {
+    const existingSession = flow.link ? await getSessionUser(request, client, siteSlug) : null;
+    if (flow.link && !existingSession) return fail("link_required");
+    user = await client.mutation(
+      api.users.signInWithGoogle,
+      withSiteSlug(siteSlug, {
+        googleSubject: identity.subject,
+        email: identity.email,
+        authoritativeEmail: identity.authoritativeEmail,
+        name: identity.name,
+        allowCreate: creation === "allowed",
+        linkUserId: existingSession?._id,
+      }),
+      { skipQueue: true },
+    );
+  } catch {
+    return fail("unavailable");
+  }
+  if (user.error) return fail(user.error);
+
+  try {
+    const token = await createUserSession(client, siteSlug, user.userId);
+    return redirectResponse(redirect, [clearFlow, sessionCookieHeader(token)]);
+  } catch {
+    return fail("unavailable");
+  }
+}
+
 /** Access tokens last a year; sign-out with the token revokes it early. */
 export const ACCESS_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 365;
 
@@ -409,7 +591,7 @@ export async function handleAccessTokenRequest(
     return Response.json({ error: "Email and password are required" }, { status: 400, headers });
   }
   const user = await client.query(api.users.getByEmailForAuth, withSiteSlug(siteSlug, { email }));
-  if (!user || !verifyUserPassword(password, user.passwordSalt, user.passwordHash)) {
+  if (!user?.passwordSalt || !user.passwordHash || !verifyUserPassword(password, user.passwordSalt, user.passwordHash)) {
     return Response.json({ error: "Invalid email or password" }, { status: 401, headers });
   }
   const token = createSessionToken();

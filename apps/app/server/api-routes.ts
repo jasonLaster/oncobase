@@ -116,6 +116,8 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/auth/session", gate: "exempt", load: () => import("./api/auth").then(m => legacy(m.handleAuthSessionRequest)) },
   { path: "/api/auth/signin", gate: "exempt", load: () => import("./api/auth").then(m => legacy(m.handleAuthSigninRequest)) },
   { path: "/api/auth/signup", gate: "exempt", load: () => import("./api/auth").then(m => legacy(m.handleAuthSignupRequest)) },
+  { path: "/api/auth/google", gate: "exempt", load: () => import("./api/auth").then(m => legacy(m.handleGoogleAuthStartRequest)) },
+  { path: "/api/auth/google/callback", gate: "exempt", load: () => import("./api/auth").then(m => legacy(m.handleGoogleAuthCallbackRequest)) },
   { path: "/api/auth/signout", gate: "exempt", load: () => import("./api/auth").then(m => legacy(m.handleAuthSignoutRequest)) },
   // Swaps an account email and password for a bearer access token (API and MCP clients).
   { path: "/api/auth/tokens", gate: "exempt", load: () => import("./api/auth").then(m => legacy(m.handleAccessTokenRequest)) },

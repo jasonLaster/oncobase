@@ -1318,7 +1318,7 @@ describe("wiki Vite API auth and scoped archive behavior", () => {
     expect(await session!.json()).toEqual({ user: {
       _id: expect.any(String), createdAt: expect.any(Number),
       email, isAdmin: false, name: "Reader",
-    } });
+    }, authProviders: { google: false, password: true } });
 
     const badSignin = await handler(
       request("/api/auth/signin", {
@@ -1339,7 +1339,7 @@ describe("wiki Vite API auth and scoped archive behavior", () => {
     expect(signout!.headers.get("set-cookie")).toContain("Max-Age=0");
 
     const afterSignout = await handler(request("/api/auth/session", { headers: { Cookie: cookie } }));
-    expect(await afterSignout!.json()).toEqual({ user: null });
+    expect(await afterSignout!.json()).toEqual({ user: null, authProviders: { google: false, password: true } });
   });
 
   test("keeps public and session zip archives scoped and redacted", async () => {

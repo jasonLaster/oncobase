@@ -453,13 +453,20 @@ export default defineSchema({
     siteId: v.optional(v.id("sites")),
     email: v.string(),
     name: v.optional(v.string()),
-    passwordHash: v.string(),
-    passwordSalt: v.string(),
+    // Legacy email/password accounts. Google sign-in replaces them; accounts
+    // created through Google have neither field.
+    passwordHash: v.optional(v.string()),
+    passwordSalt: v.optional(v.string()),
+    // The Google account (OIDC `sub`) linked to this user.
+    googleSubject: v.optional(v.string()),
+    // Set once an identity provider has verified `email` (Google sign-in).
+    emailVerifiedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_email", ["email"])
-    .index("by_site_email", ["siteId", "email"]),
+    .index("by_site_email", ["siteId", "email"])
+    .index("by_site_google", ["siteId", "googleSubject"]),
 
   guestNames: defineTable({
     siteId: v.optional(v.id("sites")),

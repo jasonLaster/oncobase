@@ -16,6 +16,7 @@ import {
   type WikiActionsMenuAuthMode,
   type WikiActionsMenuProps,
   type WikiActionsMenuUser,
+  type WikiAuthProviders,
 } from "@oncobase/wiki-shell";
 import {
   Suspense,
@@ -111,6 +112,17 @@ export function HeaderCommandPaletteHost() {
   );
 }
 
+const GOOGLE_SIGN_IN_ERRORS: Record<string, string> = {
+  account_conflict: "This email is linked to another Google account.",
+  email_missing: "Google did not share your email address.",
+  email_unverified: "Verify your email in Google and try again.",
+  gate_required: "Enter the site password to create an account.",
+  google_denied: "Google sign-in was cancelled.",
+  google_unavailable: "Google sign-in is unavailable on this site.",
+  link_required: "Sign in with your password, then choose Connect Google in the account menu.",
+  link_email_mismatch: "Choose the Google account with the same email address.",
+};
+
 /** A sign-in asked for before the reader mounted: the pre-JS shortcut queue or `?reader-action=signin`. */
 export function startupSignInRequested(pending: string | null | undefined, search: string) {
   return pending === "signin" || new URLSearchParams(search).get("reader-action") === "signin";
@@ -120,7 +132,12 @@ const noSubscription = () => () => {};
 const serverStartupSignIn = () => false;
 
 export function HeaderAuthDialogHost() {
-  const { setSessionUser, submitAuth } = useWikiViteAuth();
+  const { authProviders, setSessionUser, signInWithGoogle, submitAuth } = useWikiViteAuth();
+  const [initialError] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const code = new URLSearchParams(window.location.search).get("auth_error");
+    return code ? GOOGLE_SIGN_IN_ERRORS[code] ?? "Google sign-in failed. Please try again." : "";
+  });
   // A startup sign-in request, captured once per mount as data (it renders
   // nothing itself). A client render opens the dialog in its first render, as
   // before; a server render, and a client hydrating one, start closed (the
@@ -150,8 +167,11 @@ export function HeaderAuthDialogHost() {
 
   return (
     <WikiAuthDialog
+      authProviders={authProviders}
+      initialError={initialError}
       initialMode={authMode}
       onAuthSubmit={submitAuth}
+      onGoogleSignIn={signInWithGoogle}
       onClose={() => { setAuthDialogOpen(false); setStartupDismissed(true); }}
       onSessionChange={setSessionUser}
       open={authDialogOpen}
@@ -175,6 +195,9 @@ export function useWikiViteAuth() {
 function useWikiAuthState() {
   const [sessionUser, setSessionUser] = useState<WikiActionsMenuUser | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
+  // Both until the session response says otherwise; a response without
+  // `authProviders` comes from a server that predates Google sign-in.
+  const [authProviders, setAuthProviders] = useState<WikiAuthProviders>({ google: true, password: true });
   const identityPending = useWikiIdentityPending();
   const accountPending = identityPending;
 
@@ -190,7 +213,10 @@ function useWikiAuthState() {
           credentials: "same-origin",
         });
         const data = await response.json();
-        if (!cancelled && version === requestVersion) setSessionUser(data.user ?? null);
+        if (!cancelled && version === requestVersion) {
+          setSessionUser(data.user ?? null);
+          setAuthProviders(data.authProviders ?? { password: true });
+        }
       } catch {
         if (!cancelled && version === requestVersion) setSessionUser(null);
       } finally {
@@ -235,6 +261,18 @@ function useWikiAuthState() {
     return data.user;
   }, [parseAuthResponse]);
 
+  const signInWithGoogle = useCallback((link = false) => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("reader-action");
+    url.searchParams.delete("auth_error");
+    window.location.assign(
+      backendHref("/api/auth/google", {
+        redirect: `${url.pathname}${url.search}${url.hash}`,
+        ...(link ? { link: "1" } : {}),
+      }),
+    );
+  }, []);
+
   const signOut = useCallback(async () => {
     clearStartupSnapshot();
     await fetch(backendHref("/api/auth/signout"), {
@@ -246,16 +284,18 @@ function useWikiAuthState() {
 
   return useMemo(() => ({
     accountPending,
+    authProviders,
     sessionLoading,
     sessionUser,
     setSessionUser,
+    signInWithGoogle,
     signOut,
     submitAuth,
-  }), [accountPending, sessionLoading, sessionUser, signOut, submitAuth]);
+  }), [accountPending, authProviders, sessionLoading, sessionUser, signInWithGoogle, signOut, submitAuth]);
 }
 
 export function ViteActionsMenu({ trigger }: { trigger?: WikiActionsMenuProps["trigger"] } = {}) {
-  const { sessionLoading, sessionUser, setSessionUser, signOut, submitAuth } =
+  const { authProviders, sessionLoading, sessionUser, setSessionUser, signInWithGoogle, signOut, submitAuth } =
     useWikiViteAuth();
   const preference = useSyncExternalStore(
     subscribeWikiThemePreference,
@@ -293,7 +333,9 @@ export function ViteActionsMenu({ trigger }: { trigger?: WikiActionsMenuProps["t
       downloadFullHref={backendHref("/api/download", { type: "full", scope })}
       downloadMarkdownHref={backendHref("/api/download", { type: "markdown", scope })}
       hideSignedOutAccountActions
+      authProviders={authProviders}
       onAuthSubmit={submitAuth}
+      onGoogleSignIn={signInWithGoogle}
       onNavigate={(href) => {
         const url = new URL(href, window.location.href);
         if (url.origin === window.location.origin) {

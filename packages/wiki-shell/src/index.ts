@@ -42,6 +42,7 @@ export {
   WikiAuthDialog,
   WikiSidebarSignInPrompt,
   type WikiActionsMenuAuthInput,
+  type WikiAuthProviders,
   type WikiActionsMenuAuthMode,
   type WikiActionsMenuProps,
   type WikiActionsMenuUser,

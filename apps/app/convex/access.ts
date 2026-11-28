@@ -84,20 +84,22 @@ function emailMatchesPattern(email: string, pattern: string) {
   return normalizedEmail === normalizedPattern;
 }
 
-// Signup never verifies that the registrant owns the address, so a role's
-// "Auto-assign emails" pattern would grant it to anyone who types a matching
-// string. Until email verification exists (audit V-2), patterns only apply to
-// accounts that existed when this was introduced; newer accounts get roles by
-// explicit admin assignment.
+// Password signup never verified that the registrant owns the address, so a
+// role's "Auto-assign emails" pattern would grant it to anyone who typed a
+// matching string (audit V-2). Patterns apply to accounts that existed when
+// this was introduced, and to accounts whose email an identity provider has
+// verified (Google sign-in sets `emailVerifiedAt`); other accounts get roles
+// by explicit admin assignment.
 export const EMAIL_PATTERN_GRANTS_BEFORE = 1791180325000;
 
 // Addresses the owner has explicitly accepted unverified auto-assignment for;
 // their exact-address patterns apply regardless of account age.
 export const TRUSTED_NEW_ACCOUNT_EMAILS = ["paulinapaiz02@gmail.com"];
 
-function roleMatchesEmail(role: Doc<"roles">, user: Pick<Doc<"users">, "email" | "createdAt">) {
+function roleMatchesEmail(role: Doc<"roles">, user: Pick<Doc<"users">, "email" | "createdAt" | "emailVerifiedAt">) {
   if (
     user.createdAt >= EMAIL_PATTERN_GRANTS_BEFORE &&
+    !user.emailVerifiedAt &&
     !TRUSTED_NEW_ACCOUNT_EMAILS.includes(user.email.trim().toLowerCase())
   ) {
     return false;

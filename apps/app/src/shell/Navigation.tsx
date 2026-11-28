@@ -193,11 +193,13 @@ function WorkspaceHeader() {
 }
 
 function SidebarFooter() {
-  const { accountPending, sessionLoading, sessionUser, setSessionUser, submitAuth } = useWikiViteAuth();
+  const { accountPending, authProviders, sessionLoading, sessionUser, setSessionUser, signInWithGoogle, submitAuth } = useWikiViteAuth();
   return (
     <div className="wiki-vite-sidebar-footer">
       <WikiSidebarSignInPrompt
+        authProviders={authProviders}
         onAuthSubmit={submitAuth}
+        onGoogleSignIn={signInWithGoogle}
         onSessionChange={setSessionUser}
         sessionLoading={sessionLoading}
         hideWhileLoading={accountPending}
@@ -437,7 +439,7 @@ export const MobileNav = memo(function MobileNav({ freshness }: { freshness: Nav
   const [activeTab, setActiveTab] = useState<MobileNavTab>("pages");
   const [outlineItems, setOutlineItems] = useState<OutlineItem[]>([]);
   const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
-  const { accountPending, sessionLoading, sessionUser, setSessionUser, submitAuth } = useWikiViteAuth();
+  const { accountPending, authProviders, sessionLoading, sessionUser, setSessionUser, signInWithGoogle, submitAuth } = useWikiViteAuth();
   const pageTitle = usePageTitle(pathname);
   const askHidden = useHideOnScrollDown();
   const { open: talkOpen } = useTalkState();
@@ -590,7 +592,9 @@ export const MobileNav = memo(function MobileNav({ freshness }: { freshness: Nav
             />
             <AppRouteTreeLinks activePathname={pathname} onNavigate={() => setOpen(false)} testPrefix="mobile-view" />
             <WikiSidebarSignInPrompt
+              authProviders={authProviders}
               onAuthSubmit={submitAuth}
+              onGoogleSignIn={signInWithGoogle}
               onSessionChange={setSessionUser}
               sessionLoading={sessionLoading}
               hideWhileLoading={accountPending}

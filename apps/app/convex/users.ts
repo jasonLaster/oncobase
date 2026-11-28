@@ -65,6 +65,82 @@ export const create = mutation({
   },
 });
 
+/**
+ * Resolve a Google subject to a user on this site. Linking a password
+ * account requires a session for that same user as well as Google sign-in.
+ */
+export const signInWithGoogle = mutation({
+  args: {
+    googleSubject: v.string(),
+    email: v.string(),
+    authoritativeEmail: v.boolean(),
+    name: v.optional(v.string()),
+    allowCreate: v.boolean(),
+    linkUserId: v.optional(v.id("users")),
+    siteSlug: v.optional(v.string()),
+  },
+  handler: async (ctx, { googleSubject, email, authoritativeEmail, name, allowCreate, linkUserId, siteSlug }) => {
+    const site = await requireSite(ctx, siteSlug);
+    const siteId = site.siteId;
+    if (!siteId) throw new Error("Google sign-in requires a registered site");
+    const normalizedEmail = email.trim().toLowerCase();
+    const now = Date.now();
+    const emailVerifiedAt = authoritativeEmail ? now : undefined;
+
+    const linked = await ctx.db
+      .query("users")
+      .withIndex("by_site_google", (q) => q.eq("siteId", siteId).eq("googleSubject", googleSubject))
+      .first();
+    if (linked) {
+      if (linkUserId && linked._id !== linkUserId) return { error: "account_conflict" } as const;
+      const emailChanged = linked.email !== normalizedEmail;
+      if (emailChanged) {
+        const taken = await ctx.db
+          .query("users")
+          .withIndex("by_site_email", (q) => q.eq("siteId", siteId).eq("email", normalizedEmail))
+          .first();
+        if (taken) return { error: "account_conflict" } as const;
+      }
+      if (emailChanged || Boolean(linked.emailVerifiedAt) !== authoritativeEmail) {
+        await ctx.db.patch(linked._id, { email: normalizedEmail, emailVerifiedAt, updatedAt: now });
+        await bumpAccessRevision(ctx, siteId);
+      }
+      return { userId: linked._id };
+    }
+
+    const byEmail = await ctx.db
+      .query("users")
+      .withIndex("by_site_email", (q) => q.eq("siteId", siteId).eq("email", normalizedEmail))
+      .first();
+    if (linkUserId && byEmail?._id !== linkUserId) return { error: "link_email_mismatch" } as const;
+    if (byEmail) {
+      if (byEmail.googleSubject) return { error: "account_conflict" } as const;
+      if (!linkUserId) return { error: "link_required" } as const;
+      await ctx.db.patch(byEmail._id, {
+        googleSubject,
+        emailVerifiedAt,
+        ...(byEmail.name ? {} : name ? { name } : {}),
+        updatedAt: now,
+      });
+      await bumpAccessRevision(ctx, siteId);
+      return { userId: byEmail._id };
+    }
+
+    if (!allowCreate) return { error: "gate_required" } as const;
+    const userId = await ctx.db.insert("users", {
+      siteId,
+      email: normalizedEmail,
+      name,
+      googleSubject,
+      emailVerifiedAt,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await bumpAccessRevision(ctx, siteId);
+    return { userId };
+  },
+});
+
 // Operator-only (scripts/admin/reset-user-password.ts via `convex run`).
 export const resetPassword = internalMutation({
   args: {
@@ -169,6 +245,7 @@ export const getSessionUser = query({
     return {
       _id: user._id,
       email: user.email,
+      googleLinked: Boolean(user.googleSubject),
       name: user.name ?? null,
       createdAt: user.createdAt,
     };

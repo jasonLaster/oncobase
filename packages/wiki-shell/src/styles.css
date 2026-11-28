@@ -435,24 +435,6 @@ html[data-initial-sidebar-state="collapsed"]
   margin-top: 1.5rem;
 }
 
-.wiki-shell-actions-auth-form label {
-  color: var(--muted-foreground, var(--text-muted));
-  display: grid;
-  gap: 0.75rem;
-}
-
-.wiki-shell-actions-auth-form label span {
-  color: var(--muted-foreground, var(--text-muted));
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1rem;
-}
-
-.wiki-shell-actions-auth-form label {
-  display: grid;
-  gap: 0.25rem;
-}
-
 .wiki-shell-actions-auth-form input {
   background: transparent;
   border: 1px solid var(--input, var(--sidebar-border));
@@ -477,6 +459,52 @@ html[data-initial-sidebar-state="collapsed"]
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring, var(--brand)) 50%, transparent);
   /* The shadow is the ring; a transparent outline keeps one in forced colors. */
   outline: 2px solid transparent;
+}
+
+.wiki-shell-actions-auth-submit.wiki-shell-actions-auth-google {
+  background: var(--background);
+  border-color: var(--border);
+  color: var(--foreground);
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  min-height: 2.75rem;
+}
+
+.wiki-shell-actions-auth-google:hover:not(:disabled),
+.wiki-shell-actions-auth-form-secondary .wiki-shell-actions-auth-submit:hover:not(:disabled) {
+  background: var(--muted, rgba(0, 0, 0, 0.04));
+}
+
+.wiki-shell-actions-auth-google:focus-visible {
+  outline: 2px solid var(--ring, var(--brand));
+  outline-offset: 2px;
+}
+
+.wiki-shell-actions-auth-divider {
+  align-items: center;
+  color: var(--muted-foreground, var(--text-muted));
+  display: flex;
+  font-size: 0.75rem;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.wiki-shell-actions-auth-divider::before,
+.wiki-shell-actions-auth-divider::after {
+  border-top: 1px solid var(--border, rgba(0, 0, 0, 0.15));
+  content: "";
+  flex: 1;
+}
+
+/* Beside Google, email sign-in is the secondary path. */
+.wiki-shell-actions-auth-form-secondary .wiki-shell-actions-auth-submit {
+  background: transparent;
+  border-color: var(--border, rgba(0, 0, 0, 0.15));
+  color: var(--foreground, var(--text));
+}
+
+.wiki-shell-actions-auth-google + .wiki-shell-actions-auth-error {
+  margin-top: 0.75rem;
 }
 
 .wiki-shell-actions-auth-error {

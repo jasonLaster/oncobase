@@ -29,6 +29,7 @@ import {
   isValidElement,
   type ReactElement,
   type ReactNode,
+  useEffect,
   useId,
   useState,
 } from "react";
@@ -36,11 +37,23 @@ import { cn } from "./utils.ts";
 
 export type WikiActionsMenuUser = {
   email: string;
+  googleLinked?: boolean;
   isAdmin?: boolean;
   name: string | null;
 };
 
 export type WikiActionsMenuAuthMode = "signin" | "signup";
+
+/**
+ * The account sign-in methods offered. Without it the dialog shows the
+ * email and password form, as before Google sign-in.
+ */
+export type WikiAuthProviders = {
+  google?: boolean;
+  password?: boolean;
+};
+
+const DEFAULT_AUTH_PROVIDERS: WikiAuthProviders = { password: true };
 
 export type WikiActionsMenuAuthInput = {
   email: string;
@@ -52,6 +65,7 @@ export type WikiActionsMenuAuthInput = {
 export type WikiActionsMenuProps = {
   /** Which edge of the trigger the menu lines up with. */
   align?: "center" | "end" | "start";
+  authProviders?: WikiAuthProviders;
   className?: string;
   commandShortcut?: ReactNode;
   currentTheme?: "dark" | "light";
@@ -62,6 +76,7 @@ export type WikiActionsMenuProps = {
   onNavigate?: (href: string) => void;
   searchHref?: string;
   onAuthSubmit?: (input: WikiActionsMenuAuthInput) => Promise<WikiActionsMenuUser>;
+  onGoogleSignIn?: (link?: boolean) => void;
   onOpenCommandPalette?: () => void;
   onSessionChange?: (user: WikiActionsMenuUser | null) => void;
   onSignOut?: () => Promise<void> | void;
@@ -230,10 +245,17 @@ function EyeIcon({ visible }: { visible: boolean }) {
   );
 }
 
+function GoogleIcon() {
+  return <img src="/google-sign-in.svg" alt="" width={18} height={18} />;
+}
+
 export function WikiAuthDialog({
+  authProviders = DEFAULT_AUTH_PROVIDERS,
+  initialError = "",
   initialMode,
   onAuthSubmit,
   onClose,
+  onGoogleSignIn,
   onSessionChange,
   controller,
   open,
@@ -243,6 +265,9 @@ export function WikiAuthDialog({
   initialMode: WikiActionsMenuAuthMode;
   onAuthSubmit?: (input: WikiActionsMenuAuthInput) => Promise<WikiActionsMenuUser>;
   onClose?: () => void;
+  authProviders?: WikiAuthProviders;
+  initialError?: string;
+  onGoogleSignIn?: () => void;
   onSessionChange?: (user: WikiActionsMenuUser | null) => void;
   /** Leave it out when a `DialogTrigger` on the controller opens the dialog. */
   open?: boolean;
@@ -251,20 +276,33 @@ export function WikiAuthDialog({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError);
   const [pending, setPending] = useState(false);
   const [ownController] = useState(createDialogController);
   const dialog = controller ?? ownController;
   const [openedFor, setOpenedFor] = useState({ open, initialMode });
   const reset = () => {
     setMode(initialMode);
-    setError("");
+    setError(initialError);
   };
 
   if (openedFor.open !== open || openedFor.initialMode !== initialMode) {
     setOpenedFor({ open, initialMode });
     if (open) reset();
   }
+  useEffect(() => {
+    // Back from Google's consent screen restores this page from the
+    // back/forward cache with the Google button still pending.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
+
+  const showGoogle = Boolean(authProviders.google && onGoogleSignIn);
+  const showPassword = Boolean(authProviders.password);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -299,7 +337,11 @@ export function WikiAuthDialog({
         else onClose?.();
       }}
     >
-      <DialogContent className="wiki-shell-actions-dialog" data-test-id="wiki-auth-dialog">
+      <DialogContent
+        className="wiki-shell-actions-dialog"
+        data-test-id="wiki-auth-dialog"
+        initialFocus={showGoogle ? "[data-auth-google]" : undefined}
+      >
         <DialogTitle className="wiki-shell-sr-only">
           {mode === "signin" ? "Sign in" : "Sign up"}
         </DialogTitle>
@@ -319,69 +361,94 @@ export function WikiAuthDialog({
                 </p>
               </div>
 
-              <form className="wiki-shell-actions-auth-form" onSubmit={submit}>
-                {mode === "signup" ? (
+              {showGoogle ? (
+                <Button
+                  className="wiki-shell-actions-auth-submit wiki-shell-actions-auth-google"
+                  data-auth-google=""
+                  disabled={pending}
+                  type="button"
+                  onClick={() => {
+                    setPending(true);
+                    onGoogleSignIn?.();
+                  }}
+                >
+                  <GoogleIcon />
+                  Continue with Google
+                </Button>
+              ) : null}
+              {error ? <p className="wiki-shell-actions-auth-error" role="alert">{error}</p> : null}
+              {showGoogle && showPassword ? (
+                <div className="wiki-shell-actions-auth-divider" role="separator">
+                  <span>or use email</span>
+                </div>
+              ) : null}
+              {showPassword ? (
+                <form className={cn("wiki-shell-actions-auth-form", showGoogle && "wiki-shell-actions-auth-form-secondary")} onSubmit={submit}>
+                  {mode === "signup" ? (
+                    <Field className="wiki-shell-actions-auth-field">
+                      <FieldLabel>Name</FieldLabel>
+                      <Input
+                        autoComplete="name"
+                        id="auth-name"
+                        placeholder="Your name"
+                        type="text"
+                        value={name}
+                        onValueChange={setName}
+                      />
+                    </Field>
+                  ) : null}
                   <Field className="wiki-shell-actions-auth-field">
-                    <FieldLabel>Name</FieldLabel>
+                    <FieldLabel>Email</FieldLabel>
                     <Input
-                      autoComplete="name"
-                      id="auth-name"
-                      placeholder="Your name"
-                      type="text"
-                      value={name}
-                      onValueChange={setName}
+                      autoComplete="email"
+                      id="auth-email"
+                      placeholder="you@example.com"
+                      required
+                      type="email"
+                      value={email}
+                      onValueChange={setEmail}
                     />
                   </Field>
-                ) : null}
-                <Field className="wiki-shell-actions-auth-field">
-                  <FieldLabel>Email</FieldLabel>
-                  <Input
-                    autoComplete="email"
-                    id="auth-email"
-                    placeholder="you@example.com"
-                    required
-                    type="email"
-                    value={email}
-                    onValueChange={setEmail}
-                  />
-                </Field>
-                <Field className="wiki-shell-actions-auth-field">
-                  <FieldLabel>Password</FieldLabel>
-                  <PasswordInput
-                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                    className="wiki-shell-actions-auth-password"
-                    required
-                    value={password}
-                    onValueChange={setPassword}
-                  >
-                    <PasswordInputControl id="auth-password" placeholder="Your password" />
-                    <PasswordInputToggle
-                      aria-label="Show password"
-                      className="wiki-shell-actions-auth-password-toggle"
+                  <Field className="wiki-shell-actions-auth-field">
+                    <FieldLabel>Password</FieldLabel>
+                    <PasswordInput
+                      autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                      className="wiki-shell-actions-auth-password"
+                      required
+                      value={password}
+                      onValueChange={setPassword}
                     >
-                      {(state) => <EyeIcon visible={state.visible} />}
-                    </PasswordInputToggle>
-                  </PasswordInput>
-                </Field>
-                {error ? <p className="wiki-shell-actions-auth-error">{error}</p> : null}
-                <Button className="wiki-shell-actions-auth-submit" disabled={pending} type="submit">
-                  {pending
-                    ? mode === "signup"
-                      ? "Signing up..."
-                      : "Signing in..."
-                    : mode === "signup"
-                      ? "Sign up"
-                      : "Sign in"}
-                </Button>
-                <Button
-                  className="wiki-shell-actions-auth-switch"
-                  onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
-                >
-                  {mode === "signin"
-                    ? "Need an account? Sign up"
-                    : "Already have an account? Sign in"}
-                </Button>
-              </form>
+                      <PasswordInputControl id="auth-password" placeholder="Your password" />
+                      <PasswordInputToggle
+                        aria-label="Show password"
+                        className="wiki-shell-actions-auth-password-toggle"
+                      >
+                        {(state) => <EyeIcon visible={state.visible} />}
+                      </PasswordInputToggle>
+                    </PasswordInput>
+                  </Field>
+                  <Button className="wiki-shell-actions-auth-submit" disabled={pending} type="submit">
+                    {pending
+                      ? mode === "signup"
+                        ? "Signing up..."
+                        : "Signing in..."
+                      : mode === "signup"
+                        ? "Sign up"
+                        : "Sign in"}
+                  </Button>
+                  <Button
+                    className="wiki-shell-actions-auth-switch"
+                    onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
+                  >
+                    {mode === "signin"
+                      ? "Need an account? Sign up"
+                      : "Already have an account? Sign in"}
+                  </Button>
+                </form>
+              ) : null}
+              {!showGoogle && !showPassword ? (
+                <p className="wiki-shell-actions-auth-error" role="alert">Sign-in is not available right now.</p>
+              ) : null}
             </div>
           </div>
 
@@ -411,6 +478,7 @@ export function WikiAuthDialog({
 
 export function WikiActionsMenu({
   align = "end",
+  authProviders = DEFAULT_AUTH_PROVIDERS,
   className,
   adminHref,
   commandShortcut = "⌘K A",
@@ -419,6 +487,7 @@ export function WikiActionsMenu({
   downloadMarkdownHref = "/api/download?type=markdown",
   hideSignedOutAccountActions = false,
   onAuthSubmit,
+  onGoogleSignIn,
   onNavigate,
   onOpenCommandPalette,
   onSessionChange,
@@ -530,6 +599,12 @@ export function WikiActionsMenu({
                       <MenuItem className="wiki-shell-actions-item" disabled>
                         {sessionUser.name || sessionUser.email}
                       </MenuItem>
+                      {authProviders.google && sessionUser.googleLinked === false && onGoogleSignIn ? (
+                        <MenuItem className="wiki-shell-actions-item" onSelect={() => onGoogleSignIn(true)}>
+                          <GoogleIcon />
+                          <span>Connect Google</span>
+                        </MenuItem>
+                      ) : null}
                       {sessionUser.isAdmin && adminHref ? (
                         <MenuItem className="wiki-shell-actions-item" render={<Anchor href={adminHref} />}>
                           <ShieldCheckIcon />
@@ -553,10 +628,12 @@ export function WikiActionsMenu({
                         <SignInIcon />
                         <span>Sign in</span>
                       </MenuItem>
-                      <MenuItem className="wiki-shell-actions-item" onSelect={() => openAuthDialog("signup")}>
-                        <UserPlusIcon />
-                        <span>Sign up</span>
-                      </MenuItem>
+                      {authProviders.password ? (
+                        <MenuItem className="wiki-shell-actions-item" onSelect={() => openAuthDialog("signup")}>
+                          <UserPlusIcon />
+                          <span>Sign up</span>
+                        </MenuItem>
+                      ) : null}
                     </>
                   )}
                 </MenuGroup>
@@ -566,9 +643,11 @@ export function WikiActionsMenu({
         </Menu>
       </div>
       <WikiAuthDialog
+        authProviders={authProviders}
         initialMode={authMode}
         onAuthSubmit={onAuthSubmit}
         onClose={() => setAuthDialogOpen(false)}
+        onGoogleSignIn={onGoogleSignIn}
         onSessionChange={onSessionChange}
         open={authDialogOpen}
       />
@@ -577,6 +656,8 @@ export function WikiActionsMenu({
 }
 
 export type WikiSidebarSignInPromptProps = {
+  authProviders?: WikiAuthProviders;
+  onGoogleSignIn?: () => void;
   hideWhileLoading?: boolean;
   onAuthSubmit?: (input: WikiActionsMenuAuthInput) => Promise<WikiActionsMenuUser>;
   onSessionChange?: (user: WikiActionsMenuUser | null) => void;
@@ -585,6 +666,8 @@ export type WikiSidebarSignInPromptProps = {
 };
 
 export function WikiSidebarSignInPrompt({
+  authProviders,
+  onGoogleSignIn,
   onAuthSubmit,
   onSessionChange,
   sessionUser = null,
@@ -606,9 +689,11 @@ export function WikiSidebarSignInPrompt({
         </DialogTrigger>
       </div>
       <WikiAuthDialog
+        authProviders={authProviders}
         controller={controller}
         initialMode="signin"
         onAuthSubmit={onAuthSubmit}
+        onGoogleSignIn={onGoogleSignIn}
         onSessionChange={onSessionChange}
       />
     </>
