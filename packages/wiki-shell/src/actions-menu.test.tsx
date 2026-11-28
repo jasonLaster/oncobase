@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { WikiActionsMenu, WikiAuthDialog, WikiSidebarSignInPrompt } from "./actions-menu.tsx";
+import { WikiActionsMenu, WikiSidebarSignInPrompt } from "./actions-menu.tsx";
+import { AuthDialogRoot } from "./auth-dialog-root.tsx";
+import { WikiAuthDialogContent } from "./auth-dialog.tsx";
 
 // The menu trigger and sign-in prompt are in the reader's server-rendered first
 // frame; UI SDK now owns their ARIA, so check it reaches the HTML.
@@ -29,7 +31,7 @@ describe("server render", () => {
   });
 
   test("an open auth dialog is named for its mode", () => {
-    const signIn = renderToStaticMarkup(<WikiAuthDialog initialMode="signin" open />);
+    const signIn = renderToStaticMarkup(<AuthDialogRoot Content={WikiAuthDialogContent} initialMode="signin" open />);
     expect(signIn).toContain('role="dialog"');
     expect(signIn).toContain('data-test-id="wiki-auth-dialog"');
     expect(signIn).toMatch(/<h2[^>]*data-slot="dialog-title"[^>]*>Sign in<\/h2>/);
@@ -42,7 +44,7 @@ describe("server render", () => {
     labelled(signIn, "Password", "auth-password");
     expect(signIn).toContain('aria-label="Show password"');
     expect(signIn).not.toContain('id="auth-name"');
-    const signUp = renderToStaticMarkup(<WikiAuthDialog initialMode="signup" open />);
+    const signUp = renderToStaticMarkup(<AuthDialogRoot Content={WikiAuthDialogContent} initialMode="signup" open />);
     expect(signUp).toMatch(/data-slot="dialog-title"[^>]*>Sign up</);
     labelled(signUp, "Name", "auth-name");
   });
