@@ -179,6 +179,7 @@ ${account}
 ${index.datasets.length
     ? `<table><thead><tr><th>Path</th><th>Size</th><th>Description</th><th>Source</th><th>Timepoint</th><th>De-identification</th><th>License</th><th>SHA-256</th></tr></thead><tbody>${datasetRows}</tbody></table>`
     : "<p>No public datasets are listed yet.</p>"}
+<p><a href="/archive">Earlier public catalog</a></p>
 ${privateSection}
 </body>
 </html>

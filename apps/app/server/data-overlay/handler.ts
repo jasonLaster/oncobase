@@ -18,6 +18,7 @@ export const DATA_SESSION_TTL_SECONDS = 60 * 60 * 12;
 /** Time allowed to finish signing in on diana-tnbc.com. */
 export const DATA_STATE_TTL_SECONDS = 60 * 10;
 export const MAIN_HANDOFF_PATH = "/api/data-overlay/handoff";
+const LEGACY_DATA_ORIGIN = "https://diana-omics-open-data.vercel.app";
 
 export type DataUser = { _id: string; email: string; name?: string | null };
 
@@ -309,6 +310,8 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
       }
       case "private-root":
         return servePrivate(request, rawPath!, null);
+      case "legacy-public":
+        return redirect(new URL(route.path, LEGACY_DATA_ORIGIN).toString(), PUBLIC_HEADERS);
       case "object": {
         if (route.visibility === "private") return servePrivate(request, rawPath!, route.key);
         try {
