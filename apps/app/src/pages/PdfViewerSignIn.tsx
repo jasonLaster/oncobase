@@ -3,7 +3,9 @@ import {
   WikiAuthDialog,
   type WikiActionsMenuAuthInput,
   type WikiActionsMenuUser,
+  type WikiAuthProviders,
 } from "@oncobase/wiki-shell";
+import { googleSignInError, signInWithGoogle } from "../wiki-google-auth";
 
 /** Account sign-in from the viewer: the shared password never unlocks restricted files. */
 async function submitAuth(input: WikiActionsMenuAuthInput): Promise<WikiActionsMenuUser> {
@@ -26,14 +28,21 @@ async function submitAuth(input: WikiActionsMenuAuthInput): Promise<WikiActionsM
 }
 
 /** A "Sign in" button that opens the account dialog in place and reopens the PDF on success. */
-export default function PdfViewerSignIn({ onSignedIn }: { onSignedIn: () => void }) {
-  const [open, setOpen] = useState(false);
+export default function PdfViewerSignIn({ authProviders, onSignedIn }: {
+  authProviders: WikiAuthProviders;
+  onSignedIn: () => void;
+}) {
+  const [initialError] = useState(() => googleSignInError(window.location.search));
+  const [open, setOpen] = useState(Boolean(initialError));
   return <>
     <button type="button" className="pdf-viewer-action pdf-viewer-action-primary" onClick={() => setOpen(true)}>Sign in</button>
     <WikiAuthDialog
+      authProviders={authProviders}
+      initialError={initialError}
       initialMode="signin"
       open={open}
       onAuthSubmit={submitAuth}
+      onGoogleSignIn={() => signInWithGoogle()}
       onClose={() => setOpen(false)}
       onSessionChange={user => { if (user) { setOpen(false); onSignedIn(); } }}
     />

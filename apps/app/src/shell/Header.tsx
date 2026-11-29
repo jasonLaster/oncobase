@@ -33,6 +33,7 @@ import {
 import { useShortcut } from "@oncobase/ui/shortcuts";
 import { useLocation, useNavigate } from "react-router";
 import { backendHref, returnToHref } from "../wiki-utils";
+import { googleSignInError, signInWithGoogle } from "../wiki-google-auth";
 import { requestSessionCacheCleanup, shutDownAndWipeReaderStores } from "../livestore/cache-retirement";
 import { safeLocalStorage, safeSessionStorage } from "@oncobase/safe-storage";
 import { useReaderStoreKit } from "../bootstrap/reader-queries";
@@ -112,17 +113,6 @@ export function HeaderCommandPaletteHost() {
   );
 }
 
-const GOOGLE_SIGN_IN_ERRORS: Record<string, string> = {
-  account_conflict: "This email is linked to another Google account.",
-  email_missing: "Google did not share your email address.",
-  email_unverified: "Verify your email in Google and try again.",
-  gate_required: "Enter the site password to create an account.",
-  google_denied: "Google sign-in was cancelled.",
-  google_unavailable: "Google sign-in is unavailable on this site.",
-  link_required: "Sign in with your password, then choose Connect Google in the account menu.",
-  link_email_mismatch: "Choose the Google account with the same email address.",
-};
-
 /** A sign-in asked for before the reader mounted: the pre-JS shortcut queue or `?reader-action=signin`. */
 export function startupSignInRequested(pending: string | null | undefined, search: string) {
   return pending === "signin" || new URLSearchParams(search).get("reader-action") === "signin";
@@ -135,8 +125,7 @@ export function HeaderAuthDialogHost() {
   const { authProviders, setSessionUser, signInWithGoogle, submitAuth } = useWikiViteAuth();
   const [initialError] = useState(() => {
     if (typeof window === "undefined") return "";
-    const code = new URLSearchParams(window.location.search).get("auth_error");
-    return code ? GOOGLE_SIGN_IN_ERRORS[code] ?? "Google sign-in failed. Please try again." : "";
+    return googleSignInError(window.location.search);
   });
   // A startup sign-in request, captured once per mount as data (it renders
   // nothing itself). A client render opens the dialog in its first render, as
@@ -261,18 +250,6 @@ function useWikiAuthState() {
     return data.user;
   }, [parseAuthResponse]);
 
-  const signInWithGoogle = useCallback((link = false) => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("reader-action");
-    url.searchParams.delete("auth_error");
-    window.location.assign(
-      backendHref("/api/auth/google", {
-        redirect: `${url.pathname}${url.search}${url.hash}`,
-        ...(link ? { link: "1" } : {}),
-      }),
-    );
-  }, []);
-
   const signOut = useCallback(async () => {
     clearStartupSnapshot();
     await fetch(backendHref("/api/auth/signout"), {
@@ -291,7 +268,7 @@ function useWikiAuthState() {
     signInWithGoogle,
     signOut,
     submitAuth,
-  }), [accountPending, authProviders, sessionLoading, sessionUser, signInWithGoogle, signOut, submitAuth]);
+  }), [accountPending, authProviders, sessionLoading, sessionUser, signOut, submitAuth]);
 }
 
 export function ViteActionsMenu({ trigger }: { trigger?: WikiActionsMenuProps["trigger"] } = {}) {

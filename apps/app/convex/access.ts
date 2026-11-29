@@ -624,12 +624,53 @@ export const deleteUsers = mutation({
 
       revokedSessions += await deleteUserSessions(ctx, site, userId);
 
+      if (site.siteId) {
+        const siteId = site.siteId;
+        const requests = await ctx.db.query("pdfAccessRequests")
+          .withIndex("by_site_user_path", q => q.eq("siteId", siteId).eq("userId", userId))
+          .collect();
+        await Promise.all(requests.map(request => ctx.db.delete(request._id)));
+      }
       await ctx.db.delete(userId);
       deleted += 1;
     }
     if (deleted) await bumpAccessRevision(ctx, site.siteId);
 
     return { deleted, revokedSessions };
+  },
+});
+
+export const requestPdfAccess = mutation({
+  args: { siteSlug: v.string(), userId: v.id("users"), path: v.string() },
+  handler: async (ctx, { siteSlug, userId, path }) => {
+    const site = await requireSite(ctx, siteSlug);
+    const user = await ctx.db.get(userId);
+    const siteId = site.siteId;
+    if (!siteId || !user || !rowBelongsToSite(user, site)) return false;
+
+    const existing = await ctx.db.query("pdfAccessRequests")
+      .withIndex("by_site_user_path", q => q.eq("siteId", siteId).eq("userId", userId).eq("path", path))
+      .first();
+    if (!existing) await ctx.db.insert("pdfAccessRequests", { siteId, userId, path });
+    return true;
+  },
+});
+
+export const listPdfAccessRequests = query({
+  args: { siteSlug: v.string() },
+  handler: async (ctx, { siteSlug }) => {
+    const { siteId } = await requireSite(ctx, siteSlug);
+    if (!siteId) return [];
+    const requests = await ctx.db.query("pdfAccessRequests")
+      .withIndex("by_site", q => q.eq("siteId", siteId))
+      .order("desc")
+      .collect();
+    return requests.map(request => ({
+      id: request._id,
+      userId: request.userId,
+      path: request.path,
+      requestedAt: request._creationTime,
+    }));
   },
 });
 

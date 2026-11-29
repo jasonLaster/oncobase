@@ -2317,6 +2317,18 @@ test("PDF navigation opens the viewer without disclosing access and keeps origin
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("direct PDF navigation reaches the viewer before sign-in while file bytes stay gated", async () => {
+  const handler = createWikiApiHandler(createFakeConvexClient({ passwordGate: true }) as never);
+  for (const path of ["private/plan.pdf", "private/missing.pdf"]) {
+    const fileUrl = `/api/file?path=${encodeURIComponent(path)}`;
+    const view = await handler(request(fileUrl, { headers: { Accept: "text/html" } }));
+    expect(view?.status).toBe(302);
+    expect(view?.headers.get("location")).toBe(`/tools/pdf-viewer?path=${encodeURIComponent(path)}`);
+    expect((await handler(request(fileUrl)))?.status).toBe(401);
+    expect((await handler(request(fileUrl + "&download=1", { headers: { Accept: "text/html" } })))?.status).toBe(401);
+  }
+});
+
 describe("P11 content-addressed private reads", () => {
   const YEAR = "private, max-age=31536000, immutable";
   const versionedAssets: FakeAsset[] = [

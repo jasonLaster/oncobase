@@ -53,7 +53,11 @@ export async function handleAdminRequest(
   if (request.method === "GET" && url.pathname === "/api/admin/access") {
     const view = url.searchParams.get("view");
     if (view === "users") {
-      return Response.json(await getAccessUsersAndRoles(client, siteSlug), {
+      const [access, pdfAccessRequests] = await Promise.all([
+        getAccessUsersAndRoles(client, siteSlug),
+        client.query(api.access.listPdfAccessRequests, { siteSlug }),
+      ]);
+      return Response.json({ ...access, pdfAccessRequests }, {
         headers: { "Cache-Control": "private, no-store", Vary: "Cookie, Host" },
       });
     }

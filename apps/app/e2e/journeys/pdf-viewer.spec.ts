@@ -89,7 +89,7 @@ test("a restricted PDF asks a password-only reader to sign in with an account, t
   await page.goto("/tools/pdf-viewer?path=private%2Freport.pdf");
   const alert = page.getByRole("alert");
   await expect(alert.getByRole("heading", { name: "Sign in to open this PDF" })).toBeVisible();
-  await expect(alert).toContainText("shared site password doesn't open restricted files");
+  await expect(alert).toContainText("Sign in with your wiki account");
   await expect.poll(() => reports.length).toBe(1);
   expect(reports[0]).toMatchObject({ source: "pdf-viewer", stage: "open", path: "private/report.pdf", context: { pdfjs: expect.any(String) } });
   // The download is the same restricted file, so it waits for sign-in too.
@@ -108,6 +108,29 @@ test("a restricted PDF asks a password-only reader to sign in with an account, t
   await expect(page.getByRole("link", { name: "Download", exact: true })).toHaveAttribute("href", /download=1/);
 });
 
+test("Google sign-in returns to the requested PDF and page", async ({ page }) => {
+  await installWikiApiMocks(page);
+  let signedIn = false;
+  const viewer = "/tools/pdf-viewer?path=private%2Freport.pdf&v=pdf-v1#page=2";
+  await page.route("**/api/file?**", route => signedIn
+    ? route.fulfill({ contentType: "application/pdf", body: samplePdf() })
+    : route.fulfill({ status: 404, body: "File not found" }));
+  await page.route("**/api/auth/session", route => route.fulfill({ json: {
+    user: null, authProviders: { google: true, password: true },
+  } }));
+  await page.route("**/api/auth/google?**", route => {
+    const returnTo = new URL(route.request().url()).searchParams.get("redirect");
+    expect(returnTo).toBe(viewer);
+    signedIn = true;
+    return route.fulfill({ status: 302, headers: { Location: viewer } });
+  });
+  await page.goto(viewer);
+  await page.getByRole("alert").getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page.locator(".textLayer")).toContainText("Synthetic report page 2");
+  await expect(page).toHaveURL(/#page=2$/);
+});
+
 test("a signed-in reader without access is told so, not asked to sign in again", async ({ page }) => {
   await installWikiApiMocks(page);
   await page.route("**/api/file?**", route => route.fulfill({ status: 404, body: "File not found" }));
@@ -115,7 +138,8 @@ test("a signed-in reader without access is told so, not asked to sign in again",
   await page.route("**/api/client-errors", route => route.fulfill({ status: 204 }));
   await page.goto("/tools/pdf-viewer?path=private%2Freport.pdf");
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Your account doesn't have access to this PDF");
+  await expect(alert).toContainText("Your account doesn’t have access to this PDF");
+  await expect(alert.getByRole("button", { name: "Request access" })).toBeEnabled();
   await expect(alert.getByRole("button", { name: "Sign in" })).toHaveCount(0);
   await expect(alert.getByRole("link", { name: "Source page" })).toHaveAttribute("href", "/private/report");
   await expect(page.getByRole("button", { name: "Download", exact: true })).toBeDisabled();

@@ -17,6 +17,7 @@ const ADMIN = {
 };
 const NONCE = `${Date.now().toString(36)}${crypto.randomBytes(2).toString("hex")}`;
 const ROLE_NAME = `E2E role ${NONCE}`;
+const targetPassword = crypto.randomUUID();
 const targets = ["One", "Two", "Three"].map((label) => ({
   name: `E2E ${NONCE} ${label}`,
   email: `e2e-${NONCE}-${label.toLowerCase()}@playwright.invalid`,
@@ -47,7 +48,7 @@ test.describe("admin (real backend)", () => {
       const passwordSalt = createPasswordSalt();
       await client.mutation(api.users.create, {
         siteSlug: SITE, email: target.email, name: target.name,
-        passwordSalt, passwordHash: hashPassword(crypto.randomUUID(), passwordSalt),
+        passwordSalt, passwordHash: hashPassword(targetPassword, passwordSalt),
       });
     }
   });
@@ -91,6 +92,38 @@ test.describe("admin (real backend)", () => {
 
     await page.reload();
     await expect(roleSelect(page, targets[0].name)).toHaveText(ROLE_NAME);
+  });
+
+  test("a PDF access request reaches the admin users pane once without granting access", async ({ page }) => {
+    const reader = targets[1];
+    await signIn(page, { email: reader.email, password: targetPassword });
+    const path = "private/lab-report.pdf";
+    const pdfUrl = `/api/file?path=${encodeURIComponent(path)}`;
+    await page.goto(pdfUrl);
+    const requestUrl = "/api/wiki/pdf-access-requests";
+    const origin = new URL(page.url()).origin;
+    expect((await page.request.post(requestUrl, {
+      headers: { Origin: "https://other.example" }, data: { path },
+    })).status()).toBe(403);
+    expect((await page.request.post(requestUrl, {
+      headers: { Origin: origin }, data: { path: "../report.pdf" },
+    })).status()).toBe(400);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await expect(page.getByRole("heading", { name: "PDF access required" })).toBeVisible();
+      await page.getByRole("button", { name: "Request access", exact: true }).click();
+      await expect(page.getByText("Access request sent to the site admins.")).toBeVisible();
+      await page.reload();
+    }
+    expect((await page.request.get(pdfUrl)).status()).toBe(404);
+    expect((await page.request.get("/api/admin/access?view=users")).status()).toBe(401);
+
+    await page.request.post("/api/auth/signout");
+    await signIn(page, ADMIN);
+    await page.goto("/admin/users");
+    const requests = page.getByRole("region", { name: "PDF access requests" });
+    const row = requests.getByRole("row").filter({ hasText: reader.email });
+    await expect(row).toHaveCount(1);
+    await expect(row.getByRole("link", { name: path })).toHaveAttribute("href", `/tools/pdf-viewer?path=${encodeURIComponent(path)}`);
   });
 
   test("an admin bulk-assigns a role to several users and deletes them", async ({ page }) => {

@@ -158,7 +158,14 @@ export function createWikiApiHandler(client = createClient()) {
         // the password: serve only those, with education-scoped documents.
         const readOnly = request.method === "GET" || request.method === "HEAD";
         if (gate.response.status !== 401 || siteSlug !== DEFAULT_SITE_SLUG || !readOnly ||
-          !route.educationRead?.(new URL(request.url))) return gate.response;
+          !route.educationRead?.(new URL(request.url))) {
+          if (gate.response.status === 401 && pathname === "/api/file" && request.headers.get("Accept")?.includes("text/html")) {
+            const { pdfViewerRedirect } = await import("./api/files");
+            const redirect = pdfViewerRedirect(request);
+            if (redirect) return redirect;
+          }
+          return gate.response;
+        }
         educationOnly = true;
       }
     }

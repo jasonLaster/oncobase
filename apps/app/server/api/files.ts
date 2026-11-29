@@ -134,6 +134,24 @@ export function isStoredFileAssetSensitive(
   return asset.sensitive || siblingDocument?.sensitive === true;
 }
 
+/** PDF navigation goes through the viewer, which applies the site and account gates. */
+export function pdfViewerRedirect(request: Request) {
+  if (request.method !== "GET" || !request.headers.get("Accept")?.includes("text/html") ||
+      request.headers.has("Range")) return null;
+  const { searchParams } = new URL(request.url);
+  const filePath = searchParams.get("path");
+  if (!filePath || searchParams.has("download") || searchParams.has("raw")) return null;
+  const normalized = normalizeFilePath(filePath);
+  if (path.extname(normalized).toLowerCase() !== ".pdf") return null;
+  const params = new URLSearchParams({ path: normalized });
+  const version = searchParams.get(WIKI_VERSION_PARAM);
+  if (version) params.set(WIKI_VERSION_PARAM, version);
+  return new Response(null, { status: 302, headers: {
+    Location: `/tools/pdf-viewer?${params}`,
+    ...PRIVATE_FILE_DENIAL_HEADERS,
+  } });
+}
+
 export async function handleFileRequest(
   request: Request,
   client: ConvexHttpClient,
@@ -152,20 +170,9 @@ export async function handleFileRequest(
   if (!mimeType) return new Response("File type not supported", { status: 400 });
 
   const ext = path.extname(normalized).toLowerCase();
-  // Browser navigation opens the application viewer; PDF.js and API clients
-  // still receive the original bytes, including range responses. Every PDF
-  // navigation redirects, before any lookup, so the redirect cannot disclose
-  // whether a restricted asset exists. The viewer's own fetch is authorized
-  // and, when denied, offers account sign-in instead of a bare 404.
-  if (ext === ".pdf" && request.headers.get("Accept")?.includes("text/html") &&
-      !url.searchParams.has("download") && !url.searchParams.has("raw") &&
-      !request.headers.has("Range") && !educationOnly) {
-    // `v` rides along so the viewer's own fetch is the versioned one (P11).
-    const version = url.searchParams.get(WIKI_VERSION_PARAM);
-    return new Response(null, { status: 302, headers: {
-      Location: `/tools/pdf-viewer?path=${encodeURIComponent(normalized)}${version ? `&${WIKI_VERSION_PARAM}=${encodeURIComponent(version)}` : ""}`,
-      ...PRIVATE_FILE_DENIAL_HEADERS,
-    } });
+  if (ext === ".pdf" && !educationOnly) {
+    const redirect = pdfViewerRedirect(request);
+    if (redirect) return redirect;
   }
 
   const filename = path.basename(normalized);

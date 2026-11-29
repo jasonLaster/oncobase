@@ -521,6 +521,14 @@ export default defineSchema({
     .index("by_site_user", ["siteId", "userId"])
     .index("by_site_role", ["siteId", "roleId"]),
 
+  pdfAccessRequests: defineTable({
+    siteId: v.id("sites"),
+    userId: v.id("users"),
+    path: v.string(),
+  })
+    .index("by_site_user_path", ["siteId", "userId", "path"])
+    .index("by_site", ["siteId"]),
+
   userSessions: defineTable({
     siteId: v.optional(v.id("sites")),
     userId: v.id("users"),

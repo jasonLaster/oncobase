@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
-import { getDocument, GlobalWorkerOptions, TextLayer, version as pdfjsVersion, type PDFDocumentProxy, type RenderTask } from "pdfjs-dist";
+import { getDocument, GlobalWorkerOptions, ResponseException, TextLayer, version as pdfjsVersion, type PDFDocumentProxy, type RenderTask } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { withContentVersion } from "@oncobase/wiki-content";
 import { NumberInput, NumberInputControl } from "@oncobase/ui/number-input";
 import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarInput } from "@oncobase/ui/toolbar";
+import type { WikiAuthProviders } from "@oncobase/wiki-shell";
+import { PdfAccessRequest } from "./PdfAccessRequest";
 import "./pdf-viewer-styles";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -14,19 +16,13 @@ const PdfViewerSignIn = lazy(() => import("./PdfViewerSignIn"));
 
 /** Why a PDF didn't open, as far as the viewer can tell without disclosing more than the server does. */
 type OpenFailure =
-  | { kind: "invalid" }
-  // Restricted, missing, or unreachable; the account state picks the message.
-  | { kind: "unavailable"; account: "checking" | "signed-out" | "signed-in" };
+  | { kind: "invalid" | "checking" | "signed-in" | "unreachable" }
+  | { kind: "signed-out"; authProviders: WikiAuthProviders };
 
-async function hasAccountSession() {
-  try {
-    const response = await fetch("/api/auth/session", { credentials: "same-origin" });
-    if (!response.ok) return false;
-    const data = await response.json() as { user?: unknown };
-    return Boolean(data.user);
-  } catch {
-    return false;
-  }
+async function checkAccountSession(signal: AbortSignal) {
+  const response = await fetch("/api/auth/session", { credentials: "same-origin", signal });
+  if (!response.ok) throw new Error("Could not check account session");
+  return await response.json() as { user?: unknown; authProviders?: WikiAuthProviders };
 }
 
 type ReportContext = Record<string, string | number | boolean | null>;
@@ -83,6 +79,7 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
       iccUrl: "/pdf-assets/iccs/",
     });
     let active = true;
+    const sessionCheck = new AbortController();
     void task.promise.then(document => {
       if (!active) return;
       setPdf(document);
@@ -96,19 +93,31 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
         setError("The stored file is not a valid PDF. Download the original or check its source page for a replacement.");
         return;
       }
-      // The server answers a restricted file and a missing one the same way;
-      // the reader's own account state decides what to suggest.
-      setFailure({ kind: "unavailable", account: "checking" });
-      setError("This PDF could not be opened.");
-      void hasAccountSession().then(signedIn => {
+      if (!(cause instanceof ResponseException) || ![401, 403, 404].includes(cause.status)) {
+        setFailure({ kind: "unreachable" });
+        setError("This PDF could not be opened. Reload the page to try again.");
+        return;
+      }
+      // A restricted file and a missing file return the same response.
+      setFailure({ kind: "checking" });
+      setError("Checking your sign-in…");
+      void checkAccountSession(sessionCheck.signal).then(({ user, authProviders }) => {
         if (!active) return;
-        setFailure({ kind: "unavailable", account: signedIn ? "signed-in" : "signed-out" });
-        setError(signedIn
-          ? "Your account doesn't have access to this PDF, or it is no longer available."
-          : "This PDF may be restricted to readers with an account. The shared site password doesn't open restricted files. Sign in with your account to open it.");
+        setFailure(user ? { kind: "signed-in" } : { kind: "signed-out", authProviders: authProviders ?? { password: true } });
+        setError(user
+          ? "Your account doesn’t have access to this PDF. A site admin can review your request."
+          : "Sign in with your wiki account to open a restricted PDF.");
+      }).catch(() => {
+        if (!active) return;
+        setFailure({ kind: "unreachable" });
+        setError("Your account session could not be checked. Reload the page to try again.");
       });
     });
-    return () => { active = false; void task.destroy(); };
+    return () => {
+      active = false;
+      sessionCheck.abort();
+      void task.destroy();
+    };
   }, [attempt, fileUrl, name, path]);
 
   useEffect(() => {
@@ -185,10 +194,9 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
     <header className="pdf-viewer-header">
       <a className="pdf-viewer-back" href="/">← Wiki</a>
       <h1 title={path}>{name}</h1>
-      {failure?.kind === "unavailable"
-        // The download is the same restricted file; offer it once the PDF opens.
+      {failure && failure.kind !== "invalid"
         ? <button type="button" className="pdf-viewer-download" disabled
-          title={failure.account === "signed-in" ? "This PDF isn't available to your account" : "Sign in to download"}>Download</button>
+          title={failure.kind === "signed-out" ? "Sign in to download" : "Download unavailable"}>Download</button>
         : <a className="pdf-viewer-download" href={`${fileUrl}&download=1`} download={name}>Download</a>}
     </header>
     <Toolbar className="pdf-viewer-toolbar" aria-label="PDF controls">
@@ -209,14 +217,16 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
       </ToolbarGroup>
     </Toolbar>
     <div className="pdf-viewer-content" ref={container} tabIndex={0} aria-label="PDF page">
-      {error ? <div className="pdf-viewer-message" role="alert" data-pdf-viewer-failure={failure?.kind === "unavailable" ? failure.account : failure?.kind}>
-        {failure?.kind === "unavailable" && failure.account === "signed-out" ? <h2>Sign in to open this PDF</h2> : null}
+      {error ? <div className="pdf-viewer-message" role={failure?.kind === "checking" ? "status" : "alert"} data-pdf-viewer-failure={failure?.kind}>
+        {failure?.kind === "signed-out" ? <h2>Sign in to open this PDF</h2> : null}
+        {failure?.kind === "signed-in" ? <h2>PDF access required</h2> : null}
         <p>{error}</p>
         <div className="pdf-viewer-actions">
-          {failure?.kind === "unavailable" && failure.account === "signed-out"
-            ? <Suspense fallback={null}><PdfViewerSignIn onSignedIn={reopen} /></Suspense>
+          {failure?.kind === "signed-out"
+            ? <Suspense fallback={null}><PdfViewerSignIn authProviders={failure.authProviders} onSignedIn={reopen} /></Suspense>
             : null}
-          {failure?.kind === "unavailable" && failure.account === "checking"
+          {failure?.kind === "signed-in" ? <PdfAccessRequest path={path} /> : null}
+          {failure?.kind === "checking"
             ? null
             : <a href={`/${path.replace(/\.pdf$/i, "")}`}>Source page</a>}
           <a href="/">Back to the wiki</a>

@@ -61,6 +61,7 @@ type AccessData = {
 type UsersData = {
   users: AccessUser[];
   roles: AccessRole[];
+  pdfAccessRequests?: Array<{ id: string; userId: string; path: string; requestedAt: number }>;
 };
 
 type SaveResult = { ok: boolean; error?: string };
@@ -190,8 +191,11 @@ function RoleSelect({ label, roles, value, defaultValue, disabled, onValueChange
 
 function AdminUsersPage() {
   const { data, error, reload } = useAccessData("users");
-  const users = (data as UsersData | null)?.users ?? [];
-  const roles = (data as UsersData | null)?.roles ?? [];
+  const usersData = data as UsersData | null;
+  const users = usersData?.users ?? [];
+  const roles = usersData?.roles ?? [];
+  const usersById = new Map(users.map(user => [user._id, user]));
+  const pdfAccessRequests = (usersData?.pdfAccessRequests ?? []).filter(request => usersById.has(request.userId));
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkRoleId, setBulkRoleId] = useState("");
   const [status, setStatus] = useState("");
@@ -238,6 +242,37 @@ function AdminUsersPage() {
         <h1>Users</h1>
         <p className="admin-muted">{users.length} users, {roles.length} roles</p>
         {error ? <p className="admin-error">{error}</p> : null}
+        {pdfAccessRequests.length > 0 ? (
+          <section aria-labelledby="pdf-access-requests-heading">
+            <h2 id="pdf-access-requests-heading">PDF access requests</h2>
+            <div className="admin-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Requested by</th>
+                    <th>PDF</th>
+                    <th>Requested</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pdfAccessRequests.map(request => {
+                    const user = usersById.get(request.userId)!;
+                    const requestedAt = new Date(request.requestedAt);
+                    return (
+                      <tr key={request.id}>
+                        <td>{user.name || user.email}{user.name ? <small>{user.email}</small> : null}</td>
+                        <td>
+                          <a href={`/tools/pdf-viewer?path=${encodeURIComponent(request.path)}`}>{request.path}</a>
+                        </td>
+                        <td><time dateTime={requestedAt.toISOString()}>{requestedAt.toLocaleString()}</time></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
         <Toolbar aria-label="Selected users" className="admin-toolbar">
           <span aria-live="polite">{selected.length > 0 ? `${selected.length} selected` : status || "No selection"}</span>
           <RoleSelect
