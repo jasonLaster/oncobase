@@ -310,7 +310,9 @@ const storeGzipBudget = 828_500;
 // (4,440.8 -> 4,460.6 KiB, main -> branch, local): 4,552,000 -> 4,572,000.
 // The account dialog and its inputs now load when readers open sign-in.
 // The local lazy pool measures 4475.5 KiB; allow 4 KiB for hosted variation.
-const lazyGzipBudget = 4_587_000;
+// Sprig's 3D scene and reactions load when a reader starts a Talk call.
+// The local lazy pool now measures 4479.8 KiB; keep about 4 KiB for hosted variation.
+const lazyGzipBudget = 4_591_500;
 
 function formatBytes(bytes: number) {
   return `${(bytes / 1024).toFixed(1)} KiB`;

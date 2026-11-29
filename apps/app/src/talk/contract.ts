@@ -1,3 +1,7 @@
+export type AvatarReaction = "laugh" | "celebrate" | "twirl";
+
+export const AVATAR_REACTION_MS = 1_000;
+
 /** What the reader sends into a "Talk with the page" call. The prompt, model
  * and tools are server-only (server/api/page-talk.ts). The page text arrives
  * over the call's data channel from /api/page-copy, which already applies the

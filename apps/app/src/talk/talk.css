@@ -65,10 +65,10 @@
  * button, and hovering it (or focusing inside it) reveals a hang-up button. */
 .wiki-vite-talk-live { align-items: flex-end; }
 .wiki-vite-talk-stage {
-  height: 76px;
+  height: 88px;
   position: relative;
   transition: opacity 200ms ease, transform 220ms cubic-bezier(0.4, 0, 1, 1);
-  width: 76px;
+  width: 88px;
 }
 .wiki-vite-talk-live[data-leaving="true"] .wiki-vite-talk-stage { opacity: 0; transform: scale(0.6); }
 .wiki-vite-talk-orb {
@@ -77,7 +77,7 @@
   border-radius: 50%;
   cursor: pointer;
   display: block;
-  filter: drop-shadow(0 10px 18px rgb(15 23 42 / 0.25));
+  filter: drop-shadow(0 8px 14px rgb(15 23 42 / 0.21));
   height: 100%;
   padding: 0;
   position: relative;
@@ -92,14 +92,11 @@
   inset: 10px;
   position: absolute;
 }
-/* The avatar bobs inside a still button, so the click target doesn't move. */
 .wiki-vite-talk-orb .wiki-vite-talk-avatar {
-  animation: wiki-vite-talk-pop 420ms 80ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards, wiki-vite-talk-float 4.5s 500ms ease-in-out infinite;
+  animation: wiki-vite-talk-pop 420ms 80ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
   height: 100%;
   width: 100%;
 }
-.wiki-vite-talk-orb .wiki-vite-talk-avatar svg { transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.wiki-vite-talk-stage:is(:hover, :focus-within) .wiki-vite-talk-avatar svg { transform: scale(1.05); }
 .wiki-vite-talk-badge {
   align-items: center;
   background: var(--panel);
@@ -121,20 +118,25 @@
   border-color: #dc2626;
   box-shadow: 0 6px 14px rgb(220 38 38 / 0.35);
   color: #fff;
-  left: -4px;
+  left: -22px;
   opacity: 0;
+  pointer-events: none;
   position: absolute;
-  top: -4px;
+  top: -7px;
   transform: scale(0.5) rotate(-45deg);
   transition: opacity 180ms ease, transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 160ms ease;
   z-index: 1;
 }
 .wiki-vite-talk-end:hover { background: #b91c1c; border-color: #b91c1c; }
-.wiki-vite-talk-stage:is(:hover, :focus-within) .wiki-vite-talk-end { opacity: 1; transform: none; }
-/* A pointer over the hidden button is over the stage, so it is always shown
- * by the time it can be clicked. Touch screens have no hover, so it stays out. */
+.wiki-vite-talk-stage:is(:hover, :focus-within) .wiki-vite-talk-end {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+/* Keep the leaf silhouette clear and give the visible touch control a 44px target. */
 @media (hover: none) {
-  .wiki-vite-talk-end { opacity: 1; transform: none; }
+  .wiki-vite-talk-end { opacity: 1; pointer-events: auto; transform: none; }
+  .wiki-vite-talk-end::before { content: ""; inset: -8px; position: absolute; }
 }
 .wiki-vite-talk-status {
   clip: rect(0 0 0 0);
@@ -146,32 +148,81 @@
   width: 1px;
 }
 
-/* The avatar (TalkAvatar). The live audio level drives it through --talk-level. */
-.wiki-vite-talk-avatar { --talk-level: 0; display: block; flex-shrink: 0; position: relative; }
-.wiki-vite-talk-avatar svg { display: block; overflow: visible; position: relative; }
-.wiki-vite-talk-avatar-eyes { animation: wiki-vite-talk-blink 5s infinite; transform-box: fill-box; transform-origin: center; transition: transform 160ms ease; }
-.wiki-vite-talk-avatar-mouth { transform: scaleY(0.25); transform-box: fill-box; transform-origin: center; }
-.wiki-vite-talk-avatar-ears { transform-box: fill-box; transform-origin: 50% 100%; }
-.wiki-vite-talk-avatar-halo {
-  background: #2563eb;
-  border-radius: 50%;
-  inset: 8%;
-  opacity: calc(0.12 + var(--talk-level) * 0.4);
-  position: absolute;
-  transform: scale(calc(1.02 + var(--talk-level) * 0.3));
-  transition: transform 80ms linear;
+.wiki-vite-talk-avatar {
+  display: block;
+  pointer-events: none;
+  position: relative;
 }
-.wiki-vite-talk-avatar-ears { transition: transform 160ms ease; }
-.wiki-vite-talk-avatar-mouth { transition: transform 70ms linear; }
-.wiki-vite-talk-avatar[data-state="speaking"] .wiki-vite-talk-avatar-mouth { transform: scaleY(calc(0.25 + var(--talk-level) * 1.6)); }
-.wiki-vite-talk-avatar[data-state="hearing"] .wiki-vite-talk-avatar-eyes { transform: scale(1.12); animation: none; }
-.wiki-vite-talk-avatar[data-state="hearing"] .wiki-vite-talk-avatar-ears { transform: translateY(-1.5px) scale(1.12); }
-.wiki-vite-talk-avatar[data-state="speaking"] .wiki-vite-talk-avatar-ears { animation: wiki-vite-talk-sway 1.6s ease-in-out infinite; }
-.wiki-vite-talk-avatar[data-state="thinking"] .wiki-vite-talk-avatar-eyes { animation: wiki-vite-talk-ponder 1.4s ease-in-out infinite; }
-.wiki-vite-talk-avatar:is([data-state="thinking"], [data-state="connecting"]) .wiki-vite-talk-avatar-halo { animation: wiki-vite-talk-pulse 1.2s ease-in-out infinite; }
-.wiki-vite-talk-avatar[data-state="muted"] { filter: grayscale(0.7); }
-.wiki-vite-talk-avatar[data-state="muted"] .wiki-vite-talk-avatar-eyes { transform: scaleY(0.15); animation: none; }
-.wiki-vite-talk-avatar[data-state="muted"] .wiki-vite-talk-avatar-halo { opacity: 0; }
+.wiki-vite-talk-avatar-surface,
+.wiki-vite-talk-avatar-surface :is(canvas, img) {
+  display: block;
+  inset: 0;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.wiki-vite-talk-avatar-surface[data-rendered] img { visibility: hidden; }
+.wiki-vite-talk-avatar-surface:not([data-rendered]) canvas { visibility: hidden; }
+.wiki-vite-talk-avatar-halo {
+  background: radial-gradient(circle at 34% 24%, #faf2ff, #efe2fa 65%, #d6c2ef);
+  border-radius: 50%;
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.7), inset 0 -2px 4px rgb(105 71 151 / 0.14);
+  inset: 9% 8% 7%;
+  position: absolute;
+}
+.wiki-vite-talk-avatar[data-state="hearing"] .wiki-vite-talk-avatar-halo {
+  transform: scale(calc(1 + var(--talk-level, 0) * 0.08));
+}
+.wiki-vite-talk-avatar:is([data-state="thinking"], [data-state="connecting"]) .wiki-vite-talk-avatar-halo {
+  animation: wiki-vite-talk-pulse 1.6s ease-in-out infinite;
+}
+.wiki-vite-talk-avatar[data-state="muted"] { filter: grayscale(0.68); }
+
+.wiki-vite-talk-sparkles {
+  inset: 0;
+  position: absolute;
+}
+.wiki-vite-talk-sparkles > span {
+  animation: wiki-vite-talk-sparkle 840ms ease-out both;
+  color: #f6b33e;
+  filter: drop-shadow(0 0 3px rgb(254 201 102 / 0.65));
+  height: 13px;
+  position: absolute;
+  width: 13px;
+}
+.wiki-vite-talk-sparkles > span::before {
+  background: linear-gradient(140deg, #fff9c9 8%, currentColor 58%);
+  clip-path: polygon(50% 0%, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0% 50%, 37% 37%);
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+.wiki-vite-talk-sparkles > span:nth-child(1) {
+  --sparkle-x: -7px;
+  left: 2%;
+  top: 36%;
+}
+.wiki-vite-talk-sparkles > span:nth-child(2) {
+  --sparkle-x: 6px;
+  animation-delay: 90ms;
+  right: 3%;
+  top: 24%;
+}
+.wiki-vite-talk-sparkles > span:nth-child(3) {
+  --sparkle-x: 3px;
+  animation-delay: 140ms;
+  height: 9px;
+  right: 20%;
+  top: 4%;
+  width: 9px;
+}
+
+@keyframes wiki-vite-talk-sparkle {
+  0% { opacity: 0; transform: translateY(5px) scale(0.38) rotate(-18deg); }
+  25% { opacity: 1; transform: translateY(0) scale(1.18) rotate(6deg); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--sparkle-x), -9px) scale(0.72) rotate(24deg); }
+}
 
 /* The heading the voice is talking about. */
 [data-test-id="document-article"] [data-talk-pointed="true"] {
@@ -181,23 +232,20 @@
   transition: background 300ms ease, box-shadow 300ms ease;
 }
 
-@keyframes wiki-vite-talk-blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.1); } }
-@keyframes wiki-vite-talk-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 @keyframes wiki-vite-talk-disc-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.4); } }
 @keyframes wiki-vite-talk-pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
-@keyframes wiki-vite-talk-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-@keyframes wiki-vite-talk-ponder { 0%, 100% { transform: translate(-1.5px, -1px); } 50% { transform: translate(1.5px, -1px); } }
-@keyframes wiki-vite-talk-pulse { 0%, 100% { opacity: 0.14; transform: scale(1.02); } 50% { opacity: 0.34; transform: scale(1.16); } }
+@keyframes wiki-vite-talk-pulse { 0%, 100% { opacity: 0.78; transform: scale(1); } 50% { opacity: 1; transform: scale(1.07); } }
 @keyframes wiki-vite-talk-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 767px) {
   .wiki-vite-talk { bottom: calc(2rem + env(safe-area-inset-bottom)); right: 16px; }
-  .wiki-vite-talk-stage { height: 64px; width: 64px; }
+  .wiki-vite-talk-stage { height: 76px; width: 76px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wiki-vite-talk-orb .wiki-vite-talk-avatar, .wiki-vite-talk-card, .wiki-vite-talk-avatar *, .wiki-vite-talk-stage, .wiki-vite-talk-end { animation: none !important; transition: none !important; }
   .wiki-vite-talk-orb::before { display: none; }
+  .wiki-vite-talk-avatar[data-state="hearing"] .wiki-vite-talk-avatar-halo { transform: none; }
 }
 
 /* The consent card is a non-modal dialog in the top layer, so it carries the

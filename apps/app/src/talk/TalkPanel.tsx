@@ -16,6 +16,7 @@ import { contentSlugFromRouteSlug, hrefForSlug, slugFromPath } from "../wiki-uti
 import { findTalkPage } from "./find-page";
 import { PageConversation, type PageTalkStatus, type TalkPage } from "./page-conversation";
 import { TalkAvatar } from "./TalkAvatar";
+import { AVATAR_REACTION_MS, type AvatarReaction } from "./contract";
 import talkCss from "./talk.css?inline";
 
 // The reader ships one eager stylesheet (cssCodeSplit is off), so the call's
@@ -134,6 +135,7 @@ export function TalkPanel({ onClose }: { onClose: () => void }) {
   const [muted, setMuted] = useState(false);
   const [ended, setEnded] = useState<Ended | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [reaction, setReaction] = useState<{ kind: AvatarReaction; startedAt: number } | null>(null);
   const avatar = useRef<HTMLSpanElement>(null);
   const transport = useRef<TalkTransport | null>(null);
   const conversation = useRef<PageConversation | null>(null);
@@ -152,6 +154,7 @@ export function TalkPanel({ onClose }: { onClose: () => void }) {
     let stopLevels = () => {};
     let idleTimer: ReturnType<typeof setTimeout>;
     let callTimer: ReturnType<typeof setTimeout>;
+    let reactionTimer: ReturnType<typeof setTimeout> | undefined;
     const finish = (result: Ended) => {
       if (cancelled) return;
       transport.current?.close();
@@ -171,6 +174,15 @@ export function TalkPanel({ onClose }: { onClose: () => void }) {
       pointAt: heading => pointAtHeading(heading),
       onStatus: setStatus,
       onActivity: resetIdle,
+      onReaction: kind => {
+        if (kind === "twirl" && reactionTimer !== undefined) return;
+        clearTimeout(reactionTimer);
+        setReaction({ kind, startedAt: performance.now() });
+        reactionTimer = setTimeout(() => {
+          reactionTimer = undefined;
+          setReaction(null);
+        }, AVATAR_REACTION_MS);
+      },
       findPage: request => findTalkPage(reader.current.pages, request, reader.current.scope),
       navigate: slug => reader.current.navigate(hrefForSlug(slug)),
       goBack: () => {
@@ -221,6 +233,7 @@ export function TalkPanel({ onClose }: { onClose: () => void }) {
       window.removeEventListener("pagehide", hangUp);
       clearTimeout(idleTimer);
       clearTimeout(callTimer);
+      clearTimeout(reactionTimer);
       clearTimeout(stateTimer);
       unsubscribeState();
       stopLevels();
@@ -260,7 +273,7 @@ export function TalkPanel({ onClose }: { onClose: () => void }) {
         <p>{ended.message}</p>
         {ended.retry ? (
           <div className="wiki-vite-talk-actions">
-            <Button className="wiki-vite-talk-primary" onClick={() => { setEnded(null); setStatus("connecting"); setMuted(false); setAttempt(value => value + 1); }}><Mic size={15} />Talk again</Button>
+            <Button className="wiki-vite-talk-primary" onClick={() => { setEnded(null); setStatus("connecting"); setMuted(false); setReaction(null); setAttempt(value => value + 1); }}><Mic size={15} />Talk again</Button>
           </div>
         ) : null}
       </section>
@@ -288,7 +301,7 @@ export function TalkPanel({ onClose }: { onClose: () => void }) {
               onPressedChange={setMicrophoneMuted}
             />}
           >
-            <TalkAvatar ref={avatar} state={muted ? "muted" : status} />
+            <TalkAvatar ref={avatar} state={muted ? "muted" : status} reaction={reaction} />
             <span className="wiki-vite-talk-badge" aria-hidden="true">{muted ? <MicOff size={12} /> : <Mic size={12} />}</span>
           </TooltipTrigger>
           <TooltipContent className="reader-tooltip" side="left">{label}</TooltipContent>
