@@ -110,6 +110,7 @@ test.describe("talk with the page (mocked backend, fake Realtime)", () => {
     expect((await notes(page)).at(-1)).toContain("has moved to the page");
     expect(await page.evaluate(() => window.__talk.closed)).toBe(false);
 
+    await page.getByRole("button", { name: "Unmute microphone" }).hover();
     await page.getByRole("button", { name: "End talk" }).click();
     await expect(page.getByTestId("talk-call")).toHaveCount(0);
     expect(await page.evaluate(() => window.__talk.closed)).toBe(true);
@@ -144,6 +145,28 @@ test.describe("talk with the page (mocked backend, fake Realtime)", () => {
     expect((await notes(page)).at(-1)).toContain('has moved to the page "Treatment Plan"');
   });
 
+  test("a playful voice reaction lights stars around the avatar and then clears", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await setUp(page);
+    await gotoWiki(page, "/wiki/logistics/insurance");
+    await startCall(page, () => page.getByTestId("talk-launcher").click());
+
+    await page.evaluate(() => window.__talk.emit({
+      type: "response.done",
+      response: {
+        status: "completed",
+        output: [{ type: "function_call", call_id: "laugh", name: "react_with_avatar", arguments: '{"reaction":"laugh"}' }],
+      },
+    }));
+    const avatar = page.getByTestId("talk-call").locator(".wiki-vite-talk-avatar");
+    await expect(avatar).toHaveAttribute("data-reaction", "laugh");
+    const star = avatar.locator(".wiki-vite-talk-sparkles > span").first();
+    await expect(star).toBeVisible();
+    await expect(star).toHaveCSS("animation-name", "none");
+    await expect(star).toHaveCount(0);
+    await expect(avatar).not.toHaveAttribute("data-reaction");
+  });
+
   test("a refused call explains itself and offers no retry when Talk is off", async ({ page }) => {
     await setUp(page);
     await page.route("**/api/wiki/talk", route => route.fulfill({ status: 503, json: { error: "Talk isn’t available right now" } }));
@@ -161,6 +184,7 @@ test.describe("talk with the page (mocked backend, fake Realtime)", () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
     test("Talk joins Ask wiki in one floating group, and the call replaces the group with the avatar", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await setUp(page);
       await gotoWiki(page, "/wiki/logistics/insurance");
       const group = page.getByTestId("mobile-fab-group");
@@ -171,7 +195,12 @@ test.describe("talk with the page (mocked backend, fake Realtime)", () => {
 
       await startCall(page, () => group.getByRole("button", { name: "Talk with the page" }).tap());
       await expect(group).toHaveCount(0);
-      await expect(page.getByTestId("talk-call")).toBeVisible();
+      const call = page.getByTestId("talk-call");
+      await expect(call).toBeVisible();
+      const still = call.locator(".wiki-vite-talk-avatar img");
+      await expect(still).toBeVisible();
+      await expect.poll(() => still.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      await expect(call.locator("canvas")).toHaveCount(0);
 
       await page.getByRole("button", { name: "End talk" }).tap();
       await expect(page.getByTestId("mobile-fab-group")).toBeVisible();

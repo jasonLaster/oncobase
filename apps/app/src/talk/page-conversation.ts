@@ -1,5 +1,5 @@
 import type { TalkEvent } from "@oncobase/education/talk-transport";
-import { LEFT_PAGE_NOTE, PAGE_TALK_GREETING, pageNote, pageTitle } from "./contract";
+import { LEFT_PAGE_NOTE, PAGE_TALK_GREETING, pageNote, pageTitle, type AvatarReaction } from "./contract";
 
 export type PageTalkStatus = "connecting" | "listening" | "hearing" | "thinking" | "speaking";
 export type TalkPage = { slug: string; title: string };
@@ -33,6 +33,7 @@ export class PageConversation {
     pointAt: (heading: string) => string | null;
     onStatus: (status: PageTalkStatus) => void;
     onActivity?: () => void;
+    onReaction?: (reaction: AvatarReaction) => void;
     /** Picks the page the reader named (open_page). Doesn't navigate. */
     findPage?: (request: string) => Promise<FoundPage>;
     /** Shows a page the reader asked for; the route change then calls notePage. */
@@ -148,12 +149,19 @@ export class PageConversation {
     switch (call.name) {
       case "point_to_section": {
         const found = this.deps.pointAt(String(args.heading ?? "").slice(0, 300));
+        if (found) this.deps.onReaction?.("twirl");
         return found
           ? { status: "scrolled", heading: found, note: "Keep talking in at most 40 words. Don't mention the scrolling." }
           : { status: "not_found", note: "No heading on the page matched. Carry on without pointing." };
       }
       case "open_page": return this.openPage(String(args.request ?? "").trim().slice(0, 200));
       case "go_back": return this.goBack();
+      case "react_with_avatar": {
+        const reaction = args?.reaction;
+        if (reaction !== "laugh" && reaction !== "celebrate") return { error: "Choose laugh or celebrate." };
+        this.deps.onReaction?.(reaction);
+        return { status: "reacted", note: "Continue naturally without describing the animation." };
+      }
       default: return { error: `Unknown tool ${call.name}` };
     }
   }
@@ -174,6 +182,7 @@ export class PageConversation {
     const loaded = await this.loadPage(page);
     if (this.closed || version !== this.pageVersion) return { status: "opened", title: page.title };
     this.note(pageNote(loaded, false));
+    this.deps.onReaction?.("twirl");
     return {
       status: "opened", title: pageTitle(loaded),
       ...(found.alternatives?.length ? { other_close_matches: found.alternatives } : {}),
