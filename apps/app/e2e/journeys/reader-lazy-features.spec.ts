@@ -143,9 +143,13 @@ for (const { name, source, mobile } of [
       await expect(enlargedImage).toBeVisible();
       expect((await enlargedImage.boundingBox())!.height).toBeGreaterThan((await opener.boundingBox())!.height);
       await page.keyboard.press("ArrowRight");
-      await expect(dialog.getByRole("img", { name: "First" })).toBeVisible();
+      const firstSlideImage = dialog.getByRole("img", { name: "First" });
+      await expect(firstSlideImage).toBeVisible();
       await expect(dialog.getByText("1 / 2", { exact: true })).toBeVisible();
-      await page.keyboard.press("Escape");
+      await firstSlideImage.click();
+      await expect(dialog).toBeVisible();
+      if (mobile) await page.touchscreen.tap(196, 90);
+      else await page.mouse.click(200, 450);
       await expect(dialog).toHaveCount(0);
       await expect(opener).toBeFocused();
 

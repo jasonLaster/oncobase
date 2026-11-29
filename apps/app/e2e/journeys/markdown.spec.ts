@@ -39,6 +39,39 @@ test.describe("markdown rendering (mocked backend)", () => {
     await installWikiApiMocks(page);
   });
 
+  for (const { name, viewport, backdrop } of [
+    { name: "desktop", viewport: { width: 1440, height: 900 }, backdrop: { x: 200, y: 450 } },
+    { name: "mobile", viewport: { width: 393, height: 852 }, backdrop: { x: 196, y: 90 } },
+  ]) {
+    test(`the image theater closes when clicking the backdrop on ${name}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.route("**/api/file?path=**pathology-slide.png", (route) => route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450"><rect width="300" height="450" fill="teal"/></svg>',
+      }));
+      await gotoWiki(page, "/wiki/media/image-theater");
+
+      const opener = documentArticle(page).getByRole("button", { name: "Open image: Pathology slide" });
+      await opener.press("Enter");
+      const dialog = page.getByRole("dialog", { name: "Pathology slide" });
+      const image = dialog.getByRole("img", { name: "Pathology slide" });
+      await image.evaluate((element: HTMLImageElement) => element.decode());
+      await image.click();
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("link", { name: "Download image" })).toBeVisible();
+
+      await page.mouse.click(backdrop.x, backdrop.y);
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+
+      await opener.press("Enter");
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+  }
+
   test("headings link themselves: click updates the hash, the permalink copies it, deep links and in-page links scroll the article pane", async ({ page }) => {
     await gotoWiki(page, "/wiki/updates/week-5-april-12-to-18");
     expect(await page.evaluate(() => matchMedia("(hover: hover)").matches)).toBe(true);

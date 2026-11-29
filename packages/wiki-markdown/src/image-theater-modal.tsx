@@ -70,7 +70,18 @@ export function ImageTheaterModal({
     </a>
   );
   const picture = (item: TheaterImageItem) => (
-    <ImageComponent alt={item.alt} className="wiki-image-theater__image" src={item.src} />
+    <ImageComponent
+      alt={item.alt}
+      className="wiki-image-theater__image"
+      loading={item.src === image.src ? "eager" : "lazy"}
+      onLoad={({ currentTarget }) => {
+        const { naturalWidth, naturalHeight } = currentTarget;
+        if (naturalWidth && naturalHeight) {
+          currentTarget.style.setProperty("--wiki-image-theater-aspect-ratio", String(naturalWidth / naturalHeight));
+        }
+      }}
+      src={item.src}
+    />
   );
 
   return (
