@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { ConvexHttpClient } from "convex/browser";
-import { isPrivateAssetStorageUrl, requiresPrivateAssetStorage, VERSIONED_PRIVATE_CACHE_CONTROL, WIKI_VERSION_HEADER, WIKI_VERSION_PARAM } from "@oncobase/wiki-content";
+import { isPrivateAssetStorageUrl, VERSIONED_PRIVATE_CACHE_CONTROL, WIKI_VERSION_HEADER, WIKI_VERSION_PARAM } from "@oncobase/wiki-content";
 import { api } from "../../convex/_generated/api.js";
 import { traceBackendPhase } from "../backend-tracing";
 import { fetchBlob } from "../blob-fetch";
@@ -237,13 +237,16 @@ export async function handleFileRequest(
     if (!canAccessEveryOwner) return privateFileNotFound();
   }
 
-  const needsPrivateStorage = requiresPrivateAssetStorage(siteSlug, normalized);
+  // Assets uploaded to the private Blob store (the earlier single-cell
+  // bundle) are read with the store token; access was checked above.
+  const privateSource = URL.parse(asset.blobUrl);
+  const needsPrivateStorage = Boolean(privateSource && isPrivateAssetStorageUrl(privateSource));
   const blobHeaders = new Headers(blobRequestHeaders(request));
   if (needsPrivateStorage) {
     const token = process.env.WIKI_PRIVATE_READ_WRITE_TOKEN;
     const storeId = token?.split("_")[3]?.toLowerCase();
-    const source = URL.parse(asset.blobUrl);
-    if (!assetIsSensitive || !token || !storeId || !source || !isPrivateAssetStorageUrl(source) ||
+    const source = privateSource;
+    if (!token || !storeId || !source ||
         source.hostname !== `${storeId}.private.blob.vercel-storage.com`) {
       return privateFileNotFound();
     }
