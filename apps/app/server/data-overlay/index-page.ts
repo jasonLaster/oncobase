@@ -144,38 +144,6 @@ function formatBytes(bytes: number | null) {
 /** Index files sit under the file they index (`x.bam.bai` under `x.bam`). */
 const COMPANION_SUFFIXES = [".bai", ".crai", ".csi", ".tbi", ".fai", ".md5", ".sha256"];
 
-function splitPath(path: string) {
-  const slash = path.lastIndexOf("/");
-  return { folder: path.slice(0, slash + 1), name: path.slice(slash + 1) };
-}
-
-function companionParent(path: string, paths: ReadonlySet<string>) {
-  const suffix = COMPANION_SUFFIXES.find(candidate => path.endsWith(candidate));
-  const parent = suffix ? path.slice(0, -suffix.length) : null;
-  return parent && paths.has(parent) ? parent : null;
-}
-
-/** Folders in first-seen order; companions move right after their parent. */
-function groupByFolder<T>(items: readonly T[], pathOf: (item: T) => string) {
-  const paths = new Set(items.map(pathOf));
-  const companions = new Map<string, T[]>();
-  const primaries: T[] = [];
-  for (const item of items) {
-    const parent = companionParent(pathOf(item), paths);
-    if (parent) companions.set(parent, [...(companions.get(parent) ?? []), item]);
-    else primaries.push(item);
-  }
-  const groups = new Map<string, { item: T; companion: boolean }[]>();
-  for (const item of primaries) {
-    const { folder } = splitPath(pathOf(item));
-    const rows = groups.get(folder) ?? [];
-    rows.push({ item, companion: false });
-    for (const companion of companions.get(pathOf(item)) ?? []) rows.push({ item: companion, companion: true });
-    groups.set(folder, rows);
-  }
-  return [...groups].map(([folder, rows]) => ({ folder, rows }));
-}
-
 const DATASET_FACTS = [
   ["source", "Source"],
   ["timepoint", "Timepoint"],
@@ -183,73 +151,189 @@ const DATASET_FACTS = [
   ["deidentification", "De-identification"],
 ] as const;
 
-function totalBytes(items: readonly { bytes: number | null }[]) {
-  return items.reduce((sum, item) => sum + (item.bytes ?? 0), 0);
+type FileEntry = {
+  path: string;
+  url: string;
+  bytes: number | null;
+  description: string | null;
+  /** SHA-256 for public files, modification time for private ones. */
+  sha256: string | null;
+  modified: string | null;
+  facts: Partial<Record<(typeof DATASET_FACTS)[number][0], string | null>>;
+};
+type FileNode = { file: FileEntry; companions: FileEntry[] };
+type FolderNode = { name: string; folders: Map<string, FolderNode>; files: FileNode[]; count: number; bytes: number };
+
+function companionParent(path: string, paths: ReadonlySet<string>) {
+  const suffix = COMPANION_SUFFIXES.find(candidate => path.endsWith(candidate));
+  const parent = suffix ? path.slice(0, -suffix.length) : null;
+  return parent && paths.has(parent) ? parent : null;
+}
+
+/** A folder tree in first-seen order; companions attach to their parent file. */
+function buildTree(entries: readonly FileEntry[], name: string): FolderNode {
+  const root: FolderNode = { name, folders: new Map(), files: [], count: 0, bytes: 0 };
+  const paths = new Set(entries.map(entry => entry.path));
+  const nodes = new Map<string, FileNode>();
+  const companions: FileEntry[] = [];
+  for (const entry of entries) {
+    if (companionParent(entry.path, paths)) { companions.push(entry); continue; }
+    const segments = entry.path.split("/");
+    let folder = root;
+    for (const segment of segments.slice(0, -1)) {
+      let next = folder.folders.get(segment);
+      if (!next) { next = { name: segment, folders: new Map(), files: [], count: 0, bytes: 0 }; folder.folders.set(segment, next); }
+      folder = next;
+    }
+    const node = { file: entry, companions: [] };
+    nodes.set(entry.path, node);
+    folder.files.push(node);
+  }
+  for (const entry of companions) nodes.get(companionParent(entry.path, paths)!)!.companions.push(entry);
+  const total = (folder: FolderNode): void => {
+    for (const child of folder.folders.values()) total(child);
+    const files = folder.files.flatMap(node => [node.file, ...node.companions]);
+    folder.count = files.length + [...folder.folders.values()].reduce((sum, child) => sum + child.count, 0);
+    folder.bytes = files.reduce((sum, file) => sum + (file.bytes ?? 0), 0) + [...folder.folders.values()].reduce((sum, child) => sum + child.bytes, 0);
+  };
+  total(root);
+  return root;
+}
+
+function allFiles(folder: FolderNode): FileEntry[] {
+  return [
+    ...folder.files.flatMap(node => [node.file, ...node.companions]),
+    ...[...folder.folders.values()].flatMap(allFiles),
+  ];
 }
 
 function countLabel(count: number) {
   return `${count} ${count === 1 ? "file" : "files"}`;
 }
 
+const ICON_FOLDER = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5a1 1 0 0 1 1-1h3.6l1.5 1.5h5.9a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg>';
+const ICON_FILE = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z"/></svg>';
+
+function renderFile(file: FileEntry, { companion, perRow }: { companion: boolean; perRow: readonly (typeof DATASET_FACTS)[number][] }) {
+  const name = file.path.slice(file.path.lastIndexOf("/") + 1);
+  const facts = perRow
+    .filter(([field]) => file.facts[field])
+    .map(([field, label]) => `<span>${label}: ${escapeHtml(file.facts[field]!)}</span>`)
+    .join("");
+  const meta = file.sha256
+    ? `<code class="hash" title="SHA-256 ${escapeHtml(file.sha256)}">${escapeHtml(file.sha256)}</code>`
+    : file.modified ? `<time datetime="${escapeHtml(file.modified)}">${escapeHtml(file.modified.slice(0, 10))}</time>` : "";
+  const search = [file.path, file.description ?? ""].join(" ").toLowerCase();
+  return `<li class="file${companion ? " companion" : ""}" data-search="${escapeHtml(search)}"><div class="row">`
+    + `<span class="label">${companion ? '<span class="elbow" aria-hidden="true">↳</span>' : ICON_FILE}<span class="text"><a class="name" href="${escapeHtml(file.url)}">${escapeHtml(name)}</a>`
+    + `${file.description && !companion ? `<span class="desc">${escapeHtml(file.description)}</span>` : ""}${facts ? `<span class="facts">${facts}</span>` : ""}</span></span>`
+    + `<span class="size">${formatBytes(file.bytes)}</span><span class="meta">${meta}</span></div></li>`;
+}
+
+function renderFolder(folder: FolderNode, depth: number): string {
+  const files = folder.files.flatMap(node => [node.file, ...node.companions]);
+  // Facts every file directly in the folder shares are stated once on the
+  // folder; facts that vary stay on each file.
+  const shared = files.length
+    ? DATASET_FACTS.filter(([field]) => files.every(file => (file.facts[field] ?? null) === (files[0].facts[field] ?? null)))
+    : [];
+  const sharedFacts = shared
+    .filter(([field]) => files[0].facts[field])
+    .map(([field, label]) => `<div><dt>${label}</dt><dd>${escapeHtml(files[0].facts[field]!)}</dd></div>`)
+    .join("");
+  const perRow = DATASET_FACTS.filter(fact => !shared.includes(fact));
+  const children = [
+    ...[...folder.folders.values()].map(child => renderFolder(child, depth + 1)),
+    ...folder.files.map(node => [
+      renderFile(node.file, { companion: false, perRow }),
+      ...node.companions.map(file => renderFile(file, { companion: true, perRow })),
+    ].join("")),
+  ].join("\n");
+  return `<li class="folder"><details${depth < 2 ? " open" : ""}><summary class="row"><span class="label"><span class="chevron" aria-hidden="true"></span>${ICON_FOLDER}<span class="text"><span class="name">${escapeHtml(folder.name)}</span></span></span><span class="size">${formatBytes(folder.bytes)}</span><span class="meta">${countLabel(folder.count)}</span></summary>
+${sharedFacts ? `<dl class="shared">${sharedFacts}</dl>` : ""}<ul>
+${children}
+</ul></details></li>`;
+}
+
+function codeBlock(lines: string) {
+  return lines.split("\n").map(line => (line.startsWith("#")
+    ? `<span class="comment">${escapeHtml(line)}</span>`
+    : escapeHtml(line))).join("\n");
+}
+
 export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut }: { signInHref: string; canSignOut: boolean }) {
-  const hash = (value: string | null) => (value
-    ? `<code class="hash" title="SHA-256 ${escapeHtml(value)}">${escapeHtml(value)}</code>`
-    : "");
-  const fileLink = (url: string, path: string) => `<a class="name" href="${escapeHtml(url)}">${escapeHtml(splitPath(path).name)}</a>`;
-  const folderHeading = (folder: string, items: readonly { bytes: number | null }[]) =>
-    `<h3><span class="folder">${escapeHtml(folder || "/")}</span><span class="count">${countLabel(items.length)} · ${formatBytes(totalBytes(items))}</span></h3>`;
-
-  const datasetGroups = groupByFolder(index.datasets, dataset => dataset.path).map(({ folder, rows }) => {
-    const datasets = rows.map(row => row.item);
-    // A fact every file in the folder shares is stated once above the table;
-    // one that varies stays on each row.
-    const shared = DATASET_FACTS.filter(([field]) => datasets.every(dataset => dataset[field] === datasets[0][field]));
-    const sharedFacts = shared
-      .filter(([field]) => datasets[0][field])
-      .map(([field, label]) => `<div><dt>${label}</dt><dd>${escapeHtml(datasets[0][field]!)}</dd></div>`)
-      .join("");
-    const perRow = DATASET_FACTS.filter(fact => !shared.includes(fact));
-    const body = rows.map(({ item: dataset, companion }) => {
-      const facts = perRow
-        .filter(([field]) => dataset[field])
-        .map(([field, label]) => `<span>${label}: ${escapeHtml(dataset[field]!)}</span>`)
-        .join("");
-      const description = dataset.description ? `<div class="desc">${escapeHtml(dataset.description)}</div>` : "";
-      return `<tr${companion ? ' class="companion"' : ""}><td class="file">${fileLink(dataset.url, dataset.path)}${description}${facts ? `<div class="facts">${facts}</div>` : ""}</td><td class="size">${formatBytes(dataset.bytes)}</td><td class="sum">${hash(dataset.sha256)}</td></tr>`;
-    }).join("\n");
-    return `<section class="group">
-${folderHeading(folder, datasets)}
-${sharedFacts ? `<dl class="shared">${sharedFacts}</dl>` : ""}
-<table class="files"><thead><tr><th>File</th><th class="size">Size</th><th class="sum">SHA-256</th></tr></thead><tbody>
-${body}
-</tbody></table>
-</section>`;
-  }).join("\n");
-
-  const privateGroups = groupByFolder(index.private, object => object.key).map(({ folder, rows }) => {
-    const body = rows.map(({ item: object, companion }) =>
-      `<tr${companion ? ' class="companion"' : ""}><td class="file">${fileLink(object.url, object.key)}</td><td class="size">${formatBytes(object.bytes)}</td><td class="sum">${object.lastModified ? `<time datetime="${escapeHtml(object.lastModified)}">${escapeHtml(object.lastModified.slice(0, 10))}</time>` : ""}</td></tr>`,
-    ).join("\n");
-    return `<section class="group">
-${folderHeading(folder, rows.map(row => row.item))}
-<table class="files"><thead><tr><th>File</th><th class="size">Size</th><th class="sum">Modified</th></tr></thead><tbody>
-${body}
-</tbody></table>
-</section>`;
-  }).join("\n");
+  const publicEntries: FileEntry[] = index.datasets.map(dataset => ({
+    path: dataset.path,
+    url: dataset.url,
+    bytes: dataset.bytes,
+    description: dataset.description,
+    sha256: dataset.sha256,
+    modified: null,
+    facts: { source: dataset.source, timepoint: dataset.timepoint, license: dataset.license, deidentification: dataset.deidentification },
+  }));
+  const privateEntries: FileEntry[] = index.private.map(object => ({
+    path: object.key,
+    url: object.url,
+    bytes: object.bytes,
+    description: null,
+    sha256: null,
+    modified: object.lastModified,
+    facts: {},
+  }));
+  const publicTree = buildTree(publicEntries, "public");
+  const privateTree = buildTree(privateEntries, "private");
+  // Private keys already start with private/; show that folder as the root.
+  const privateRoot = privateTree.folders.get("private") ?? privateTree;
+  const rootLabel = (tree: FolderNode) => renderFolder(tree, 0);
 
   const account = index.viewer
     ? `<span class="who">${escapeHtml(index.viewer.email)}</span>${canSignOut ? `<form method="post" action="/_auth/signout"><button type="submit">Sign out</button></form>` : ""}`
     : `<a class="button" href="${escapeHtml(signInHref)}">Sign in</a>`;
-  const summary = (items: readonly { bytes: number | null }[]) =>
-    items.length ? `<span class="count">${countLabel(items.length)} · ${formatBytes(totalBytes(items))}</span>` : "";
-  const privateSection = index.viewer
-    ? `<section class="tier">
-<h2>Private ${summary(index.private)}</h2>
-${index.private.length ? privateGroups : `<p class="empty">No private data is shared with ${escapeHtml(index.viewer.email)}.</p>`}
-${index.privateTruncated ? `<p class="note">Listing truncated at ${PRIVATE_LIST_LIMIT} files per folder.</p>` : ""}
-</section>`
-    : `<section class="tier"><h2>Private</h2><p class="empty"><a href="${escapeHtml(signInHref)}">Sign in with your diana-tnbc.com account</a> to see private data shared with you.</p></section>`;
+  const visible = [...publicEntries, ...privateEntries];
+  const totalBytes = visible.reduce((sum, file) => sum + (file.bytes ?? 0), 0);
+  const primaries = allFiles(publicTree).filter(file => !COMPANION_SUFFIXES.some(suffix => file.path.endsWith(suffix)));
+  const example = primaries.find(file => file.bytes != null && file.bytes < 10 * 1024 * 1024) ?? primaries[0];
+  const largest = primaries.reduce<FileEntry | undefined>((best, file) => ((file.bytes ?? 0) > (best?.bytes ?? -1) ? file : best), undefined);
+  const exampleUrl = `https://data.diana-tnbc.com${example?.url ?? "/path/to/file"}`;
+  const largeUrl = `https://data.diana-tnbc.com${largest?.url ?? "/path/to/file"}`;
+  const guide = codeBlock(`# Download one file (links redirect to a signed URL that lasts 15 minutes)
+curl --fail --location --remote-name \\
+  '${exampleUrl}'
+
+# Resume an interrupted large download; rerunning signs a fresh URL
+curl --fail --location --continue-at - --remote-name \\
+  '${largeUrl}'
+
+# Download every public file, keeping folders
+curl -s https://data.diana-tnbc.com/index.json \\
+  | jq -r '.datasets[].url' \\
+  | while read -r path; do
+      curl --fail --location --create-dirs --continue-at - \\
+        --output ".$path" "https://data.diana-tnbc.com$path"
+    done
+
+# Verify checksums
+curl -s https://data.diana-tnbc.com/index.json \\
+  | jq -r '.datasets[] | select(.sha256) | "\\(.sha256)  .\\(.url)"' \\
+  | shasum -a 256 -c
+
+# Private files: get a token with your diana-tnbc.com email and password
+TOKEN=$(curl -s https://diana-tnbc.com/api/auth/tokens \\
+  -H 'Content-Type: application/json' \\
+  -d '{"email":"you@example.com","password":"…"}' | jq -r .token)
+curl --fail --location --remote-name \\
+  -H "Authorization: Bearer $TOKEN" \\
+  'https://data.diana-tnbc.com/private/<path>'
+# With the same header, /index.json also lists your private files.`);
+
+  const privateTree$ = index.viewer
+    ? (index.private.length ? rootLabel(privateRoot) : "")
+    : "";
+  const privateNote = index.viewer
+    ? (index.private.length
+      ? (index.privateTruncated ? `<p class="note">Private listing truncated at ${PRIVATE_LIST_LIMIT} files per folder.</p>` : "")
+      : `<p class="note">No private data is shared with ${escapeHtml(index.viewer.email)}.</p>`)
+    : `<p class="note"><a href="${escapeHtml(signInHref)}">Sign in with your diana-tnbc.com account</a> to see private files shared with you.</p>`;
 
   return `<!doctype html>
 <html lang="en">
@@ -259,79 +343,177 @@ ${index.privateTruncated ? `<p class="note">Listing truncated at ${PRIVATE_LIST_
 <meta name="robots" content="noindex">
 <title>Diana TNBC data</title>
 <style>
-:root { color-scheme: light dark; --fg: #1f2328; --bg: #ffffff; --muted: #59636e; --line: #d1d9e0; --soft: #f6f8fa; --accent: #0969da; }
-@media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --bg: #0d1117; --muted: #9198a1; --line: #3d444d; --soft: #151b23; --accent: #4493f8; } }
+:root { color-scheme: light dark; --fg: #1d211f; --bg: #f7f7f2; --panel: #ffffff; --muted: #5f6661; --line: #dcdcd3; --soft: #f0f0ea; --accent: #1d5c46; --folder: #d9a62e; --code-bg: #1a1f1d; --code-fg: #e8ece9; --code-muted: #7fa898; }
+@media (prefers-color-scheme: dark) { :root { --fg: #e6e9e7; --bg: #111413; --panel: #171b19; --muted: #99a19c; --line: #2c322f; --soft: #1d2220; --accent: #6cc4a1; --folder: #d9a62e; --code-bg: #0b0e0d; } }
 * { box-sizing: border-box; }
-body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); margin: 0; }
-.wrap { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
+body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); margin: 0; }
+.wrap { max-width: 64rem; margin: 0 auto; padding: 0 1rem; }
+.mono, code, pre, .name, .eyebrow, .count, .meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+a { color: var(--accent); }
 header { border-bottom: 1px solid var(--line); }
 header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; }
-.brand { font-weight: 650; text-decoration: none; color: inherit; }
+.brand { white-space: nowrap; display: flex; align-items: center; gap: .55rem; font-weight: 650; text-decoration: none; color: inherit; }
+.mark { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--bg); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
 .account { display: flex; align-items: center; gap: .75rem; font-size: 14px; min-width: 0; }
 .who { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account form { margin: 0; }
-.button, button { font: inherit; font-size: 14px; color: inherit; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .75rem; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.button, button { font: inherit; font-size: 13px; font-weight: 600; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .75rem; cursor: pointer; text-decoration: none; white-space: nowrap; }
 .button:hover, button:hover { border-color: var(--muted); }
-main.wrap { padding-top: 2rem; padding-bottom: 3rem; }
-h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .5rem; }
-.lede { color: var(--muted); margin: 0 0 2rem; max-width: 42rem; }
-a { color: var(--accent); }
-.tier { margin-top: 2.5rem; }
-h2 { font-size: 1.25rem; margin: 0 0 1rem; display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; }
-h3 { font-size: 1rem; margin: 0 0 .5rem; display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; }
-.folder { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
-.count { color: var(--muted); font-size: 13px; font-weight: 400; }
-.group { margin-bottom: 2rem; }
-.shared { margin: 0 0 .75rem; padding: .6rem .8rem; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; font-size: 13px; display: grid; gap: .2rem; }
+main.wrap { padding-top: 3rem; padding-bottom: 4rem; }
+.eyebrow { color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 .5rem; }
+h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.05; letter-spacing: -.03em; margin: 0 0 1rem; }
+h2 { font-size: 1.6rem; letter-spacing: -.02em; margin: 0 0 .75rem; }
+.hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; flex-wrap: wrap; }
+.lede { color: var(--muted); margin: 0; max-width: 36rem; }
+.stats { display: flex; margin: 0; }
+.stats div { padding: 0 1.25rem; border-left: 1px solid var(--line); }
+.stats dt { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.stats dd { margin: 0; font-weight: 650; font-size: 1.05rem; white-space: nowrap; }
+section.block { margin-top: 3.5rem; }
+.guide { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.guide p { color: var(--muted); margin: 0 0 .75rem; }
+.panel { background: var(--code-bg); color: var(--code-fg); border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgb(0 0 0 / .12); }
+.panel-bar { display: flex; justify-content: space-between; align-items: center; padding: .5rem .5rem .5rem 1rem; border-bottom: 1px solid rgb(255 255 255 / .08); font-size: 11px; color: var(--code-muted); }
+.panel-bar button { background: transparent; color: var(--code-fg); border-color: rgb(255 255 255 / .2); font-size: 11px; padding: .2rem .6rem; }
+.panel pre { margin: 0; padding: 1rem; overflow-x: auto; font-size: 12.5px; line-height: 1.6; }
+.panel .comment { color: var(--code-muted); }
+.files-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
+.files-head p { color: var(--muted); margin: 0; font-size: 14px; }
+.tools { display: flex; gap: .5rem; }
+.browser { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.toolbar { display: flex; align-items: center; gap: .75rem; padding: .6rem .75rem; border-bottom: 1px solid var(--line); }
+.toolbar input { flex: 1; min-width: 0; font: inherit; font-size: 14px; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .7rem; }
+.cols { display: grid; grid-template-columns: 1fr 6.5rem 10.5rem; gap: 1rem; padding: .35rem 1rem; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+.cols span:nth-child(2) { text-align: right; }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { padding-left: 1.1rem; }
+.tree > li + li { border-top: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 1fr 6.5rem 10.5rem; gap: 1rem; align-items: start; padding: .45rem 1rem; }
+summary.row { cursor: pointer; list-style: none; }
+summary.row::-webkit-details-marker { display: none; }
+summary.row:hover, .file .row:hover { background: var(--soft); }
+.label { display: flex; align-items: flex-start; gap: .45rem; min-width: 0; }
+.text { display: flex; flex-direction: column; min-width: 0; }
+.icon { width: 15px; height: 15px; flex: none; margin-top: .2rem; }
+.folder > details > summary .icon { fill: var(--folder); }
+.file .icon { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.chevron { width: .9rem; flex: none; margin-top: .05rem; color: var(--muted); }
+.chevron::before { content: "›"; display: inline-block; transition: transform .15s; }
+details[open] > summary .chevron::before { transform: rotate(90deg); }
+.folder > details > summary .name { font-weight: 650; font-size: 13.5px; }
+.file .name { font-size: 13px; word-break: break-all; }
+.desc { color: var(--muted); font-size: 13px; }
+.facts { color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.size { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 13px; }
+.meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folder .meta { font-size: 11.5px; }
+.companion .row { padding-top: 0; }
+.elbow { width: 15px; flex: none; text-align: center; color: var(--muted); }
+.shared { margin: .1rem 1rem .5rem 2.5rem; padding: .5rem .75rem; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; font-size: 12.5px; display: grid; gap: .15rem; }
 .shared div { display: flex; gap: .5rem; }
-.shared dt { color: var(--muted); flex: 0 0 9.5rem; }
+.shared dt { color: var(--muted); flex: 0 0 8.5rem; }
 .shared dd { margin: 0; }
-.files { border-collapse: collapse; width: 100%; }
-.files th { color: var(--muted); font-size: 12px; font-weight: 600; text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--line); }
-.files td { padding: .55rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-.files .size { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; width: 6rem; }
-.files .sum { width: 10.5rem; white-space: nowrap; color: var(--muted); }
-.name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; word-break: break-all; }
-.desc { color: var(--muted); font-size: 13.5px; }
-.facts { color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 0 1rem; }
-.companion td { border-top: 0; padding-top: 0; }
-.companion .file { padding-left: 1.6rem; position: relative; }
-.companion .file::before { content: "↳"; position: absolute; left: .6rem; color: var(--muted); }
-.companion .name { font-size: 12.5px; }
-.companion .desc { display: none; }
-tr:has(+ .companion) td { border-bottom: 0; }
-.hash { display: inline-block; max-width: 9.5rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; font-size: 12px; }
-.empty, .note { color: var(--muted); }
-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
-footer .wrap { padding: 1rem; display: flex; gap: 1.5rem; flex-wrap: wrap; }
-@media (max-width: 640px) {
-  .files thead { display: none; }
-  .files, .files tbody { display: block; }
-  .files tr { display: grid; grid-template-columns: 1fr auto; gap: .15rem .75rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
-  .files td { display: block; border: 0; padding: 0; width: auto; }
-  .files td.file { grid-column: 1 / -1; }
-  .files .size { text-align: left; color: var(--muted); font-size: 13px; }
-  .files .sum { text-align: right; }
-  tr:has(+ .companion) { border-bottom: 0; }
-  .companion { padding-top: 0; }
-  .companion .size { padding-left: 1.6rem; }
+.note { color: var(--muted); font-size: 14px; padding: .75rem 1rem; margin: 0; border-top: 1px solid var(--line); }
+.no-match { display: none; }
+.tree [hidden] { display: none; }
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+footer .wrap { padding: 1.25rem 1rem; display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: space-between; }
+footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+@media (max-width: 720px) {
+  .who { display: none; }
+  main.wrap { padding-top: 2rem; }
+  .hero { display: block; }
+  .stats { margin-top: 1.5rem; }
+  .stats div:first-child { padding-left: 0; border-left: 0; }
+  .guide { grid-template-columns: 1fr; gap: 1rem; }
+  .cols { display: none; }
+  .row { grid-template-columns: 1fr auto; gap: .1rem .75rem; padding: .5rem .75rem; }
+  .row .label { grid-column: 1 / -1; }
+  .row .size { text-align: left; padding-left: 1.5rem; color: var(--muted); }
+  .folder > details > summary .size { padding-left: 2.35rem; }
+  .meta { text-align: right; max-width: 11rem; }
+  .tree ul { padding-left: .6rem; }
+  .shared { margin-left: .75rem; margin-right: .75rem; }
   .shared div { flex-direction: column; gap: 0; }
   .shared dt { flex: none; }
 }
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="brand" href="/">Diana TNBC data</a><div class="account">${account}</div></div></header>
+<header><div class="wrap"><a class="brand" href="/"><span class="mark" aria-hidden="true">D</span>Diana TNBC data</a><div class="account">${account}</div></div></header>
 <main class="wrap">
-<h1>Data files</h1>
-<p class="lede">Sequencing, analysis and case files shared from Diana's case. Each link redirects to a short-lived download URL; large files are best fetched with <code>curl -L</code>.</p>
-<section class="tier">
-<h2>Public ${summary(index.datasets)}</h2>
-${index.datasets.length ? datasetGroups : `<p class="empty">No public datasets are listed yet.</p>`}
+<div class="hero">
+<div>
+<p class="eyebrow">Open genomic dataset</p>
+<h1>Diana TNBC data</h1>
+<p class="lede">Whole-genome sequencing and analysis files from Diana's case. Public files need no account; private files are shared with signed-in diana-tnbc.com accounts by role.</p>
+</div>
+<dl class="stats"><div><dt>Files</dt><dd>${visible.length}</dd></div><div><dt>Size</dt><dd>${formatBytes(totalBytes) || "0 B"}</dd></div></dl>
+</div>
+
+<section class="block guide" aria-labelledby="guide-title">
+<div>
+<p class="eyebrow">Download guide</p>
+<h2 id="guide-title">Get the data</h2>
+<p>Every link redirects to a short-lived signed S3 URL, so use <code>curl --location</code> (or a browser), not <code>aws s3</code>. Rerunning a command signs a fresh URL, and <code>--continue-at -</code> resumes large BAMs.</p>
+<p>The full listing, with sizes and SHA-256 checksums, is at <a href="/index.json">/index.json</a>.</p>
+</div>
+<div class="panel"><div class="panel-bar"><span class="mono">DOWNLOAD.md</span><button type="button" data-copy="guide-code">Copy</button></div><pre id="guide-code">${guide}</pre></div>
 </section>
-${privateSection}
+
+<section class="block" aria-labelledby="files-title">
+<div class="files-head">
+<div><h2 id="files-title">Files</h2><p>${countLabel(publicEntries.length)} public${index.viewer ? ` · ${countLabel(privateEntries.length)} private` : ""}</p></div>
+<div class="tools"><button type="button" data-tree="open">Expand all</button><button type="button" data-tree="close">Collapse all</button></div>
+</div>
+<div class="browser">
+<div class="toolbar"><input type="search" id="file-filter" placeholder="Search files and folders" aria-label="Search files and folders"></div>
+<div class="cols" aria-hidden="true"><span>Name</span><span>Size</span><span>SHA-256 · modified</span></div>
+<ul class="tree" id="file-tree">
+${publicEntries.length ? rootLabel(publicTree) : `<li><p class="note">No public datasets are listed yet.</p></li>`}
+${privateTree$}
+</ul>
+<p class="note no-match" id="no-match">No files match.</p>
+${privateNote}
+</div>
+</section>
 </main>
-<footer><div class="wrap"><a href="/index.json">Machine-readable index (JSON)</a><a href="/archive">Earlier public catalog</a></div></footer>
+<footer><div class="wrap"><span class="mono">DIANA TNBC DATA</span><nav><a href="/index.json">index.json</a><a href="/archive">Earlier public catalog</a><a href="https://diana-tnbc.com">diana-tnbc.com</a></nav></div></footer>
+<script>
+(() => {
+  const tree = document.getElementById("file-tree");
+  const all = () => tree.querySelectorAll("details");
+  document.querySelectorAll("[data-tree]").forEach(button => button.addEventListener("click", () => {
+    const open = button.dataset.tree === "open";
+    all().forEach(details => { details.open = open; });
+  }));
+  document.querySelectorAll("[data-copy]").forEach(button => button.addEventListener("click", async () => {
+    const text = document.getElementById(button.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; }
+    catch { button.textContent = "Select and copy"; }
+    setTimeout(() => { button.textContent = "Copy"; }, 1500);
+  }));
+  const input = document.getElementById("file-filter");
+  const noMatch = document.getElementById("no-match");
+  input.addEventListener("input", () => {
+    const query = input.value.trim().toLowerCase();
+    let matches = 0;
+    tree.querySelectorAll("li.file").forEach(item => {
+      const hit = !query || item.dataset.search.includes(query);
+      item.hidden = !hit;
+      if (hit) matches += 1;
+    });
+    [...tree.querySelectorAll("li.folder")].reverse().forEach(folder => {
+      const visibleFile = folder.querySelector("li.file:not([hidden])");
+      const nameHit = query && folder.querySelector(":scope > details > summary .name").textContent.toLowerCase().includes(query);
+      if (nameHit) folder.querySelectorAll("li.file").forEach(item => { item.hidden = false; });
+      folder.hidden = Boolean(query) && !visibleFile && !nameHit;
+      if (query && !folder.hidden) folder.querySelector(":scope > details").open = true;
+    });
+    noMatch.style.display = query && !tree.querySelector("li.file:not([hidden])") ? "block" : "none";
+  });
+})();
+</script>
 </body>
 </html>
 `;
