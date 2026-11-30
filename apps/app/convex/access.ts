@@ -97,6 +97,8 @@ export const EMAIL_PATTERN_GRANTS_BEFORE = 1791180325000;
 export const TRUSTED_NEW_ACCOUNT_EMAILS = [
   "paulinapaiz02@gmail.com",
   "tdeshpande@gmail.com",
+  "bernardo@kernis.bio",
+  "amber@kernis.bio",
 ];
 
 function roleMatchesEmail(role: Doc<"roles">, user: Pick<Doc<"users">, "email" | "createdAt" | "emailVerifiedAt">) {
