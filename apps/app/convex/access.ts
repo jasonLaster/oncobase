@@ -94,7 +94,10 @@ export const EMAIL_PATTERN_GRANTS_BEFORE = 1791180325000;
 
 // Addresses the owner has explicitly accepted unverified auto-assignment for;
 // their exact-address patterns apply regardless of account age.
-export const TRUSTED_NEW_ACCOUNT_EMAILS = ["paulinapaiz02@gmail.com"];
+export const TRUSTED_NEW_ACCOUNT_EMAILS = [
+  "paulinapaiz02@gmail.com",
+  "tdeshpande@gmail.com",
+];
 
 function roleMatchesEmail(role: Doc<"roles">, user: Pick<Doc<"users">, "email" | "createdAt" | "emailVerifiedAt">) {
   if (
