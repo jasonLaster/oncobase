@@ -314,7 +314,10 @@ const storeGzipBudget = 828_500;
 // The local lazy pool now measures 4479.8 KiB; keep about 4 KiB for hosted variation.
 // Talk's reader screenshot (about 70 KiB gzip) loads only when the voice
 // inspects the visible page. View text uses the smaller existing Talk chunk.
-const lazyGzipBudget = 4_665_000;
+// Chat dictation (the composer's record button and its vocabulary builder)
+// loads with the chat route. The hosted lazy pool measured 4556.0 KiB, just
+// over the old 4,665,000 B; this keeps about 3 KiB of hosted headroom.
+const lazyGzipBudget = 4_668_000;
 
 function formatBytes(bytes: number) {
   return `${(bytes / 1024).toFixed(1)} KiB`;
