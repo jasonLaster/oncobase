@@ -2,9 +2,17 @@ import { expect, test } from "bun:test";
 import type { TalkEvent } from "@oncobase/education/talk-transport";
 import { PAGE_TALK_MAX_CHARS, pageNote, type AvatarReaction } from "./contract";
 import { PageConversation, type FoundPage, type PageTalkStatus } from "./page-conversation";
+import type { ReaderView, ReaderViewPicture } from "./reader-view";
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
-function harness({ pages = { "wiki/plan": "# Plan\n\n## Surgery\nLumpectomy in May." } as Record<string, string | null>, found = "Surgery" as string | null, find = (async () => ({ page: null })) as (request: string) => Promise<FoundPage>, canGoBack = false } = {}) {
+function harness({ pages = { "wiki/plan": "# Plan\n\n## Surgery\nLumpectomy in May." } as Record<string, string | null>, found = "Surgery" as string | null, find = (async () => ({ page: null })) as (request: string) => Promise<FoundPage>, canGoBack = false, readView, captureView }: {
+  pages?: Record<string, string | null>;
+  found?: string | null;
+  find?: (request: string) => Promise<FoundPage>;
+  canGoBack?: boolean;
+  readView?: () => ReaderView;
+  captureView?: (signal: AbortSignal) => Promise<ReaderViewPicture>;
+} = {}) {
   const sent: TalkEvent[] = [];
   const statuses: PageTalkStatus[] = [];
   const reactions: AvatarReaction[] = [];
@@ -15,6 +23,7 @@ function harness({ pages = { "wiki/plan": "# Plan\n\n## Surgery\nLumpectomy in M
   let backs = 0;
   const conversation = new PageConversation({
     send: event => sent.push(event),
+    readView, captureView,
     loadPage: async slug => { loads.push(slug); return pages[slug] ?? null; },
     pointAt: heading => { pointed.push(heading); return found; },
     onStatus: status => statuses.push(status),
@@ -106,6 +115,39 @@ test("the voice can request a single playful avatar reaction", async () => {
   expect(reactions).toEqual(["laugh", "celebrate"]);
   expect(outputs().map(output => output.status)).toEqual(["reacted", "reacted", undefined]);
   expect(sent.at(-1)).toEqual({ type: "response.create" });
+});
+
+const view = {
+  url: "https://wiki.example/wiki/plan#surgery",
+  selectedText: "Lumpectomy in May.",
+  scroll: { x: 0, y: 320, percent: 50 },
+};
+
+test("a failed screenshot leaves fresh selected text, URL, and scroll available", async () => {
+  const { call, sent, outputs } = harness({
+    readView: () => view,
+    captureView: async () => { throw new Error("Canvas unavailable"); },
+  });
+  call("inspect_current_view", {});
+  await flush();
+  expect(outputs()).toEqual([{ status: "current_view", ...view, screenshot: "unavailable" }]);
+  expect(sent.at(-1)).toEqual({ type: "response.create" });
+});
+
+test("an interrupted screenshot cannot attach to the next voice turn", async () => {
+  const { call, conversation, sent, notes, outputs } = harness({
+    readView: () => view,
+    captureView: signal => new Promise(resolve => {
+      signal.addEventListener("abort", () => resolve({ view, screenshot: "data:image/jpeg;base64,example" }), { once: true });
+    }),
+  });
+  call("inspect_current_view", {});
+  conversation.handle({ type: "input_audio_buffer.speech_started" });
+  conversation.handle({ type: "input_audio_buffer.speech_stopped" });
+  await flush();
+  expect(outputs()).toEqual([{ status: "view_changed" }]);
+  expect(notes()).toEqual(["Browser context for the reader's current question. " + JSON.stringify(view)]);
+  expect(sent.some(event => event.type === "response.create")).toBe(false);
 });
 
 test("tracks speaking and listening for the avatar", () => {

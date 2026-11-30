@@ -1,5 +1,6 @@
 import type { TalkEvent } from "@oncobase/education/talk-transport";
 import { LEFT_PAGE_NOTE, PAGE_TALK_GREETING, pageNote, pageTitle, type AvatarReaction } from "./contract";
+import type { ReaderView, ReaderViewPicture } from "./reader-view";
 
 export type PageTalkStatus = "connecting" | "listening" | "hearing" | "thinking" | "speaking";
 export type TalkPage = { slug: string; title: string };
@@ -18,6 +19,11 @@ export class PageConversation {
   private started = false;
   private closed = false;
   private responseActive = false;
+  private utterance = 0;
+  private viewSequence = 0;
+  private viewItem: { id: string; text: string } | undefined;
+  private screenshotItem: string | undefined;
+  private screenshotCapture: AbortController | undefined;
   private handledCalls = new Set<string>();
   private page: TalkPage | null;
   /** Bumped on every page change, so a slow page load can't note a page the reader already left. */
@@ -29,6 +35,8 @@ export class PageConversation {
     send: (event: TalkEvent) => void;
     /** The page's markdown, or null when it can't be read. */
     loadPage: (slug: string) => Promise<string | null>;
+    readView?: () => ReaderView;
+    captureView?: (signal: AbortSignal) => Promise<ReaderViewPicture>;
     /** Scrolls the reader to a heading. Returns the heading it found, if any. */
     pointAt: (heading: string) => string | null;
     onStatus: (status: PageTalkStatus) => void;
@@ -42,14 +50,26 @@ export class PageConversation {
     goBack?: () => boolean;
   }, page: TalkPage | null) { this.page = page; }
 
-  close() { this.closed = true; }
+  close() {
+    this.closed = true;
+    this.screenshotCapture?.abort();
+  }
 
   handle(event: TalkEvent) {
     if (this.closed) return;
     switch (event.type) {
       case "session.created": void this.start(); break;
-      case "input_audio_buffer.speech_started": this.deps.onActivity?.(); this.update("hearing"); break;
-      case "input_audio_buffer.speech_stopped": this.update("thinking"); break;
+      case "input_audio_buffer.speech_started":
+        this.utterance++;
+        this.clearScreenshot();
+        this.noteView();
+        this.deps.onActivity?.();
+        this.update("hearing");
+        break;
+      case "input_audio_buffer.speech_stopped":
+        this.noteView();
+        this.update("thinking");
+        break;
       case "response.created":
         this.responseActive = true;
         if (this.status !== "hearing") this.update("thinking");
@@ -65,8 +85,8 @@ export class PageConversation {
         break;
       case "response.done": this.finishResponse(event.response as RealtimeResponse | undefined); break;
       case "error": {
-        const error = event.error as { code?: string; message?: string } | undefined;
-        if (!IGNORED_ERRORS.has(error?.code ?? "")) console.warn("[talk]", error?.code, error?.message);
+        const error = event.error as { code?: string } | undefined;
+        if (!IGNORED_ERRORS.has(error?.code ?? "")) console.warn("[talk]", error?.code);
         break;
       }
     }
@@ -76,6 +96,7 @@ export class PageConversation {
   async notePage(page: TalkPage | null) {
     if (page?.slug === this.page?.slug) return;
     this.page = page;
+    this.clearView();
     const version = ++this.pageVersion;
     if (!this.started) return;
     if (!page) this.note(LEFT_PAGE_NOTE);
@@ -134,12 +155,13 @@ export class PageConversation {
   /** Runs the calls one at a time, in order (an opened page must be noted
    * before the next call sees it), then asks for the spoken follow-up once. */
   private async answerCalls(calls: FunctionCall[]) {
+    const utterance = this.utterance;
     for (const call of calls) {
       const output = await this.runTool(call).catch(() => ({ error: "The tool failed." }));
       if (this.closed) return;
       this.deps.send({ type: "conversation.item.create", item: { type: "function_call_output", call_id: call.call_id, output: JSON.stringify(output) } });
     }
-    this.deps.send({ type: "response.create" });
+    if (utterance === this.utterance && !this.responseActive) this.deps.send({ type: "response.create" });
   }
 
   private async runTool(call: FunctionCall): Promise<object> {
@@ -147,6 +169,7 @@ export class PageConversation {
     try { args = JSON.parse(call.arguments || "{}") as Record<string, unknown>; }
     catch { return { error: "The arguments were not valid JSON." }; }
     switch (call.name) {
+      case "inspect_current_view": return this.inspectView();
       case "point_to_section": {
         const found = this.deps.pointAt(String(args.heading ?? "").slice(0, 300));
         if (found) this.deps.onReaction?.("twirl");
@@ -166,6 +189,63 @@ export class PageConversation {
     }
   }
 
+  private discardItem(id: string) {
+    this.deps.send({ type: "conversation.item.delete", item_id: id });
+  }
+
+  private clearScreenshot() {
+    this.screenshotCapture?.abort();
+    this.screenshotCapture = undefined;
+    if (this.screenshotItem) this.discardItem(this.screenshotItem);
+    this.screenshotItem = undefined;
+  }
+
+  private clearView() {
+    this.clearScreenshot();
+    if (this.viewItem) this.discardItem(this.viewItem.id);
+    this.viewItem = undefined;
+  }
+
+  private noteView() {
+    const view = this.deps.readView?.();
+    if (!view) return;
+    const text = "Browser context for the reader's current question. " + JSON.stringify(view);
+    if (this.viewItem?.text === text) return;
+    if (this.viewItem) this.discardItem(this.viewItem.id);
+    const id = `talk_view_${++this.viewSequence}`;
+    this.deps.send({
+      type: "conversation.item.create",
+      item: { id, type: "message", role: "user", content: [{ type: "input_text", text }] },
+    });
+    this.viewItem = { id, text };
+  }
+
+  private async inspectView() {
+    this.clearScreenshot();
+    const capture = new AbortController();
+    this.screenshotCapture = capture;
+    const picture = await this.deps.captureView?.(capture.signal).catch(() => undefined);
+    if (this.closed || capture.signal.aborted) return { status: "view_changed" };
+    this.screenshotCapture = undefined;
+    const view = picture?.view ?? this.deps.readView?.();
+    if (!view) return { status: "unavailable" };
+
+    if (picture?.screenshot) {
+      const id = `talk_view_${++this.viewSequence}`;
+      try {
+        this.deps.send({
+          type: "conversation.item.create",
+          item: { id, type: "message", role: "user", content: [
+            { type: "input_text", text: "Screenshot of the visible reader page for the current question." },
+            { type: "input_image", image_url: picture.screenshot },
+          ] },
+        });
+        this.screenshotItem = id;
+      } catch { /* Continue with the text context if the channel can't send the image. */ }
+    }
+    return { status: "current_view", ...view, screenshot: this.screenshotItem ? "attached" : "unavailable" };
+  }
+
   private async openPage(request: string) {
     if (!this.deps.findPage || !this.deps.navigate) return { status: "unavailable", note: "Opening pages isn't available here." };
     if (request.length < 2) return { status: "not_found", note: "Ask the reader which page they mean." };
@@ -177,6 +257,7 @@ export class PageConversation {
     if (page.slug === this.page?.slug) return { status: "already_open", title: page.title, note: "The reader is already on this page." };
     // Claim the page before the route changes, so notePage doesn't note it twice.
     this.page = page;
+    this.clearView();
     const version = ++this.pageVersion;
     this.deps.navigate(page.slug);
     const loaded = await this.loadPage(page);

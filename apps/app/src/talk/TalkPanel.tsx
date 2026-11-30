@@ -17,6 +17,7 @@ import { findTalkPage } from "./find-page";
 import { PageConversation, type PageTalkStatus, type TalkPage } from "./page-conversation";
 import { TalkAvatar } from "./TalkAvatar";
 import { AVATAR_REACTION_MS, type AvatarReaction } from "./contract";
+import { captureReaderView, readReaderView } from "./reader-view";
 import talkCss from "./talk.css?inline";
 
 // The reader ships one eager stylesheet (cssCodeSplit is off), so the call's
@@ -41,7 +42,7 @@ const PhoneOff = ({ size }: { size: number }) => <Icon size={size}><path d="M10.
 /** How long the avatar takes to shrink away after hanging up. */
 const LEAVE_MS = 200;
 
-const CONSENT_KEY = "oncobase:talk-consent";
+const CONSENT_KEY = "oncobase:talk-consent:reader-view";
 const IDLE_LIMIT_MS = 5 * 60_000;
 const CALL_LIMIT_MS = 30 * 60_000;
 const TALK_API = "/api/wiki/talk";
@@ -171,6 +172,8 @@ export function TalkPanel({ onClose }: { onClose: () => void }) {
     const current = new PageConversation({
       send: event => { if (transport.current) transport.current.send(event); else early.push(event); },
       loadPage: loadPageMarkdown,
+      readView: readReaderView,
+      captureView: signal => captureReaderView(transport.current?.maxMessageSize ?? 65_536, signal),
       pointAt: heading => pointAtHeading(heading),
       onStatus: setStatus,
       onActivity: resetIdle,
@@ -257,7 +260,7 @@ export function TalkPanel({ onClose }: { onClose: () => void }) {
       <DialogContent className="wiki-vite-talk-card wiki-vite-talk-consent" finalFocus="none">
         <DialogTitle>Talk with the page</DialogTitle>
         <p>Have a spoken conversation with an AI voice about the page you’re reading. It can scroll to the part it’s talking about.</p>
-        <p>Your microphone audio and the text of the pages you open during the call go to OpenAI to generate replies. The conversation isn’t saved. This isn’t medical advice.</p>
+        <p>Your microphone audio, page text, selected text, page URL, and scroll position go to OpenAI to generate replies. Talk can also send a screenshot of the visible reader page when it needs to see what you’re referring to. The conversation isn’t saved. This isn’t medical advice.</p>
         <div className="wiki-vite-talk-actions">
           <Button className="wiki-vite-talk-primary" onClick={() => { saveConsent(); setConsented(true); }}><Mic size={15} />Start talking</Button>
           <DialogClose>Not now</DialogClose>
@@ -283,6 +286,7 @@ export function TalkPanel({ onClose }: { onClose: () => void }) {
   // Hang up at once, then let the avatar shrink away before the launcher returns.
   const hangUp = () => {
     if (leaving) return;
+    conversation.current?.close();
     transport.current?.close();
     setLeaving(true);
     setTimeout(onClose, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : LEAVE_MS);

@@ -312,7 +312,9 @@ const storeGzipBudget = 828_500;
 // The local lazy pool measures 4475.5 KiB; allow 4 KiB for hosted variation.
 // Sprig's 3D scene and reactions load when a reader starts a Talk call.
 // The local lazy pool now measures 4479.8 KiB; keep about 4 KiB for hosted variation.
-const lazyGzipBudget = 4_591_500;
+// Talk's reader screenshot (about 70 KiB gzip) loads only when the voice
+// inspects the visible page. View text uses the smaller existing Talk chunk.
+const lazyGzipBudget = 4_665_000;
 
 function formatBytes(bytes: number) {
   return `${(bytes / 1024).toFixed(1)} KiB`;

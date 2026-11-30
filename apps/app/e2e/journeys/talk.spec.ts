@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { documentArticle, gotoWiki, installWikiApiMocks, waitForPageTitle } from "../fixtures";
 
-type Sent = { type: string; response?: { tool_choice?: string }; item?: { type: string; output?: string; content?: Array<{ text: string }> } };
+type Sent = { type: string; response?: { tool_choice?: string }; item?: { type: string; id?: string; output?: string; content?: Array<{ type?: string; text?: string; image_url?: string }> } };
 type Fake = { sent: Sent[]; closed: boolean; emit: (event: unknown) => void };
 declare global { interface Window { __talk: Fake } }
 
@@ -57,7 +57,7 @@ async function setUp(page: Page) {
 
 const notes = (page: Page) => page.evaluate(() => window.__talk.sent
   .filter(event => event.type === "conversation.item.create" && event.item?.type === "message")
-  .map(event => event.item!.content![0]!.text));
+  .map(event => event.item!.content![0]!.text ?? ""));
 
 async function startCall(page: Page, open: () => Promise<void>) {
   await open();
@@ -144,6 +144,106 @@ test.describe("talk with the page (mocked backend, fake Realtime)", () => {
     await expect.poll(async () => (await outputs()).at(-1)).toMatchObject({ status: "went_back" });
     expect((await notes(page)).at(-1)).toContain('has moved to the page "Treatment Plan"');
   });
+
+  for (const viewport of [null, { width: 393, height: 852 }]) {
+    test(`talk shares selected text and captures the visible page on ${viewport ? "mobile" : "desktop"}`, async ({ page }) => {
+      if (viewport) await page.setViewportSize(viewport);
+      await page.addInitScript(() => localStorage.setItem("oncobase:talk-consent", "1"));
+      await setUp(page);
+      await gotoWiki(page, "/wiki/logistics/insurance");
+      await page.getByRole("button", { name: "Talk with the page", exact: true }).click();
+      const consent = page.getByRole("dialog", { name: "Talk with the page" });
+      await expect(consent).toContainText("selected text");
+      await expect(consent).toContainText("screenshot of the visible reader page");
+      await consent.getByRole("button", { name: "Start talking" }).click();
+      await expect(page.getByTestId("talk-call")).toBeVisible();
+      await page.evaluate(() => window.__talk.emit({ type: "session.created" }));
+      await expect.poll(() => notes(page)).toHaveLength(1);
+
+      const expected = await documentArticle(page).evaluate(article => {
+        // Place two solid markers far apart to prove that the image is cropped
+        // at the current scroll position rather than at the start of the article.
+        const hidden = document.createElement("div");
+        hidden.style.cssText = "height:1600px;background:#ef1717";
+        const visible = document.createElement("div");
+        visible.style.cssText = "height:1100px;background:#12b342";
+        const passage = document.createElement("p");
+        passage.textContent = "This is the selected passage.";
+        visible.append(passage);
+        article.append(hidden, visible);
+        const main = article.closest("main")!;
+        main.scrollTop += visible.getBoundingClientRect().top - main.getBoundingClientRect().top;
+        history.replaceState(history.state, "", location.pathname + "?private=local-secret#surgery");
+        const selection = window.getSelection()!;
+        selection.selectAllChildren(passage);
+        window.__talk.emit({ type: "input_audio_buffer.speech_started" });
+        window.__talk.emit({ type: "input_audio_buffer.speech_stopped" });
+        return { y: Math.round(main.scrollTop), url: location.origin + location.pathname + "#surgery" };
+      });
+      expect(expected.y).toBeGreaterThan(1_000);
+      const viewNotes = async () => (await notes(page)).filter(note => note.startsWith("Browser context"));
+      await expect.poll(viewNotes).toHaveLength(1);
+      expect((await viewNotes())[0]).toContain('"selectedText":"This is the selected passage."');
+      expect((await viewNotes())[0]).toContain(`"y":${expected.y}`);
+      expect((await viewNotes())[0]).not.toContain("local-secret");
+      expect(await page.evaluate(() => window.__talk.sent.some(event => event.item?.content?.some(part => part.type === "input_image")))).toBe(false);
+
+      await page.evaluate(() => window.__talk.emit({
+        type: "response.done",
+        response: {
+          status: "completed",
+          output: [{ type: "function_call", call_id: "view", name: "inspect_current_view", arguments: "{}" }],
+        },
+      }));
+      await expect.poll(() => page.evaluate(() => window.__talk.sent.find(event => event.item?.type === "function_call_output")?.item?.output))
+        .toContain('"screenshot":"attached"');
+      const snapshot = await page.evaluate(() => {
+        const sent = window.__talk.sent;
+        const imageIndex = sent.findIndex(event => event.item?.content?.some(part => part.type === "input_image"));
+        const toolIndex = sent.findIndex(event => event.item?.type === "function_call_output");
+        const event = sent[imageIndex]!;
+        return {
+          jpeg: event.item!.content!.find(part => part.type === "input_image")!.image_url!,
+          bytes: JSON.stringify(event).length,
+          imageIndex,
+          toolIndex,
+          reply: sent[toolIndex + 1]?.type,
+          output: JSON.parse(sent[toolIndex]!.item!.output!),
+        };
+      });
+      expect(snapshot.output).toMatchObject({
+        status: "current_view",
+        url: expected.url,
+        selectedText: "This is the selected passage.",
+        scroll: { y: expected.y },
+      });
+      expect(snapshot.imageIndex).toBeLessThan(snapshot.toolIndex);
+      expect(snapshot.reply).toBe("response.create");
+      expect(snapshot.bytes).toBeLessThan(65_536);
+      expect(snapshot.jpeg).toMatch(/^data:image\/jpeg;base64,/);
+
+      const colors = await page.evaluate(async jpeg => {
+        const image = new Image();
+        image.src = jpeg;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(image, 0, 0);
+        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        let green = 0;
+        let red = 0;
+        for (let index = 0; index < data.length; index += 4) {
+          if (data[index]! < 70 && data[index + 1]! > 130 && data[index + 2]! < 100) green++;
+          if (data[index]! > 180 && data[index + 1]! < 65 && data[index + 2]! < 65) red++;
+        }
+        return { green: green / (canvas.width * canvas.height), red: red / (canvas.width * canvas.height) };
+      }, snapshot.jpeg);
+      expect(colors.green).toBeGreaterThan(0.7);
+      expect(colors.red).toBeLessThan(0.05);
+    });
+  }
 
   test("a playful voice reaction lights stars around the avatar and then clears", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });

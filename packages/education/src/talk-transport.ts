@@ -8,6 +8,7 @@ export class TalkStartError extends Error {
 
 export type TalkTransport = {
   send: (event: TalkEvent) => void;
+  maxMessageSize: number;
   setMuted: (muted: boolean) => void;
   close: () => void;
   microphone: MediaStream;
@@ -85,6 +86,7 @@ export async function connectTalk({ apiUrl, onEvent, onDropped }: {
 
   return {
     send: event => { if (channel.readyState === "open") channel.send(JSON.stringify(event)); },
+    maxMessageSize: connection.sctp?.maxMessageSize ?? 65_536,
     setMuted: muted => microphone.getAudioTracks().forEach(track => { track.enabled = !muted; }),
     close, microphone, voice,
   };
