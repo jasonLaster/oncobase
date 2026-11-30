@@ -1,4 +1,7 @@
-import { MAX_PROMPT_CHARS, sanitizeVocabulary, type ChatDictationConfig, type DictationVocabulary } from "@oncobase/chat/dictation";
+import { sanitizeVocabulary, type ChatDictationConfig, type DictationVocabulary } from "@oncobase/chat/dictation";
+
+/** The server keeps at most 2000 characters of prompt. */
+const MAX_PROMPT_CHARS = 1800;
 
 /** Pages whose words help dictation hear the case's vocabulary. The case
  * summaries come first, so their names and drugs win when the list is capped;
@@ -88,7 +91,8 @@ export function buildDictationVocabulary(primary: string[], glossary: string[]):
   ];
   const lead = primary.map(leadParagraph).find(Boolean) ?? "";
   const prompt = lead ? `${PROMPT_LEAD} ${lead}` : PROMPT_LEAD;
-  const clean = sanitizeVocabulary({ prompt: prompt.slice(0, MAX_PROMPT_CHARS * 2), keywords });
+  const bounded = prompt.length > MAX_PROMPT_CHARS ? `${prompt.slice(0, MAX_PROMPT_CHARS - 1).replace(/\s+\S*$/, "")}…` : prompt;
+  const clean = sanitizeVocabulary({ prompt: bounded, keywords });
   return { ...clean, keywords: clean.keywords?.slice(0, MAX_KEYWORDS) };
 }
 

@@ -5,9 +5,9 @@ import { Field, FieldLabel } from "@oncobase/ui/field";
 import { Textarea } from "@oncobase/ui/textarea";
 import type { ChatStatus } from "ai";
 import { CornerDownLeftIcon, Loader2Icon, SquareIcon, XIcon } from "lucide-react";
-import type { FormEvent, KeyboardEvent, Ref } from "react";
+import { useRef, type FormEvent, type KeyboardEvent, type Ref } from "react";
 import type { ChatDictationConfig } from "../dictation";
-import { DictationButton, useDictation } from "./dictation-button";
+import { DictationButton, DictationStatus, useDictation } from "./dictation-button";
 
 const GROUP_CLASS =
   "relative flex h-auto w-full min-w-0 flex-col items-center overflow-hidden rounded-lg border transition-colors outline-none has-disabled:opacity-50";
@@ -49,10 +49,12 @@ export function ChatComposer({
   dictation,
 }: ChatComposerProps) {
   const isGenerating = status === "submitted" || status === "streaming";
+  const valueRef = useRef(value);
+  valueRef.current = value;
   const dictating = useDictation({
     config: dictation,
-    value,
     onValueChange,
+    valueRef,
     onDone: () => {
       const textarea = typeof textareaRef === "object" ? textareaRef?.current : null;
       textarea?.focus();
@@ -86,15 +88,7 @@ export function ChatComposer({
           ref={textareaRef}
           value={value}
           onValueChange={(next) => onValueChange(next)}
-          onKeyDown={(event) => {
-            if (recording && event.key === "Escape") {
-              event.preventDefault();
-              dictating.cancel();
-              return;
-            }
-            onKeyDown?.(event);
-          }}
-          readOnly={recording}
+          onKeyDown={onKeyDown}
           submitShortcut="enter"
           name="message"
           placeholder={placeholder}
@@ -102,15 +96,12 @@ export function ChatComposer({
           data-test-id="chat-composer-textarea"
         />
         <div className={FOOTER_CLASS}>
-          <span className="flex-1 truncate text-xs font-normal" aria-live="polite" data-test-id="chat-dictation-status">
-            {dictating.error ?? (dictating.state === "listening" ? "Listening… click stop to add the text, Esc to discard" : dictating.state === "connecting" ? "Starting microphone…" : "")}
-          </span>
+          {dictation ? <DictationStatus dictation={dictating} /> : <span className="flex-1" />}
           {dictation ? (
             <DictationButton
               state={dictating.state}
               onStart={() => void dictating.start()}
-              onStop={() => void dictating.stop()}
-              disabled={isGenerating}
+              onStop={dictating.stop}
             />
           ) : null}
           {isGenerating ? (

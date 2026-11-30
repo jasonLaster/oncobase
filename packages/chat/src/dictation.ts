@@ -1,23 +1,22 @@
-/** Dictation for the chat composer: the microphone streams to an OpenAI
- * Realtime transcription session over WebRTC, and the transcript streams back
- * on a data channel. The host app's server opens the call, so the browser never
- * holds a key, and the host decides which vocabulary to send. */
+/** Dictation for the chat composer: the browser records the whole message,
+ * then the host app's server transcribes and tidies it. The browser never holds
+ * a key; the host decides which vocabulary to send with the recording. */
 
 export type DictationVocabulary = {
-  /** Describes the recording and its setting. OpenAI caps it at 1024 characters. */
+  /** Describes the recording and its setting. */
   prompt?: string;
   /** Literal terms that may be spoken: names, drugs, genes, trials, acronyms. */
   keywords?: string[];
 };
 
 export type ChatDictationConfig = {
-  /** Same-origin endpoint that relays a WebRTC SDP offer and returns the answer. */
+  /** Same-origin endpoint that takes multipart `audio` + `vocabulary` and returns `{ text }`. */
   apiUrl: string;
   /** Loaded once per page and reused for later recordings. */
   loadVocabulary?: () => Promise<DictationVocabulary>;
 };
 
-export type DictationFailure = "unsupported" | "mic-denied" | "no-mic" | "busy" | "unavailable" | "network";
+export type DictationFailure = "unsupported" | "mic-denied" | "no-mic" | "busy" | "unavailable" | "too-long" | "network";
 
 export class DictationError extends Error {
   constructor(readonly failure: DictationFailure) { super(failure); }
@@ -29,15 +28,16 @@ export const dictationFailureMessage: Record<DictationFailure, string> = {
   "no-mic": "No microphone was found.",
   busy: "Dictation is busy. Try again in a few minutes.",
   unavailable: "Dictation isn't available right now.",
-  network: "Dictation couldn't connect. Try again.",
+  "too-long": "That recording was too long to transcribe.",
+  network: "Dictation couldn't transcribe that. Try again.",
 };
 
-export const MAX_PROMPT_CHARS = 1024;
+/** Recordings stop by themselves here, safely under the upload limit. */
+export const MAX_RECORDING_MS = 10 * 60_000;
 const MAX_KEYWORD_CHARS = 80;
 const MAX_KEYWORDS = 2000;
 
-/** Keeps the vocabulary within what the API accepts. Keywords may not contain
- * `<`, `>` or line breaks, and an oversized prompt fails the whole update. */
+/** Dedupes and trims the vocabulary to what the server accepts. */
 export function sanitizeVocabulary({ prompt, keywords }: DictationVocabulary): DictationVocabulary {
   const seen = new Set<string>();
   const clean: string[] = [];
@@ -50,37 +50,35 @@ export function sanitizeVocabulary({ prompt, keywords }: DictationVocabulary): D
     if (clean.length >= MAX_KEYWORDS) break;
   }
   const text = prompt?.replace(/\s+/g, " ").trim();
-  return {
-    ...(text ? { prompt: text.length > MAX_PROMPT_CHARS ? `${text.slice(0, MAX_PROMPT_CHARS - 1).replace(/\s+\S*$/, "")}…` : text } : {}),
-    ...(clean.length ? { keywords: clean } : {}),
-  };
+  return { ...(text ? { prompt: text } : {}), ...(clean.length ? { keywords: clean } : {}) };
 }
 
-export type DictationSession = {
-  /** Stops the microphone and resolves with the final transcript. */
+/** Opus where the browser has it (Chrome, Firefox); MP4/AAC on Safari. */
+function recorderMimeType() {
+  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") return undefined;
+  return ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4", "audio/webm"].find(type => MediaRecorder.isTypeSupported(type));
+}
+
+const extensionFor = (type: string) => type.includes("ogg") ? "ogg" : type.includes("mp4") || type.includes("aac") ? "m4a" : type.includes("wav") ? "wav" : "webm";
+
+export type DictationRecording = {
+  /** Stops recording and resolves with the cleaned-up transcript. */
   finish: () => Promise<string>;
-  /** Stops without a transcript. */
+  /** Sends the finished recording again, after a failed upload. */
+  retry: () => Promise<string>;
+  /** Stops without transcribing. */
   cancel: () => void;
   microphone: MediaStream;
 };
 
-type RealtimeEvent = {
-  type: string; delta?: string; transcript?: string;
-  session?: { audio?: { input?: { transcription?: { keywords?: string[] } } } };
-};
-
-const SETUP_TIMEOUT_MS = 20_000;
-const FINAL_TIMEOUT_MS = 15_000;
-
-export async function startDictation({ apiUrl, vocabulary, onTranscript, onDropped }: {
+export async function startDictation({ apiUrl, vocabulary, onLimit }: {
   apiUrl: string;
-  vocabulary?: DictationVocabulary;
-  /** Called with the transcript so far as text streams in. */
-  onTranscript: (text: string) => void;
-  /** The connection failed mid-recording. */
-  onDropped: () => void;
-}): Promise<DictationSession> {
-  if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) throw new DictationError("unsupported");
+  /** Resolved when the recording finishes, so a slow load never delays it. */
+  vocabulary?: Promise<DictationVocabulary | undefined>;
+  /** The recording reached its length limit; the caller should finish it. */
+  onLimit?: () => void;
+}): Promise<DictationRecording> {
+  if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) throw new DictationError("unsupported");
   let microphone: MediaStream;
   try {
     microphone = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -88,87 +86,54 @@ export async function startDictation({ apiUrl, vocabulary, onTranscript, onDropp
     const name = error instanceof DOMException ? error.name : "";
     throw new DictationError(name === "NotFoundError" || name === "OverconstrainedError" ? "no-mic" : "mic-denied");
   }
-  // Muted until the vocabulary is in place, so the first words get it too.
-  const setMuted = (muted: boolean) => microphone.getAudioTracks().forEach(track => { track.enabled = !muted; });
-  setMuted(true);
 
-  const connection = new RTCPeerConnection();
-  const channel = connection.createDataChannel("oai-events");
-  let closed = false;
-  const close = () => {
-    if (closed) return;
-    closed = true;
-    channel.close();
-    connection.close();
-    microphone.getTracks().forEach(track => track.stop());
-  };
-  microphone.getTracks().forEach(track => connection.addTrack(track, microphone));
-
-  let streamed = "";
-  let final: { resolve: (text: string) => void } | null = null;
-  let configured!: () => void;
-  const ready = new Promise<void>(resolve => { configured = resolve; });
-  channel.onmessage = message => {
-    let event: RealtimeEvent;
-    try { event = JSON.parse(String(message.data)) as RealtimeEvent; } catch { return; }
-    // Only the update carrying our vocabulary counts, not the session's own.
-    if (event.type === "session.updated" && event.session?.audio?.input?.transcription?.keywords?.length) configured();
-    else if (event.type === "conversation.item.input_audio_transcription.delta" && event.delta) {
-      streamed += event.delta;
-      onTranscript(streamed.trim());
-    } else if (event.type === "conversation.item.input_audio_transcription.completed") {
-      final?.resolve((event.transcript ?? streamed).trim());
-    } else if (event.type === "conversation.item.input_audio_transcription.failed" || event.type === "error") {
-      // An empty buffer refuses the commit; keep whatever already streamed.
-      final?.resolve(streamed.trim());
-    }
-  };
-  const dropped = () => { if (!closed) { close(); onDropped(); } };
-  connection.onconnectionstatechange = () => { if (connection.connectionState === "failed") dropped(); };
-
+  const mimeType = recorderMimeType();
+  let recorder: MediaRecorder;
   try {
-    const opened = new Promise<void>((resolve, reject) => {
-      channel.onopen = () => resolve();
-      setTimeout(() => reject(new DictationError("network")), SETUP_TIMEOUT_MS);
-    });
-    const offer = await connection.createOffer();
-    await connection.setLocalDescription(offer);
+    recorder = new MediaRecorder(microphone, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32_000 });
+  } catch {
+    microphone.getTracks().forEach(track => track.stop());
+    throw new DictationError("unsupported");
+  }
+  const chunks: Blob[] = [];
+  recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+  const stopped = new Promise<void>(resolve => { recorder.onstop = () => resolve(); });
+  const release = () => microphone.getTracks().forEach(track => track.stop());
+  recorder.start(1000);
+  const limit = setTimeout(() => onLimit?.(), MAX_RECORDING_MS);
+  let done = false;
+  const stop = async () => {
+    if (done) return;
+    done = true;
+    clearTimeout(limit);
+    if (recorder.state !== "inactive") recorder.stop();
+    await stopped;
+    release();
+  };
+
+  const transcribe = async () => {
+    const type = (recorder.mimeType || mimeType || "audio/webm").split(";")[0]!;
+    const audio = new Blob(chunks, { type });
+    if (!audio.size) return "";
+    const words = await vocabulary?.catch(() => undefined);
+    const form = new FormData();
+    form.set("audio", new File([audio], `dictation.${extensionFor(type)}`, { type }));
+    if (words) form.set("vocabulary", JSON.stringify(sanitizeVocabulary(words)));
     let response: Response;
     try {
-      response = await fetch(apiUrl, { method: "POST", headers: { "Content-Type": "application/sdp" }, body: offer.sdp, credentials: "same-origin" });
+      response = await fetch(apiUrl, { method: "POST", body: form, credentials: "same-origin" });
     } catch { throw new DictationError("network"); }
-    if (!response.ok) throw new DictationError(response.status === 429 ? "busy" : response.status === 503 ? "unavailable" : "network");
-    await connection.setRemoteDescription({ type: "answer", sdp: await response.text() });
-    await opened;
-    const words = vocabulary ? sanitizeVocabulary(vocabulary) : {};
-    if (words.keywords) {
-      // The server's session already set the model; this only adds context.
-      channel.send(JSON.stringify({ type: "session.update", session: { type: "transcription", audio: { input: { transcription: {
-        model: "gpt-live-transcribe", languages: ["en"], delay: "low", ...words,
-      } } } } }));
-      // A rejected update still leaves a working session, so don't wait forever.
-      await Promise.race([ready, new Promise(resolve => setTimeout(resolve, 3000))]);
+    if (!response.ok) {
+      throw new DictationError(response.status === 429 ? "busy" : response.status === 503 ? "unavailable" : response.status === 413 ? "too-long" : "network");
     }
-  } catch (error) {
-    close();
-    throw error instanceof DictationError ? error : new DictationError("network");
-  }
-  channel.onclose = dropped;
-  setMuted(false);
+    const body = (await response.json().catch(() => ({}))) as { text?: string };
+    return body.text?.trim() ?? "";
+  };
 
   return {
     microphone,
-    cancel: close,
-    finish: async () => {
-      if (closed) return streamed.trim();
-      setMuted(true);
-      const text = await new Promise<string>(resolve => {
-        final = { resolve };
-        channel.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
-        setTimeout(() => resolve(streamed.trim()), FINAL_TIMEOUT_MS);
-      });
-      close();
-      return text;
-    },
+    cancel: () => { void stop(); },
+    finish: async () => { await stop(); return transcribe(); },
+    retry: transcribe,
   };
 }

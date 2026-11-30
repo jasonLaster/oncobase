@@ -51,8 +51,8 @@ describe("dictation vocabulary", () => {
   });
 
   test("builds a prompt within the API limit and dedupes keywords", () => {
-    const vocabulary = buildDictationVocabulary([SUMMARY + "\n\n" + "Long context sentence about the case. ".repeat(60)], [GLOSSARY, GLOSSARY]);
-    expect(vocabulary.prompt!.length).toBeLessThanOrEqual(1024);
+    const vocabulary = buildDictationVocabulary([SUMMARY + "\n\n" + "Long context sentence about the case. ".repeat(120)], [GLOSSARY, GLOSSARY]);
+    expect(vocabulary.prompt!.length).toBeLessThanOrEqual(1800);
     expect(vocabulary.prompt).toContain("Sam is being treated");
     const lower = vocabulary.keywords!.map(term => term.toLowerCase());
     expect(new Set(lower).size).toBe(lower.length);
