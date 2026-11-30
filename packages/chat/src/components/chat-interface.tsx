@@ -114,7 +114,7 @@ export function ChatInterface({
   initialMessages,
   initialPrompt,
 }: ChatInterfaceProps) {
-  const { apiPath, convexApi, copy, routes, siteSlug, storageKeyPrefix } = useChatRuntime();
+  const { apiPath, convexApi, copy, routes, siteSlug, storageKeyPrefix, dictation } = useChatRuntime();
   const convex = useConvex();
   const siteArgs = useMemo(() => (siteSlug ? { siteSlug } : {}), [siteSlug]);
   const createConversation = useMutation(convexApi.conversations.create);
@@ -759,6 +759,7 @@ export function ChatInterface({
       status={status}
       placeholder={copy.promptPlaceholder}
       textareaRef={textareaRef}
+      dictation={dictation}
     />
   );
 

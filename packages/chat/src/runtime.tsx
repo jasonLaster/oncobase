@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useMemo, type ComponentType, type ReactNode } from "react";
 import { resolveChatCopy } from "./copy";
+import type { ChatDictationConfig } from "./dictation";
 import { createChatRoutes, type ChatRouteConfig, type ChatRoutes } from "./routes";
 import type {
   ChatConvexApi,
@@ -31,6 +32,8 @@ interface ChatRuntimeValue {
   MessageAction?: ChatMessageAction;
   extractSources?: ChatSourceExtractor;
   onWikiEdited?: (event: { slug: string; revision?: number }) => void;
+  /** Adds a microphone button to the composer. Keep the object stable. */
+  dictation?: ChatDictationConfig;
 }
 
 const ChatRuntimeContext = createContext<ChatRuntimeValue | null>(null);
@@ -49,6 +52,7 @@ export function ChatRuntimeProvider({
   MessageAction,
   extractSources,
   onWikiEdited,
+  dictation,
 }: {
   apiPath?: string;
   children: ReactNode;
@@ -68,6 +72,7 @@ export function ChatRuntimeProvider({
   MessageAction?: ChatMessageAction;
   extractSources?: ChatSourceExtractor;
   onWikiEdited?: (event: { slug: string; revision?: number }) => void;
+  dictation?: ChatDictationConfig;
 }) {
   const resolvedCopy = useMemo(() => resolveChatCopy(copy), [copy]);
   const resolvedRoutes = useMemo(() => createChatRoutes(routes), [routes]);
@@ -85,8 +90,9 @@ export function ChatRuntimeProvider({
     MessageAction,
     extractSources,
     onWikiEdited,
+    dictation,
   }), [apiPath, convexApi, resolvedCopy, resolvedRoutes, siteSlug, storageKeyPrefix,
-    LinkComponent, MarkdownRenderer, ToolCallRenderer, MessageAction, extractSources, onWikiEdited]);
+    LinkComponent, MarkdownRenderer, ToolCallRenderer, MessageAction, extractSources, onWikiEdited, dictation]);
 
   return (
     <ChatRuntimeContext.Provider value={value}>

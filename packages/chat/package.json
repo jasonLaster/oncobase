@@ -119,6 +119,11 @@
       "types": "./src/components/session-chat.tsx",
       "import": "./src/components/session-chat.tsx",
       "default": "./src/components/session-chat.tsx"
+    },
+    "./dictation": {
+      "types": "./src/dictation.ts",
+      "import": "./src/dictation.ts",
+      "default": "./src/dictation.ts"
     }
   },
   "scripts": {

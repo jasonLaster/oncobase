@@ -6,6 +6,8 @@ import { Textarea } from "@oncobase/ui/textarea";
 import type { ChatStatus } from "ai";
 import { CornerDownLeftIcon, Loader2Icon, SquareIcon, XIcon } from "lucide-react";
 import type { FormEvent, KeyboardEvent, Ref } from "react";
+import type { ChatDictationConfig } from "../dictation";
+import { DictationButton, useDictation } from "./dictation-button";
 
 const GROUP_CLASS =
   "relative flex h-auto w-full min-w-0 flex-col items-center overflow-hidden rounded-lg border transition-colors outline-none has-disabled:opacity-50";
@@ -30,6 +32,8 @@ export type ChatComposerProps = {
   placeholder: string;
   flat?: boolean;
   textareaRef?: Ref<HTMLTextAreaElement>;
+  /** Shows a microphone button that dictates into the text box. */
+  dictation?: ChatDictationConfig;
 };
 
 export function ChatComposer({
@@ -42,8 +46,19 @@ export function ChatComposer({
   placeholder,
   flat = false,
   textareaRef,
+  dictation,
 }: ChatComposerProps) {
   const isGenerating = status === "submitted" || status === "streaming";
+  const dictating = useDictation({
+    config: dictation,
+    value,
+    onValueChange,
+    onDone: () => {
+      const textarea = typeof textareaRef === "object" ? textareaRef?.current : null;
+      textarea?.focus();
+    },
+  });
+  const recording = dictating.state !== "idle";
 
   let icon = <CornerDownLeftIcon className="size-4" aria-hidden="true" />;
   if (status === "submitted") {
@@ -56,6 +71,7 @@ export function ChatComposer({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (recording) return;
     Promise.resolve(onSubmit(value)).catch(() => {
       // Keep the text so the user can retry.
     });
@@ -70,7 +86,15 @@ export function ChatComposer({
           ref={textareaRef}
           value={value}
           onValueChange={(next) => onValueChange(next)}
-          onKeyDown={onKeyDown}
+          onKeyDown={(event) => {
+            if (recording && event.key === "Escape") {
+              event.preventDefault();
+              dictating.cancel();
+              return;
+            }
+            onKeyDown?.(event);
+          }}
+          readOnly={recording}
           submitShortcut="enter"
           name="message"
           placeholder={placeholder}
@@ -78,7 +102,17 @@ export function ChatComposer({
           data-test-id="chat-composer-textarea"
         />
         <div className={FOOTER_CLASS}>
-          <span className="flex-1" />
+          <span className="flex-1 truncate text-xs font-normal" aria-live="polite" data-test-id="chat-dictation-status">
+            {dictating.error ?? (dictating.state === "listening" ? "Listening… click stop to add the text, Esc to discard" : dictating.state === "connecting" ? "Starting microphone…" : "")}
+          </span>
+          {dictation ? (
+            <DictationButton
+              state={dictating.state}
+              onStart={() => void dictating.start()}
+              onStop={() => void dictating.stop()}
+              disabled={isGenerating}
+            />
+          ) : null}
           {isGenerating ? (
             <Button
               type="button"
@@ -93,7 +127,7 @@ export function ChatComposer({
             <Button
               type="submit"
               aria-label="Submit"
-              disabled={!value.trim()}
+              disabled={!value.trim() || recording}
               className={SUBMIT_CLASS}
               data-test-id="chat-submit-button"
             >

@@ -1,4 +1,5 @@
 import { ChatRuntimeProvider } from "@oncobase/chat/runtime";
+import { wikiChatDictation } from "./dictation-vocabulary";
 import { wikiChatCopy } from "@oncobase/wiki-content";
 import {
   WikiChatMessageAction,
@@ -136,6 +137,7 @@ function ChatRuntime({ children }: { children: ReactNode }) {
       MessageAction={WikiChatMessageAction}
       routes={routes}
       extractSources={extractWikiChatSources}
+      dictation={wikiChatDictation}
       onWikiEdited={() => {
         window.dispatchEvent(new Event(REFRESH_MANIFEST_EVENT));
       }}

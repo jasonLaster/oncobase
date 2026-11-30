@@ -140,3 +140,104 @@ test.describe("chat (real backend, fake model)", () => {
     await expect(error).toHaveCount(0);
   });
 });
+
+type DictationFake = { sent: Array<{ type: string; session?: { audio?: { input?: { transcription?: { keywords?: string[]; prompt?: string } } } } }>; closed: boolean; emit: (event: unknown) => void };
+declare global { interface Window { __dictation: DictationFake } }
+
+/** Stands in for the WebRTC call to OpenAI's transcription session. */
+function installFakeDictation() {
+  let channel: { readyState: string; onopen?: () => void; onmessage?: (event: { data: string }) => void } | undefined;
+  const fake: DictationFake = { sent: [], closed: false, emit: event => channel!.onmessage?.({ data: JSON.stringify(event) }) };
+  window.__dictation = fake;
+  navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
+  window.RTCPeerConnection = class {
+    connectionState = "new";
+    addTrack() {}
+    createDataChannel() {
+      const created = {
+        readyState: "connecting",
+        send: (data: string) => {
+          const event = JSON.parse(data);
+          fake.sent.push(event);
+          // The real session echoes the update back.
+          if (event.type === "session.update") setTimeout(() => fake.emit({ type: "session.updated", session: event.session }));
+        },
+        close() { created.readyState = "closed"; },
+      };
+      channel = created;
+      return created;
+    }
+    async createOffer() { return { type: "offer", sdp: "v=0\r\nfake-offer\r\n" }; }
+    async setLocalDescription() {}
+    async setRemoteDescription() { setTimeout(() => { channel!.readyState = "open"; channel!.onopen?.(); }); }
+    close() { fake.closed = true; }
+  } as never;
+}
+
+test.describe("chat dictation (fake Realtime transcription)", () => {
+  test.beforeEach(async ({ page }) => passGate(page));
+
+  test("the mic dictates into the composer with the case vocabulary, and Escape discards", async ({ page }) => {
+    await page.addInitScript(installFakeDictation);
+    const offers: string[] = [];
+    await page.route("**/api/wiki/dictation", async route => {
+      offers.push(route.request().postData() ?? "");
+      await route.fulfill({ status: 200, contentType: "application/sdp", body: "v=0\r\nfake-answer\r\n" });
+    });
+    // Synthetic stand-ins for the vocabulary pages.
+    await page.route("**/api/page-copy?*", async route => {
+      const slug = new URL(route.request().url()).searchParams.get("slug");
+      const body = slug === "about/overview/for-experts"
+        ? "# For experts\n\nThe patient in this synthetic case is being treated after KEYNOTE-522 with zanidatamab, and Dr. Quellmalz reviews pathology.\n"
+        : slug === "about/Terminology" ? "**Residual cancer burden (RCB)** — how much cancer remains.\n" : "";
+      await route.fulfill({ status: body ? 200 : 404, contentType: "text/markdown", body });
+    });
+    await openChat(page);
+    await composer(page).fill("Note:");
+
+    const mic = page.getByTestId("chat-dictation-button");
+    await mic.click();
+    await expect(mic).toHaveAttribute("data-state", "listening");
+    expect(offers).toEqual(["v=0\r\nfake-offer\r\n"]);
+    const update = await page.evaluate(() => window.__dictation.sent.find(event => event.type === "session.update"));
+    const transcription = update!.session!.audio!.input!.transcription!;
+    expect(transcription.keywords).toEqual(expect.arrayContaining(["KEYNOTE-522", "zanidatamab", "Quellmalz", "Residual cancer burden", "RCB"]));
+    expect(transcription.prompt).toContain("synthetic case");
+
+    // Text streams in while the reader speaks; the box is read-only meanwhile.
+    await page.evaluate(() => {
+      window.__dictation.emit({ type: "conversation.item.input_audio_transcription.delta", delta: " Is zanidatamab" });
+      window.__dictation.emit({ type: "conversation.item.input_audio_transcription.delta", delta: " an option" });
+    });
+    await expect(composer(page)).toHaveValue("Note: Is zanidatamab an option");
+    await expect(composer(page)).toHaveAttribute("readonly", "");
+    await expect(page.getByTestId("chat-submit-button")).toBeDisabled();
+
+    // Stop commits the audio and the final transcript replaces the live text.
+    await mic.click();
+    await expect.poll(() => page.evaluate(() => window.__dictation.sent.some(event => event.type === "input_audio_buffer.commit"))).toBe(true);
+    await page.evaluate(() => window.__dictation.emit({ type: "conversation.item.input_audio_transcription.completed", transcript: "Is zanidatamab an option?" }));
+    await expect(composer(page)).toHaveValue("Note: Is zanidatamab an option?");
+    await expect(mic).toHaveAttribute("data-state", "idle");
+    await expect(composer(page)).toBeFocused();
+    expect(await page.evaluate(() => window.__dictation.closed)).toBe(true);
+
+    // Escape mid-recording discards what was dictated.
+    await mic.click();
+    await expect(mic).toHaveAttribute("data-state", "listening");
+    await page.evaluate(() => window.__dictation.emit({ type: "conversation.item.input_audio_transcription.delta", delta: "never mind" }));
+    await expect(composer(page)).toHaveValue("Note: Is zanidatamab an option? never mind");
+    await composer(page).press("Escape");
+    await expect(composer(page)).toHaveValue("Note: Is zanidatamab an option?");
+    await expect(mic).toHaveAttribute("data-state", "idle");
+  });
+
+  test("a dictation backend without a key explains itself", async ({ page }) => {
+    await page.addInitScript(installFakeDictation);
+    await page.route("**/api/wiki/dictation", route => route.fulfill({ status: 503, contentType: "application/json", body: "{}" }));
+    await openChat(page);
+    await page.getByTestId("chat-dictation-button").click();
+    await expect(page.getByTestId("chat-dictation-status")).toHaveText("Dictation isn't available right now.");
+    await expect(page.getByTestId("chat-dictation-button")).toHaveAttribute("data-state", "idle");
+  });
+});

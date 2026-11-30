@@ -44,3 +44,4 @@ export type {
   SuggestedPrompt,
 } from "./types";
 export type { ChatRouteConfig, ChatRoutes } from "./routes";
+export { sanitizeVocabulary, type ChatDictationConfig, type DictationVocabulary } from "./dictation";

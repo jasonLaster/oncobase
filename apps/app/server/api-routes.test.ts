@@ -81,7 +81,7 @@ test("tracing names only fixed route strings", () => {
     "/api/admin/access", "/api/admin/roles", "/api/admin/session", "/api/admin/stats", "/api/admin/users", "/api/admin/users/role",
     "/api/chat/wiki-edits/approve", "/api/chat/wiki-edits/reject",
     "/api/page-shares/read", "/api/page-shares/asset",
-    ...CLAIMED_EXACT, "/api/wiki/manifest", "/api/wiki/pages", "/api/wiki/palette-pick", "/api/wiki/palette-recommend", "/api/wiki/prefetch", "/api/wiki/session", "/api/wiki/talk", "/api/wiki/convex-token",
+    ...CLAIMED_EXACT, "/api/wiki/manifest", "/api/wiki/pages", "/api/wiki/palette-pick", "/api/wiki/palette-recommend", "/api/wiki/prefetch", "/api/wiki/session", "/api/wiki/talk", "/api/wiki/convex-token", "/api/wiki/dictation",
     ...RAW_API_ROUTES.map(route => route.path), ...PUBLISH_API_ROUTES,
   ].sort());
   for (const name of TRACED_API_ROUTES) expect(name).toMatch(/^\/api\/[a-z0-9/-]+$/);
