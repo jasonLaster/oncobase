@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { classifyPublishError, PublisherHttpError, retryTransientPublish } from "./publish-retry";
+import { BytePacer, classifyPublishError, PublisherHttpError, retryTransientPublish } from "./publish-retry";
 import { RetryCooldown } from "./rate-limit";
 
 const http = (status: number, message: string) => new PublisherHttpError(status, `${status} document: ${message}`);
@@ -63,5 +63,18 @@ describe("retryTransientPublish", () => {
       })(),
     ]);
     expect(started[0]).toBeGreaterThanOrEqual(35);
+  });
+});
+
+describe("BytePacer", () => {
+  test("lets a burst through, then holds the steady rate", () => {
+    let now = 0;
+    const pacer = new BytePacer(1000, 2000, () => now);
+    expect(pacer.reserve(1000)).toBe(0);
+    expect(pacer.reserve(1000)).toBe(0);
+    expect(pacer.reserve(1000)).toBe(0); // starts as the burst runs out
+    expect(pacer.reserve(1000)).toBe(1000);
+    now = 10_000; // idle time refills the burst
+    expect(pacer.reserve(2000)).toBe(0);
   });
 });

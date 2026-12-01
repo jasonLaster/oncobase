@@ -62,3 +62,24 @@ export async function retryTransientPublish<T>(
     }
   }
 }
+
+/**
+ * Paces request bytes (a token bucket in virtual time). Convex caps a
+ * deployment's write bandwidth (~4 MiB/s) and each document upsert writes
+ * about 2-3x its request (redacted and raw content, the archived version,
+ * the embedding). A burst lets ordinary publishes start without waiting;
+ * bulk publishes settle at the steady rate instead of tripping TooManyWrites.
+ */
+export class BytePacer {
+  private theoretical = 0;
+  constructor(private readonly bytesPerSecond: number, private readonly burstBytes: number, private readonly now = Date.now) {}
+
+  /** Reserve `bytes` and return how long the caller must wait first. */
+  reserve(bytes: number): number {
+    const now = this.now();
+    const burstMs = (this.burstBytes * 1000) / this.bytesPerSecond;
+    const at = Math.max(this.theoretical, now);
+    this.theoretical = at + (Math.max(0, bytes) * 1000) / this.bytesPerSecond;
+    return Math.max(0, at - burstMs - now);
+  }
+}

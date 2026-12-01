@@ -27,7 +27,7 @@ import { publisherPost } from "./publish-post";
 import { runWithConcurrency } from "./publish-concurrency";
 import { installPublishProfile, publishProfile } from "./publish-profile";
 import { WorkQueue } from "./work-queue";
-import { retryTransientPublish } from "./publish-retry";
+import { BytePacer, retryTransientPublish } from "./publish-retry";
 
 const post = <T = unknown>(url: string, token: string, body: unknown, timeoutMs = requestTimeoutMs) => publisherPost<T>(url, token, body, {
   signal: AbortSignal.timeout(timeoutMs),
@@ -43,6 +43,9 @@ const SKIPPED_ASSET_LOG = ".skipped-assets.txt";
 // timeouts) all workers pause together, so the default 16 workers are safe and
 // lowering --doc-concurrency is no longer the workaround.
 const uploadCooldown = new RetryCooldown();
+// Request bytes per second for /document; see BytePacer for the write limit.
+const DOC_BYTES_PER_SECOND = readPositiveIntEnv("PUBLISH_DOC_BYTES_PER_SECOND", 2 * 1024 * 1024);
+const documentPacer = new BytePacer(DOC_BYTES_PER_SECOND, DOC_BYTES_PER_SECOND);
 // Doc POSTs are small JSON; asset uploads are up to 24MB and bandwidth-bound.
 // Keep env overrides so operators can back off during large generated batches
 // or transient Convex/Cloudflare instability without editing the script.
@@ -561,6 +564,8 @@ const embedding = doEmbed
   : Promise.resolve(uploadQueue.close());
 let docsDone = 0;
 const uploads = publishProfile.span("upload.documents", () => uploadQueue.drain(DOC_CONCURRENCY, async ({ doc, embedding: vector }) => {
+  const paceMs = documentPacer.reserve(Buffer.byteLength(doc.content) + Buffer.byteLength(doc.title) + (vector?.length ?? 0) * 20);
+  if (paceMs > 0) await publishProfile.span("upload.pace", () => new Promise(resolve => setTimeout(resolve, paceMs)));
   await retryTransientPublish(() => post(`${config.publishUrl}/document`, token, {
     runId: begin.runId,
     siteSlug: config.site,

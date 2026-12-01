@@ -6,7 +6,7 @@ import fs from "node:fs";
 export type PublishPhase =
   | "config" | "git.check" | "git.upstream" | "git.scope" | "sync" | "scan.documents" | "scan.assets"
   | "manifest" | "plan" | "plan.recheck" | "verify.documents"
-  | "metadata" | "embeddings" | "upload.documents" | "upload.assets"
+  | "metadata" | "embeddings" | "upload.documents" | "upload.pace" | "upload.assets"
   | "asset.read" | "asset.blob" | "asset.verify" | "http.serialize" | "http.headers"
   | "assets.inventory" | "assets.documents" | "assets.hash" | "assets.ownership"
   | "http.body" | "http.parse" | "http.begin" | "http.document"

@@ -141,7 +141,7 @@ first. A dry-run performs no sync, embeddings, uploads or lock acquisition.
 | `--embeddings required` | Fails when the key is missing | Publishing waits for embedding generation |
 | `--verify content` (scoped default) | Compares a digest computed from stored raw content and metadata | Large documents without stored raw content cannot pass this check |
 | `--verify metadata` | Supports documents without stored raw copies | Trusts the stored source hash instead of independently hashing the content |
-| `--doc-concurrency 4` / `--asset-concurrency 3` | Allows tuning load and memory explicitly | Rarely needed: document and asset uploads retry transient failures (TooManyWrites, 5xx, timeouts) with a backoff shared by all workers, so keep the defaults of 16 and 6 |
+| `--doc-concurrency 4` / `--asset-concurrency 3` | Allows tuning load and memory explicitly | Rarely needed: document and asset uploads retry transient failures (TooManyWrites, 5xx, timeouts) with a backoff shared by all workers, so keep the defaults of 16 and 6. Document bytes are also paced (`PUBLISH_DOC_BYTES_PER_SECOND`, default 2 MiB/s after a 2 MiB burst) to stay under the Convex write limit |
 | `--cache content` (default) | Reuses dependency metadata after fresh source-byte hashing | Still inventories and reads outside owners; only changed dependencies are reparsed |
 | `--cache metadata` | Avoids rereading unchanged outside owners | Trusts device/inode/size/nanosecond mtime/ctime; use content on filesystems with unreliable change indicators |
 | `--cache off` / `refresh` | Bypasses persistence / rebuilds the content-validated index | Cold parsing cost; selected documents and assets are always read fresh in every mode |
