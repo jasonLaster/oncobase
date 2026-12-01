@@ -35,6 +35,7 @@ import type * as lib_serviceAuth from "../lib/serviceAuth.js";
 import type * as lib_serviceFunctions from "../lib/serviceFunctions.js";
 import type * as lib_site from "../lib/site.js";
 import type * as manifestBuilder from "../manifestBuilder.js";
+import type * as manifestBuildEvents from "../manifestBuildEvents.js";
 import type * as manifestCache from "../manifestCache.js";
 import type * as manifestDeltaBuilder from "../manifestDeltaBuilder.js";
 import type * as migrations from "../migrations.js";
@@ -80,6 +81,7 @@ declare const fullApi: ApiFromModules<{
   "lib/serviceFunctions": typeof lib_serviceFunctions;
   "lib/site": typeof lib_site;
   manifestBuilder: typeof manifestBuilder;
+  manifestBuildEvents: typeof manifestBuildEvents;
   manifestCache: typeof manifestCache;
   manifestDeltaBuilder: typeof manifestDeltaBuilder;
   migrations: typeof migrations;

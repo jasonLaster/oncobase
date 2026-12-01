@@ -37,7 +37,9 @@ test("scheduled public additions use the delta and forward ownership to installa
     expect(queries).toHaveLength(3);
     expect(stored.pages.map((p: any) => p.slug)).toEqual(["new"]);
     expect(stored.compactTree).toEqual([["f", "new"]]);
-    expect(mutations).toEqual([{ name: "manifestCache:install", siteSlug: "alpha", revision: 1, hash: stored.manifestHash, storageId: "new-blob", formatVersion: MANIFEST_SNAPSHOT_VERSION, generation: 7 }]);
+    expect(mutations.filter(m => m.name !== "manifestBuildEvents:record")).toEqual([{ name: "manifestCache:install", siteSlug: "alpha", revision: 1, hash: stored.manifestHash, storageId: "new-blob", formatVersion: MANIFEST_SNAPSHOT_VERSION, generation: 7 }]);
+    // Every build is kept for the weekly review (manifestBuildEvents.ts).
+    expect(mutations.find(m => m.name === "manifestBuildEvents:record")).toMatchObject({ siteSlug: "alpha", event: { outcome: "installed", incremental: true, strategyReason: "delta", changedDocuments: 1 } });
   } finally {
     if (savedOrigin !== undefined) process.env.WIKI_TELEMETRY_ORIGIN = savedOrigin;
   }
@@ -85,7 +87,8 @@ test("a failed install and failed blob cleanup still reach durable retry handlin
         mutations.push({ name, ...args }); return null;
       },
     }, { siteSlug: "alpha", generation: 8, attempt: 1, clientTraceId: "a".repeat(32) });
-    expect(mutations).toEqual([{ name: "manifestCache:failed", siteSlug: "alpha", generation: 8, attempt: 1, clientTraceId: "a".repeat(32), delta: undefined }]);
+    expect(mutations.filter(m => m.name !== "manifestBuildEvents:record")).toEqual([{ name: "manifestCache:failed", siteSlug: "alpha", generation: 8, attempt: 1, clientTraceId: "a".repeat(32), delta: undefined }]);
+    expect(mutations.find(m => m.name === "manifestBuildEvents:record")).toMatchObject({ siteSlug: "alpha", event: { outcome: "failed" } });
   } finally {
     if (savedOrigin !== undefined) process.env.WIKI_TELEMETRY_ORIGIN = savedOrigin;
   }

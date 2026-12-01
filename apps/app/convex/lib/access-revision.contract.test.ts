@@ -80,6 +80,8 @@ const MUTATIONS: Record<string, Effect> = {
   "sites:renewPublish": { none: "extends a lease that already refuses tokens" },
   "sites:cleanupPublishChanges": { none: "deletes a finished run's journal" },
   "manifestCache:requestBuild": { none: "queues a build; only install changes the snapshot" },
+  "manifestBuildEvents:record": { none: "build timings only; no reader-visible data" },
+  "manifestBuildEvents:purgeExpired": { none: "drops week-old build timings" },
   "manifestCache:failed": { none: "releases a build lease" },
   "documents:upsertEmbedding": { none: "search vectors are not in manifests" },
   "documents:setMeta": { none: "site key/value metadata is not in manifests" },

@@ -45,7 +45,7 @@ export const build = internalAction({
       await recordManifestFailure(ctx, args);
     } finally {
       event.durationMs = Math.round(performance.now() - started);
-      await emitManifestTelemetry(event);
+      await emitManifestTelemetry(ctx, siteSlug, event);
     }
     return null;
   },

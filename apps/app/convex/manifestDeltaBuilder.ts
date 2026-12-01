@@ -76,7 +76,7 @@ export const build = internalAction({
     } finally {
       if (!handedOff) {
         event.durationMs = Math.round(performance.now() - started);
-        await emitManifestTelemetry(event);
+        await emitManifestTelemetry(ctx, siteSlug, event);
       }
     }
     return null;

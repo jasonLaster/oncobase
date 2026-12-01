@@ -27,6 +27,7 @@ import { publisherPost } from "./publish-post";
 import { runWithConcurrency } from "./publish-concurrency";
 import { installPublishProfile, publishProfile } from "./publish-profile";
 import { WorkQueue } from "./work-queue";
+import { retryTransientPublish } from "./publish-retry";
 
 const post = <T = unknown>(url: string, token: string, body: unknown, timeoutMs = requestTimeoutMs) => publisherPost<T>(url, token, body, {
   signal: AbortSignal.timeout(timeoutMs),
@@ -38,6 +39,10 @@ const post = <T = unknown>(url: string, token: string, body: unknown, timeoutMs 
 const MAX_ASSET_BYTES =
   readPositiveIntEnv("PUBLISH_MAX_ASSET_MB", 1024) * 1024 * 1024;
 const SKIPPED_ASSET_LOG = ".skipped-assets.txt";
+// Shared by every upload worker: when Convex pushes back (TooManyWrites, 5xx,
+// timeouts) all workers pause together, so the default 16 workers are safe and
+// lowering --doc-concurrency is no longer the workaround.
+const uploadCooldown = new RetryCooldown();
 // Doc POSTs are small JSON; asset uploads are up to 24MB and bandwidth-bound.
 // Keep env overrides so operators can back off during large generated batches
 // or transient Convex/Cloudflare instability without editing the script.
@@ -109,12 +114,12 @@ async function uploadAsset(
       if (bytes !== asset.sizeBytes || digest.digest("hex").slice(0, 16) !== asset.hash) throw new Error("Uploaded asset failed byte verification");
     });
   }
-  return await post(assetUrl, token, {
+  return await retryTransientPublish(() => post(assetUrl, token, {
     runId, siteSlug, assetPath: asset.relativePath, kind: asset.kind,
     contentHash: asset.hash, blobUrl: blob.url, sizeBytes: asset.sizeBytes,
     ownerSlugs: asset.ownerSlugs, sensitive: asset.sensitive,
     sensitiveInclude: asset.sensitiveInclude, visibilityHash: asset.visibilityHash,
-  });
+  }), { cooldown: uploadCooldown, label: "asset upload", onRetry: message => console.warn(message) });
 }
 
 async function backfillAssetHashes(
@@ -556,13 +561,13 @@ const embedding = doEmbed
   : Promise.resolve(uploadQueue.close());
 let docsDone = 0;
 const uploads = publishProfile.span("upload.documents", () => uploadQueue.drain(DOC_CONCURRENCY, async ({ doc, embedding: vector }) => {
-  await post(`${config.publishUrl}/document`, token, {
+  await retryTransientPublish(() => post(`${config.publishUrl}/document`, token, {
     runId: begin.runId,
     siteSlug: config.site,
     ...doc,
     hashFunctionVersion: HASH_FUNCTION_VERSION,
     embedding: vector,
-  });
+  }), { cooldown: uploadCooldown, label: "document upload", onRetry: message => console.warn(message) });
   docsDone++;
   if (docsDone % 100 === 0) {
     console.log(`  ${docsDone}/${changedDocs.length} documents`);

@@ -21,6 +21,13 @@ export default defineSchema({
     siteId: v.id("sites"), slideId: v.string(), sourceSha256: v.string(),
     regions: v.array(pathologyRegionValidator), version: v.number(), updatedAt: v.number(),
   }).index("by_site_slide", ["siteId", "slideId"]),
+  // One row per manifest build (see shared/manifest-telemetry.ts), kept 7
+  // days for the weekly publish review; Vercel logs keep only ~1 day.
+  manifestBuildEvents: defineTable({
+    siteSlug: v.string(), startedAt: v.number(), queuedAt: v.optional(v.number()), revision: v.number(), clientTraceId: v.optional(v.string()),
+    durationMs: v.number(), incremental: v.boolean(), attempt: v.optional(v.number()), changedDocuments: v.optional(v.number()), changedAssets: v.optional(v.number()),
+    strategyReason: v.optional(v.string()), outcome: v.string(), failureStage: v.string(), phases: v.record(v.string(), v.number()),
+  }).index("by_started", ["startedAt"]),
   publishChanges: defineTable({ siteId: v.id("sites"), runId: v.string(), kind: v.union(v.literal("document"), v.literal("asset")), key: v.string() })
     .index("by_run_kind_key", ["siteId", "runId", "kind", "key"]),
   sites: defineTable({

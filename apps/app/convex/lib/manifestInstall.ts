@@ -41,10 +41,13 @@ export async function recordManifestFailure(ctx: ActionCtx, { siteSlug, generati
   console.warn("Manifest snapshot build deferred");
 }
 
-/** Log and export one build event. A broken relay must never change the
+/** Log, keep (7 days) and export one build event. A broken relay must never change the
  * publish result. No storage URLs, slugs, credentials or error bodies. */
-export async function emitManifestTelemetry(event: ManifestTelemetry) {
+export async function emitManifestTelemetry(ctx: ActionCtx, siteSlug: string, event: ManifestTelemetry) {
   console.info("publish.manifest", JSON.stringify({ ...event, succeeded: event.outcome === "installed" }));
+  try {
+    await ctx.runMutation(internal.manifestBuildEvents.record, { siteSlug, event: { ...event, phases: { ...event.phases } as Record<string, number> } });
+  } catch { console.warn("manifest.telemetry.unrecorded"); }
   const origin = process.env.WIKI_TELEMETRY_ORIGIN;
   const secret = process.env.WIKI_PREFETCH_SECRET;
   if (!origin || !secret) return;

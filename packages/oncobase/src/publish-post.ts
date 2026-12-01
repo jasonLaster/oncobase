@@ -1,4 +1,5 @@
 import { readErrorBody } from "./http";
+import { classifyPublishError, PUBLISH_ERROR_KIND, PublisherHttpError } from "./publish-retry";
 import { publishProfile, type PublishProfile, type PublishPhase } from "./publish-profile";
 import { PUBLISHER_PROTOCOL_VERSION, PUBLISHER_VERSION_HEADER } from "./version";
 
@@ -12,6 +13,14 @@ export async function publisherPost<T = unknown>(
   const step = new URL(url).pathname.split("/publish/")[1] ?? "other";
   const name = `http.${steps.has(step) ? step : "other"}` as PublishPhase;
   return profile.span(name, async () => {
+    try { return await send(); }
+    catch (error) {
+      // A fixed code, never the message: profiles stay content-free.
+      profile.metric("errorKind", PUBLISH_ERROR_KIND[classifyPublishError(error).kind]);
+      throw error;
+    }
+  });
+  async function send(): Promise<T> {
     const payload = profile.sync("http.serialize", () => JSON.stringify(body));
     if (profile.enabled) profile.metric("requestBytes", Buffer.byteLength(payload));
     const traceparent = profile.traceparent();
@@ -44,12 +53,12 @@ export async function publisherPost<T = unknown>(
     if (profile.enabled) profile.metric("responseBytes", Buffer.byteLength(raw));
     if (!response.ok) {
       if (response.status === 426) throw new Error(`${raw}\nUpdate @oncobase/oncobase, then retry.`);
-      throw new Error(`${response.status} ${await readErrorBody(new Response(raw))}`);
+      throw new PublisherHttpError(response.status, `${response.status} ${await readErrorBody(new Response(raw))}`);
     }
     const result = profile.sync("http.parse", () => JSON.parse(raw)) as T;
     if (profile.enabled && result && typeof result === "object" && "page" in result && Array.isArray(result.page)) {
       profile.metric("items", result.page.length);
     }
     return result;
-  });
+  }
 }
