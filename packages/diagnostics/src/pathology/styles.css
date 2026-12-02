@@ -110,3 +110,29 @@
 .pathology-download-menu strong { font-size: 13px; font-weight: 600; }
 .pathology-download-menu small, .pathology-download-menu p { font-size: 11.5px; color: var(--p-muted); }
 .pathology-download-menu p { margin: 4px 10px 6px; line-height: 1.4; }
+/* Guided multi-stain review (review-viewer.tsx) */
+.pathology-guided-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+.pathology-guided-panes { gap: 3px; }
+.pathology-guided-pane { position: relative; display: grid; min-height: 0; min-width: 0; }
+.pathology-guided-pane .pathology-canvas { --p-navigator-height: 92px; }
+.pathology-guided-pane .pathology-navigator { width: 120px !important; }
+.pathology-guided-summary { margin: 0 0 16px; font-size: 12.5px; line-height: 1.5; }
+.pathology-guided-notes .pathology-region-list button { align-items: flex-start; gap: 9px; }
+.pathology-guided-notes .pathology-region-list small { white-space: normal; max-width: none; }
+.pathology-guided-notes .pathology-region-list button > svg { margin-left: auto; flex-shrink: 0; color: var(--p-muted); margin-top: 3px; }
+.pathology-guided-measures { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pathology-guided-measures em { font-style: normal; font-size: 10.5px; padding: 2px 6px; border-radius: 9px; background: var(--p-chip-bg); color: var(--p-muted); }
+.pathology-guided-measures b { color: var(--p-text); font-weight: 600; }
+.pathology-guided-findings { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+.pathology-guided-findings li { border: 1px solid var(--p-border); border-radius: 6px; padding: 9px 10px; }
+.pathology-guided-findings strong { font-size: 12px; }
+.pathology-guided-findings p { margin: 4px 0 8px; font-size: 11.5px; color: var(--p-muted); }
+.pathology-guided-findings dl { display: flex; gap: 14px; margin: 0; }
+.pathology-guided-findings dt { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--p-muted); }
+.pathology-guided-findings dd { margin: 0; font: 600 14px/1.2 ui-monospace, monospace; }
+.pathology-guided-source { font-size: 11px; color: var(--p-muted); }
+@media (max-width: 1150px) { .pathology-guided-layout { grid-template-columns: minmax(0, 1fr) 240px; } }
+@media (max-width: 860px) {
+  .pathology-guided-panes { grid-template-columns: 1fr !important; grid-auto-rows: 340px; }
+  .pathology-guided-pane .pathology-canvas { min-height: 340px; }
+}

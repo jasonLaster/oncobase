@@ -5,25 +5,38 @@ import { formatLength, regionLengthMicrons, type PathologyRegion, type Pathology
 export interface SlideControls {
   home(): void; zoom(factor: number): void; magnify(power: number): void; rotate(): void;
   focus(region: PathologyRegion): void; camera(): SlideCamera | null;
+  /** Moves to a camera; immediately skips the animation (used for synced panes). */
+  setCamera(camera: SlideCamera, immediately?: boolean): void;
+  /** Flies to an image-pixel rect at an optional rotation, either fitted or centred at an objective power. */
+  fitRect(rect: { x: number; y: number; width: number; height: number }, options?: { rotation?: number; power?: number }): void;
   /** Unrotated bounding box of what is on screen, in full-resolution image pixels. */
   visibleRect(): { x: number; y: number; width: number; height: number } | null;
 }
 export type SlideTool = "pan" | "region" | "ruler";
+/** Per-region drawing hints: dashed outlines mark registered (approximate) positions; callout lines sit under the label. */
+export interface RegionDecoration { dashed?: boolean; callout?: string[] }
+/** A raster drawn over the slide in full-resolution image pixels (masks, per-cell maps). */
+export interface SlideOverlay { id: string; href: string; rect: { x: number; y: number; width: number; height: number }; opacity: number; visible: boolean }
 let runtime: Promise<typeof OpenSeadragon> | undefined;
 const loadRuntime = () => runtime ??= import("openseadragon").then(module => module.default);
 
 export function SlideCanvas({ slide, tool = "pan", regions = [], selectedRegion, controlsRef, initialCamera,
-  onRegion, onCamera, onRendered, title }: {
+  onRegion, onCamera, onViewport, onRendered, title, decorations, overlays }: {
   slide: PathologySlide; tool?: SlideTool; regions?: PathologyRegion[]; selectedRegion?: string;
   controlsRef: RefObject<SlideControls | null>; initialCamera?: SlideCamera | null;
   onRegion?: (region: PathologyRegion) => void; onCamera?: (camera: SlideCamera) => void;
+  /** Unthrottled: fires on every viewport change, for panes that follow this one. */
+  onViewport?: (camera: SlideCamera) => void;
   onRendered?: () => void; title: string;
+  decorations?: Record<string, RegionDecoration>; overlays?: SlideOverlay[];
 }) {
   const mount = useRef<HTMLDivElement>(null);
   const viewer = useRef<OpenSeadragon.Viewer | null>(null);
   const osd = useRef<typeof OpenSeadragon | null>(null);
-  const callback = useRef({ onRegion, onCamera, onRendered });
-  useEffect(() => { callback.current = { onRegion, onCamera, onRendered }; }, [onRegion, onCamera, onRendered]);
+  const callback = useRef({ onRegion, onCamera, onViewport, onRendered });
+  useEffect(() => { callback.current = { onRegion, onCamera, onViewport, onRendered }; }, [onRegion, onCamera, onViewport, onRendered]);
+  const [opened, setOpened] = useState(0);
+  const overlayItems = useRef(new Map<string, OpenSeadragon.TiledImage | "loading">());
   const navigatorId = useId().replaceAll(":", "");
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [revision, setRevision] = useState(0);
@@ -76,6 +89,25 @@ export function SlideCanvas({ slide, tool = "pan", regions = [], selectedRegion,
             Math.abs(region.endX - region.x) + pad * 2, Math.abs(region.endY - region.y) + pad * 2));
         },
         camera,
+        setCamera(next, immediately = false) {
+          const item = instance.world.getItemAt(0);
+          if (!item) return;
+          instance.viewport.setRotation(next.rotation, immediately);
+          instance.viewport.panTo(item.imageToViewportCoordinates(next.x, next.y), immediately);
+          instance.viewport.zoomTo(item.imageToViewportZoom(next.zoom), undefined, immediately);
+        },
+        fitRect(rect, options = {}) {
+          const item = instance.world.getItemAt(0);
+          if (!item) return;
+          instance.viewport.setRotation(options.rotation ?? instance.viewport.getRotation(), true);
+          if (options.power && slide.objectivePower) {
+            instance.viewport.panTo(item.imageToViewportCoordinates(rect.x + rect.width / 2, rect.y + rect.height / 2));
+            instance.viewport.zoomTo(item.imageToViewportZoom(options.power / slide.objectivePower));
+            return;
+          }
+          const pad = Math.max(rect.width, rect.height) * 0.12;
+          instance.viewport.fitBounds(item.imageToViewportRectangle(rect.x - pad, rect.y - pad, rect.width + pad * 2, rect.height + pad * 2));
+        },
         visibleRect() {
           const item = instance.world.getItemAt(0);
           const size = instance.viewport.getContainerSize();
@@ -88,6 +120,7 @@ export function SlideCanvas({ slide, tool = "pan", regions = [], selectedRegion,
         },
       };
       instance.addHandler("open", () => {
+        overlayItems.current.clear(); setOpened(value => value + 1);
         const saved = restore.current;
         const item = instance.world.getItemAt(0);
         if (saved && item && saved.x <= slide.width && saved.y <= slide.height) {
@@ -103,9 +136,12 @@ export function SlideCanvas({ slide, tool = "pan", regions = [], selectedRegion,
         callback.current.onRendered?.();
       });
       const fail = () => { failed = true; setStatus("error"); };
-      instance.addHandler("tile-load-failed", fail);
+      // Overlay rasters are optional layers; only the slide's own tiles decide its status.
+      instance.addHandler("tile-load-failed", event => { if ((event as unknown as { tiledImage?: unknown }).tiledImage === instance.world.getItemAt(0)) fail(); });
       instance.addHandler("open-failed", fail);
       instance.addHandler("viewport-change", () => {
+        const now = camera();
+        if (now) callback.current.onViewport?.(now);
         if (!frame) frame = requestAnimationFrame(() => { frame = 0; setRevision(value => value + 1); });
         if (Date.now() - lastCamera > 200) {
           lastCamera = Date.now();
@@ -125,6 +161,24 @@ export function SlideCanvas({ slide, tool = "pan", regions = [], selectedRegion,
       viewer.current?.destroy(); viewer.current = null; controlsRef.current = null;
     };
   }, [slide.slideId, slide.width, slide.height, slide.tileSize, slide.overlap, slide.maxLevel, slide.objectivePower, navigatorId, controlsRef]);
+
+  useEffect(() => {
+    const instance = viewer.current;
+    if (!instance || !opened || !overlays?.length) return;
+    for (const overlay of overlays) {
+      const existing = overlayItems.current.get(overlay.id);
+      if (existing && existing !== "loading") { existing.setOpacity(overlay.visible ? overlay.opacity : 0); continue; }
+      if (existing || !overlay.visible) continue;
+      overlayItems.current.set(overlay.id, "loading");
+      instance.addTiledImage({
+        tileSource: { type: "image", url: overlay.href, buildPyramid: false } as unknown as OpenSeadragon.TileSourceOptions,
+        x: overlay.rect.x / slide.width, y: overlay.rect.y / slide.width, width: overlay.rect.width / slide.width,
+        opacity: overlay.opacity,
+        success: event => { overlayItems.current.set(overlay.id, (event as unknown as { item: OpenSeadragon.TiledImage }).item); setRevision(value => value + 1); },
+        error: () => { overlayItems.current.delete(overlay.id); },
+      });
+    }
+  }, [opened, overlays, slide.width]);
 
   const instance = viewer.current;
   const item = instance?.world.getItemAt(0);
@@ -151,7 +205,10 @@ export function SlideCanvas({ slide, tool = "pan", regions = [], selectedRegion,
   const imageZoom = instance && item ? item.viewportToImageZoom(instance.viewport.getZoom(true)) : 0;
   const power = slide.objectivePower ? imageZoom * slide.objectivePower : null;
 
+  const center = instance && item ? item.viewportToImageCoordinates(instance.viewport.getCenter(true)) : null;
+
   return <div className="pathology-canvas" data-test-id="pathology-canvas" data-slide-id={slide.slideId} data-render-status={status} data-revision={revision}
+    data-center-x={center ? Math.round(center.x) : undefined} data-center-y={center ? Math.round(center.y) : undefined}
     role="application" tabIndex={0} aria-label={`${title}: drag to pan, scroll to zoom`} onKeyDown={event => {
       const controls = controlsRef.current;
       if (!controls || !instance || !OSD) return;
@@ -188,12 +245,15 @@ export function SlideCanvas({ slide, tool = "pan", regions = [], selectedRegion,
         const a = screen(region.x, region.y), b = screen(region.endX, region.endY);
         const corners = [a, screen(region.endX, region.y), b, screen(region.x, region.endY)];
         const length = regionLengthMicrons(region, slide);
-        return <g key={region.id} stroke={region.color} strokeWidth={region.id === selectedRegion ? 3 : 2}>
-          {region.kind === "region" ? <polygon points={corners.map(p => `${p.x},${p.y}`).join(" ")} fill={region.color} fillOpacity={0.08} />
+        const decoration = decorations?.[region.id];
+        return <g key={region.id} stroke={region.color} strokeWidth={region.id === selectedRegion ? 3 : 2}
+          data-test-id="pathology-region-shape" data-region-id={region.id} data-approximate={decoration?.dashed ? "true" : undefined}>
+          {region.kind === "region" ? <polygon points={corners.map(p => `${p.x},${p.y}`).join(" ")} fill={region.color} fillOpacity={0.08} strokeDasharray={decoration?.dashed ? "7 5" : undefined} />
             : <><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} /><circle cx={a.x} cy={a.y} r={4} fill={region.color} /><circle cx={b.x} cy={b.y} r={4} fill={region.color} /></>}
           <text x={a.x + 5} y={a.y - 8} fill={region.color} stroke="#111827" strokeWidth={3} paintOrder="stroke" fontSize={13}>
             {region.kind === "ruler" && length !== null ? formatLength(length) : `${index + 1}. ${region.label}`}
           </text>
+          {decoration?.callout?.map((line, row) => <text key={row} x={a.x + 5} y={a.y + 14 + row * 15} fill="#fff" stroke="#111827" strokeWidth={3} paintOrder="stroke" fontSize={12} data-test-id="pathology-callout">{line}</text>)}
         </g>;
       })}
     </svg>
