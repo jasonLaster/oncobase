@@ -2,7 +2,9 @@ import {
   divergingSideText,
   figureTableData,
   formatBarValue,
+  formatGroupedValue,
   type BarsFigureSpec,
+  type GroupedBarsFigureSpec,
   type DivergingFigureSpec,
   type FigureSpec,
   type FigureTone,
@@ -494,6 +496,76 @@ function buildTimeline(spec: TimelineFigureSpec, ariaLabel: string, opts: Figure
   return svgRoot(width, height, ariaLabel, children);
 }
 
+/** Default series colors when the author gives no tones: a strong bar, then softer ones. */
+const GROUPED_DEFAULT_TONES: FigureTone[] = ["benefit", "benefit-soft", "neutral", "ink"];
+
+function buildGroupedBars(spec: GroupedBarsFigureSpec, ariaLabel: string, opts: FigureLayoutOptions): SvgElementNode {
+  const width = clampWidth(opts.width, 460);
+  const tones = spec.series.map((s, i) => s.tone ?? GROUPED_DEFAULT_TONES[i % GROUPED_DEFAULT_TONES.length]!);
+  const allValues = spec.data.flatMap((d) => d.values.map(Math.abs));
+  const scaleMax = spec.max ?? Math.max(...allValues, Number.EPSILON);
+  const valueLabels = spec.data.map((d) => d.values.map((_, i) => formatGroupedValue(d, i, spec.unit)));
+  const valueAllowance = Math.max(...valueLabels.flat().map((v) => textWidth(v, FS.value)), 24) + 10;
+  const longestLabel = Math.max(...spec.data.map((d) => textWidth(d.label, FS.label)), 40);
+  // Narrow screens: put each category label above its bars instead of in a column.
+  const stacked = longestLabel + valueAllowance + 120 > width;
+  const labelWidth = stacked ? 0 : Math.min(width * 0.36, longestLabel + 12);
+  const barMaxWidth = Math.max(60, width - labelWidth - valueAllowance);
+  let y = (spec.title ? 26 : 4) + titleExtra(spec.title, width);
+
+  const children: SvgChild[] = [...titleNode(spec.title, width)];
+
+  // Legend: one swatch per series, wrapping onto new lines as needed.
+  let legendX = 0;
+  const legendRow = 18;
+  spec.series.forEach((series, i) => {
+    const itemWidth = 16 + textWidth(series.label, FS.small) + 16;
+    if (legendX > 0 && legendX + itemWidth > width) {
+      legendX = 0;
+      y += legendRow;
+    }
+    children.push(
+      el("g", undefined, [
+        el("rect", { x: legendX, y: y + 2, width: 11, height: 11, rx: 2, fill: toneFill(tones[i]) }),
+        el("text", { x: legendX + 16, y: y + 11.5, "font-size": FS.small, fill: INK_MUTED }, [series.label]),
+      ]),
+    );
+    legendX += itemWidth;
+  });
+  y += legendRow + 8;
+
+  const barHeight = 16;
+  const barGap = 4;
+  const groupGap = 14;
+  spec.data.forEach((item, index) => {
+    const groupHeight = item.values.length * (barHeight + barGap) - barGap;
+    const groupChildren: SvgChild[] = [];
+    if (stacked) {
+      groupChildren.push(el("text", { x: 0, y: y + 12, "font-size": FS.label, "font-weight": 600, fill: INK }, [item.label]));
+      y += 18;
+    } else {
+      groupChildren.push(
+        el("text", { x: labelWidth - 8, y: y + groupHeight / 2 + 4, "text-anchor": "end", "font-size": FS.label, "font-weight": 600, fill: INK }, [item.label]),
+      );
+    }
+    item.values.forEach((value, i) => {
+      const by = y + i * (barHeight + barGap);
+      if (spec.max !== undefined) {
+        groupChildren.push(el("rect", { x: labelWidth, y: by, width: barMaxWidth, height: barHeight, rx: 3, fill: NEUTRAL_SOFT, opacity: 0.55 }));
+      }
+      const barW = Math.max(3, (Math.min(Math.abs(value), scaleMax) / scaleMax) * barMaxWidth);
+      groupChildren.push(
+        el("rect", { x: labelWidth, y: by, width: barW, height: barHeight, rx: 3, fill: toneFill(tones[i]) }),
+        el("text", { x: labelWidth + barW + 6, y: by + 12.5, "font-size": FS.value, "font-weight": 700, fill: INK }, [valueLabels[index]![i]!]),
+      );
+    });
+    children.push(el("g", undefined, groupChildren));
+    y += groupHeight + (index < spec.data.length - 1 ? groupGap : 4);
+  });
+
+  return svgRoot(width, y, ariaLabel, children);
+}
+
 export function buildFigureSvgNode(spec: FigureSpec, opts: FigureLayoutOptions = {}): SvgElementNode {
   const { ariaLabel } = figureTableData(spec);
   if (spec.type === "bars") {
@@ -501,6 +573,7 @@ export function buildFigureSvgNode(spec: FigureSpec, opts: FigureLayoutOptions =
       ? buildVerticalBars(spec, ariaLabel, opts)
       : buildHorizontalBars(spec, ariaLabel, opts);
   }
+  if (spec.type === "grouped-bars") return buildGroupedBars(spec, ariaLabel, opts);
   if (spec.type === "diverging") return buildDiverging(spec, ariaLabel, opts);
   if (spec.type === "icon-array") return buildIconArray(spec, ariaLabel, opts);
   return buildTimeline(spec, ariaLabel, opts);

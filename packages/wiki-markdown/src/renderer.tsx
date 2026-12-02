@@ -176,7 +176,7 @@ function loadFigureRenderer(): Promise<LoadedFigureRenderer> {
   }));
 }
 
-const VALID_FIGURE_TYPES = new Set(["bars", "diverging", "icon-array", "timeline"]);
+const VALID_FIGURE_TYPES = new Set(["bars", "grouped-bars", "diverging", "icon-array", "timeline"]);
 
 function unquoteYamlScalar(raw: string): string {
   const s = raw.trim().replace(/\s+#.*$/, "").trim();
@@ -234,6 +234,9 @@ function parseFigureFallbackPreview(source: string): {
       const display = readInlineField(combined, "display");
       const value = readInlineField(combined, "value");
       if (label && (display || value !== undefined)) rows.push([label, display ?? `${value}${unit}`]);
+    } else if (type === "grouped-bars") {
+      const values = combined.match(/(?:^|[{,\s])values:[ \t]*\[([^\]]*)\]/)?.[1];
+      if (label && values) rows.push([label, values.split(",").map((v) => v.trim()).join(" / ")]);
     } else if (type === "diverging") {
       const left = readInlineField(combined, "leftText") ?? readInlineField(combined, "left");
       const right = readInlineField(combined, "rightText") ?? readInlineField(combined, "right");
@@ -251,6 +254,8 @@ function parseFigureFallbackPreview(source: string): {
   const headers =
     type === "bars"
       ? ["Item", "Value"]
+      : type === "grouped-bars"
+        ? ["Item", "Values"]
       : type === "diverging"
         ? ["Measure", readTopYamlField(source, "leftLabel") ?? "Cost", readTopYamlField(source, "rightLabel") ?? "Gain"]
         : type === "icon-array"

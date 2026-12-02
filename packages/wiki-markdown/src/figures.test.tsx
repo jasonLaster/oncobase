@@ -266,3 +266,54 @@ data:
     expect(String(natural.attrs?.viewBox)).toMatch(/^0 0 640 /);
   });
 });
+
+describe("grouped bars", () => {
+  const groupedYaml = `
+type: grouped-bars
+title: Median stain intensity
+max: 0.2
+series:
+  - { label: Tumor focus, tone: ink }
+  - { label: Outside the focus, tone: neutral }
+data:
+  - { label: TROP2, values: [0.19, 0.15] }
+  - { label: HER3, values: [0.065, 0.05], displays: ["0.065", "0.050"] }
+caption: DAB optical density.
+`;
+
+  test("parses series and per-category values", () => {
+    const parsed = parseFigureSpec(groupedYaml);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok || parsed.spec.type !== "grouped-bars") throw new Error("expected grouped bars");
+    expect(parsed.spec.series.map((s) => s.label)).toEqual(["Tumor focus", "Outside the focus"]);
+    expect(parsed.spec.data[1]).toEqual({ label: "HER3", values: [0.065, 0.05], displays: ["0.065", "0.050"] });
+    expect(figureTableData(parsed.spec)).toMatchObject({
+      headers: ["Item", "Tumor focus", "Outside the focus"],
+      rows: [["TROP2", "0.19", "0.15"], ["HER3", "0.065", "0.050"]],
+    });
+  });
+
+  test("rejects items whose value count does not match the series", () => {
+    const parsed = parseFigureSpec(`
+type: grouped-bars
+series: [A, B]
+data:
+  - { label: X, values: [1] }
+`);
+    expect(parsed).toMatchObject({ ok: false });
+  });
+
+  test("renders one bar per series with a legend, in React and on the server", () => {
+    const md = "```figure" + groupedYaml + "```";
+    const server = renderWikiMarkdownHtml(md);
+    expect(server).toContain('data-figure-type="grouped-bars"');
+    expect(server).toContain(">Tumor focus</text>");
+    expect(server).toContain(">0.050</text>");
+    expect(server.match(/<rect /g)?.length).toBeGreaterThanOrEqual(2 + 4);
+    const parsed = parseFigureSpec(groupedYaml);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const react = renderToStaticMarkup(createElement(WikiFigureRendered, { spec: parsed.spec }));
+    expect(react).toContain(">Outside the focus</text>");
+    expect(react).toContain('aria-label="Median stain intensity. TROP2: Tumor focus 0.19, Outside the focus 0.15');
+  });
+});

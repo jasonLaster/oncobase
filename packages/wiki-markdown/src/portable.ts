@@ -1,7 +1,8 @@
 import { figureToPortableMarkdown } from "./figure-spec.ts";
 import { toPortableMdx } from "./mdx-components.ts";
 
-const PORTABLE_COLUMNS_OPEN_RE = /^[ \t]*:::columns(?:\{[^}\n]*\})?[ \t]*$/;
+const PORTABLE_COLUMNS_OPEN_RE = /^[ \t]*:::(?:columns|figures)(?:\{[^}\n]*\})?[ \t]*$/;
+const PORTABLE_PILL_RE = /`\[![A-Za-z][A-Za-z0-9_-]*\][ \t]+([^`\n]+)`/g;
 const PORTABLE_CONTAINER_OPEN_RE = /^[ \t]*:::[A-Za-z][A-Za-z0-9_-]*(?=$|[\s[\]{])/;
 const PORTABLE_CONTAINER_CLOSE_RE = /^[ \t]*:::[ \t]*$/;
 const PORTABLE_CALLOUT_RE = /^([ \t]*>[ \t]*)\[!([A-Za-z][A-Za-z0-9_-]*)\][+-]?(?:[ \t]+([^\r\n]*))?$/;
@@ -11,6 +12,7 @@ const PORTABLE_FENCE_RE = /^([ \t]{0,3})(`{3,}|~{3,})([^\n]*)$/;
 function stripLayoutDirectivesForPortable(md: string): string {
   if (
     !md.includes(":::columns") &&
+    !md.includes(":::figures") &&
     !md.includes("[!") &&
     !md.includes("```figure") &&
     !md.includes("~~~figure") &&
@@ -85,7 +87,9 @@ function stripLayoutDirectivesForPortable(md: string): string {
       continue;
     }
 
-    const calloutMatch = line.match(PORTABLE_CALLOUT_RE);
+    // Status pills keep only their label outside the wiki.
+    const text = line.includes("`[!") ? line.replace(PORTABLE_PILL_RE, (_match, label: string) => label.trim()) : line;
+    const calloutMatch = text.match(PORTABLE_CALLOUT_RE);
     if (calloutMatch) {
       const prefix = calloutMatch[1]!;
       const type = calloutMatch[2]!;
@@ -94,7 +98,7 @@ function stripLayoutDirectivesForPortable(md: string): string {
       continue;
     }
 
-    out.push(raw);
+    out.push(text === line ? raw : text);
   }
 
   if (fence?.isFigure) {
