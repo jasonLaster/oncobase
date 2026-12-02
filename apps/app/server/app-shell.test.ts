@@ -660,23 +660,46 @@ describe("wiki Vite app-shell password gate", () => {
     expect(response.headers.get("vary")).toContain("Host");
   });
 
-  test("never exchanges a password-bearing query for a gate session", async () => {
+  test("exchanges ?token=<site password> for a gate session on the clean URL", async () => {
+    const handler = createWikiViteHandler({
+      client: fakeClient() as never,
+      distDir,
+    });
+
+    const before = process.env.DIANA_WIKI_PASSWORD_HASH;
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("diana")));
+    process.env.DIANA_WIKI_PASSWORD_HASH = `sha256:${Array.from(digest, b => b.toString(16).padStart(2, "0")).join("")}`;
+    let response: Response;
+    try {
+      response = await handler(request("/wiki/public?token=diana&view=compact"));
+    } finally {
+      if (before === undefined) delete process.env.DIANA_WIKI_PASSWORD_HASH;
+      else process.env.DIANA_WIKI_PASSWORD_HASH = before;
+    }
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      "http://127.0.0.1/wiki/public?view=compact",
+    );
+    expect(response.headers.get("set-cookie")).toMatch(/^authed=[^;]+; HttpOnly; SameSite=Lax; Path=\//);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  test("ignores a wrong ?token= and strips it from the sign-in redirect", async () => {
     const handler = createWikiViteHandler({
       client: fakeClient() as never,
       distDir,
     });
 
     const response = await handler(
-      request("/wiki/public?token=diana&view=compact"),
+      request("/wiki/public?token=wrong&view=compact"),
     );
 
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe(
       "http://127.0.0.1/sign-in?redirect=%2Fwiki%2Fpublic%3Fview%3Dcompact",
     );
-    expect(response.headers.get("location")).not.toContain("token");
     expect(response.headers.get("set-cookie")).toBeNull();
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
   test("keeps authenticated login redirects on the current origin", async () => {

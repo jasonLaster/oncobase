@@ -323,6 +323,26 @@ async function enforcePasswordGate(request: Request, client: ConvexHttpClient) {
     isDianaPreviewTestAuth(request, siteSlug);
   const isLoginPage = isSignInPathname(url.pathname);
 
+  // Magic link: ?token=<site password> on any page sets the gate cookie and
+  // redirects to the same URL without the param, so a shared link opens for
+  // someone who has never signed in.
+  const magicToken = url.searchParams.get("token");
+  if (magicToken && (request.method === "GET" || request.method === "HEAD")) {
+    const { authCookieHeader, validatePassword } = await import("./api/auth.js");
+    const validation = await validatePassword(request, client, siteSlug, magicToken);
+    if (validation) {
+      const clean = new URL(request.url);
+      clean.searchParams.delete("token");
+      const response = privateRedirect(request, `${clean.pathname}${clean.search}${clean.hash}`);
+      try {
+        response.headers.set("Set-Cookie", await authCookieHeader(siteSlug, validation));
+      } catch {
+        // Gate session secret missing: fall through to the clean URL unauthenticated.
+      }
+      return response;
+    }
+  }
+
   if (isLoginPage && (isAuthed || !gateConfig.enabled)) {
     const redirect = safeLocalRedirect(url.searchParams.get("redirect"));
     return privateRedirect(request, redirect);
