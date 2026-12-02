@@ -35,6 +35,31 @@ export type BarsFigureSpec = {
   max?: number;
 };
 
+export type GroupedBarsSeries = {
+  label: string;
+  tone?: FigureTone;
+};
+
+export type GroupedBarsItem = {
+  label: string;
+  /** One value per series, in series order. */
+  values: number[];
+  /** Optional display text per series value. */
+  displays?: Array<string | undefined>;
+};
+
+/** Several bars per category, one per series (e.g. tumor vs. outside, per stain). */
+export type GroupedBarsFigureSpec = {
+  type: "grouped-bars";
+  title?: string;
+  caption?: string;
+  unit: string;
+  series: GroupedBarsSeries[];
+  data: GroupedBarsItem[];
+  /** Fixed scale maximum shared by every bar. Defaults to the largest value. */
+  max?: number;
+};
+
 export type DivergingItem = {
   label: string;
   left: number;
@@ -91,6 +116,7 @@ export type TimelineFigureSpec = {
 
 export type FigureSpec =
   | BarsFigureSpec
+  | GroupedBarsFigureSpec
   | DivergingFigureSpec
   | IconArrayFigureSpec
   | TimelineFigureSpec;
@@ -448,6 +474,48 @@ export function parseFigureSpec(source: string): FigureParseResult {
     };
   }
 
+  if (type === "grouped-bars") {
+    const rawSeries = Array.isArray(raw.series) ? raw.series : [];
+    const series: GroupedBarsSeries[] = [];
+    for (const entry of rawSeries) {
+      const label = isRecord(entry) ? asString(entry.label)?.trim() : asString(entry)?.trim();
+      if (!label) return { ok: false, error: "Each grouped-bars series needs a label." };
+      series.push({ label, tone: isRecord(entry) ? asTone(entry.tone) : undefined });
+    }
+    if (series.length < 2) {
+      return { ok: false, error: "Grouped bars need a series list with at least two labels." };
+    }
+    const data: GroupedBarsItem[] = [];
+    for (const entry of rawData) {
+      if (!isRecord(entry)) return { ok: false, error: "Each grouped-bars item must be an object." };
+      const label = asString(entry.label)?.trim();
+      const rawValues = Array.isArray(entry.values) ? entry.values : null;
+      const values = rawValues?.map(asNumber);
+      if (!label || !values || values.length !== series.length || values.some((v) => v === undefined)) {
+        return { ok: false, error: `Each grouped-bars item needs a label and ${series.length} numeric values.` };
+      }
+      const rawDisplays = Array.isArray(entry.displays) ? entry.displays : null;
+      data.push({
+        label,
+        values: values as number[],
+        ...(rawDisplays ? { displays: series.map((_, i) => asString(rawDisplays[i])?.trim() || undefined) } : {}),
+      });
+    }
+    const max = asNumber(raw.max);
+    return {
+      ok: true,
+      spec: {
+        type: "grouped-bars",
+        title,
+        caption,
+        unit: asString(raw.unit) ?? "",
+        series,
+        data,
+        ...(max !== undefined && max > 0 ? { max } : {}),
+      },
+    };
+  }
+
   if (type === "diverging") {
     const leftLabel = asString(raw.leftLabel ?? raw.left_label)?.trim() || "Cost";
     const rightLabel = asString(raw.rightLabel ?? raw.right_label)?.trim() || "Gain";
@@ -526,6 +594,11 @@ export function formatBarValue(item: BarsItem, unit: string): string {
   return item.display ?? `${item.value}${unit}`;
 }
 
+/** Display text for one grouped bar. */
+export function formatGroupedValue(item: GroupedBarsItem, index: number, unit: string): string {
+  return item.displays?.[index] ?? `${item.values[index]}${unit}`;
+}
+
 export type FigureTableData = {
   headers: string[];
   rows: string[][];
@@ -538,6 +611,15 @@ export function figureTableData(spec: FigureSpec): FigureTableData {
     const summary = rows.map(([label, val]) => `${label}: ${val}`).join("; ");
     const ariaLabel = [spec.title, summary, spec.bracket?.label, spec.caption].filter(Boolean).join(". ");
     return { headers: ["Item", "Value"], rows, ariaLabel };
+  }
+
+  if (spec.type === "grouped-bars") {
+    const rows = spec.data.map((item) => [item.label, ...spec.series.map((_, i) => formatGroupedValue(item, i, spec.unit))]);
+    const summary = spec.data
+      .map((item) => `${item.label}: ${spec.series.map((s, i) => `${s.label} ${formatGroupedValue(item, i, spec.unit)}`).join(", ")}`)
+      .join("; ");
+    const ariaLabel = [spec.title, summary, spec.caption].filter(Boolean).join(". ");
+    return { headers: ["Item", ...spec.series.map((s) => s.label)], rows, ariaLabel };
   }
 
   if (spec.type === "diverging") {
@@ -601,6 +683,10 @@ export function figureToPortableMarkdown(source: string): string {
     }
     if (spec.bracket) {
       lines.push(`- ${spec.bracket.label}`);
+    }
+  } else if (spec.type === "grouped-bars") {
+    for (const item of spec.data) {
+      lines.push(`- ${item.label}: ${spec.series.map((s, i) => `${s.label} ${formatGroupedValue(item, i, spec.unit)}`).join("; ")}`);
     }
   } else if (spec.type === "diverging") {
     for (const item of spec.data) {

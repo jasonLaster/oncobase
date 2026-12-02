@@ -7,6 +7,9 @@ type MdastNode = {
 };
 
 const COLUMNS_OPEN_LINE_RE = /^[ \t]*:::columns(?:\{([^}\n]*)\})?[ \t]*$/;
+const FIGURES_OPEN_LINE_RE = /^[ \t]*:::figures(?:\{([^}\n]*)\})?[ \t]*$/;
+/** Inline code such as `[!warning] Not a target problem` renders as a status pill. */
+const PILL_RE = /^\[!([A-Za-z][A-Za-z0-9_-]*)\][ \t]+(\S[\s\S]*)$/;
 const CONTAINER_OPEN_LINE_RE = /^[ \t]*:::[A-Za-z][A-Za-z0-9_-]*(?:\{[^}\n]*\}|\[[^\]\n]*\])?[ \t]*$/;
 const CONTAINER_CLOSE_LINE_RE = /^[ \t]*:::[ \t]*$/;
 const CODE_FENCE_LINE_RE = /^[ \t]*(`{3,}|~{3,})([^\n]*)$/;
@@ -47,6 +50,99 @@ const CALLOUT_TONE_BY_TYPE: Record<string, CalloutTone> = {
 
 const VALID_COLUMN_TONES = new Set(["benefit", "cost", "neutral", "tint", "ink"]);
 
+export type PillTone = "benefit" | "cost" | "neutral";
+
+/** Pills reuse the callout vocabulary (`[!success]`, `[!warning]`, `[!note]`) or name a tone directly. */
+export function pillTone(type: string): PillTone {
+  const lower = type.toLowerCase();
+  if (lower === "benefit" || lower === "cost" || lower === "neutral") return lower;
+  const tone = CALLOUT_TONE_BY_TYPE[lower];
+  return tone === "benefit" || tone === "cost" ? tone : "neutral";
+}
+
+function transformPillNode(node: MdastNode): MdastNode | null {
+  if (node.type !== "inlineCode" || typeof node.value !== "string") return null;
+  const match = node.value.match(PILL_RE);
+  if (!match) return null;
+  const type = match[1]!.toLowerCase();
+  const tone = pillTone(type);
+  return {
+    type: "wikiPill",
+    children: [{ type: "text", value: match[2]!.trim() }],
+    data: {
+      hName: "span",
+      hProperties: { className: ["wiki-pill", `wiki-pill--tone-${tone}`], dataPill: type },
+    },
+  };
+}
+
+function parseGridCount(rawAttrs: string | undefined): number | undefined {
+  const match = rawAttrs?.match(/\bcols\s*=\s*["']?([1-4])\b/i);
+  return match ? Number(match[1]) : undefined;
+}
+
+/** A paragraph whose first meaningful child is an image starts a new grid item. */
+function leadingImageSplit(node: MdastNode): { image: MdastNode; rest: MdastNode[] } | null {
+  if (node.type !== "paragraph" || !node.children?.length) return null;
+  const children = trimLeadingText(node.children);
+  const first = children[0];
+  if (!first) return null;
+  const isImage = first.type === "image" || (first.type === "link" && first.children?.length === 1 && first.children[0]!.type === "image");
+  if (!isImage) return null;
+  const rest = children.slice(1);
+  while (rest.length > 0 && (rest[0]!.type === "break" || (rest[0]!.type === "text" && !(rest[0]!.value ?? "").trim()))) rest.shift();
+  if (rest[0]?.type === "text") rest[0] = { ...rest[0], value: (rest[0].value ?? "").replace(/^\s+/, "") };
+  return { image: first, rest: trimLeadingText(rest) };
+}
+
+/**
+ * Build a `:::figures` grid: each image starts an item, and the text after it
+ * (in the same paragraph or the following blocks) becomes that image's caption.
+ */
+function buildFigureGrid(inner: MdastNode[], rawAttrs: string | undefined): MdastNode | null {
+  const items: Array<{ image: MdastNode; caption: MdastNode[] }> = [];
+  for (const node of inner) {
+    const split = leadingImageSplit(node);
+    if (split) {
+      items.push({ image: split.image, caption: split.rest.length ? [{ type: "paragraph", children: split.rest }] : [] });
+    } else if (items.length > 0) {
+      items[items.length - 1]!.caption.push(node);
+    } else {
+      return null;
+    }
+  }
+  if (items.length === 0) return null;
+  const cols = Math.min(parseGridCount(rawAttrs) ?? Math.min(items.length, 2), 4);
+  return {
+    type: "wikiFigureGrid",
+    children: items.map(({ image, caption }) => ({
+      type: "wikiFigureGridItem",
+      children: [
+        {
+          type: "wikiFigureGridMedia",
+          children: [{ type: "paragraph", children: [image] }],
+          data: { hName: "div", hProperties: { className: ["wiki-figure-grid__media"] } },
+        },
+        ...(caption.length
+          ? [{
+              type: "wikiFigureGridCaption",
+              children: caption,
+              data: { hName: "figcaption", hProperties: { className: ["wiki-figure-grid__caption"] } },
+            }]
+          : []),
+      ],
+      data: { hName: "figure", hProperties: { className: ["wiki-figure-grid__item"] } },
+    })),
+    data: {
+      hName: "div",
+      hProperties: {
+        className: ["wiki-figure-grid", `wiki-figure-grid--${cols}`],
+        dataFigureGrid: String(items.length),
+      },
+    },
+  };
+}
+
 /**
  * Ensure `:::columns...` and bare `:::` directive marker lines are surrounded
  * by blank lines outside fenced code blocks so CommonMark lazy paragraph
@@ -66,7 +162,7 @@ export function isolateDirectiveLines(markdown: string): string {
     return { prefix: match?.[1] ?? "", content: match?.[2] ?? line };
   };
   const isMarker = (content: string) =>
-    COLUMNS_OPEN_LINE_RE.test(content) || CONTAINER_CLOSE_LINE_RE.test(content);
+    COLUMNS_OPEN_LINE_RE.test(content) || FIGURES_OPEN_LINE_RE.test(content) || CONTAINER_CLOSE_LINE_RE.test(content);
   const isBlank = (line: string | undefined) =>
     line === undefined || splitQuote(line.endsWith("\r") ? line.slice(0, -1) : line).content.trim() === "";
 
@@ -367,6 +463,8 @@ function transformContainerChildren(children: MdastNode[]): MdastNode[] {
       child.children = transformContainerChildren(child.children);
     }
 
+    const pill = transformPillNode(child);
+    if (pill) return pill;
     const callout = transformCalloutNode(child);
     return callout ?? child;
   });
@@ -377,7 +475,8 @@ function transformContainerChildren(children: MdastNode[]): MdastNode[] {
     const node = pass1[i]!;
     const text = paragraphExactText(node);
     const openMatch = text ? text.match(COLUMNS_OPEN_LINE_RE) : null;
-    if (!openMatch) {
+    const figuresMatch = !openMatch && text ? text.match(FIGURES_OPEN_LINE_RE) : null;
+    if (!openMatch && !figuresMatch) {
       out.push(node);
       continue;
     }
@@ -405,7 +504,18 @@ function transformContainerChildren(children: MdastNode[]): MdastNode[] {
     }
 
     const inner = pass1.slice(i + 1, closeIndex);
-    const tones = parseColumnsTones(openMatch[1]);
+    if (figuresMatch) {
+      const grid = buildFigureGrid(inner, figuresMatch[1]);
+      if (!grid) {
+        // Content before the first image: leave the block untouched rather than drop it.
+        out.push(node);
+        continue;
+      }
+      out.push(grid);
+      i = closeIndex;
+      continue;
+    }
+    const tones = parseColumnsTones(openMatch![1]);
     const columns = splitIntoColumns(inner);
     const count = Math.max(1, columns.length);
 
@@ -444,6 +554,8 @@ function transformContainerChildren(children: MdastNode[]): MdastNode[] {
  * Remark plugin adding text-first handout layout constructs:
  * - Obsidian callouts (`> [!type] Title`)
  * - Side-by-side columns (`:::columns` ... `:::`)
+ * - Captioned image grids (`:::figures{cols=2}` ... `:::`)
+ * - Status pills (inline code `[!warning] Label`)
  * - Print page breaks (`<!-- page-break -->`)
  */
 export function remarkLayout() {

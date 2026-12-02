@@ -263,3 +263,71 @@ describe("toPortableMarkdown for layout directives", () => {
     expect(portable).toContain("### A\nPublic A");
   });
 });
+
+describe("remarkLayout: status pills", () => {
+  test("turns `[!type] Label` inline code into a toned pill in prose and tables", () => {
+    const md = [
+      "Status: `[!success] Plausible`",
+      "",
+      "| Drug | Reading |",
+      "| --- | --- |",
+      "| SG | `[!warning] Not a target problem` Inhibition was high. |",
+      "| T-DXd | `[!note] Separate issue` |",
+      "",
+      "Plain `code` and `[!x]` without a label stay code.",
+    ].join("\n");
+    const { react, server } = renderBoth(md);
+    for (const html of [react, server]) {
+      expect(html).toContain('<span class="wiki-pill wiki-pill--tone-benefit" data-pill="success">Plausible</span>');
+      expect(html).toContain('<span class="wiki-pill wiki-pill--tone-cost" data-pill="warning">Not a target problem</span>');
+      expect(html).toContain('<span class="wiki-pill wiki-pill--tone-neutral" data-pill="note">Separate issue</span>');
+      expect(html).toContain("<code>code</code>");
+      expect(html).toContain("<code>[!x]</code>");
+    }
+  });
+
+  test("copy-as-markdown keeps only the pill label", () => {
+    expect(toPortableMarkdown("| SG | `[!warning] Not a target problem` |")).toBe("| SG | Not a target problem |");
+    expect(toPortableMarkdown("```md\n`[!warning] Kept`\n```")).toBe("```md\n`[!warning] Kept`\n```");
+  });
+});
+
+describe("remarkLayout: figure grids", () => {
+  const md = [
+    ":::figures{cols=2}",
+    "![TROP2 tumor](images/trop2-tumor.jpg)",
+    "**TROP2 · tumor, 40×.** Membrane plus granular cytoplasm.",
+    "",
+    "![TROP2 ducts](images/trop2-ducts.jpg)",
+    "",
+    "**TROP2 · ducts, 10×.** As dark as the tumor.",
+    "",
+    "![HER3 tumor](images/her3-tumor.jpg)",
+    ":::",
+  ].join("\n");
+
+  test("groups each image with the text after it as a caption", () => {
+    const { react, server } = renderBoth(md);
+    for (const html of [react, server]) {
+      expect(html).toContain('class="wiki-figure-grid wiki-figure-grid--2"');
+      expect(html.match(/class="wiki-figure-grid__item"/g)?.length).toBe(3);
+      expect(html.match(/class="wiki-figure-grid__caption"/g)?.length).toBe(2);
+      expect(html).toMatch(/<figcaption class="wiki-figure-grid__caption"><p><strong>TROP2 · tumor, 40×\.<\/strong> Membrane plus granular cytoplasm\.<\/p><\/figcaption>/);
+      expect(html).toContain("<strong>TROP2 · ducts, 10×.</strong> As dark as the tumor.");
+      expect(html).not.toContain(":::");
+    }
+  });
+
+  test("leaves the block alone when text comes before the first image", () => {
+    const { server } = renderBoth(":::figures\nIntro text\n\n![A](a.jpg)\n:::");
+    expect(server).not.toContain("wiki-figure-grid");
+    expect(server).toContain("Intro text");
+  });
+
+  test("copy-as-markdown drops the grid markers and keeps images and captions", () => {
+    const portable = toPortableMarkdown(md);
+    expect(portable).not.toContain(":::");
+    expect(portable).toContain("![TROP2 tumor](images/trop2-tumor.jpg)");
+    expect(portable).toContain("**TROP2 · ducts, 10×.** As dark as the tumor.");
+  });
+});
