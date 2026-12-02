@@ -454,8 +454,9 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
   useEffect(() => {
     if (!pdf || error) return;
     const handleFindShortcut = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "f") {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && !event.isComposing && event.key.toLowerCase() === "f") {
         event.preventDefault();
+        event.stopPropagation();
         setFindOpen(true);
         findInput.current?.focus();
         findInput.current?.select();
@@ -464,8 +465,8 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
         closeFind();
       }
     };
-    window.addEventListener("keydown", handleFindShortcut);
-    return () => window.removeEventListener("keydown", handleFindShortcut);
+    window.addEventListener("keydown", handleFindShortcut, true);
+    return () => window.removeEventListener("keydown", handleFindShortcut, true);
   }, [closeFind, error, findOpen, pdf]);
 
   function moveMatch(direction: number) {

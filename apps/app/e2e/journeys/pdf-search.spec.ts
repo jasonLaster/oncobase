@@ -123,10 +123,15 @@ test("scope, wraparound, search focus and highlighted text survive zoom and page
   const bytes = await readFile(new URL("../pdf-search/native.pdf", import.meta.url));
   await openPdf(page, "native.pdf", bytes, 2);
   const find = page.getByRole("button", { name: "Find in PDF" });
-  await find.click();
+  await page.keyboard.press("Meta+f");
   const search = page.getByRole("searchbox", { name: "Search PDF text" });
   const count = page.getByRole("search").locator(".pdf-find-count");
+  await expect(search).toBeFocused();
   await search.fill("amber beacon");
+  await find.focus();
+  await page.keyboard.press("Meta+f");
+  await expect(search).toBeFocused();
+  expect(await search.evaluate(input => (input as HTMLInputElement).selectionEnd)).toBe("amber beacon".length);
   await expect(count).toHaveText("1 of 4");
   await expect(page.getByLabel("Page number")).toHaveValue("2");
   await search.press("Shift+Enter");
