@@ -70,3 +70,13 @@ test("the file tree includes earlier public inventories and marks archived files
   expect(html).toContain("Raw data listing is incomplete or unavailable.");
   expect(html).toContain("The public file listing is temporarily unavailable.");
 });
+
+test("signed-out visitors can request data through a prefilled email", () => {
+  const html = render([]);
+  const link = html.match(/href="(mailto:[^"]+)">Request private data<\/a>/)?.[1];
+  expect(link).toBeDefined();
+  const url = new URL(link!.replace("&#38;", "&"));
+  expect(url.pathname).toBe("jason.laster.11@gmail.com");
+  expect(url.searchParams.get("subject")).toBe("Diana TNBC private data request");
+  expect(url.searchParams.get("body")).toContain("dataset or folder");
+});

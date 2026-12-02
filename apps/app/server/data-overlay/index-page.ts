@@ -267,6 +267,9 @@ function codeBlock(lines: string) {
     : escapeHtml(line))).join("\n");
 }
 
+const DARK_PALETTE = "color-scheme: dark; --fg: #e6e9e7; --bg: #111413; --panel: #171b19; --muted: #99a19c; --line: #2c322f; --soft: #1d2220; --accent: #6cc4a1; --folder: #d9a62e; --code-bg: #0b0e0d;";
+const DATA_REQUEST_HREF = `mailto:jason.laster.11@gmail.com?subject=${encodeURIComponent("Diana TNBC private data request")}&body=${encodeURIComponent("Hi Jason,\n\nI’d like to request access to the following Diana TNBC dataset or folder:\n\n")}`;
+
 export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, earlierSources = [] }: {
   signInHref: string;
   canSignOut: boolean;
@@ -377,16 +380,23 @@ aws s3 cp --recursive --no-sign-request \\
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Diana TNBC data</title>
+<script>
+try {
+  const stored = localStorage.getItem("diana-data-theme");
+  if (stored === "light" || stored === "dark") document.documentElement.dataset.theme = stored;
+} catch {}
+</script>
 <style>
-:root { color-scheme: light dark; --fg: #1d211f; --bg: #f7f7f2; --panel: #ffffff; --muted: #5f6661; --line: #dcdcd3; --soft: #f0f0ea; --accent: #1d5c46; --folder: #d9a62e; --code-bg: #1a1f1d; --code-fg: #e8ece9; --code-muted: #7fa898; }
-@media (prefers-color-scheme: dark) { :root { --fg: #e6e9e7; --bg: #111413; --panel: #171b19; --muted: #99a19c; --line: #2c322f; --soft: #1d2220; --accent: #6cc4a1; --folder: #d9a62e; --code-bg: #0b0e0d; } }
+:root { color-scheme: light; --fg: #1d211f; --bg: #f7f7f2; --panel: #ffffff; --muted: #5f6661; --line: #dcdcd3; --soft: #f0f0ea; --accent: #1d5c46; --folder: #d9a62e; --code-bg: #1a1f1d; --code-fg: #e8ece9; --code-muted: #7fa898; }
+:root[data-theme="dark"] { ${DARK_PALETTE} }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { ${DARK_PALETTE} } }
 * { box-sizing: border-box; }
 body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); margin: 0; }
 .wrap { max-width: 64rem; margin: 0 auto; padding: 0 1rem; }
 .mono, code, pre, .name, .eyebrow, .count, .meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 a { color: var(--accent); }
 header { border-bottom: 1px solid var(--line); }
-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding-block: .5rem; }
+header .wrap { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .75rem; min-height: 3.5rem; padding-block: .5rem; }
 .brand { white-space: nowrap; display: flex; align-items: center; gap: .55rem; font-weight: 650; text-decoration: none; color: inherit; }
 .mark { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--bg); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
 .account { display: flex; align-items: center; gap: .75rem; font-size: 14px; min-width: 0; }
@@ -395,6 +405,15 @@ header .wrap { display: flex; align-items: center; justify-content: space-betwee
 .account :is(.button, button) { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .button, button { font: inherit; font-size: 13px; font-weight: 600; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .75rem; cursor: pointer; text-decoration: none; white-space: nowrap; }
 .button:hover, button:hover { border-color: var(--muted); }
+.theme-picker { display: flex; border: 1px solid var(--line); border-radius: 6px; padding: 0; margin: 0; min-width: 0; overflow: hidden; background: var(--panel); }
+.theme-picker[hidden] { display: none; }
+.sr-only, .theme-picker input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.theme-picker label { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; padding-inline: .4rem; color: var(--muted); font-size: 13px; cursor: pointer; }
+.theme-picker input:checked + label { background: var(--soft); color: var(--accent); font-weight: 700; }
+.theme-picker input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -3px; }
+.request-data { display: inline-flex; align-items: center; min-height: 2.75rem; background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.request-data:hover { text-decoration: underline; }
+.files-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 main.wrap { padding-top: 3rem; padding-bottom: 4rem; }
 .eyebrow { color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 .5rem; }
 h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.05; letter-spacing: -.03em; margin: 0 0 1rem; }
@@ -461,7 +480,8 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px
 footer .wrap { padding: 1.25rem 1rem; display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: space-between; }
 footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 @media (max-width: 720px) {
-  header .wrap { align-items: flex-start; flex-direction: column; gap: .25rem; }
+  header .wrap { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .5rem; }
+  .account { grid-column: 1 / -1; }
   main.wrap { padding-top: 2rem; }
   .hero { display: block; }
   .stats { margin-top: 1.5rem; }
@@ -482,7 +502,15 @@ footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="brand" href="/"><span class="mark" aria-hidden="true">D</span>Diana TNBC data</a><div class="account">${account}</div></div></header>
+<header><div class="wrap">
+<a class="brand" href="/"><span class="mark" aria-hidden="true">D</span>Diana TNBC data</a>
+<fieldset class="theme-picker" hidden>
+<legend class="sr-only">Color theme</legend>
+<input type="radio" name="theme" id="theme-light" value="light"><label for="theme-light">Light</label>
+<input type="radio" name="theme" id="theme-dark" value="dark"><label for="theme-dark">Dark</label>
+</fieldset>
+<div class="account">${account}</div>
+</div></header>
 <main class="wrap">
 <div class="hero">
 <div>
@@ -495,7 +523,10 @@ footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 <section class="block" aria-labelledby="files-title">
 <div class="files-head">
 <div><h2 id="files-title">Files</h2><p>${publicCount}${index.viewer ? ` · ${countLabel(privateEntries.length)} private` : ""}</p></div>
+<div class="files-actions">
+<a class="button request-data" href="${escapeHtml(DATA_REQUEST_HREF)}">Request private data</a>
 <div class="tools"><button type="button" data-tree="open">Expand all</button><button type="button" data-tree="close">Collapse all</button></div>
+</div>
 </div>
 ${sourceLinks ? `<nav aria-label="File sources"><ul class="source-links">${sourceLinks}</ul></nav>` : ""}
 <div class="browser">
@@ -524,6 +555,22 @@ ${privateNote}
 <footer><div class="wrap"><span class="mono">DIANA TNBC DATA</span><nav><a href="/index.json">index.json</a><a href="https://diana-tnbc.com">diana-tnbc.com</a></nav></div></footer>
 <script>
 (() => {
+  const theme = document.querySelector(".theme-picker");
+  const root = document.documentElement;
+  const systemDark = matchMedia("(prefers-color-scheme: dark)");
+  const syncTheme = () => {
+    const active = root.dataset.theme || (systemDark.matches ? "dark" : "light");
+    theme.querySelector("#theme-" + active).checked = true;
+  };
+  theme.addEventListener("change", event => {
+    const selected = event.target.value;
+    if (selected !== "light" && selected !== "dark") return;
+    root.dataset.theme = selected;
+    try { localStorage.setItem("diana-data-theme", selected); } catch {}
+  });
+  systemDark.addEventListener("change", syncTheme);
+  syncTheme();
+  theme.hidden = false;
   const tree = document.getElementById("file-tree");
   const all = () => tree.querySelectorAll("details");
   const input = document.getElementById("file-filter");
