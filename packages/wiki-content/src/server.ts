@@ -1382,6 +1382,10 @@ export async function createWikiPagesResponse(
 
   const includeSensitive = scope === "session" && Boolean(sessionUser) && Boolean(context.access);
   const slugs = parseSlugs(url);
+  const toRecord = (page: PageWithContent): WikiPageRecord =>
+    context.publicSubset?.name === "education"
+      ? { ...pageRecord(page), description: page.description ?? null }
+      : pageRecord(page);
   let pages: WikiPageRecord[] = [];
   let unavailable: WikiUnavailablePage[] = [];
   let isDone = true;
@@ -1414,7 +1418,7 @@ export async function createWikiPagesResponse(
     pages = records
       .map((record) => record.page)
       .filter((page): page is PageWithContent => Boolean(page))
-      .map(pageRecord);
+      .map(toRecord);
     unavailable = records
       .map((record) => record.unavailable)
       .filter((page): page is WikiUnavailablePage => Boolean(page));
@@ -1431,7 +1435,7 @@ export async function createWikiPagesResponse(
       });
 
       const readable = await filterReadablePages(context, sessionUser, result.page);
-      pages.push(...readable.map(pageRecord));
+      pages.push(...readable.map(toRecord));
       isDone = result.isDone;
       cursor = result.continueCursor;
 

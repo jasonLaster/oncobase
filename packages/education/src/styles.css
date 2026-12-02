@@ -528,6 +528,11 @@
   max-width: 820px;
   overflow-wrap: anywhere;
 }
+.edu-result-count {
+  display: inline-block;
+  min-inline-size: 3ch;
+  font-variant-numeric: tabular-nums;
+}
 .edu-breadcrumbs {
   display: flex;
   align-items: center;

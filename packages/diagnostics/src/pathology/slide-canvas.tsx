@@ -21,20 +21,21 @@ let runtime: Promise<typeof OpenSeadragon> | undefined;
 const loadRuntime = () => runtime ??= import("openseadragon").then(module => module.default);
 
 export function SlideCanvas({ slide, tool = "pan", regions = [], selectedRegion, controlsRef, initialCamera,
-  onRegion, onCamera, onViewport, onRendered, title, decorations, overlays }: {
+  onRegion, onCamera, onViewport, onOpen, onRendered, title, decorations, overlays }: {
   slide: PathologySlide; tool?: SlideTool; regions?: PathologyRegion[]; selectedRegion?: string;
   controlsRef: RefObject<SlideControls | null>; initialCamera?: SlideCamera | null;
   onRegion?: (region: PathologyRegion) => void; onCamera?: (camera: SlideCamera) => void;
   /** Unthrottled: fires on every viewport change, for panes that follow this one. */
   onViewport?: (camera: SlideCamera) => void;
+  onOpen?: () => void;
   onRendered?: () => void; title: string;
   decorations?: Record<string, RegionDecoration>; overlays?: SlideOverlay[];
 }) {
   const mount = useRef<HTMLDivElement>(null);
   const viewer = useRef<OpenSeadragon.Viewer | null>(null);
   const osd = useRef<typeof OpenSeadragon | null>(null);
-  const callback = useRef({ onRegion, onCamera, onViewport, onRendered });
-  useEffect(() => { callback.current = { onRegion, onCamera, onViewport, onRendered }; }, [onRegion, onCamera, onViewport, onRendered]);
+  const callback = useRef({ onRegion, onCamera, onViewport, onOpen, onRendered });
+  useEffect(() => { callback.current = { onRegion, onCamera, onViewport, onOpen, onRendered }; }, [onRegion, onCamera, onViewport, onOpen, onRendered]);
   const [opened, setOpened] = useState(0);
   const overlayItems = useRef(new Map<string, OpenSeadragon.TiledImage | "loading">());
   const navigatorId = useId().replaceAll(":", "");
@@ -129,6 +130,7 @@ export function SlideCanvas({ slide, tool = "pan", regions = [], selectedRegion,
           instance.viewport.zoomTo(item.imageToViewportZoom(saved.zoom), undefined, true);
           instance.viewport.applyConstraints(true);
         }
+        callback.current.onOpen?.();
       });
       instance.addHandler("tiled-image-drawn", event => {
         if (failed || !(event as unknown as { tiles?: unknown[] }).tiles?.length) return;

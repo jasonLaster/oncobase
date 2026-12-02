@@ -54,6 +54,7 @@ type FakeSession = {
 };
 
 type FakePage = {
+  description?: string | null;
   contentHash?: string;
   slug: string;
   title: string;
@@ -253,7 +254,7 @@ function createFakeConvexClient({
           return {
             page: visiblePages.map((page) => ({
               ...page,
-              description: null,
+              description: page.description ?? null,
               contentHash: page.slug,
               sensitive: page.sensitive === true,
             })),
@@ -385,7 +386,7 @@ function createFakeConvexClient({
           if (!page || (page.sensitive && !includeSensitive)) return null;
           return {
             ...page,
-            description: null,
+            description: page.description ?? null,
             contentHash: page.slug,
             sensitive: page.sensitive === true,
           };
@@ -559,7 +560,7 @@ describe("wiki Vite API auth and scoped archive behavior", () => {
     const image = "wiki/education/oncology-101/cartoon.png";
     for (const passwordGate of [true, false]) {
       const handler = createWikiApiHandler(createFakeConvexClient({ passwordGate,
-        extraPages: [{ slug, title: "Oncology 101", content: "Public lesson <redact>Patient detail</redact>", tags: [] },
+        extraPages: [{ slug, title: "Oncology 101", description: "Public lesson summary", content: "Public lesson <redact>Patient detail</redact>", tags: [] },
           { slug: "wiki/education/private-case", title: "Private case", content: "Private lesson", tags: [], sensitive: true }],
         extraAssets: [{ path: image, ownerSlugs: [slug], sensitive: false, blobUrl: "data:image/png;base64,aW1hZ2U=" },
           { path: "wiki/education/mixed.png", ownerSlugs: [slug, "private/plan"], sensitive: false, blobUrl: "data:image/png;base64,aW1hZ2U=" }],
@@ -574,6 +575,7 @@ describe("wiki Vite API auth and scoped archive behavior", () => {
         expect(JSON.stringify(manifest)).not.toContain("mixed.png");
         const batch = await (await handler(request(`/api/education/pages?slugs=${slug},private/plan,wiki/education/private-case`, { headers })))!.json();
         expect(batch.pages.map((page: { slug: string }) => page.slug)).toEqual([slug]);
+        expect(batch.pages[0]?.description).toBe("Public lesson summary");
         expect(JSON.stringify(batch)).not.toContain("Patient detail");
         const search = await (await handler(request("/api/education/search?q=Public", { headers })))!.json();
         expect(search.results.map((page: { slug: string }) => page.slug)).toEqual([slug]);

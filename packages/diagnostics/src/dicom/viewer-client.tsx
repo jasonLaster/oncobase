@@ -948,8 +948,8 @@ export function DicomViewerClient({
           minSize={`${DICOM_SERIES_RAIL_MIN_WIDTH}px`}
           render={<aside />}
         >
-          <div className="h-full min-h-0 overflow-y-auto">
-            <div className="space-y-3 p-2.5 sm:p-3">
+          <div className="flex h-full min-h-0 flex-col">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xs font-semibold tracking-wide text-zinc-300 uppercase">
                   Series
@@ -972,7 +972,20 @@ export function DicomViewerClient({
                 </div>
               </div>
 
-              <div className="flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-2 lg:overflow-visible lg:pb-0">
+              {catalogLoading ? (
+                <div
+                  className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-xs text-zinc-300"
+                  role="status"
+                  data-test-id="dicom-series-catalog-loading"
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="size-4 animate-spin rounded-full border-2 border-white/15 border-t-emerald-300" />
+                    Loading DICOM studies…
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="space-y-2">
                 {displaySeries.map((series) => {
                   const selected = selectedSeries?.id === series.id;
                   return (
@@ -1009,10 +1022,26 @@ export function DicomViewerClient({
                 })}
               </div>
 
-              {selectedReportLink && selectedBiopsy ? (
+              {catalog?.root && catalog.series.length > 0 && displaySeries.length === 0 ? (
+                <div className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-100">
+                  {requestedBiopsy
+                    ? "No image series matched this biopsy."
+                    : "The catalog only has non-image DICOM objects right now."}
+                </div>
+              ) : null}
+
+              {catalogMissing ? (
+                <div className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-100">
+                  No DICOM catalog was found.
+                </div>
+              ) : null}
+            </div>
+
+            {selectedReportLink && selectedBiopsy ? (
+              <div className="shrink-0 px-3 pb-3">
                 <a
                   href={selectedReportLink.href}
-                  className="block w-64 shrink-0 rounded-lg border border-emerald-300/35 bg-emerald-300/10 p-3 text-left transition-colors hover:border-emerald-200/60 hover:bg-emerald-300/15 sm:w-72 lg:w-auto"
+                  className="block rounded-lg border border-emerald-300/35 bg-emerald-300/10 p-3 text-left transition-colors hover:border-emerald-200/60 hover:bg-emerald-300/15"
                   data-test-id="dicom-pathology-report-link"
                 >
                   <div className="flex items-center gap-2 text-sm font-semibold text-emerald-50">
@@ -1026,35 +1055,8 @@ export function DicomViewerClient({
                     Open canonical report
                   </div>
                 </a>
-              ) : null}
-
-              {catalog?.root && catalog.series.length > 0 && displaySeries.length === 0 ? (
-                <div className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-100">
-                  {requestedBiopsy
-                    ? "No image series matched this biopsy."
-                    : "The catalog only has non-image DICOM objects right now."}
-                </div>
-              ) : null}
-
-              {catalogLoading ? (
-                <div
-                  className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-xs text-zinc-300"
-                  role="status"
-                  data-test-id="dicom-series-catalog-loading"
-                >
-                  <div className="flex items-center gap-2">
-                    <div className="size-4 animate-spin rounded-full border-2 border-white/15 border-t-emerald-300" />
-                    Loading DICOM studies…
-                  </div>
-                </div>
-              ) : null}
-
-              {catalogMissing ? (
-                <div className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-100">
-                  No DICOM catalog was found.
-                </div>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
           </div>
         </ResizablePanel>
         ) : null}

@@ -188,10 +188,12 @@ function Breadcrumbs(props: {
  */
 export const WikiPage = memo(function WikiPage({
   failedBodySlug,
+  onPendingDocumentChange,
   onMetrics,
   syncStatus,
 }: {
   failedBodySlug: string | null;
+  onPendingDocumentChange: (route: { pathname: string; title: string } | null) => void;
   onMetrics: (patch: MetricsPatch) => void;
   syncStatus: MetricsStatus;
 }) {
@@ -233,6 +235,13 @@ export const WikiPage = memo(function WikiPage({
   }, [displayedRouteSlug, location.hash, location.key, navigationType]);
   const page = useReaderQuery(readerQuery.pageContentBySlug(displayedSlug), initialReaderPage(initial, displayedSlug)) as PageContentRow | null;
   const index = useReaderQuery(readerQuery.pageIndexBySlug(displayedSlug), initial?.pages.find(page => page.slug === displayedSlug) ?? null) as PageIndexRow | null;
+  const pendingDocumentTitle = routePending ? page?.title ?? index?.title : undefined;
+  useLayoutEffect(() => {
+    // Keep the shell title with the retained article until the new body paints.
+    if (!pendingDocumentTitle) return;
+    onPendingDocumentChange({ pathname: location.pathname, title: pendingDocumentTitle });
+    return () => onPendingDocumentChange(null);
+  }, [location.pathname, onPendingDocumentChange, pendingDocumentTitle]);
   const routeIndex = useReaderQuery(readerQuery.pageIndexBySlug(slug), initial?.pages.find(page => page.slug === slug) ?? null) as PageIndexRow | null;
   const pageIndex = useReaderQuery(readerQuery.pageIndex, initial?.pages ?? EMPTY_READER_ROWS) as PageIndexRow[];
   const assets = useReaderQuery(readerQuery.assets, EMPTY_READER_ROWS) as AssetIndexRow[];

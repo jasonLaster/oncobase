@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { WikiPageLoading } from "@oncobase/wiki-shell/page-states";
 import { WikiChatLoadingSkeleton, WikiChatMain, WikiChatPage } from "@oncobase/wiki-shell";
-import { Outlet, Route, Routes } from "react-router";
+import { Outlet, Route, Routes, useLocation } from "react-router";
 import { publishMetrics } from "./observability";
 import {
   HeaderAuthDialogHost,
@@ -145,6 +145,9 @@ export function App({
   const store = useReaderStore();
   const scope = useWikiScope();
   const identityPending = useWikiIdentityPending();
+  const { pathname } = useLocation();
+  const [pendingDocument, setPendingDocument] = useState<{ pathname: string; title: string } | null>(null);
+  const pendingDocumentTitle = pendingDocument?.pathname === pathname ? pendingDocument.title : undefined;
   const [metrics, setMetrics] = useState<Metrics>(initialMetrics);
   const online = useBrowserOnline();
   const navigationFreshness: NavigationFreshness = !online ? "offline" : identityPending || !store ? "checking" : metrics.navigationFreshness ?? "checking";
@@ -203,7 +206,7 @@ export function App({
                   <Route path="/admin/*" element={<AdminPage />} />
                   <Route path="/pii-view/*" element={<PiiViewPage />} />
                   </Route>
-                  <Route path="*" element={<WikiPage syncStatus={metrics.status} failedBodySlug={metrics.failedBodySlug} onMetrics={bumpMetrics} />} />
+                  <Route path="*" element={<WikiPage onPendingDocumentChange={setPendingDocument} syncStatus={metrics.status} failedBodySlug={metrics.failedBodySlug} onMetrics={bumpMetrics} />} />
                 </Routes>
               </Suspense>
             </RouteErrorBoundary>
@@ -220,7 +223,7 @@ export function App({
             />
           </Suspense></StoreScoped>
         ) : null}
-        <MobileNav freshness={navigationFreshness} />
+        <MobileNav pendingDocumentTitle={pendingDocumentTitle} freshness={navigationFreshness} />
         <TalkHost />
       </div>
     </>

@@ -1,4 +1,4 @@
-import { createRef, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { createRef, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { ArrowLeft, Crosshair, Home, Layers, Link2, Link2Off, Minus, Plus, Square } from "lucide-react";
 import useSWR from "swr";
 import type { PathologyRegion, PathologySlide } from "./model";
@@ -28,7 +28,7 @@ export function PathologyReviewViewer({ review, resolveAsset = path => path, bac
   const [synced, setSynced] = useState(true);
   const [markups, setMarkups] = useState(true);
   const [overlaysOn, setOverlaysOn] = useState(false);
-  const [rendered, setRendered] = useState<Record<string, boolean>>({});
+  const [openedSlides, setOpenedSlides] = useState<Record<string, string>>({});
   const leader = useRef<string | null>(null);
   const reference = review.panes.find(p => p.key === review.referencePane) ?? review.panes[0];
 
@@ -37,11 +37,11 @@ export function PathologyReviewViewer({ review, resolveAsset = path => path, bac
     if (!camera) return;
     for (const { pane } of resolved) if (pane.key !== from.key) controls[pane.key]?.current?.setCamera(mapCamera(camera, from, pane), true);
   }
-  // Each follower lines up with the reference once both have drawn.
-  useEffect(() => {
-    if (synced && rendered[reference.key] && resolved.every(({ pane }) => rendered[pane.key])) follow(reference);
+  // Register the cameras as soon as their slide geometry is available.
+  useLayoutEffect(() => {
+    if (synced && resolved.every(({ pane, slide }) => openedSlides[pane.key] === slide.slideId)) follow(reference);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rendered, synced]);
+  }, [openedSlides, resolved, synced]);
 
   function flyTo(annotation: ReviewAnnotation) {
     setSelected(annotation.id);
@@ -113,7 +113,7 @@ export function PathologyReviewViewer({ review, resolveAsset = path => path, bac
                 <SlideCanvas slide={slide} title={pane.label} controlsRef={controls[pane.key]}
                   regions={markups ? regions : []} decorations={decorations} selectedRegion={selected} overlays={overlaysFor(pane)}
                   onViewport={() => { if (synced && leader.current === pane.key) follow(pane); }}
-                  onRendered={() => { if (!rendered[pane.key]) setRendered(value => value[pane.key] ? value : { ...value, [pane.key]: true }); }} />
+                  onOpen={() => setOpenedSlides(value => ({ ...value, [pane.key]: slide.slideId }))} />
               </div>;
             })}
           </div>

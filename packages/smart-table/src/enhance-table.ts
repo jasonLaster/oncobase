@@ -262,9 +262,10 @@ export function enhanceSmartTableElement(
       return;
     }
 
-    shell.style.minHeight = `${Math.ceil(
-      shellOffsetTop + wrapper.getBoundingClientRect().height
-    )}px`;
+    // A wider table may wrap to fewer rows. Keep the space occupied before
+    // expansion so the following article content stays in place.
+    const expandedHeight = shellOffsetTop + wrapper.getBoundingClientRect().height;
+    shell.style.minHeight = `${Math.ceil(Math.max(collapsedHeight, expandedHeight))}px`;
   };
 
   const syncExpandedLayout = () => {
@@ -353,6 +354,7 @@ export function enhanceSmartTableElement(
   let expandedCleanup: (() => void) | null = null;
   let expansionLayer: HTMLDivElement | null = null;
   let shellOffsetTop = 0;
+  let collapsedHeight = 0;
   let restoreFrame = 0;
   let destroyed = false;
 
@@ -476,6 +478,7 @@ export function enhanceSmartTableElement(
       const shellRect = shell.getBoundingClientRect();
       const wrapperRect = wrapper.getBoundingClientRect();
       shellOffsetTop = wrapperRect.top - shellRect.top;
+      collapsedHeight = shellRect.height;
     }
 
     const layout =

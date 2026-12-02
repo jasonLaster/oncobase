@@ -351,6 +351,7 @@ export function DicomCompareClient({
     [leftAnnotations, leftStack?.images, rightAnnotations, rightStack?.images],
   );
   const hasStacks = Boolean(leftStack?.images.length && rightStack?.images.length);
+  const canNavigateSlices = hasStacks && loadedPairId === activePair?.pair.id;
   const leftCurrentImage =
     leftStack?.images[sliceIndexes.left] ?? leftStack?.images[0] ?? null;
   const rightCurrentImage =
@@ -1011,29 +1012,32 @@ export function DicomCompareClient({
                 variant="ghost"
                 size="icon"
                 className="shrink-0 text-zinc-300 hover:bg-white/10"
-                disabled={!hasStacks || sliceIndexes.left <= 0}
+                disabled={!canNavigateSlices || sliceIndexes.left <= 0}
                 onClick={() => void showSyncedImage("left", sliceIndexes.left - 1)}
                 title="Previous matched slice"
               >
                 <ChevronLeft className="size-4" />
               </Button>
               <div className="min-w-28 flex-1 px-1 sm:min-w-44 sm:px-2">
-                <RangeSlider
-                  disabled={!hasStacks}
+                {canNavigateSlices ? <RangeSlider
                   label="Matched slice"
                   max={Math.max(0, (leftStack?.images.length ?? 1) - 1)}
                   min={0}
                   onValueChange={(index) => void showSyncedImage("left", index)}
                   value={loadingIndexes.left ?? sliceIndexes.left}
                   valueText={(index) => `Slice ${index + 1} of ${leftStack?.images.length ?? 0}`}
-                />
+                /> : (
+                  <div className="flex h-4 items-center" aria-hidden="true">
+                    <div className="h-1.5 w-full rounded-full bg-white/20" />
+                  </div>
+                )}
               </div>
               <Button
                 variant="ghost"
                 size="icon"
                 className="shrink-0 text-zinc-300 hover:bg-white/10"
                 disabled={
-                  !hasStacks || sliceIndexes.left >= (leftStack?.images.length ?? 1) - 1
+                  !canNavigateSlices || sliceIndexes.left >= (leftStack?.images.length ?? 1) - 1
                 }
                 onClick={() => void showSyncedImage("left", sliceIndexes.left + 1)}
                 title="Next matched slice"

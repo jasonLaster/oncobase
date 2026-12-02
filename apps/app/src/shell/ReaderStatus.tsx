@@ -28,15 +28,16 @@ export function useBrowserOnline() { return useSyncExternalStore(subscribeReader
 export function NavigationStatus({ freshness, hasPages }: { freshness: NavigationFreshness; hasPages: boolean }) {
   const slow = useSlowLoading(freshness === "checking");
   const receivedBytes = useManifestReceivedBytes(freshness === "checking" && slow);
+  const received = freshness === "checking" && slow && receivedBytes > 0 ? receivedLabel(receivedBytes) : null;
   const label = freshness === "checking" ? (hasPages ? "Checking…" : slow ? "Still loading…" : "Loading…") : freshness === "offline" ? (hasPages ? "Saved · offline" : "Offline") : freshness === "saved" ? (hasPages ? "Saved · retrying" : "Retrying…") : "";
   return (
     <div className="reader-navigation-status" data-test-id="navigation-status" data-freshness={freshness}>
       <span>Pages</span>
       <span className="reader-navigation-transfer">
       <span role="status" aria-live="polite" aria-atomic="true" className="reader-navigation-status-detail">
-        {label ? <><span className="reader-status-dot" aria-hidden="true" />{label}</> : null}
+        {label ? <><span className="reader-status-dot" aria-hidden="true" /><span className="reader-navigation-status-label" title={label}>{label}</span></> : null}
       </span>
-      {freshness === "checking" && slow && receivedBytes > 0 ? <span className="reader-transfer-detail">{receivedLabel(receivedBytes)}</span> : null}
+      {received ? <span className="reader-transfer-detail" title={received}>{received}</span> : null}
       {freshness === "saved" || slow ? <Button className="reader-transfer-retry" aria-label="Retry loading pages" onClick={() => emit("refresh-manifest")}>Retry</Button> : null}
       </span>
     </div>

@@ -173,6 +173,7 @@ export function makePublicWikiSessionIdentity(
 export interface WikiPageRecord {
   slug: string;
   title: string;
+  description?: string | null;
   content: string;
   tags: string[];
   contentHash: string | null;
@@ -988,6 +989,7 @@ function parsePageRecord(value: unknown): WikiPageRecord {
     slug: asString(object.slug, "page.slug"),
     title: asString(object.title, "page.title"),
     content: asString(object.content, "page.content"),
+    ...(object.description === undefined ? {} : { description: asNullableString(object.description, "page.description") }),
     tags: asStringArray(object.tags, "page.tags"),
     contentHash: asNullableString(object.contentHash, "page.contentHash"),
     sensitive: asBoolean(object.sensitive, "page.sensitive"),

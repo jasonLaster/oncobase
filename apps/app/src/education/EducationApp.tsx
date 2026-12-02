@@ -293,8 +293,8 @@ function EducationArticle({
           <h1>
             <MarkdownTitle title={page.title} currentSlug={page.slug} />
           </h1>
-          {metadata?.description ? (
-            <p className="edu-article-description">{metadata.description}</p>
+          {page.description ? (
+            <p className="edu-article-description">{page.description}</p>
           ) : null}
           <div className="edu-article-rule" />
           <WikiMarkdown
@@ -370,7 +370,8 @@ function EducationSearch({
       ) : (
         <>
           <p className="edu-lead">
-            {results.size} {results.size === 1 ? "page" : "pages"} in education
+            Pages in education:{" "}
+            <span className="edu-result-count">{results.size}</span>
             {resource.partial ? " · Searching lesson text…" : ""}
           </p>
           <Feedback {...resource} />

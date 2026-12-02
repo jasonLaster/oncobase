@@ -427,7 +427,7 @@ function usePageLinkRenderer() {
   );
 }
 
-export const MobileNav = memo(function MobileNav({ freshness }: { freshness: NavigationFreshness }) {
+export const MobileNav = memo(function MobileNav({ pendingDocumentTitle, freshness }: { pendingDocumentTitle?: string; freshness: NavigationFreshness }) {
   const tree = useWikiTree();
   const { pathname } = useLocation();
   const renderPageLink = usePageLinkRenderer();
@@ -440,7 +440,8 @@ export const MobileNav = memo(function MobileNav({ freshness }: { freshness: Nav
   const [outlineItems, setOutlineItems] = useState<OutlineItem[]>([]);
   const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
   const { accountPending, authProviders, sessionLoading, sessionUser, setSessionUser, signInWithGoogle, submitAuth } = useWikiViteAuth();
-  const pageTitle = usePageTitle(pathname);
+  const requestedPageTitle = usePageTitle(pathname);
+  const pageTitle = pendingDocumentTitle ?? requestedPageTitle;
   const askHidden = useHideOnScrollDown();
   const { open: talkOpen } = useTalkState();
   const open = navState.pathname === pathname ? navState.open : false;

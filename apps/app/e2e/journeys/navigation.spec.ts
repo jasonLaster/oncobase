@@ -116,6 +116,22 @@ Review morphology and biomarkers together.
     await expect(page.getByTestId("page-activity")).toHaveCount(0);
   });
 
+  test("the mobile header follows the retained article during slow navigation", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.unroute("**/api/wiki/pages**");
+    await installWikiApiMocks(page, {
+      pageDelays: { "wiki/logistics/insurance": 5_000 },
+    });
+    await gotoWiki(page, "/");
+    const title = page.getByTestId("mobile-page-header").locator(".wiki-vite-mobile-title");
+    await expect(title).toHaveText("Diana Wiki Home");
+    await documentArticle(page).getByRole("link", { name: "Insurance", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Opening page…" })).toBeVisible();
+    await expect(title).toHaveText("Diana Wiki Home");
+    await waitForPageTitle(page, "Insurance");
+    await expect(title).toHaveText("Insurance");
+  });
+
   test("navigation renders the next page when the browser misreports offline but requests succeed", async ({ page }) => {
     // Chrome can report navigator.onLine === false for hours (VPN and virtual
     // adapters) while every request succeeds. context.setOffline cannot model
