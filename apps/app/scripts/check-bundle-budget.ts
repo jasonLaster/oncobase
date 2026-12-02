@@ -45,6 +45,7 @@ const budgets: Budget[] = [
   { label: "optional math vendor", pattern: /^vendor-math-[\w-]+\.js$/, maxGzipBytes: 87_576 },
   { label: "chat chunk", pattern: /^ChatPage-[\w-]+\.js$/, maxGzipBytes: 114_408 },
   { label: "PDF viewer", pattern: /^PdfViewerPage-[\w-]+\.js$/, maxGzipBytes: 145_408 },
+  { label: "PDF OCR client", pattern: /^pdf-search-ocr-[\w-]+\.js$/, maxGzipBytes: 9_216 },
   { label: "PDF worker", pattern: /^pdf\.worker\.min-[\w-]+\.mjs$/, maxGzipBytes: 401_784 },
   // WikiSync now lives in the StoreHost chunk (budgeted below).
   { label: "sync/shared shell chunks", pattern: /^(?:WikiSync|outline|src)-[\w-]+\.js$/, maxGzipBytes: 46_856 },
@@ -324,7 +325,8 @@ const storeGzipBudget = 828_500;
 // The guided multi-stain review (review-viewer.tsx, review.ts and the B6 review
 // definition) loads only with the pathology route. Vercel measured the lazy pool
 // at 4561.7 KiB (~4,671,181 B): 4,668,000 -> 4,676,000.
-const lazyGzipBudget = 4_676_000;
+// Find adds viewer controls and an ~8.1 KiB OCR client loaded only for scanned pages.
+const lazyGzipBudget = 4_688_288;
 
 function formatBytes(bytes: number) {
   return `${(bytes / 1024).toFixed(1)} KiB`;

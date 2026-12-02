@@ -12,7 +12,8 @@ export function pdfAssetsPlugin(): Plugin {
       server.middlewares.use((request, response, next) => {
         const file = files.get(request.url?.split("?")[0] ?? "");
         if (!file) return next();
-        response.setHeader("Content-Type", file.endsWith(".wasm") ? "application/wasm" : "application/octet-stream");
+        const type = file.endsWith(".js") ? "text/javascript" : file.endsWith(".wasm") ? "application/wasm" : "application/octet-stream";
+        response.setHeader("Content-Type", type);
         response.end(readFileSync(file));
       });
     },
@@ -32,5 +33,12 @@ export function pdfSupportAssetFiles() {
       files.set(`/pdf-assets/${folder}/${name}`, path.join(root, folder, name));
     }
   }
+  const require = createRequire(import.meta.url);
+  const worker = require.resolve("tesseract.js/dist/worker.min.js");
+  const core = createRequire(require.resolve("tesseract.js/package.json")).resolve("tesseract.js-core/tesseract-core-lstm.wasm.js");
+  const language = require.resolve("@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz");
+  files.set("/pdf-assets/ocr/v1/worker.min.js", worker);
+  files.set("/pdf-assets/ocr/v1/tesseract-core-lstm.wasm.js", core);
+  files.set("/pdf-assets/ocr/v1/eng.traineddata.gz", language);
   return files;
 }

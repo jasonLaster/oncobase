@@ -52,14 +52,18 @@ test("rejects root HTML produced outside public assets", () => {
   expect(() => assertBuildAssets(directory)).toThrow("Unapproved static build output");
 });
 
-test("PDF support assets allow only the package's codecs, fonts and character maps", () => {
+test("PDF support assets allow only the bundled PDF.js and OCR files", () => {
   const directory = fixtureDirectory();
-  for (const name of ["pdf-assets/wasm/openjpeg.wasm", "pdf-assets/standard_fonts/LiberationSans-Regular.ttf", "pdf-assets/cmaps/Adobe-Japan1-UCS2.bcmap"]) {
+  for (const name of [
+    "pdf-assets/wasm/openjpeg.wasm", "pdf-assets/standard_fonts/LiberationSans-Regular.ttf",
+    "pdf-assets/cmaps/Adobe-Japan1-UCS2.bcmap", "pdf-assets/ocr/v1/worker.min.js",
+    "pdf-assets/ocr/v1/tesseract-core-lstm.wasm.js", "pdf-assets/ocr/v1/eng.traineddata.gz",
+  ]) {
     mkdirSync(path.dirname(path.join(directory, name)), { recursive: true });
     writeFileSync(path.join(directory, name), "Synthetic fixture");
   }
   expect(() => assertBuildAssets(directory)).not.toThrow();
-  for (const name of ["pdf-assets/report.pdf", "pdf-assets/wasm/unreviewed.wasm", "pdf-assets/wasm/quickjs-eval.wasm"]) {
+  for (const name of ["pdf-assets/report.pdf", "pdf-assets/wasm/unreviewed.wasm", "pdf-assets/wasm/quickjs-eval.wasm", "pdf-assets/ocr/v1/private-report.json"]) {
     mkdirSync(path.dirname(path.join(directory, name)), { recursive: true });
     writeFileSync(path.join(directory, name), "Synthetic fixture");
     expect(() => assertBuildAssets(directory)).toThrow("Unapproved static build output");

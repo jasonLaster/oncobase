@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { getDocument, GlobalWorkerOptions, ResponseException, TextLayer, version as pdfjsVersion, type PDFDocumentProxy, type PDFPageProxy, type RenderTask } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -9,6 +9,10 @@ import type { WikiAuthProviders } from "@oncobase/wiki-shell";
 import { PdfAccessRequest } from "./PdfAccessRequest";
 import { copyTextToClipboard } from "@oncobase/wiki-shell";
 import { shareableUrl } from "../share-link";
+import { Search, X, ChevronUp, ChevronDown } from "lucide-react";
+import { usePdfFind } from "./use-pdf-find";
+import { createPdfSearchIndex } from "./pdf-search";
+import { paintPdfHighlights, type NumberedPdfMatch } from "./pdf-highlights";
 import "./pdf-viewer-styles";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -53,6 +57,7 @@ function initialPage() {
 
 type PageSize = { width: number; height: number };
 const PAGE_GAP = 16;
+const NO_HIGHLIGHTS: NumberedPdfMatch[] = [];
 
 /** Fit-width scale for one page, capped so small PDFs don't blow up on wide screens. */
 function pageScale(size: PageSize, width: number, zoom: number) {
@@ -64,15 +69,21 @@ function pageScale(size: PageSize, width: number, zoom: number) {
  * the scrollbar and page offsets are stable; the canvas and text layer render
  * only while the sheet is near the viewport and are released when it leaves.
  */
-function PdfPageView({ pdf, number, size, scale, zoom, root, onRendered, onError }: {
+function PdfPageView({ pdf, number, size, scale, zoom, root, onRendered, onError, matches, activeId, onReveal }: {
   pdf: PDFDocumentProxy; number: number; size: PageSize; scale: number; zoom: number;
   root: HTMLDivElement | null;
+  matches: NumberedPdfMatch[];
+  activeId?: number;
+  onReveal: (match: number, target: HTMLElement) => void;
   onRendered: (page: number, done: boolean) => void;
   onError: (page: number, cause: unknown, context: ReportContext) => void;
 }) {
   const paper = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const text = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
+  const currentLayer = useRef<TextLayer | null>(null);
+  const [paintedLayer, setPaintedLayer] = useState<TextLayer | null>(null);
   const [nearby, setNearby] = useState(false);
 
   useEffect(() => {
@@ -86,6 +97,7 @@ function PdfPageView({ pdf, number, size, scale, zoom, root, onRendered, onError
   useEffect(() => {
     const element = canvas.current;
     const textElement = text.current;
+    const overlayElement = overlay.current;
     if (!nearby || !element || !textElement) return;
     let active = true;
     let renderingTask: RenderTask | undefined;
@@ -109,11 +121,15 @@ function PdfPageView({ pdf, number, size, scale, zoom, root, onRendered, onError
       await renderingTask.promise;
       if (!active) return;
       context.step = "textLayer";
-      const content = await pdfPage.getTextContent();
+      const content = await pdfPage.getTextContent({ disableNormalization: true });
       if (!active) return;
       textLayer = new TextLayer({ textContentSource: content, container: textElement, viewport });
       await textLayer.render();
-      if (active) onRendered(number, true);
+      if (active) {
+        currentLayer.current = textLayer;
+        setPaintedLayer(textLayer);
+        onRendered(number, true);
+      }
     })().catch((cause: unknown) => {
       if (active && !(cause instanceof Error && cause.name === "RenderingCancelledException")) onError(number, cause, context);
     });
@@ -121,6 +137,8 @@ function PdfPageView({ pdf, number, size, scale, zoom, root, onRendered, onError
       active = false;
       renderingTask?.cancel();
       textLayer?.cancel();
+      currentLayer.current = null;
+      overlayElement?.replaceChildren();
     };
   }, [nearby, number, onError, onRendered, pdf, scale]);
 
@@ -131,12 +149,21 @@ function PdfPageView({ pdf, number, size, scale, zoom, root, onRendered, onError
     text.current?.replaceChildren();
   }, [nearby]);
 
+  useLayoutEffect(() => {
+    if (!paintedLayer || paintedLayer !== currentLayer.current || !overlay.current || !nearby) return;
+    paintPdfHighlights(paintedLayer, overlay.current, matches, activeId);
+    if (activeId === undefined) return;
+    const mark = paper.current?.querySelector<HTMLElement>(".pdf-find-highlight[data-active]");
+    if (mark) onReveal(activeId, mark);
+  }, [activeId, matches, nearby, onReveal, paintedLayer]);
+
   // The paper follows the content width immediately. Canvas rendering can
   // then catch up without a second change to the paper's outer dimensions.
   const width = `calc(min(max(160px, 100cqw - 32px), ${size.width * 1.5}px) * ${zoom})`;
   return <div ref={paper} className="pdf-viewer-paper" data-page={number} style={{ width, aspectRatio: size.width / size.height }}>
     <canvas ref={canvas} role="img" aria-label={`Page ${number} of ${pdf.numPages}`} />
     <div ref={text} className="textLayer" />
+    <div ref={overlay} className="pdf-find-ocr" aria-hidden="true" />
   </div>;
 }
 
@@ -185,6 +212,7 @@ function PdfThumbnail({ pdf, number, size, root }: {
 
 function PdfDocument({ path, version }: { path: string; version: string | null }) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
+  const [searchIndex, setSearchIndex] = useState<ReturnType<typeof createPdfSearchIndex> | null>(null);
   const [page, setPage] = useState(initialPage);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const [pageInput, setPageInput] = useState<number | null>(page);
@@ -204,6 +232,32 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
   const currentPage = useRef(page);
   const [showThumbnails, setShowThumbnails] = useState(() => window.matchMedia("(min-width: 700px)").matches);
   const [rail, setRail] = useState<HTMLElement | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
+  const [findValue, setFindValue] = useState("");
+  const [findOnlyPage, setFindOnlyPage] = useState(false);
+  const [selectedMatch, setSelectedMatch] = useState(0);
+  const findInput = useRef<HTMLInputElement>(null);
+  const findBar = useRef<HTMLElement>(null);
+  const findButton = useRef<HTMLButtonElement>(null);
+  const pendingReveal = useRef<number | null>(null);
+  const matchScrollTop = useRef<number | null>(null);
+  const [searchStartPage, setSearchStartPage] = useState(page);
+  const { matches, pending, failed } = usePdfFind(searchIndex, pdf?.numPages ?? 0, findOpen ? findValue : "", findOnlyPage ? page : null);
+  const { matchesByPage, orderedMatches } = useMemo(() => {
+    const first = matches.findIndex(match => match.page >= searchStartPage);
+    const ordered = first > 0 ? [...matches.slice(first), ...matches.slice(0, first)] : matches;
+    const matchesByPage = new Map<number, NumberedPdfMatch[]>();
+    const orderedMatches = ordered.map((match, id) => {
+      const numbered = { ...match, id };
+      const group = matchesByPage.get(match.page);
+      if (group) group.push(numbered);
+      else matchesByPage.set(match.page, [numbered]);
+      return numbered;
+    });
+    return { matchesByPage, orderedMatches };
+  }, [matches, searchStartPage]);
+  const nextMatch = orderedMatches[selectedMatch] ?? orderedMatches[0];
+
   const name = path.split("/").at(-1) ?? "PDF";
   // P11: a link from a page carries the manifest's hash through the redirect,
   // so the bytes PDF.js fetches cache immutably and refresh when they change.
@@ -232,6 +286,7 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
       currentPage.current = start;
       setSizes(pageSizes);
       setPdf(document);
+      setSearchIndex(() => createPdfSearchIndex(document, sessionCheck.signal));
       setPage(start);
       setPageInput(start);
     }).catch((cause: unknown) => {
@@ -306,18 +361,20 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
     }
   }, [page, rail, showThumbnails, sizes]);
 
-  function showPage(next: number) {
+  const showPage = useCallback((next: number) => {
     if (next === currentPage.current) return;
     currentPage.current = next;
     setPage(next);
     setPageInput(next);
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#page=${next}`);
-  }
+  }, []);
 
   // The current page is the last one whose top has passed 40% of the viewport,
   // or the final page once the reader reaches the bottom.
   function syncPageFromScroll() {
     if (!container || !pdf) return;
+    if (matchScrollTop.current === container.scrollTop) return;
+    matchScrollTop.current = null;
     const threshold = container.scrollTop + container.clientHeight * 0.4;
     let active: HTMLElement | null = null;
     for (const sheet of container.querySelectorAll<HTMLElement>(".pdf-viewer-paper")) {
@@ -341,12 +398,82 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
 
   function goToPage(value: number | null) {
     if (!pdf) return;
+    matchScrollTop.current = null;
+    pendingReveal.current = null;
     const next = Math.min(pdf.numPages, Math.max(1, Math.trunc(value ?? page) || 1));
     setPageInput(next);
     showPage(next);
     anchor.current = null;
     const sheet = container?.querySelector<HTMLElement>(`[data-page="${next}"]`);
     if (container && sheet) container.scrollTop = sheet.offsetTop - PAGE_GAP;
+  }
+
+  const revealMatch = useCallback((id: number, target: HTMLElement) => {
+    if (!container || pendingReveal.current !== id) return;
+    const sheet = target.closest<HTMLElement>(".pdf-viewer-paper");
+    if (!sheet) return;
+    const frame = container.getBoundingClientRect();
+    const hit = target.getBoundingClientRect();
+    const next = Number(sheet.dataset.page);
+    pendingReveal.current = null;
+    container.scrollTop = Math.max(sheet.offsetTop - PAGE_GAP,
+      container.scrollTop + hit.top + hit.height / 2 - frame.top - container.clientHeight / 2);
+    if (hit.left < frame.left || hit.right > frame.left + container.clientWidth) {
+      container.scrollLeft += hit.left + hit.width / 2 - frame.left - container.clientWidth / 2;
+    }
+    matchScrollTop.current = container.scrollTop;
+    anchor.current = { page: next, fraction: (container.scrollTop - sheet.offsetTop) / sheet.offsetHeight };
+    showPage(next);
+  }, [container, showPage]);
+
+  // A match can be on a virtualized sheet. Scroll to it first to start rendering,
+  // then center the glyphs once the text layer and its marks exist.
+  useLayoutEffect(() => {
+    if (!container || !nextMatch) {
+      pendingReveal.current = null;
+      return;
+    }
+    pendingReveal.current = nextMatch.id;
+    const sheet = container.querySelector<HTMLElement>(`[data-page="${nextMatch.page}"]`);
+    const mark = sheet?.querySelector<HTMLElement>(`[data-match="${nextMatch.id}"][data-active]`);
+    if (mark) revealMatch(nextMatch.id, mark);
+    else if (sheet) {
+      container.scrollTop = sheet.offsetTop - PAGE_GAP;
+      matchScrollTop.current = container.scrollTop;
+    }
+  }, [container, nextMatch, revealMatch]);
+
+  const closeFind = useCallback(() => {
+    setFindOpen(false);
+    findButton.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (findOpen) {
+      findInput.current?.focus();
+      findInput.current?.select();
+    }
+  }, [findOpen]);
+
+  useEffect(() => {
+    if (!pdf || error) return;
+    const handleFindShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        setFindOpen(true);
+        findInput.current?.focus();
+        findInput.current?.select();
+      } else if (event.key === "Escape" && findOpen && event.target instanceof Node && findBar.current?.contains(event.target)) {
+        event.preventDefault();
+        closeFind();
+      }
+    };
+    window.addEventListener("keydown", handleFindShortcut);
+    return () => window.removeEventListener("keydown", handleFindShortcut);
+  }, [closeFind, error, findOpen, pdf]);
+
+  function moveMatch(direction: number) {
+    if (orderedMatches.length) setSelectedMatch((nextMatch!.id + direction + orderedMatches.length) % orderedMatches.length);
   }
 
   const copyLink = async () => {
@@ -372,10 +499,13 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
         : <a className="pdf-viewer-download" href={`${fileUrl}&download=1`} download={name}>Download</a>}
     </header>
     <Toolbar className="pdf-viewer-toolbar" aria-label="PDF controls">
-      <ToolbarGroup aria-label="View">
+      <ToolbarGroup className="pdf-viewer-view-controls" aria-label="View">
         <ToolbarButton aria-label="Page thumbnails" aria-pressed={showThumbnails} aria-controls="pdf-thumbnails" disabled={!pdf}
           onClick={() => setShowThumbnails(value => !value)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></svg></ToolbarButton>
+        <ToolbarButton ref={findButton} aria-label="Find in PDF" aria-expanded={findOpen} aria-controls="pdf-find"
+          aria-keyshortcuts="Control+F Meta+F" disabled={!pdf || Boolean(error)}
+          onClick={() => { if (findOpen) closeFind(); else setFindOpen(true); }}><Search size={18} aria-hidden="true" /></ToolbarButton>
       </ToolbarGroup>
       <ToolbarGroup className="pdf-viewer-page-controls" aria-label="Page">
         <ToolbarButton aria-label="Previous page" disabled={!pdf || page <= 1} onClick={() => goToPage(page - 1)}>←</ToolbarButton>
@@ -393,6 +523,26 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
         <ToolbarButton aria-label="Zoom in" disabled={!pdf || zoom >= 3} onClick={() => setZoom(value => Math.min(3, value + 0.25))}>+</ToolbarButton>
       </ToolbarGroup>
     </Toolbar>
+    <search ref={findBar} id="pdf-find" className="pdf-find" aria-label="Find in PDF" hidden={!findOpen || Boolean(error)}>
+      <input ref={findInput} type="search" aria-label="Search PDF text" placeholder="Find text" value={findValue}
+        onChange={event => { setSearchStartPage(page); setSelectedMatch(0); setFindValue(event.target.value); }}
+        onKeyDown={event => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); moveMatch(event.shiftKey ? -1 : 1); }
+        }} />
+      <select aria-label="Search scope" value={findOnlyPage ? "page" : "document"}
+        onChange={event => { setSearchStartPage(page); setSelectedMatch(0); setFindOnlyPage(event.target.value === "page"); }}>
+        <option value="document">All pages</option>
+        <option value="page">This page</option>
+      </select>
+      <span className="pdf-find-count" role="status">{pending ? "Searching…" : nextMatch
+        ? `${nextMatch.id + 1} of ${orderedMatches.length}` : failed > 0 && failed === (findOnlyPage ? 1 : pdf?.numPages) ? "Search unavailable" : findValue.trim() ? "No matches" : ""}</span>
+      <div className="pdf-find-navigation">
+        <button type="button" aria-label="Previous match" disabled={!nextMatch} onClick={() => moveMatch(-1)}><ChevronUp size={18} aria-hidden="true" /></button>
+        <button type="button" aria-label="Next match" disabled={!nextMatch} onClick={() => moveMatch(1)}><ChevronDown size={18} aria-hidden="true" /></button>
+        <button type="button" aria-label="Close find" onClick={closeFind}><X size={18} aria-hidden="true" /></button>
+      </div>
+      {failed > 0 ? <p className="pdf-find-warning" role="status">{failed === 1 ? "1 page could not be searched." : `${failed} pages could not be searched.`}</p> : null}
+    </search>
     <div className="pdf-viewer-body">
     {!error ? <nav ref={setRail} id="pdf-thumbnails" className="pdf-viewer-thumbnails" aria-label="Page thumbnails" aria-busy={!pdf}
       hidden={!showThumbnails}>
@@ -421,7 +571,9 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
       {!error && !pdf ? <p className="pdf-viewer-message" role="status">Opening PDF…</p> : null}
       <div className="pdf-viewer-pages" hidden={!pdf || Boolean(error)} aria-busy={pdf ? !rendered.has(page) : undefined}>
         {pdf ? sizes.map((size, index) => <PdfPageView key={index} pdf={pdf} number={index + 1} size={size}
-          scale={pageScale(size, width, zoom)} zoom={zoom} root={container} onRendered={markRendered} onError={reportPageError} />) : null}
+          scale={pageScale(size, width, zoom)} zoom={zoom} root={container} onRendered={markRendered} onError={reportPageError}
+          matches={matchesByPage.get(index + 1) ?? NO_HIGHLIGHTS} activeId={nextMatch?.page === index + 1 ? nextMatch.id : undefined}
+          onReveal={revealMatch} />) : null}
       </div>
     </div>
     </div>

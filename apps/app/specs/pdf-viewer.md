@@ -21,3 +21,29 @@ enabled and its QuickJS runtime is not shipped.
 Verification covers byte-preserving API responses and restricted-file denials,
 standalone asset publishing, file/Markdown/directory collisions, desktop/mobile
 rendering, aligned text selection, pagination, zoom, download and failure states.
+
+## Find in PDF
+
+The Find button and Ctrl+F or Cmd+F open text search. All pages searches the
+open PDF. This page follows the page in view. Enter and Shift+Enter move between
+matches and wrap at either end. The viewer highlights matches on rendered sheets
+and scrolls the active match into view.
+
+Search builds an in-memory index from PDF.js text and retains offsets into the
+selectable text layer. Pages without usable embedded text are rasterized and
+recognized locally using the bundled English OCR model. OCR highlights use the
+recognized glyph bounds. The original file and its access checks apply as before.
+OCR accuracy depends on scan quality. Text present only inside an image on a
+page that already has usable embedded text is outside this fallback.
+
+The Playwright eval checks every expected occurrence against independently
+extracted word bounds and verifies that each highlight covers ink on the rendered
+canvas. Synthetic PDFs cover line wraps, hyphenation, accents, ligatures, rotated
+CropBoxes and scans at mobile and desktop widths. Set `PDF_SEARCH_EVAL_VAULT` to
+the Diana vault root to include the source manuscript, poster and 196-page label.
+The eval checks each source PDF's SHA-256 before using its expected results.
+
+```sh
+cd apps/app
+bun run test:e2e e2e/journeys/pdf-search.spec.ts
+```

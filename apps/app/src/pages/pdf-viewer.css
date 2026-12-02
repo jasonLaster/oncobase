@@ -42,7 +42,7 @@ button.pdf-viewer-download { min-height: 44px; flex-shrink: 0; font: inherit; co
 @media (max-width: 600px) {
   .pdf-viewer-header { padding: 8px 12px; gap: 12px; }
   .pdf-viewer-header h1 { font-size: 13px; }
-  .pdf-viewer-toolbar { gap: 8px; flex-wrap: wrap; }
+  .pdf-viewer-toolbar { gap: 8px; flex-wrap: wrap; padding-inline: 8px; }
   .pdf-viewer-page-controls, .pdf-viewer-zoom-controls { justify-content: center; }
   .pdf-viewer-content { padding: 16px 8px; }
   .pdf-viewer-thumbnails { width: 128px; }
@@ -77,3 +77,39 @@ button.pdf-viewer-download { min-height: 44px; flex-shrink: 0; font: inherit; co
 .pdf-viewer-actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: center; margin-top: 16px; }
 .pdf-viewer-action { font: inherit; cursor: pointer; border-radius: 8px; padding: 6px 14px; border: 1px solid currentColor; background: transparent; color: inherit; }
 .pdf-viewer-action-primary { background: var(--primary, #4f46e5); border-color: var(--primary, #4f46e5); color: var(--primary-foreground, #fff); }
+
+.pdf-viewer-view-controls, .pdf-find-navigation { display: flex; gap: 8px; }
+.pdf-viewer-view-controls svg, .pdf-find-navigation svg { display: block; margin: auto; }
+.pdf-find {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border, #ddd);
+}
+.pdf-find[hidden] { display: none; }
+.pdf-find :is(input, select, button) {
+  min-height: 44px; border: 1px solid var(--border, #ddd); border-radius: 5px;
+  background: var(--bg, #fff); color: inherit; font: inherit;
+}
+.pdf-find input { width: min(240px, 100%); min-width: 0; padding: 0 10px; }
+.pdf-find select { padding: 0 8px; }
+.pdf-find button { width: 44px; cursor: pointer; }
+.pdf-find button:disabled { opacity: .4; cursor: default; }
+.pdf-find-count { min-width: 9ch; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pdf-find-warning { flex-basis: 100%; margin: 0; text-align: center; font-size: 13px; }
+.pdf-viewer select:focus-visible { outline: 2px solid var(--ring, #4f46e5); outline-offset: 3px; }
+.pdf-find-ocr { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pdf-find-ocr mark { position: absolute; }
+.pdf-find-highlight { background: #ffe04a80; color: transparent; }
+.pdf-find-highlight[data-active] { background: #ff982799; }
+
+@media (max-width: 600px) {
+  .pdf-find { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 8px 12px; }
+  .pdf-find input { width: 100%; }
+  .pdf-find-navigation { justify-self: end; }
+  .pdf-find-count { text-align: left; }
+  .pdf-find-warning { grid-column: 1 / -1; text-align: left; }
+}
+
+/* PDF.js lays out text in the unrotated CropBox, then rotates the whole layer. */
+.pdf-viewer-paper .textLayer[data-main-rotation="90"] { transform: rotate(90deg) translateY(-100%); }
+.pdf-viewer-paper .textLayer[data-main-rotation="180"] { transform: rotate(180deg) translate(-100%, -100%); }
+.pdf-viewer-paper .textLayer[data-main-rotation="270"] { transform: rotate(270deg) translateX(-100%); }
