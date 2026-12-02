@@ -38,6 +38,67 @@ test.describe("markdown rendering (mocked backend)", () => {
     await installWikiApiMocks(page);
   });
 
+  for (const { name, viewport, backdrop } of [
+    { name: "desktop", viewport: { width: 1440, height: 900 }, backdrop: { x: 200, y: 450 } },
+    { name: "mobile", viewport: { width: 393, height: 852 }, backdrop: { x: 196, y: 90 } },
+  ]) {
+    test(`the image theater closes when clicking the backdrop on ${name}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.route("**/api/file?path=**pathology-slide.png", (route) => route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450"><rect width="300" height="450" fill="teal"/></svg>',
+      }));
+      await gotoWiki(page, "/wiki/media/image-theater");
+
+      const opener = documentArticle(page).getByRole("button", { name: "Open image: Pathology slide" });
+      await opener.press("Enter");
+      const dialog = page.getByRole("dialog", { name: "Pathology slide" });
+      const image = dialog.getByRole("img", { name: "Pathology slide" });
+      await image.evaluate((element: HTMLImageElement) => element.decode());
+      await image.click();
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("link", { name: "Download image" })).toBeVisible();
+
+      await page.mouse.click(backdrop.x, backdrop.y);
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+
+      await opener.press("Enter");
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+  }
+
+  test("the image theater thumbnail strip jumps between gallery images", async ({ page }) => {
+    await page.route("**/api/file?path=**gallery-*.png", (route) => route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="slateblue"/></svg>',
+    }));
+    await gotoWiki(page, "/wiki/media/image-theater");
+
+    await documentArticle(page).getByRole("button", { name: /^Open image: Gallery scan/ }).first().click();
+    const dialog = page.getByRole("dialog");
+    const thumbnails = dialog.getByRole("group", { name: "Thumbnails" }).getByRole("button");
+    await expect(thumbnails).toHaveCount(3);
+    const current = dialog.locator(".wiki-image-theater__image");
+    const startAlt = await current.getAttribute("alt");
+    const startIndex = (await thumbnails.evaluateAll((buttons) =>
+      buttons.findIndex((button) => button.getAttribute("aria-current") === "true")));
+    expect(startIndex).toBeGreaterThanOrEqual(0);
+
+    const targetIndex = (startIndex + 2) % 3;
+    await thumbnails.nth(targetIndex).click();
+    await expect(thumbnails.nth(targetIndex)).toHaveAttribute("aria-current", "true");
+    await expect(thumbnails.nth(startIndex)).not.toHaveAttribute("aria-current", "true");
+    await expect(current).not.toHaveAttribute("alt", startAlt ?? "");
+    await expect(dialog.getByText(`${targetIndex + 1} / 3`)).toBeVisible();
+
+    await page.keyboard.press("ArrowRight");
+    await expect(thumbnails.nth((targetIndex + 1) % 3)).toHaveAttribute("aria-current", "true");
+  });
+
   test("headings link themselves: click updates the hash, the permalink copies it, deep links and in-page links scroll the article pane", async ({ page }) => {
     await gotoWiki(page, "/wiki/updates/week-5-april-12-to-18");
     expect(await page.evaluate(() => matchMedia("(hover: hover)").matches)).toBe(true);

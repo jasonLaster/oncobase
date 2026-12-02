@@ -516,7 +516,6 @@
   height: 4rem;
   justify-content: space-between;
   padding: 0 1rem;
-  pointer-events: auto;
 }
 
 .wiki-image-theater__download {
@@ -530,6 +529,7 @@
   align-items: center;
   display: flex;
   gap: 0.5rem;
+  pointer-events: auto;
 }
 
 .wiki-image-theater__button {
@@ -592,6 +592,7 @@
 
 .wiki-image-theater__stage {
   align-items: center;
+  container-type: size;
   display: flex;
   flex: 1;
   justify-content: center;
@@ -603,12 +604,127 @@
   border-radius: 0.75rem;
   box-shadow: 0 24px 80px color-mix(in srgb, black 60%, transparent);
   cursor: default;
-  height: 100%;
+  height: auto;
   max-height: 100%;
-  max-width: 100%;
   object-fit: contain;
   pointer-events: auto;
-  width: 100%;
+  /* Fit the element itself so any space around the image hits the scrim. */
+  width: min(100%, calc(100cqh * var(--wiki-image-theater-aspect-ratio, 1)));
+}
+
+.wiki-image-theater__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Preview-style sidebar: a column of thumbnails down the left edge. */
+.wiki-image-theater__thumbnails {
+  backdrop-filter: blur(24px);
+  background: color-mix(in srgb, #1c1c1e 94%, transparent);
+  border-right: 1px solid color-mix(in srgb, white 12%, transparent);
+  border-top: 1px solid color-mix(in srgb, white 12%, transparent);
+  border-top-right-radius: 0.75rem;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem;
+  pointer-events: auto;
+  scrollbar-width: thin;
+  width: 8.5rem;
+}
+
+.wiki-image-theater__thumbnail {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0.5rem;
+  color: color-mix(in srgb, white 70%, transparent);
+  cursor: pointer;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  font: inherit;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  transition: background 120ms ease;
+}
+
+.wiki-image-theater__thumbnail img {
+  border-radius: 0.25rem;
+  box-shadow: 0 2px 8px color-mix(in srgb, black 45%, transparent);
+  display: block;
+  max-height: 6rem;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.wiki-image-theater__thumbnail-label {
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  padding: 0.2rem 0.45rem;
+}
+
+.wiki-image-theater__thumbnail:hover {
+  background: color-mix(in srgb, white 10%, transparent);
+}
+
+.wiki-image-theater__thumbnail[aria-current="true"] {
+  background: color-mix(in srgb, white 18%, transparent);
+  color: white;
+}
+
+.wiki-image-theater__thumbnail[aria-current="true"] .wiki-image-theater__thumbnail-label {
+  background: color-mix(in srgb, white 85%, transparent);
+  color: black;
+}
+
+.wiki-image-theater__thumbnail:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+
+/* Phones have no room for a sidebar: fall back to a strip along the bottom. */
+@media (max-width: 640px) {
+  .wiki-image-theater__body {
+    flex-direction: column-reverse;
+  }
+
+  .wiki-image-theater__thumbnails {
+    align-self: center;
+    backdrop-filter: none;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    flex-direction: row;
+    gap: 0.25rem;
+    margin: 0 4rem 1rem 1rem;
+    max-width: calc(100% - 5rem);
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.25rem;
+    scrollbar-width: none;
+    width: auto;
+  }
+
+  .wiki-image-theater__thumbnail {
+    padding: 0.25rem;
+  }
+
+  .wiki-image-theater__thumbnail img {
+    height: 2.5rem;
+    max-height: none;
+    max-width: 3.5rem;
+  }
+
+  .wiki-image-theater__thumbnail-label {
+    display: none;
+  }
 }
 
 /* ---- Mobile markdown tables (<=640px) ----

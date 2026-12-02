@@ -190,6 +190,11 @@ ${repeatParagraph("Audit footnotes", 8)}
     content: `# Image Theater Fixture
 
 ![Pathology slide](/api/file?path=sources/images/pathology-slide.png)
+
+<!-- slides -->
+- ![Gallery scan one](/api/file?path=sources/images/gallery-1.png)
+- ![Gallery scan two](/api/file?path=sources/images/gallery-2.png)
+- ![Gallery scan three](/api/file?path=sources/images/gallery-3.png)
 `,
   },
   "wiki/diagnostics/diagnosis": {

@@ -17,6 +17,7 @@ export function ImageTheaterModal({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const activeThumbnailRef = useRef<HTMLButtonElement | null>(null);
   const downloadName = useMemo(() => getDownloadName(image.src), [image.src]);
   const slideImages = Array.isArray(image.images) ? image.images : null;
   const slideIndex = typeof image.index === "number" ? image.index : null;
@@ -25,12 +26,10 @@ export function ImageTheaterModal({
     slideImages && slideIndex !== null && slideImages.length > 1
       ? `${slideIndex + 1} / ${slideImages.length}`
       : null;
-  const navigate = useCallback((delta: number) => {
-    if (!slideImages || slideImages.length < 2 || slideIndex === null) return;
+  const goTo = useCallback((index: number) => {
+    if (!slideImages || slideImages.length < 2) return;
 
-    const nextIndex =
-      ((slideIndex + delta) % slideImages.length + slideImages.length) %
-      slideImages.length;
+    const nextIndex = ((index % slideImages.length) + slideImages.length) % slideImages.length;
     const nextImage = slideImages[nextIndex];
     if (!nextImage) return;
 
@@ -39,9 +38,12 @@ export function ImageTheaterModal({
       images: slideImages,
       index: nextIndex,
     });
-  }, [onImageChange, slideImages, slideIndex]);
+  }, [onImageChange, slideImages]);
+  const navigate = useCallback((delta: number) => {
+    if (slideIndex === null) return;
+    goTo(slideIndex + delta);
+  }, [goTo, slideIndex]);
   const onModalKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === "Escape") onClose();
     if (event.key === "ArrowLeft") navigate(-1);
     if (event.key === "ArrowRight") navigate(1);
   });
@@ -64,6 +66,15 @@ export function ImageTheaterModal({
     };
   }, []);
 
+  useEffect(() => {
+    activeThumbnailRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [slideIndex]);
+
+  const dismiss = () => {
+    dialogRef.current?.close();
+    onClose();
+  };
+
   return createPortal(
     <dialog
       ref={dialogRef}
@@ -72,19 +83,13 @@ export function ImageTheaterModal({
       className="wiki-image-theater"
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        const target = event.target as Element;
-        if (!target.closest("a, button, .wiki-image-theater__image, .wiki-image-theater__nav")) {
-          onClose();
-        }
+        dismiss();
       }}
     >
       <button
         aria-label="Dismiss image preview"
         className="wiki-image-theater__scrim"
-        onClick={onClose}
+        onClick={dismiss}
         type="button"
       />
       <div className="wiki-image-theater__frame">
@@ -115,12 +120,43 @@ export function ImageTheaterModal({
             <span />
           )}
         </div>
-        <div className="wiki-image-theater__stage">
-          <ImageComponent
-            alt={image.alt}
-            className="wiki-image-theater__image"
-            src={image.src}
-          />
+        <div className="wiki-image-theater__body">
+          {canNavigate && slideImages ? (
+            <div aria-label="Thumbnails" className="wiki-image-theater__thumbnails" role="group">
+              {slideImages.map((thumbnail, index) => {
+                const active = index === slideIndex;
+                return (
+                  <button
+                    aria-current={active ? "true" : undefined}
+                    aria-label={`Show image ${index + 1} of ${slideImages.length}${thumbnail.alt ? `: ${thumbnail.alt}` : ""}`}
+                    className="wiki-image-theater__thumbnail"
+                    key={`${thumbnail.src}:${index}`}
+                    onClick={() => goTo(index)}
+                    ref={active ? activeThumbnailRef : undefined}
+                    type="button"
+                  >
+                    <ImageComponent alt="" src={thumbnail.src} />
+                    <span aria-hidden="true" className="wiki-image-theater__thumbnail-label">{index + 1}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+          <div className="wiki-image-theater__stage">
+            <ImageComponent
+              key={image.src}
+              alt={image.alt}
+              className="wiki-image-theater__image"
+              loading="eager"
+              onLoad={({ currentTarget }) => {
+                const { naturalWidth, naturalHeight } = currentTarget;
+                if (naturalWidth && naturalHeight) {
+                  currentTarget.style.setProperty("--wiki-image-theater-aspect-ratio", String(naturalWidth / naturalHeight));
+                }
+              }}
+              src={image.src}
+            />
+          </div>
         </div>
         <a
           aria-label="Download image"
