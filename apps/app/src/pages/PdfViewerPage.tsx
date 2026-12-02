@@ -137,6 +137,49 @@ function PdfPageView({ pdf, number, size, scale, root, onRendered, onError }: {
   </div>;
 }
 
+const THUMBNAIL_WIDTH = 104;
+
+/** A small, text-free render of one page for the thumbnail rail. Draws only while near view. */
+function PdfThumbnail({ pdf, number, size, root }: {
+  pdf: PDFDocumentProxy; number: number; size: PageSize; root: HTMLElement | null;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [nearby, setNearby] = useState(false);
+  const scale = THUMBNAIL_WIDTH / size.width;
+  const width = THUMBNAIL_WIDTH;
+  const height = size.height * scale;
+
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element || !root) return;
+    const observer = new IntersectionObserver(([entry]) => setNearby(entry.isIntersecting), { root, rootMargin: "100% 0px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [root]);
+
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element) return;
+    if (!nearby) { element.width = 0; element.height = 0; return; }
+    let active = true;
+    let renderingTask: RenderTask | undefined;
+    void (async () => {
+      const pdfPage = await pdf.getPage(number);
+      if (!active) return;
+      const viewport = pdfPage.getViewport({ scale });
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      element.width = Math.floor(viewport.width * ratio);
+      element.height = Math.floor(viewport.height * ratio);
+      renderingTask = pdfPage.render({ canvas: element, viewport,
+        transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0] });
+      await renderingTask.promise;
+    })().catch(() => { /* a blank thumbnail is fine; the main page reports render failures */ });
+    return () => { active = false; renderingTask?.cancel(); };
+  }, [nearby, number, pdf, scale]);
+
+  return <canvas ref={canvas} aria-hidden="true" style={{ width, height }} />;
+}
+
 function PdfDocument({ path, version }: { path: string; version: string | null }) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(initialPage);
@@ -155,6 +198,8 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
   // zoom keeps the same spot instead of jumping. Null means "top of `page`".
   const anchor = useRef<{ page: number; fraction: number } | null>(null);
   const currentPage = useRef(page);
+  const [showThumbnails, setShowThumbnails] = useState(() => window.matchMedia("(min-width: 700px)").matches);
+  const [rail, setRail] = useState<HTMLElement | null>(null);
   const name = path.split("/").at(-1) ?? "PDF";
   // P11: a link from a page carries the manifest's hash through the redirect,
   // so the bytes PDF.js fetches cache immutably and refresh when they change.
@@ -247,6 +292,16 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
     setError("This page could not be rendered. You can still download the original PDF.");
   }, [path]);
 
+  // Keep the current page's thumbnail visible as the reader scrolls.
+  useEffect(() => {
+    const button = rail?.querySelector<HTMLElement>(`[data-thumbnail="${page}"]`);
+    if (!rail || !button || !showThumbnails) return;
+    const top = button.offsetTop;
+    if (top < rail.scrollTop || top + button.offsetHeight > rail.scrollTop + rail.clientHeight) {
+      rail.scrollTop = top - (rail.clientHeight - button.offsetHeight) / 2;
+    }
+  }, [page, rail, showThumbnails, sizes]);
+
   function showPage(next: number) {
     if (next === currentPage.current) return;
     currentPage.current = next;
@@ -300,6 +355,11 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
         : <a className="pdf-viewer-download" href={`${fileUrl}&download=1`} download={name}>Download</a>}
     </header>
     <Toolbar className="pdf-viewer-toolbar" aria-label="PDF controls">
+      <ToolbarGroup aria-label="View">
+        <ToolbarButton aria-label="Page thumbnails" aria-pressed={showThumbnails} aria-controls="pdf-thumbnails" disabled={!pdf}
+          onClick={() => setShowThumbnails(value => !value)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></svg></ToolbarButton>
+      </ToolbarGroup>
       <ToolbarGroup className="pdf-viewer-page-controls" aria-label="Page">
         <ToolbarButton aria-label="Previous page" disabled={!pdf || page <= 1} onClick={() => goToPage(page - 1)}>←</ToolbarButton>
         <NumberInput className="pdf-viewer-page-field" value={pageInput} min={1} max={pdf?.numPages ?? 1}
@@ -316,6 +376,14 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
         <ToolbarButton aria-label="Zoom in" disabled={!pdf || zoom >= 3} onClick={() => setZoom(value => Math.min(3, value + 0.25))}>+</ToolbarButton>
       </ToolbarGroup>
     </Toolbar>
+    <div className="pdf-viewer-body">
+    {pdf && !error ? <nav ref={setRail} id="pdf-thumbnails" className="pdf-viewer-thumbnails" aria-label="Page thumbnails" hidden={!showThumbnails}>
+      {sizes.map((size, index) => <button key={index} type="button" data-thumbnail={index + 1} aria-label={`Go to page ${index + 1}`}
+        aria-current={page === index + 1 ? "page" : undefined} onClick={() => goToPage(index + 1)}>
+        <PdfThumbnail pdf={pdf} number={index + 1} size={size} root={rail} />
+        <span aria-hidden="true">{index + 1}</span>
+      </button>)}
+    </nav> : null}
     <div className="pdf-viewer-content" ref={setContainer} tabIndex={0} aria-label="PDF pages" onScroll={syncPageFromScroll}>
       {error ? <div className="pdf-viewer-message" role={failure?.kind === "checking" ? "status" : "alert"} data-pdf-viewer-failure={failure?.kind}>
         {failure?.kind === "signed-out" ? <h2>Sign in to open this PDF</h2> : null}
@@ -337,6 +405,7 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
         {pdf ? sizes.map((size, index) => <PdfPageView key={index} pdf={pdf} number={index + 1} size={size}
           scale={pageScale(size, width, zoom)} root={container} onRendered={markRendered} onError={reportPageError} />) : null}
       </div>
+    </div>
     </div>
     <span className="pdf-viewer-status" role="status" aria-live="polite">{pdf && !error ? `Page ${page} of ${pdf.numPages}${rendered.has(page) ? "" : ", rendering…"}` : ""}</span>
   </main>;

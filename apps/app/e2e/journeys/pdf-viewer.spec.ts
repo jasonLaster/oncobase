@@ -63,6 +63,26 @@ for (const width of [393, 1440, 1920]) {
     await expect(sheet(2).locator(".textLayer")).toContainText("Synthetic report page 2");
     await page.getByLabel("PDF pages").evaluate(node => { node.scrollTop = 0; });
     await expect(page.getByLabel("Page number")).toHaveValue("1");
+    // Thumbnails start open on wide screens and closed on phones; either way they jump to a page.
+    const fitWidth = (await canvas.boundingBox())!.width;
+    const rail = page.getByRole("navigation", { name: "Page thumbnails" });
+    const toggle = page.getByRole("button", { name: "Page thumbnails" });
+    await expect(rail).toBeVisible({ visible: width > 700 });
+    if (width <= 700) await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(rail.getByRole("button", { name: "Go to page 1" })).toHaveAttribute("aria-current", "page");
+    expect(await rail.locator("canvas").first().evaluate((node: HTMLCanvasElement) => node.width > 0)).toBe(true);
+    await rail.getByRole("button", { name: "Go to page 2" }).click();
+    await expect(sheet(2)).toBeInViewport({ ratio: 0.3 });
+    await expect(page).toHaveURL(/#page=2$/);
+    await expect(rail.getByRole("button", { name: "Go to page 2" })).toHaveAttribute("aria-current", "page");
+    await rail.getByRole("button", { name: "Go to page 1" }).click();
+    await expect(page.getByLabel("Page number")).toHaveValue("1");
+    await toggle.click();
+    await expect(rail).toBeHidden();
+    if (width > 700) await toggle.click();
+    // Toggling the rail refits the pages; wait for that before measuring zoom.
+    await expect.poll(async () => (await canvas.boundingBox())!.width).toBeCloseTo(fitWidth, 0);
     const before = (await canvas.boundingBox())!.width;
     await page.getByRole("button", { name: "Zoom in" }).click();
     await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(before);
