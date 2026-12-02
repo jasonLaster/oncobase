@@ -6,6 +6,7 @@ import { Toolbar, ToolbarButton } from "@oncobase/ui/toolbar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@oncobase/ui/tooltip";
 import { History, LinkIcon, LockKeyhole } from "lucide-react";
 import { type ComponentProps, lazy, Suspense, useState } from "react";
+import { shareableUrl } from "../share-link";
 
 // Lazy: the menu and its fetch stay out of the reader's first-paint chunk.
 const PageHistoryMenu = lazy(() => import("./PageHistoryMenu"));
@@ -62,7 +63,7 @@ export function PageActions({
 
   const copyLink = async () => {
     try {
-      await copyTextToClipboard(window.location.href);
+      await copyTextToClipboard(shareableUrl(window.location.href));
       toast.success("Link copied");
     } catch (error) {
       console.warn("[wiki-vite] copy page link failed", error);

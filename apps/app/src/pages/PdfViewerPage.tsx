@@ -7,6 +7,8 @@ import { NumberInput, NumberInputControl } from "@oncobase/ui/number-input";
 import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarInput } from "@oncobase/ui/toolbar";
 import type { WikiAuthProviders } from "@oncobase/wiki-shell";
 import { PdfAccessRequest } from "./PdfAccessRequest";
+import { copyTextToClipboard } from "@oncobase/wiki-shell";
+import { shareableUrl } from "../share-link";
 import "./pdf-viewer-styles";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -183,6 +185,7 @@ function PdfThumbnail({ pdf, number, size, root }: {
 function PdfDocument({ path, version }: { path: string; version: string | null }) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(initialPage);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const [pageInput, setPageInput] = useState<number | null>(page);
   const [zoom, setZoom] = useState(1);
   const [width, setWidth] = useState(Math.max(240, window.innerWidth - 32));
@@ -345,10 +348,23 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
     if (container && sheet) container.scrollTop = sheet.offsetTop - PAGE_GAP;
   }
 
+  const copyLink = async () => {
+    try {
+      await copyTextToClipboard(shareableUrl(window.location.href));
+      setCopyState("copied");
+    } catch (error) {
+      console.warn("[pdf-viewer] copy link failed", error);
+      setCopyState("failed");
+    }
+    window.setTimeout(() => setCopyState("idle"), 2000);
+  };
+
   return <main className="pdf-viewer" aria-label="PDF viewer">
     <header className="pdf-viewer-header">
       <a className="pdf-viewer-back" href="/">← Wiki</a>
       <h1 title={path}>{name}</h1>
+      <button type="button" className="pdf-viewer-download pdf-viewer-copy-link" onClick={copyLink}
+        aria-live="polite">{copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : "Copy link"}</button>
       {failure && failure.kind !== "invalid"
         ? <button type="button" className="pdf-viewer-download" disabled
           title={failure.kind === "signed-out" ? "Sign in to download" : "Download unavailable"}>Download</button>
