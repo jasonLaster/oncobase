@@ -321,7 +321,10 @@ const storeGzipBudget = 828_500;
 // Chat dictation (the composer's record button and its vocabulary builder)
 // loads with the chat route. The hosted lazy pool measured 4556.0 KiB, just
 // over the old 4,665,000 B; this keeps about 3 KiB of hosted headroom.
-const lazyGzipBudget = 4_668_000;
+// The guided multi-stain review (review-viewer.tsx, review.ts and the B6 review
+// definition) loads only with the pathology route. Vercel measured the lazy pool
+// at 4561.7 KiB (~4,671,181 B): 4,668,000 -> 4,676,000.
+const lazyGzipBudget = 4_676_000;
 
 function formatBytes(bytes: number) {
   return `${(bytes / 1024).toFixed(1)} KiB`;
