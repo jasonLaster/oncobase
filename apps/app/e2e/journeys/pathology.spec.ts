@@ -353,7 +353,6 @@ test("guided B6 review flies every pane to an annotation, keeps registered panes
   await expect(page.locator('[data-pane="he"] [data-test-id="pathology-region-shape"][data-region-id="focus"]')).toHaveAttribute("data-approximate", "true");
 
   await page.getByTestId("pathology-review-annotation").filter({ hasText: "Ducts outside the focus (TROP2)" }).click();
-  for (const key of ["trop2", "her3", "he"]) await expect(pane(page, key).getByTestId("pathology-magnification")).toHaveText("10.0×");
   await expect.poll(async () => inside(await center(page, "trop2"), review.annotations.find(a => a.id === "ducts-trop2")!.rects.trop2!)).toBe(true);
   await expect(page.locator('[data-pane="trop2"] [data-test-id="pathology-callout"]').filter({ hasText: "stained area outside focus: ~36%" })).toHaveCount(1);
 
@@ -378,6 +377,10 @@ test("guided B6 review flies every pane to an annotation, keeps registered panes
   await page.waitForTimeout(400);
   expect(await center(page, "her3")).toEqual(her3Unsynced);
 
+  await page.getByRole("button", { name: "10× magnification in every pane" }).click();
+  for (const key of ["trop2", "her3", "he"]) await expect(pane(page, key).getByTestId("pathology-magnification")).toHaveText("10.0×");
+  await page.getByTestId("pathology-review-annotation").filter({ hasText: "Tumor cells, 40×" }).click();
+  for (const key of ["trop2", "her3", "he"]) await expect(pane(page, key).getByTestId("pathology-magnification")).toHaveText("40.0×");
   await page.getByRole("button", { name: "40× magnification in every pane" }).click();
   for (const key of ["trop2", "her3", "he"]) await expect(pane(page, key).getByTestId("pathology-magnification")).toHaveText("40.0×");
   await expect(page.getByTestId("pathology-scalebar")).toHaveCount(3);
