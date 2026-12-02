@@ -17,7 +17,7 @@ const dataset = (path: string, overrides: Partial<IndexDataset> = {}): IndexData
 const render = (datasets: IndexDataset[]) => renderDataIndexHtml(
   { datasets, publicUnavailable: false, private: [], privateTruncated: false, viewer: null },
   { signInHref: "/_auth/signin?next=%2F", canSignOut: false },
-);
+)!;
 
 test("the file tree states shared folder facts once and nests index files under their data file", () => {
   const html = render([
@@ -42,7 +42,7 @@ test("the download guide points at a real public data file, not an index", () =>
   ]);
   const quoted = (url: string) => `&#39;https://data.diana-tnbc.com${url}&#39;`;
   expect(html).toContain(quoted("/wgs/segments.txt")); // small single-file example
-  expect(html).toContain(quoted("/wgs/tumor.bam")); // resume example uses the largest file
+  expect(html.indexOf('id="guide-title"')).toBeLessThan(html.indexOf('id="files-title"'));
   expect(html).not.toContain(quoted("/wgs/tumor.bam.bai"));
 });
 

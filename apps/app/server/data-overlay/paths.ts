@@ -20,6 +20,7 @@ import { PRIVATE_PREFIX, PUBLIC_PREFIX } from "./prefix-roles";
 export type DataRoute =
   | { kind: "index" }
   | { kind: "index-json" }
+  | { kind: "folder"; segments: string[] }
   | { kind: "auth"; action: "signin" | "callback" | "signout" }
   | { kind: "private-root" }
   | { kind: "legacy-public"; path: string }
@@ -44,7 +45,7 @@ const LEGACY_RESTRICTED_SLIDES = new Set([
   "2026-10-21-h-and-e-slides",
 ]);
 /** First segments that never name a public object. */
-export const RESERVED_FIRST_SEGMENTS = new Set(["private", "_auth"]);
+export const RESERVED_FIRST_SEGMENTS = new Set(["private", "_auth", "browse"]);
 
 export class UnsafeKeyError extends Error {
   constructor(key: string, prefix: string) {
@@ -86,6 +87,11 @@ export function parseDataPath(rawPath: string | null | undefined): DataRoute {
   if (!segments) return { kind: "invalid" };
 
   if (segments.length === 1 && segments[0] === "index.json") return { kind: "index-json" };
+  if (segments[0] === "browse") {
+    return segments.length >= 2 && keyFor(PUBLIC_PREFIX, segments)
+      ? { kind: "folder", segments: segments.slice(1) }
+      : { kind: "invalid" };
+  }
   if (segments.length === 1 && segments[0] === "archive") return { kind: "legacy-public", path: "/" };
   if (segments.length === 1 && segments[0] === "glacier-index.json") {
     return { kind: "legacy-public", path: "/glacier-index.json" };
@@ -138,7 +144,7 @@ export function safeDataNext(value: string | null | undefined) {
   if (!value) return "/";
   const route = parseDataPath(value);
   if (route.kind === "private-root") return "/private";
-  return route.kind === "object" || route.kind === "index" || route.kind === "index-json"
+  return route.kind === "object" || route.kind === "index" || route.kind === "index-json" || route.kind === "folder"
     ? value
     : "/";
 }

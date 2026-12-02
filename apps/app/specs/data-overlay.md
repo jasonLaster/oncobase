@@ -32,6 +32,7 @@ Code: `server/data-overlay/`. The policy is `server/data-overlay/prefix-roles.ts
 |---|---|
 | `/` | Index: HTML, or JSON with `Accept: application/json` |
 | `/index.json` | Index as JSON |
+| `/browse/<source>/<folder…>` | Focused HTML folder view. The private source uses the same role-filtered inventory as the homepage |
 | `/archive`, `/glacier-index.json` | Earlier catalog and Glacier metadata |
 | `/inputs/<import>` | Existing public import links redirect to the earlier catalog. The two protected slide imports lead to the role-gated index |
 | `/private/<path>` | S3 key `private/<path>`, role checked |

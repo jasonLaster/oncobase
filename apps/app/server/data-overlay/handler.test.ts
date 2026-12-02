@@ -407,7 +407,7 @@ test("the index is HTML by default and JSON on request, and escapes manifest tex
   expect(body).toContain("KH022 &#60;RNA&#62;");
   expect(body).not.toContain("<RNA>");
   expect(body).toContain("/_auth/signin?next=%2F");
-  expect(body).toContain("Signed out");
+  expect(body).toContain(">Sign in</a>");
   expect(body).toContain('<a href="/archive">Browse the earlier data catalog</a>');
   expect(body).toContain('<a href="/inputs/2026-07-14-echo-personalis/data/wgs">Personalis NeXT WGS</a>');
   expect(body).toContain('<a href="/inputs/2026-07-14-echo-personalis/data/immunoid">Personalis ImmunoID NeXT</a>');
@@ -416,10 +416,30 @@ test("the index is HTML by default and JSON on request, and escapes manifest tex
   const json = await t.request("/", { accept: "application/json" });
   expect(json.headers.get("content-type")).toBe("application/json; charset=utf-8");
   const signedIn = await (await t.request("/", { cookie: session("admin") })).text();
-  expect(signedIn).toContain("Signed in as admin@example.com");
+  expect(signedIn).not.toContain("admin@example.com");
   expect(signedIn).toContain('action="/_auth/signout"');
   expect(signedIn).toContain("/private/curefirst/plan.pdf");
   expect(signedIn).not.toContain("serova/deck.pdf");
+});
+
+test("directory pages scope the listing and preserve the private sign-in handoff", async () => {
+  const t = setup();
+  const publicFolder = await t.request("/browse/wgs/rna");
+  expect(publicFolder.status).toBe(200);
+  expect(await publicFolder.text()).toContain("<h1>rna</h1>");
+  expect((await t.request("/browse/wgs/missing")).status).toBe(404);
+  const path = "/browse/private/curefirst";
+  const anonymous = await t.request(path);
+  expect(anonymous.status).toBe(302);
+  expect(new URL(anonymous.headers.get("location")!).searchParams.get("next")).toBe(path);
+  expect((await t.request(path, { cookie: session("reader") })).status).toBe(404);
+  const authorized = await t.request(path, { cookie: session("patient") });
+  expect(authorized.status).toBe(200);
+  const html = await authorized.text();
+  expect(html).toContain("/private/curefirst/plan.pdf");
+  expect(html).not.toContain("/private/slides/");
+  expect(html).not.toContain("rna/kh022.h5ad");
+  expect(html).not.toContain("patient@example.com");
 });
 
 test("missing or malformed manifest refreshes clear the index and authorize no public keys", async () => {

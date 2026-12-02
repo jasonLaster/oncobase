@@ -236,7 +236,9 @@ function renderFile(file: FileEntry, { companion, perRow }: { companion: boolean
     + `<span class="size">${formatBytes(file.bytes)}</span><span class="meta">${meta}</span></div></li>`;
 }
 
-function renderFolder(folder: FolderNode, depth: number, id?: string): string {
+const folderHref = (segments: string[]) => `/browse/${segments.map(encodeURIComponent).join("/")}`;
+
+function renderFolder(folder: FolderNode, depth: number, segments: string[], id?: string, showLink = true): string {
   const files = folder.files.flatMap(node => [node.file, ...node.companions]);
   // Facts every file directly in the folder shares are stated once on the
   // folder; facts that vary stay on each file.
@@ -249,31 +251,30 @@ function renderFolder(folder: FolderNode, depth: number, id?: string): string {
     .join("");
   const perRow = DATASET_FACTS.filter(fact => !shared.includes(fact));
   const children = [
-    ...[...folder.folders.values()].map(child => renderFolder(child, depth + 1)),
+    ...[...folder.folders.values()].map(child => renderFolder(child, depth + 1, [...segments, child.name])),
     ...folder.files.map(node => [
       renderFile(node.file, { companion: false, perRow }),
       ...node.companions.map(file => renderFile(file, { companion: true, perRow })),
     ].join("")),
   ].join("\n");
-  return `<li class="folder"${id ? ` id="${escapeHtml(id)}"` : ""}><details${depth < 2 ? " open" : ""}><summary class="row"><span class="label"><span class="chevron" aria-hidden="true"></span>${ICON_FOLDER}<span class="text"><span class="name">${escapeHtml(folder.name)}</span></span></span><span class="size">${formatBytes(folder.bytes)}</span><span class="meta">${countLabel(folder.count)}</span></summary>
+  const openLink = showLink ? ` <a href="${escapeHtml(folderHref(segments))}" aria-label="Open ${escapeHtml(folder.name)}">Open</a>` : "";
+  return `<li class="folder"${id ? ` id="${escapeHtml(id)}"` : ""}><details${depth < 2 ? " open" : ""}><summary class="row"><span class="label"><span class="chevron" aria-hidden="true"></span>${ICON_FOLDER}<span class="text"><span class="name">${escapeHtml(folder.name)}</span></span></span><span class="size">${formatBytes(folder.bytes)}</span><span class="meta folder-meta">${countLabel(folder.count)}${openLink}</span></summary>
 ${sharedFacts ? `<dl class="shared">${sharedFacts}</dl>` : ""}<ul>
 ${children}
 </ul></details></li>`;
 }
 
-function codeBlock(lines: string) {
-  return lines.split("\n").map(line => (line.startsWith("#")
-    ? `<span class="comment">${escapeHtml(line)}</span>`
-    : escapeHtml(line))).join("\n");
-}
+const ICON_SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>';
+const ICON_MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg>';
 
 const DARK_PALETTE = "color-scheme: dark; --fg: #e6e9e7; --bg: #111413; --panel: #171b19; --muted: #99a19c; --line: #2c322f; --soft: #1d2220; --accent: #6cc4a1; --folder: #d9a62e; --code-bg: #0b0e0d;";
 const DATA_REQUEST_HREF = `mailto:jason.laster.11@gmail.com?subject=${encodeURIComponent("Diana TNBC private data request")}&body=${encodeURIComponent("Hi Jason,\n\nI’d like to request access to the following Diana TNBC dataset or folder:\n\n")}`;
 
-export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, earlierSources = [] }: {
+export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, earlierSources = [], folder }: {
   signInHref: string;
   canSignOut: boolean;
   earlierSources?: EarlierSource[];
+  folder?: string[];
 }) {
   const publicEntries: FileEntry[] = index.datasets.map(dataset => ({
     path: dataset.path,
@@ -297,20 +298,35 @@ export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, 
   const privateTree = buildTree(privateEntries, "private");
   // Private keys already start with private/; show that folder as the root.
   const privateRoot = privateTree.folders.get("private") ?? privateTree;
+  const sources = new Map(earlierSources.map(source => [
+    source.id, buildTree(source.files.map(file => ({ ...file, description: null, sha256: null, facts: {} })), source.name),
+  ]));
+  sources.set("wgs", publicTree);
+  if (index.viewer) sources.set("private", privateRoot);
+  let focused = folder ? sources.get(folder[0]) : undefined;
+  if (folder) {
+    for (const segment of folder.slice(1)) focused = focused?.folders.get(segment);
+    if (!focused?.count) return null;
+  }
+  const title = focused?.name ?? "Diana TNBC data";
+  const crumbs = folder
+    ? `<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">All data</a>${folder.slice(0, -1).map((part, i) =>
+      `<span aria-hidden="true">/</span><a href="${escapeHtml(folderHref(folder.slice(0, i + 1)))}">${escapeHtml(i === 0 ? sources.get(part)!.name : part)}</a>`,
+    ).join("")}</nav>`
+    : "";
 
   const account = index.viewer
-    ? `<span class="who">Signed in as ${escapeHtml(index.viewer.email)}</span>${canSignOut ? `<form method="post" action="/_auth/signout"><button type="submit">Sign out</button></form>` : ""}`
-    : `<span class="who">Signed out</span><a class="button" href="${escapeHtml(signInHref)}">Sign in</a>`;
+    ? (canSignOut ? `<form method="post" action="/_auth/signout"><button type="submit">Sign out</button></form>` : "")
+    : `<a class="button" href="${escapeHtml(signInHref)}">Sign in</a>`;
   const earlierCount = earlierSources.reduce((count, source) => count + source.files.length, 0);
   const archivedCount = earlierSources.reduce((count, source) => count + source.files.filter(file => file.url === null).length, 0);
   const publicCount = `${countLabel(publicEntries.length + earlierCount - archivedCount)} public${archivedCount ? ` · ${archivedCount} archived` : ""}`;
   const publicTreeHtml = index.publicUnavailable
     ? `<li><p class="note">The public file listing is temporarily unavailable.</p></li>`
-    : publicEntries.length ? renderFolder(publicTree, 0, "wgs")
+    : publicEntries.length ? renderFolder(publicTree, 0, ["wgs"], "wgs")
     : earlierCount ? "" : `<li><p class="note">No public datasets are listed yet.</p></li>`;
-  const earlierTrees = earlierSources.map(source => {
-    const entries = source.files.map(file => ({ ...file, description: null, sha256: null, facts: {} }));
-    const tree = entries.length ? renderFolder(buildTree(entries, source.name), source.id === "inputs" ? 1 : 2, source.id) : "";
+  const earlierTrees = focused ? "" : earlierSources.map(source => {
+    const tree = source.files.length ? renderFolder(sources.get(source.id)!, source.id === "inputs" ? 1 : 2, [source.id], source.id) : "";
     const status = source.unavailable ? `<li><p class="note">${escapeHtml(source.name)} listing is incomplete or unavailable.</p></li>` : "";
     return tree + status;
   }).join("");
@@ -322,55 +338,36 @@ export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, 
   const earlierInputs = Array.from(LEGACY_PUBLIC_INPUTS, ([path, name]) =>
     `<li><a href="/inputs/${path.split("/").map(encodeURIComponent).join("/")}">${escapeHtml(name)}</a></li>`,
   ).join("");
-  const visible = [...publicEntries, ...privateEntries, ...earlierSources.flatMap(source => source.files)];
+  const visible = focused ? allFiles(focused) : [...publicEntries, ...privateEntries, ...earlierSources.flatMap(source => source.files)];
   const totalBytes = visible.reduce((sum, file) => sum + (file.bytes ?? 0), 0);
-  const primaries = allFiles(publicTree).filter(file => !COMPANION_SUFFIXES.some(suffix => file.path.endsWith(suffix)));
-  const example = primaries.find(file => file.bytes != null && file.bytes < 10 * 1024 * 1024) ?? primaries[0];
-  const largest = primaries.reduce<FileEntry | undefined>((best, file) => ((file.bytes ?? 0) > (best?.bytes ?? -1) ? file : best), undefined);
-  const exampleUrl = `https://data.diana-tnbc.com${example?.url ?? "/path/to/file"}`;
-  const largeUrl = `https://data.diana-tnbc.com${largest?.url ?? "/path/to/file"}`;
-  const guide = codeBlock(`# Download one portal file (refreshes the signed URL on each request)
-curl --fail --location --remote-name \\
-  '${exampleUrl}'
-
-# Resume an interrupted large download; rerunning signs a fresh URL
-curl --fail --location --continue-at - --remote-name \\
-  '${largeUrl}'
-
-# Download the files in the portal manifest, keeping folders
-curl -s https://data.diana-tnbc.com/index.json \\
-  | jq -r '.datasets[].url' \\
-  | while read -r path; do
-      curl --fail --location --create-dirs --continue-at - \\
-        --output ".$path" "https://data.diana-tnbc.com$path"
-    done
-
-# Verify checksums
-curl -s https://data.diana-tnbc.com/index.json \\
-  | jq -r '.datasets[] | select(.sha256) | "\\(.sha256)  .\\(.url)"' \\
-  | shasum -a 256 -c
-
-# Private files: get a token with your diana-tnbc.com email and password
-TOKEN=$(curl -s https://diana-tnbc.com/api/auth/tokens \\
-  -H 'Content-Type: application/json' \\
-  -d '{"email":"you@example.com","password":"…"}' | jq -r .token)
-curl --fail --location --remote-name \\
-  -H "Authorization: Bearer $TOKEN" \\
-  'https://data.diana-tnbc.com/private/<path>'
-# With the same header, /index.json also lists your private files.
-
-# Download an earlier public import directly
-aws s3 cp --recursive --no-sign-request \\
-  's3://diana-omics-raw-inputs-172630973301-us-east-1/diana/inbox/2026-07-14-echo-personalis/data/wgs/' \\
-  './personalis-wgs/'`);
+  const candidates = (focused ? visible : publicEntries).filter(file => file.url && !COMPANION_SUFFIXES.some(suffix => file.path.endsWith(suffix)));
+  const example = candidates.find(file => file.bytes != null && file.bytes < 10 * 1024 * 1024) ?? candidates[0];
+  const exampleUrl = example?.url ? new URL(example.url, "https://data.diana-tnbc.com").href : null;
+  const shellQuote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
+  let command = exampleUrl && folder?.[0] !== "private"
+    ? `curl --fail --location --remote-name ${shellQuote(exampleUrl)}` : "";
+  if (folder?.[0] === "inputs" && folder.length > 1 && folder[1] !== "Personalis delivery records" && example && exampleUrl) {
+    const url = new URL(exampleUrl);
+    const suffixLength = example.path.split("/").length - folder.length + 1;
+    const prefix = decodeURIComponent(url.pathname.split("/").slice(1, -suffixLength).join("/"));
+    const bucket = url.hostname.split(".")[0];
+    command = ["aws s3 cp --recursive --no-sign-request", shellQuote(`s3://${bucket}/${prefix}/`), "./"].join(" \\" + "\n  ");
+  }
+  const guide = folder?.[0] === "glacier"
+    ? "Glacier files require a restore by the bucket owner before download."
+    : folder?.[0] === "private"
+      ? "Select a file to download it with your account."
+      : focused
+        ? "Select a file to download it, or open a subfolder to browse its contents."
+        : 'Select a file to download it. Open a folder for its own file list and download instructions. <a href="/index.json">Portal manifest and checksums</a>.';
 
   const privateTree$ = index.viewer
-    ? (index.private.length ? renderFolder(privateRoot, 0, "private") : "")
+    ? (index.private.length ? renderFolder(privateRoot, 0, ["private"], "private") : "")
     : "";
   const privateNote = index.viewer
     ? (index.private.length
       ? (index.privateTruncated ? `<p class="note">Private listing truncated at ${PRIVATE_LIST_LIMIT} files per folder.</p>` : "")
-      : `<p class="note">No private data is shared with ${escapeHtml(index.viewer.email)}.</p>`)
+      : `<p class="note">No private data is shared with this account.</p>`)
     : `<p class="note"><a href="${escapeHtml(signInHref)}">Sign in with your diana-tnbc.com account</a> to see private files shared with you.</p>`;
 
   return `<!doctype html>
@@ -379,7 +376,7 @@ aws s3 cp --recursive --no-sign-request \\
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Diana TNBC data</title>
+<title>${escapeHtml(focused ? title + " | Diana TNBC data" : title)}</title>
 <script>
 try {
   const stored = localStorage.getItem("diana-data-theme");
@@ -400,7 +397,6 @@ header .wrap { display: grid; grid-template-columns: 1fr auto auto; align-items:
 .brand { white-space: nowrap; display: flex; align-items: center; gap: .55rem; font-weight: 650; text-decoration: none; color: inherit; }
 .mark { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--bg); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
 .account { display: flex; align-items: center; gap: .75rem; font-size: 14px; min-width: 0; }
-.who { color: var(--muted); overflow-wrap: anywhere; }
 .account form { margin: 0; }
 .account :is(.button, button) { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .button, button { font: inherit; font-size: 13px; font-weight: 600; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .75rem; cursor: pointer; text-decoration: none; white-space: nowrap; }
@@ -409,6 +405,7 @@ header .wrap { display: grid; grid-template-columns: 1fr auto auto; align-items:
 .theme-picker[hidden] { display: none; }
 .sr-only, .theme-picker input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 .theme-picker label { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; padding-inline: .4rem; color: var(--muted); font-size: 13px; cursor: pointer; }
+.theme-picker svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .theme-picker input:checked + label { background: var(--soft); color: var(--accent); font-weight: 700; }
 .theme-picker input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -3px; }
 .request-data { display: inline-flex; align-items: center; min-height: 2.75rem; background: var(--accent); color: var(--bg); border-color: var(--accent); }
@@ -430,8 +427,14 @@ h2 { font-size: 1.6rem; letter-spacing: -.02em; margin: 0 0 .75rem; }
 .stats dt { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .stats dd { margin: 0; font-weight: 650; font-size: 1.05rem; white-space: nowrap; }
 section.block { margin-top: 3.5rem; }
-.guide { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 2rem; align-items: start; }
-.guide p { color: var(--muted); margin: 0 0 .75rem; }
+.download-guide { margin-top: 1.5rem; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.download-guide h2 { font-size: 1rem; margin: 0; }
+.download-guide p { color: var(--muted); margin: .25rem 0; }
+.download-guide summary { color: var(--accent); cursor: pointer; font-size: 14px; }
+.download-guide .panel { margin-top: .5rem; }
+.breadcrumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; font-size: 14px; overflow-wrap: anywhere; }
+.hero h1 { overflow-wrap: anywhere; }
+.folder-meta a { display: inline-block; padding-inline: .3rem; margin-inline-start: .3rem; }
 .panel { background: var(--code-bg); color: var(--code-fg); border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgb(0 0 0 / .12); }
 .panel-bar { display: flex; justify-content: space-between; align-items: center; padding: .5rem .5rem .5rem 1rem; border-bottom: 1px solid rgb(255 255 255 / .08); font-size: 11px; color: var(--code-muted); }
 .panel-bar button { background: transparent; color: var(--code-fg); border-color: rgb(255 255 255 / .2); font-size: 11px; padding: .2rem .6rem; }
@@ -480,14 +483,14 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px
 footer .wrap { padding: 1.25rem 1rem; display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: space-between; }
 footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 @media (max-width: 720px) {
-  header .wrap { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .5rem; }
-  .account { grid-column: 1 / -1; }
+  header .wrap { grid-template-columns: minmax(0, 1fr) auto auto; gap: .35rem; }
+  .brand { white-space: normal; }
+  .mark { flex: none; }
   main.wrap { padding-top: 2rem; }
   .hero { display: block; }
   .stats { margin-top: 1.5rem; }
   .stats div:first-child { padding-left: 0; border-left: 0; }
   section.block { margin-top: 2.25rem; }
-  .guide { grid-template-columns: 1fr; gap: 1rem; }
   .cols { display: none; }
   .row { grid-template-columns: 1fr auto; gap: .1rem .75rem; padding: .5rem .75rem; }
   .row .label { grid-column: 1 / -1; }
@@ -506,50 +509,45 @@ footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 <a class="brand" href="/"><span class="mark" aria-hidden="true">D</span>Diana TNBC data</a>
 <fieldset class="theme-picker" hidden>
 <legend class="sr-only">Color theme</legend>
-<input type="radio" name="theme" id="theme-light" value="light"><label for="theme-light">Light</label>
-<input type="radio" name="theme" id="theme-dark" value="dark"><label for="theme-dark">Dark</label>
+<input type="radio" name="theme" id="theme-light" value="light"><label for="theme-light">${ICON_SUN}<span class="sr-only">Light</span></label>
+<input type="radio" name="theme" id="theme-dark" value="dark"><label for="theme-dark">${ICON_MOON}<span class="sr-only">Dark</span></label>
 </fieldset>
 <div class="account">${account}</div>
 </div></header>
 <main class="wrap">
+${crumbs}
 <div class="hero">
 <div>
-<h1>Diana TNBC data</h1>
-<p class="lede">Sequencing inputs, analysis results, and archived data from Diana's case. Sign in to browse private files shared with your account.</p>
+<h1>${escapeHtml(title)}</h1>
+${focused ? "" : `<p class="lede">Sequencing inputs, analysis results, and archived data from Diana's case.</p>`}
 </div>
 <dl class="stats"><div><dt>Files</dt><dd>${visible.length}</dd></div><div><dt>Size</dt><dd>${formatBytes(totalBytes) || "0 B"}</dd></div></dl>
 </div>
 
+<section class="download-guide" aria-labelledby="guide-title">
+<h2 id="guide-title">Download guide</h2>
+<p>${guide}</p>
+${command ? `<details><summary>${command.startsWith("aws ") ? "Download this folder with AWS CLI" : "Download from the command line"}</summary><div class="panel"><div class="panel-bar"><span class="mono">Command</span><button type="button" data-copy="guide-code">Copy</button></div><pre id="guide-code">${escapeHtml(command)}</pre></div></details>` : ""}
+</section>
 <section class="block" aria-labelledby="files-title">
 <div class="files-head">
-<div><h2 id="files-title">Files</h2><p>${publicCount}${index.viewer ? ` · ${countLabel(privateEntries.length)} private` : ""}</p></div>
+<div><h2 id="files-title">Files</h2>${focused ? "" : `<p>${publicCount}${index.viewer ? ` · ${countLabel(privateEntries.length)} private` : ""}</p>`}</div>
 <div class="files-actions">
 <a class="button request-data" href="${escapeHtml(DATA_REQUEST_HREF)}">Request private data</a>
 <div class="tools"><button type="button" data-tree="open">Expand all</button><button type="button" data-tree="close">Collapse all</button></div>
 </div>
 </div>
-${sourceLinks ? `<nav aria-label="File sources"><ul class="source-links">${sourceLinks}</ul></nav>` : ""}
+${!focused && sourceLinks ? `<nav aria-label="File sources"><ul class="source-links">${sourceLinks}</ul></nav>` : ""}
 <div class="browser">
 <div class="toolbar"><input type="search" id="file-filter" placeholder="Search files and folders" aria-label="Search files and folders"></div>
 <div class="cols" aria-hidden="true"><span>Name</span><span>Size</span><span>SHA-256 · modified</span></div>
 <ul class="tree" id="file-tree">
-${earlierTrees}
-${publicTreeHtml}
-${privateTree$}
+${focused ? renderFolder(focused, 0, folder!, undefined, false) : earlierTrees + publicTreeHtml + privateTree$}
 </ul>
 <p class="note no-match" id="no-match">No files match.</p>
-${privateNote}
+${focused ? "" : privateNote}
 </div>
-<nav class="archive-links" aria-label="Earlier downloads"><a href="/archive">Browse the earlier data catalog</a><ul>${earlierInputs}</ul></nav>
-</section>
-<section class="block guide" aria-labelledby="guide-title">
-<div>
-<h2 id="guide-title">Download guide</h2>
-<p>Portal files use short-lived links. Use <code>curl --location</code> to follow the redirect and <code>--continue-at -</code> to resume a large download.</p>
-<p>Earlier public files download directly from S3. Glacier files require a restore by the bucket owner.</p>
-<p>Portal files and available checksums are listed in <a href="/index.json">index.json</a>.</p>
-</div>
-<div class="panel"><div class="panel-bar"><span class="mono">DOWNLOAD.md</span><button type="button" data-copy="guide-code">Copy</button></div><pre id="guide-code">${guide}</pre></div>
+${focused ? "" : `<nav class="archive-links" aria-label="Earlier downloads"><a href="/archive">Browse the earlier data catalog</a><ul>${earlierInputs}</ul></nav>`}
 </section>
 </main>
 <footer><div class="wrap"><span class="mono">DIANA TNBC DATA</span><nav><a href="/index.json">index.json</a><a href="https://diana-tnbc.com">diana-tnbc.com</a></nav></div></footer>

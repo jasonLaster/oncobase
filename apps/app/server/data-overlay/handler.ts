@@ -222,11 +222,12 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
     }
   }
 
-  async function serveIndex(request: Request, json: boolean) {
+  async function serveIndex(request: Request, json: boolean, folder?: string[], folderPath?: string) {
     const viewer = await resolveViewer(request);
     if (viewer === "invalid") return invalidBearer();
+    if (folder?.[0] === "private" && !viewer) return beginSignIn(folderPath!);
     const prefixes = viewer ? accessiblePrefixes(viewer.roles) : [];
-    const earlierSources = !json && request.method !== "HEAD"
+    const earlierSources = !json && (request.method !== "HEAD" || folder) && folder?.[0] !== "private" && folder?.[0] !== "wgs"
       ? deps.earlierCatalog?.().catch(() => []) : undefined;
     let index;
     try {
@@ -244,11 +245,13 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
     if (json) {
       return new Response(JSON.stringify(index), { headers: { ...PRIVATE_HEADERS, "Content-Type": "application/json; charset=utf-8" } });
     }
-    const html = request.method === "HEAD" ? null : renderDataIndexHtml(index, {
-      signInHref: "/_auth/signin?next=%2F", canSignOut: viewer?.via === "cookie",
+    const html = renderDataIndexHtml(index, {
+      signInHref: `/_auth/signin?next=${encodeURIComponent(folderPath ?? "/")}`, canSignOut: viewer?.via === "cookie",
       earlierSources: await earlierSources,
+      folder,
     });
-    return new Response(html, {
+    if (html === null) return notFound();
+    return new Response(request.method === "HEAD" ? null : html, {
       headers: { ...PRIVATE_HEADERS, "Content-Type": "text/html; charset=utf-8" },
     });
   }
@@ -327,6 +330,8 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
         return serveIndex(request, wantsJson(request));
       case "index-json":
         return serveIndex(request, true);
+      case "folder":
+        return serveIndex(request, false, route.segments, rawPath!);
       case "auth": {
         if (route.action === "callback") return finishSignIn(request);
         const next = new URL(request.url).searchParams.get("next");
