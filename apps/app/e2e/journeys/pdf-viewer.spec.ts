@@ -35,7 +35,8 @@ for (const width of [393, 1440, 1920]) {
         ? { "Content-Disposition": 'attachment; filename="synthetic.pdf"' } : {},
     }));
     await page.goto("/tools/pdf-viewer?path=sources%2Fsynthetic.pdf");
-    await expect(page.locator(".textLayer")).toContainText("Synthetic report page 1");
+    const sheet = (number: number) => page.locator(`.pdf-viewer-paper[data-page="${number}"]`);
+    await expect(sheet(1).locator(".textLayer")).toContainText("Synthetic report page 1");
     const canvas = page.getByRole("img", { name: "Page 1 of 2", exact: true });
     await expect(canvas).toBeVisible();
     const textBox = (await page.locator(".textLayer span").first().boundingBox())!;
@@ -48,11 +49,20 @@ for (const width of [393, 1440, 1920]) {
     })).toBe(true);
     await expect(page.getByRole("button", { name: "Previous page" })).toBeDisabled();
     await page.getByRole("button", { name: "Next page" }).click();
-    await expect(page.locator(".textLayer")).toContainText("Synthetic report page 2");
+    await expect(sheet(2).locator(".textLayer")).toContainText("Synthetic report page 2");
+    await expect(sheet(2)).toBeInViewport({ ratio: 0.3 });
     await expect(page).toHaveURL(/#page=2$/);
     await expect(page.getByRole("button", { name: "Next page" })).toBeDisabled();
     await page.getByRole("button", { name: "Previous page" }).click();
-    await expect(page.locator(".textLayer")).toContainText("Synthetic report page 1");
+    await expect(sheet(1)).toBeInViewport({ ratio: 0.3 });
+    await expect(page).toHaveURL(/#page=1$/);
+    // Every page lives in one scrolling column: scrolling tracks the page number.
+    await page.getByLabel("PDF pages").evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await expect(page.getByLabel("Page number")).toHaveValue("2");
+    await expect(page).toHaveURL(/#page=2$/);
+    await expect(sheet(2).locator(".textLayer")).toContainText("Synthetic report page 2");
+    await page.getByLabel("PDF pages").evaluate(node => { node.scrollTop = 0; });
+    await expect(page.getByLabel("Page number")).toHaveValue("1");
     const before = (await canvas.boundingBox())!.width;
     await page.getByRole("button", { name: "Zoom in" }).click();
     await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(before);
@@ -127,7 +137,8 @@ test("Google sign-in returns to the requested PDF and page", async ({ page }) =>
   await page.goto(viewer);
   await page.getByRole("alert").getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  await expect(page.locator(".textLayer")).toContainText("Synthetic report page 2");
+  await expect(page.locator('.pdf-viewer-paper[data-page="2"] .textLayer')).toContainText("Synthetic report page 2");
+  await expect(page.locator('.pdf-viewer-paper[data-page="2"]')).toBeInViewport({ ratio: 0.3 });
   await expect(page).toHaveURL(/#page=2$/);
 });
 
