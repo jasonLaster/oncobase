@@ -96,7 +96,9 @@ const budgets: Budget[] = [
   // from their chunks (src/lazy-styles.ts). 38,716 B gzip after that split.
   // Report layouts (status pills, `:::figures` grids): main measured 40.0 KiB,
   // right at the cap; +0.2 KiB gzip. Cap 40,960 -> 41,472.
-  { label: "eager stylesheet", pattern: /^style-[\w-]+\.css$/, maxGzipBytes: 41_472 },
+  // DICOM slice-loaded progress bar utilities pushed Vercel's measurement just
+  // over 41,472 B. Cap 41,472 -> 41,728.
+  { label: "eager stylesheet", pattern: /^style-[\w-]+\.css$/, maxGzipBytes: 41_728 },
   // UI SDK migration (Phase 3, approved bundle hit): the shell's Tree, Menu,
   // Drawer, Toast and Tooltip wiring lands here, 19,964 -> 21,639 B gzip
   // (main -> branch, same machine). Cap 20,736 -> 22,272 (measured + ~3%).
@@ -326,7 +328,9 @@ const storeGzipBudget = 828_500;
 // definition) loads only with the pathology route. Vercel measured the lazy pool
 // at 4561.7 KiB (~4,671,181 B): 4,668,000 -> 4,676,000.
 // Find adds viewer controls and an ~8.1 KiB OCR client loaded only for scanned pages.
-const lazyGzipBudget = 4_688_288;
+// DICOM stack prefetch and scroll metrics load with the DICOM viewer. Vercel
+// measured the lazy pool at 4579.2 KiB (~4,689,100 B): 4,688,288 -> 4,692,000.
+const lazyGzipBudget = 4_692_000;
 
 function formatBytes(bytes: number) {
   return `${(bytes / 1024).toFixed(1)} KiB`;
