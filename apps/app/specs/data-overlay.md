@@ -92,6 +92,13 @@ private objects during a manifest read failure. The page shows that the
 public listing is unavailable and the JSON index sets `publicUnavailable`
 to `true`.
 
+The HTML catalog also lists the earlier public inputs, analysis results,
+and Glacier archive. It reads only the known public input prefixes, the
+reviewed results index, and the Glacier metadata index. Public input and
+analysis links point to their original S3 objects. Glacier entries show
+metadata and require an owner-authorized restore. The new catalog sections
+do not alter the manifest or the `/index.json` download format.
+
 A manifest change takes effect on refresh. Previously issued presigned
 URLs can remain usable until they expire.
 

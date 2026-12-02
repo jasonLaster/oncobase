@@ -45,3 +45,28 @@ test("the download guide points at a real public data file, not an index", () =>
   expect(html).toContain(quoted("/wgs/tumor.bam")); // resume example uses the largest file
   expect(html).not.toContain(quoted("/wgs/tumor.bam.bai"));
 });
+
+test("the file tree includes earlier public inventories and marks archived files without download links", () => {
+  const html = renderDataIndexHtml(
+    { datasets: [], publicUnavailable: true, private: [], privateTruncated: false, viewer: null },
+    {
+      signInHref: "/_auth/signin?next=%2F",
+      canSignOut: false,
+      earlierSources: [
+        {
+          id: "inputs", name: "Raw data", unavailable: true,
+          files: [{ path: "Personalis NeXT WGS/reads.fastq.gz", url: "https://example.com/reads.fastq.gz", bytes: 1024, modified: "2026-07-14" }],
+        },
+        {
+          id: "glacier", name: "Glacier archive", unavailable: false,
+          files: [{ path: "aligned.bam", url: null, bytes: 2048, modified: "2026-07-14" }],
+        },
+      ],
+    },
+  );
+  expect(html).toContain('href="#inputs"');
+  expect(html).toContain('href="https://example.com/reads.fastq.gz"');
+  expect(html).toContain('<span class="name">aligned.bam</span><span class="desc">Restore required</span>');
+  expect(html).toContain("Raw data listing is incomplete or unavailable.");
+  expect(html).toContain("The public file listing is temporarily unavailable.");
+});

@@ -30,6 +30,7 @@ export async function handleDataOverlayRequest(request: Request, rawPath: string
       handler = createDataOverlayHandler({
         config,
         storage: loadStorage,
+        earlierCatalog: async () => (await import("./earlier-catalog")).loadEarlierCatalog(),
         sessions: createConvexDataSessions(createBackendClient(), config.siteSlug),
       });
     }

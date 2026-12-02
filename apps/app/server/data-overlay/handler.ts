@@ -3,6 +3,7 @@
 
 import { createHash } from "node:crypto";
 import type { DataOverlayConfig } from "./config";
+import type { EarlierSource } from "./earlier-catalog";
 import { createHandoffState, verifyHandoffToken } from "./handoff";
 import { buildDataIndex, createManifestCache, renderDataIndexHtml } from "./index-page";
 import { parseDataPath, safeDataNext } from "./paths";
@@ -57,6 +58,7 @@ export type DataAuditEntry = {
 
 export type DataOverlayDeps = {
   config: DataOverlayConfig;
+  earlierCatalog?: () => Promise<EarlierSource[]>;
   /** Resolved lazily so a misconfigured bucket fails only object requests. */
   storage: () => DataOverlayStorage | Promise<DataOverlayStorage>;
   sessions: DataOverlaySessions;
@@ -224,6 +226,8 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
     const viewer = await resolveViewer(request);
     if (viewer === "invalid") return invalidBearer();
     const prefixes = viewer ? accessiblePrefixes(viewer.roles) : [];
+    const earlierSources = !json && request.method !== "HEAD"
+      ? deps.earlierCatalog?.().catch(() => []) : undefined;
     let index;
     try {
       index = await buildDataIndex({
@@ -240,8 +244,11 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
     if (json) {
       return new Response(JSON.stringify(index), { headers: { ...PRIVATE_HEADERS, "Content-Type": "application/json; charset=utf-8" } });
     }
-    const html = renderDataIndexHtml(index, { signInHref: "/_auth/signin?next=%2F", canSignOut: viewer?.via === "cookie" });
-    return new Response(request.method === "HEAD" ? null : html, {
+    const html = request.method === "HEAD" ? null : renderDataIndexHtml(index, {
+      signInHref: "/_auth/signin?next=%2F", canSignOut: viewer?.via === "cookie",
+      earlierSources: await earlierSources,
+    });
+    return new Response(html, {
       headers: { ...PRIVATE_HEADERS, "Content-Type": "text/html; charset=utf-8" },
     });
   }

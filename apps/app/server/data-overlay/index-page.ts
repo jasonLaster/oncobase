@@ -3,6 +3,7 @@
 
 import { PUBLIC_PREFIX, canAccessKey } from "./prefix-roles";
 import { LEGACY_PUBLIC_INPUTS, urlPathForKey } from "./paths";
+import type { EarlierSource } from "./earlier-catalog";
 import type { DataOverlayStorage } from "./storage";
 
 export const MANIFEST_KEY = `${PUBLIC_PREFIX}manifest.json`;
@@ -155,7 +156,7 @@ const DATASET_FACTS = [
 
 type FileEntry = {
   path: string;
-  url: string;
+  url: string | null;
   bytes: number | null;
   description: string | null;
   /** SHA-256 for public files, modification time for private ones. */
@@ -226,13 +227,16 @@ function renderFile(file: FileEntry, { companion, perRow }: { companion: boolean
     ? `<code class="hash" title="SHA-256 ${escapeHtml(file.sha256)}">${escapeHtml(file.sha256)}</code>`
     : file.modified ? `<time datetime="${escapeHtml(file.modified)}">${escapeHtml(file.modified.slice(0, 10))}</time>` : "";
   const search = [file.path, file.description ?? ""].join(" ").toLowerCase();
+  const nameHtml = file.url
+    ? `<a class="name" href="${escapeHtml(file.url)}">${escapeHtml(name)}</a>`
+    : `<span class="name">${escapeHtml(name)}</span><span class="desc">Restore required</span>`;
   return `<li class="file${companion ? " companion" : ""}" data-search="${escapeHtml(search)}"><div class="row">`
-    + `<span class="label">${companion ? '<span class="elbow" aria-hidden="true">↳</span>' : ICON_FILE}<span class="text"><a class="name" href="${escapeHtml(file.url)}">${escapeHtml(name)}</a>`
+    + `<span class="label">${companion ? '<span class="elbow" aria-hidden="true">↳</span>' : ICON_FILE}<span class="text">${nameHtml}`
     + `${file.description && !companion ? `<span class="desc">${escapeHtml(file.description)}</span>` : ""}${facts ? `<span class="facts">${facts}</span>` : ""}</span></span>`
     + `<span class="size">${formatBytes(file.bytes)}</span><span class="meta">${meta}</span></div></li>`;
 }
 
-function renderFolder(folder: FolderNode, depth: number): string {
+function renderFolder(folder: FolderNode, depth: number, id?: string): string {
   const files = folder.files.flatMap(node => [node.file, ...node.companions]);
   // Facts every file directly in the folder shares are stated once on the
   // folder; facts that vary stay on each file.
@@ -251,7 +255,7 @@ function renderFolder(folder: FolderNode, depth: number): string {
       ...node.companions.map(file => renderFile(file, { companion: true, perRow })),
     ].join("")),
   ].join("\n");
-  return `<li class="folder"><details${depth < 2 ? " open" : ""}><summary class="row"><span class="label"><span class="chevron" aria-hidden="true"></span>${ICON_FOLDER}<span class="text"><span class="name">${escapeHtml(folder.name)}</span></span></span><span class="size">${formatBytes(folder.bytes)}</span><span class="meta">${countLabel(folder.count)}</span></summary>
+  return `<li class="folder"${id ? ` id="${escapeHtml(id)}"` : ""}><details${depth < 2 ? " open" : ""}><summary class="row"><span class="label"><span class="chevron" aria-hidden="true"></span>${ICON_FOLDER}<span class="text"><span class="name">${escapeHtml(folder.name)}</span></span></span><span class="size">${formatBytes(folder.bytes)}</span><span class="meta">${countLabel(folder.count)}</span></summary>
 ${sharedFacts ? `<dl class="shared">${sharedFacts}</dl>` : ""}<ul>
 ${children}
 </ul></details></li>`;
@@ -263,7 +267,11 @@ function codeBlock(lines: string) {
     : escapeHtml(line))).join("\n");
 }
 
-export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut }: { signInHref: string; canSignOut: boolean }) {
+export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, earlierSources = [] }: {
+  signInHref: string;
+  canSignOut: boolean;
+  earlierSources?: EarlierSource[];
+}) {
   const publicEntries: FileEntry[] = index.datasets.map(dataset => ({
     path: dataset.path,
     url: dataset.url,
@@ -282,30 +290,43 @@ export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut }
     modified: object.lastModified,
     facts: {},
   }));
-  const publicTree = buildTree(publicEntries, "public");
+  const publicTree = buildTree(publicEntries, "WGS files");
   const privateTree = buildTree(privateEntries, "private");
   // Private keys already start with private/; show that folder as the root.
   const privateRoot = privateTree.folders.get("private") ?? privateTree;
-  const rootLabel = (tree: FolderNode) => renderFolder(tree, 0);
 
   const account = index.viewer
     ? `<span class="who">Signed in as ${escapeHtml(index.viewer.email)}</span>${canSignOut ? `<form method="post" action="/_auth/signout"><button type="submit">Sign out</button></form>` : ""}`
     : `<span class="who">Signed out</span><a class="button" href="${escapeHtml(signInHref)}">Sign in</a>`;
-  const publicCount = index.publicUnavailable ? "Public listing unavailable" : `${countLabel(publicEntries.length)} public`;
+  const earlierCount = earlierSources.reduce((count, source) => count + source.files.length, 0);
+  const archivedCount = earlierSources.reduce((count, source) => count + source.files.filter(file => file.url === null).length, 0);
+  const publicCount = `${countLabel(publicEntries.length + earlierCount - archivedCount)} public${archivedCount ? ` · ${archivedCount} archived` : ""}`;
   const publicTreeHtml = index.publicUnavailable
     ? `<li><p class="note">The public file listing is temporarily unavailable.</p></li>`
-    : publicEntries.length ? rootLabel(publicTree) : `<li><p class="note">No public datasets are listed yet.</p></li>`;
+    : publicEntries.length ? renderFolder(publicTree, 0, "wgs")
+    : earlierCount ? "" : `<li><p class="note">No public datasets are listed yet.</p></li>`;
+  const earlierTrees = earlierSources.map(source => {
+    const entries = source.files.map(file => ({ ...file, description: null, sha256: null, facts: {} }));
+    const tree = entries.length ? renderFolder(buildTree(entries, source.name), source.id === "inputs" ? 1 : 2, source.id) : "";
+    const status = source.unavailable ? `<li><p class="note">${escapeHtml(source.name)} listing is incomplete or unavailable.</p></li>` : "";
+    return tree + status;
+  }).join("");
+  const sourceLinks = [
+    ...earlierSources.filter(source => source.files.length).map(source => ({ id: source.id, name: source.name, count: source.files.length })),
+    ...(publicEntries.length ? [{ id: "wgs", name: "WGS files", count: publicEntries.length }] : []),
+    ...(privateEntries.length ? [{ id: "private", name: "Private files", count: privateEntries.length }] : []),
+  ].map(source => `<li><a href="#${escapeHtml(source.id)}">${escapeHtml(source.name)} <span>${source.count}</span></a></li>`).join("");
   const earlierInputs = Array.from(LEGACY_PUBLIC_INPUTS, ([path, name]) =>
     `<li><a href="/inputs/${path.split("/").map(encodeURIComponent).join("/")}">${escapeHtml(name)}</a></li>`,
   ).join("");
-  const visible = [...publicEntries, ...privateEntries];
+  const visible = [...publicEntries, ...privateEntries, ...earlierSources.flatMap(source => source.files)];
   const totalBytes = visible.reduce((sum, file) => sum + (file.bytes ?? 0), 0);
   const primaries = allFiles(publicTree).filter(file => !COMPANION_SUFFIXES.some(suffix => file.path.endsWith(suffix)));
   const example = primaries.find(file => file.bytes != null && file.bytes < 10 * 1024 * 1024) ?? primaries[0];
   const largest = primaries.reduce<FileEntry | undefined>((best, file) => ((file.bytes ?? 0) > (best?.bytes ?? -1) ? file : best), undefined);
   const exampleUrl = `https://data.diana-tnbc.com${example?.url ?? "/path/to/file"}`;
   const largeUrl = `https://data.diana-tnbc.com${largest?.url ?? "/path/to/file"}`;
-  const guide = codeBlock(`# Download one file (links redirect to a signed URL that lasts 15 minutes)
+  const guide = codeBlock(`# Download one portal file (refreshes the signed URL on each request)
 curl --fail --location --remote-name \\
   '${exampleUrl}'
 
@@ -313,7 +334,7 @@ curl --fail --location --remote-name \\
 curl --fail --location --continue-at - --remote-name \\
   '${largeUrl}'
 
-# Download every public file, keeping folders
+# Download the files in the portal manifest, keeping folders
 curl -s https://data.diana-tnbc.com/index.json \\
   | jq -r '.datasets[].url' \\
   | while read -r path; do
@@ -333,10 +354,15 @@ TOKEN=$(curl -s https://diana-tnbc.com/api/auth/tokens \\
 curl --fail --location --remote-name \\
   -H "Authorization: Bearer $TOKEN" \\
   'https://data.diana-tnbc.com/private/<path>'
-# With the same header, /index.json also lists your private files.`);
+# With the same header, /index.json also lists your private files.
+
+# Download an earlier public import directly
+aws s3 cp --recursive --no-sign-request \\
+  's3://diana-omics-raw-inputs-172630973301-us-east-1/diana/inbox/2026-07-14-echo-personalis/data/wgs/' \\
+  './personalis-wgs/'`);
 
   const privateTree$ = index.viewer
-    ? (index.private.length ? rootLabel(privateRoot) : "")
+    ? (index.private.length ? renderFolder(privateRoot, 0, "private") : "")
     : "";
   const privateNote = index.viewer
     ? (index.private.length
@@ -377,6 +403,9 @@ h2 { font-size: 1.6rem; letter-spacing: -.02em; margin: 0 0 .75rem; }
 .lede { color: var(--muted); margin: 0; max-width: 36rem; }
 .archive-links { margin-top: 1rem; }
 .archive-links ul { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; margin: .25rem 0 0; padding: 0; font-size: 14px; }
+.source-links { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; margin: 1rem 0 .75rem; padding: 0; }
+.source-links a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: .25rem .65rem; font-size: 14px; }
+.source-links span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .stats { display: flex; margin: 0; }
 .stats div { padding: 0 1.25rem; border-left: 1px solid var(--line); }
 .stats dt { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
@@ -412,7 +441,7 @@ summary.row:hover, .file .row:hover { background: var(--soft); }
 .chevron { width: .9rem; flex: none; margin-top: .05rem; color: var(--muted); }
 .chevron::before { content: "›"; display: inline-block; transition: transform .15s; }
 details[open] > summary .chevron::before { transform: rotate(90deg); }
-.folder > details > summary .name { font-weight: 650; font-size: 13.5px; }
+.folder > details > summary .name { font-weight: 650; font-size: 13.5px; overflow-wrap: anywhere; }
 .file .name { font-size: 13px; word-break: break-all; }
 .desc { color: var(--muted); font-size: 13px; }
 .facts { color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 0 1rem; }
@@ -437,6 +466,7 @@ footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
   .hero { display: block; }
   .stats { margin-top: 1.5rem; }
   .stats div:first-child { padding-left: 0; border-left: 0; }
+  section.block { margin-top: 2.25rem; }
   .guide { grid-template-columns: 1fr; gap: 1rem; }
   .cols { display: none; }
   .row { grid-template-columns: 1fr auto; gap: .1rem .75rem; padding: .5rem .75rem; }
@@ -457,37 +487,38 @@ footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 <div class="hero">
 <div>
 <h1>Diana TNBC data</h1>
-<p class="lede">Whole-genome sequencing and analysis files from Diana's case. Public files need no account; private files are shared with signed-in diana-tnbc.com accounts by role.</p>
-<nav class="archive-links" aria-label="Earlier data"><a href="/archive">Browse the earlier data catalog</a><ul>${earlierInputs}</ul></nav>
+<p class="lede">Sequencing inputs, analysis results, and archived data from Diana's case. Sign in to browse private files shared with your account.</p>
 </div>
 <dl class="stats"><div><dt>Files</dt><dd>${visible.length}</dd></div><div><dt>Size</dt><dd>${formatBytes(totalBytes) || "0 B"}</dd></div></dl>
 </div>
-
-<section class="block guide" aria-labelledby="guide-title">
-<div>
-<p class="eyebrow">Download guide</p>
-<h2 id="guide-title">Get the data</h2>
-<p>Every link redirects to a short-lived signed S3 URL, so use <code>curl --location</code> (or a browser), not <code>aws s3</code>. Rerunning a command signs a fresh URL, and <code>--continue-at -</code> resumes large BAMs.</p>
-<p>The full listing, with sizes and SHA-256 checksums, is at <a href="/index.json">/index.json</a>.</p>
-</div>
-<div class="panel"><div class="panel-bar"><span class="mono">DOWNLOAD.md</span><button type="button" data-copy="guide-code">Copy</button></div><pre id="guide-code">${guide}</pre></div>
-</section>
 
 <section class="block" aria-labelledby="files-title">
 <div class="files-head">
 <div><h2 id="files-title">Files</h2><p>${publicCount}${index.viewer ? ` · ${countLabel(privateEntries.length)} private` : ""}</p></div>
 <div class="tools"><button type="button" data-tree="open">Expand all</button><button type="button" data-tree="close">Collapse all</button></div>
 </div>
+${sourceLinks ? `<nav aria-label="File sources"><ul class="source-links">${sourceLinks}</ul></nav>` : ""}
 <div class="browser">
 <div class="toolbar"><input type="search" id="file-filter" placeholder="Search files and folders" aria-label="Search files and folders"></div>
 <div class="cols" aria-hidden="true"><span>Name</span><span>Size</span><span>SHA-256 · modified</span></div>
 <ul class="tree" id="file-tree">
+${earlierTrees}
 ${publicTreeHtml}
 ${privateTree$}
 </ul>
 <p class="note no-match" id="no-match">No files match.</p>
 ${privateNote}
 </div>
+<nav class="archive-links" aria-label="Earlier downloads"><a href="/archive">Browse the earlier data catalog</a><ul>${earlierInputs}</ul></nav>
+</section>
+<section class="block guide" aria-labelledby="guide-title">
+<div>
+<h2 id="guide-title">Download guide</h2>
+<p>Portal files use short-lived links. Use <code>curl --location</code> to follow the redirect and <code>--continue-at -</code> to resume a large download.</p>
+<p>Earlier public files download directly from S3. Glacier files require a restore by the bucket owner.</p>
+<p>Portal files and available checksums are listed in <a href="/index.json">index.json</a>.</p>
+</div>
+<div class="panel"><div class="panel-bar"><span class="mono">DOWNLOAD.md</span><button type="button" data-copy="guide-code">Copy</button></div><pre id="guide-code">${guide}</pre></div>
 </section>
 </main>
 <footer><div class="wrap"><span class="mono">DIANA TNBC DATA</span><nav><a href="/index.json">index.json</a><a href="https://diana-tnbc.com">diana-tnbc.com</a></nav></div></footer>
@@ -495,6 +526,15 @@ ${privateNote}
 (() => {
   const tree = document.getElementById("file-tree");
   const all = () => tree.querySelectorAll("details");
+  const input = document.getElementById("file-filter");
+  document.querySelectorAll(".source-links a").forEach(link => link.addEventListener("click", () => {
+    if (input.value) {
+      input.value = "";
+      input.dispatchEvent(new Event("input"));
+    }
+    const details = document.querySelector(link.hash + " > details");
+    if (details) details.open = true;
+  }));
   document.querySelectorAll("[data-tree]").forEach(button => button.addEventListener("click", () => {
     const open = button.dataset.tree === "open";
     all().forEach(details => { details.open = open; });
@@ -505,23 +545,27 @@ ${privateNote}
     catch { button.textContent = "Select and copy"; }
     setTimeout(() => { button.textContent = "Copy"; }, 1500);
   }));
-  const input = document.getElementById("file-filter");
   const noMatch = document.getElementById("no-match");
+  let priorOpen = null;
   input.addEventListener("input", () => {
     const query = input.value.trim().toLowerCase();
-    let matches = 0;
+    const terms = query.split(/\\s+/).filter(Boolean);
+    if (terms.length && !priorOpen) priorOpen = Array.from(all(), details => details.open);
     tree.querySelectorAll("li.file").forEach(item => {
-      const hit = !query || item.dataset.search.includes(query);
-      item.hidden = !hit;
-      if (hit) matches += 1;
+      const group = item.closest(".tree > li.folder");
+      const source = group?.querySelector(":scope > details > summary .name")?.textContent ?? "";
+      const haystack = item.dataset.search + " " + source.toLowerCase();
+      item.hidden = !terms.every(term => haystack.includes(term));
     });
     [...tree.querySelectorAll("li.folder")].reverse().forEach(folder => {
       const visibleFile = folder.querySelector("li.file:not([hidden])");
-      const nameHit = query && folder.querySelector(":scope > details > summary .name").textContent.toLowerCase().includes(query);
-      if (nameHit) folder.querySelectorAll("li.file").forEach(item => { item.hidden = false; });
-      folder.hidden = Boolean(query) && !visibleFile && !nameHit;
+      folder.hidden = Boolean(query) && !visibleFile;
       if (query && !folder.hidden) folder.querySelector(":scope > details").open = true;
     });
+    if (!query && priorOpen) {
+      all().forEach((details, i) => { details.open = priorOpen[i]; });
+      priorOpen = null;
+    }
     noMatch.style.display = query && !tree.querySelector("li.file:not([hidden])") ? "block" : "none";
   });
 })();
