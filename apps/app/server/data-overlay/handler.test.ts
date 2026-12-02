@@ -184,21 +184,31 @@ test("a failed refresh blocks concurrent and subsequent public requests until a 
     const first = t.request(path);
     t.advance(MANIFEST_CACHE_TTL_MS + 1);
     const second = t.request(path, { method: "HEAD" });
-    rejectRead(new Error("manifest storage error: private/curefirst/plan.pdf"));
+    const storageError = new Error("manifest storage error: private/curefirst/plan.pdf");
+    storageError.name = "AccessDenied";
+    rejectRead(storageError);
     for (const response of await Promise.all([first, second])) {
       expect(response.status).toBe(502);
       expect(response.headers.get("location")).toBeNull();
     }
     expect((await t.request(path)).status).toBe(502);
-    expect((await (await t.request("/index.json")).json()).datasets).toEqual([]);
+    const index = await (await t.request("/index.json")).json();
+    expect(index.datasets).toEqual([]);
+    expect(index.publicUnavailable).toBe(true);
+    const html = await (await t.request("/", { cookie: session("admin") })).text();
+    expect(html).toContain("The public file listing is temporarily unavailable.");
+    expect(html).not.toContain("No public datasets are listed yet.");
+    expect(html).toContain("/private/curefirst/plan.pdf");
     expect(t.presigned).toHaveLength(1);
     expect(t.manifestReads).toBe(2);
+    expect(logs.mock.calls).toContainEqual(["[data-overlay] manifest read failed (AccessDenied)"]);
     expect(logs.mock.calls.every(args => args.length === 1 && !String(args[0]).includes("plan.pdf"))).toBe(true);
 
     t.setManifestReader(() => JSON.stringify({ datasets: [{ path: "rna/new.h5ad" }] }));
     t.advance(MANIFEST_ERROR_TTL_MS);
     expect((await t.request(path)).status).toBe(404);
     expect((await t.request("/rna/new.h5ad")).status).toBe(302);
+    expect((await (await t.request("/index.json")).json()).publicUnavailable).toBe(false);
     expect(t.presigned.map(({ key }) => key)).toEqual([`public/${PUBLIC_PATH}`, "public/rna/new.h5ad"]);
     expect(t.manifestReads).toBe(3);
   } finally {
@@ -397,10 +407,17 @@ test("the index is HTML by default and JSON on request, and escapes manifest tex
   expect(body).toContain("KH022 &#60;RNA&#62;");
   expect(body).not.toContain("<RNA>");
   expect(body).toContain("/_auth/signin?next=%2F");
+  expect(body).toContain("Signed out");
+  expect(body).toContain('<a href="/archive">Browse the earlier data catalog</a>');
+  expect(body).toContain('<a href="/inputs/2026-07-14-echo-personalis/data/wgs">Personalis NeXT WGS</a>');
+  expect(body).toContain('<a href="/inputs/2026-07-14-echo-personalis/data/immunoid">Personalis ImmunoID NeXT</a>');
+  expect(body).toContain('<a href="/inputs/2026-11-23-natera-signatera-altera">Natera Signatera / Altera</a>');
   expect(body).not.toContain("curefirst");
   const json = await t.request("/", { accept: "application/json" });
   expect(json.headers.get("content-type")).toBe("application/json; charset=utf-8");
   const signedIn = await (await t.request("/", { cookie: session("admin") })).text();
+  expect(signedIn).toContain("Signed in as admin@example.com");
+  expect(signedIn).toContain('action="/_auth/signout"');
   expect(signedIn).toContain("/private/curefirst/plan.pdf");
   expect(signedIn).not.toContain("serova/deck.pdf");
 });

@@ -2,7 +2,7 @@
 // public/manifest.json, plus the private objects this viewer may read.
 
 import { PUBLIC_PREFIX, canAccessKey } from "./prefix-roles";
-import { urlPathForKey } from "./paths";
+import { LEGACY_PUBLIC_INPUTS, urlPathForKey } from "./paths";
 import type { DataOverlayStorage } from "./storage";
 
 export const MANIFEST_KEY = `${PUBLIC_PREFIX}manifest.json`;
@@ -26,6 +26,7 @@ export type IndexDataset = ManifestDataset & { url: string };
 export type IndexPrivateObject = { key: string; url: string; bytes: number; lastModified: string | null };
 export type DataIndex = {
   datasets: IndexDataset[];
+  publicUnavailable: boolean;
   private: IndexPrivateObject[];
   privateTruncated: boolean;
   viewer: { email: string; roles: string[] } | null;
@@ -98,12 +99,13 @@ export async function buildDataIndex({
   viewer,
   prefixes,
 }: {
-  manifest: () => Promise<ManifestDataset[]>;
+  manifest: () => Promise<ManifestDataset[] | null>;
   storage: () => DataOverlayStorage | Promise<DataOverlayStorage>;
   viewer: { email: string; roles: string[] } | null;
   prefixes: readonly string[];
 }): Promise<DataIndex> {
-  const datasets = (await manifest()).map(dataset => ({ ...dataset, url: urlPathForKey(`${PUBLIC_PREFIX}${dataset.path}`)! }));
+  const publicManifest = await manifest();
+  const datasets = (publicManifest ?? []).map(dataset => ({ ...dataset, url: urlPathForKey(`${PUBLIC_PREFIX}${dataset.path}`)! }));
   const privateObjects: IndexPrivateObject[] = [];
   let privateTruncated = false;
   if (viewer && prefixes.length > 0) {
@@ -125,7 +127,7 @@ export async function buildDataIndex({
     }
     privateObjects.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   }
-  return { datasets, private: privateObjects, privateTruncated, viewer };
+  return { datasets, publicUnavailable: publicManifest === null, private: privateObjects, privateTruncated, viewer };
 }
 
 function escapeHtml(value: string) {
@@ -287,8 +289,15 @@ export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut }
   const rootLabel = (tree: FolderNode) => renderFolder(tree, 0);
 
   const account = index.viewer
-    ? `<span class="who">${escapeHtml(index.viewer.email)}</span>${canSignOut ? `<form method="post" action="/_auth/signout"><button type="submit">Sign out</button></form>` : ""}`
-    : `<a class="button" href="${escapeHtml(signInHref)}">Sign in</a>`;
+    ? `<span class="who">Signed in as ${escapeHtml(index.viewer.email)}</span>${canSignOut ? `<form method="post" action="/_auth/signout"><button type="submit">Sign out</button></form>` : ""}`
+    : `<span class="who">Signed out</span><a class="button" href="${escapeHtml(signInHref)}">Sign in</a>`;
+  const publicCount = index.publicUnavailable ? "Public listing unavailable" : `${countLabel(publicEntries.length)} public`;
+  const publicTreeHtml = index.publicUnavailable
+    ? `<li><p class="note">The public file listing is temporarily unavailable.</p></li>`
+    : publicEntries.length ? rootLabel(publicTree) : `<li><p class="note">No public datasets are listed yet.</p></li>`;
+  const earlierInputs = Array.from(LEGACY_PUBLIC_INPUTS, ([path, name]) =>
+    `<li><a href="/inputs/${path.split("/").map(encodeURIComponent).join("/")}">${escapeHtml(name)}</a></li>`,
+  ).join("");
   const visible = [...publicEntries, ...privateEntries];
   const totalBytes = visible.reduce((sum, file) => sum + (file.bytes ?? 0), 0);
   const primaries = allFiles(publicTree).filter(file => !COMPANION_SUFFIXES.some(suffix => file.path.endsWith(suffix)));
@@ -351,12 +360,13 @@ body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: 
 .mono, code, pre, .name, .eyebrow, .count, .meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 a { color: var(--accent); }
 header { border-bottom: 1px solid var(--line); }
-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; }
+header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding-block: .5rem; }
 .brand { white-space: nowrap; display: flex; align-items: center; gap: .55rem; font-weight: 650; text-decoration: none; color: inherit; }
 .mark { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--bg); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
 .account { display: flex; align-items: center; gap: .75rem; font-size: 14px; min-width: 0; }
-.who { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who { color: var(--muted); overflow-wrap: anywhere; }
 .account form { margin: 0; }
+.account :is(.button, button) { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .button, button { font: inherit; font-size: 13px; font-weight: 600; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .75rem; cursor: pointer; text-decoration: none; white-space: nowrap; }
 .button:hover, button:hover { border-color: var(--muted); }
 main.wrap { padding-top: 3rem; padding-bottom: 4rem; }
@@ -365,6 +375,8 @@ h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.05; letter-spacing: -.
 h2 { font-size: 1.6rem; letter-spacing: -.02em; margin: 0 0 .75rem; }
 .hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; flex-wrap: wrap; }
 .lede { color: var(--muted); margin: 0; max-width: 36rem; }
+.archive-links { margin-top: 1rem; }
+.archive-links ul { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; margin: .25rem 0 0; padding: 0; font-size: 14px; }
 .stats { display: flex; margin: 0; }
 .stats div { padding: 0 1.25rem; border-left: 1px solid var(--line); }
 .stats dt { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
@@ -420,7 +432,7 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px
 footer .wrap { padding: 1.25rem 1rem; display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: space-between; }
 footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 @media (max-width: 720px) {
-  .who { display: none; }
+  header .wrap { align-items: flex-start; flex-direction: column; gap: .25rem; }
   main.wrap { padding-top: 2rem; }
   .hero { display: block; }
   .stats { margin-top: 1.5rem; }
@@ -444,9 +456,9 @@ footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 <main class="wrap">
 <div class="hero">
 <div>
-<p class="eyebrow">Open genomic dataset</p>
 <h1>Diana TNBC data</h1>
 <p class="lede">Whole-genome sequencing and analysis files from Diana's case. Public files need no account; private files are shared with signed-in diana-tnbc.com accounts by role.</p>
+<nav class="archive-links" aria-label="Earlier data"><a href="/archive">Browse the earlier data catalog</a><ul>${earlierInputs}</ul></nav>
 </div>
 <dl class="stats"><div><dt>Files</dt><dd>${visible.length}</dd></div><div><dt>Size</dt><dd>${formatBytes(totalBytes) || "0 B"}</dd></div></dl>
 </div>
@@ -463,14 +475,14 @@ footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 
 <section class="block" aria-labelledby="files-title">
 <div class="files-head">
-<div><h2 id="files-title">Files</h2><p>${countLabel(publicEntries.length)} public${index.viewer ? ` · ${countLabel(privateEntries.length)} private` : ""}</p></div>
+<div><h2 id="files-title">Files</h2><p>${publicCount}${index.viewer ? ` · ${countLabel(privateEntries.length)} private` : ""}</p></div>
 <div class="tools"><button type="button" data-tree="open">Expand all</button><button type="button" data-tree="close">Collapse all</button></div>
 </div>
 <div class="browser">
 <div class="toolbar"><input type="search" id="file-filter" placeholder="Search files and folders" aria-label="Search files and folders"></div>
 <div class="cols" aria-hidden="true"><span>Name</span><span>Size</span><span>SHA-256 · modified</span></div>
 <ul class="tree" id="file-tree">
-${publicEntries.length ? rootLabel(publicTree) : `<li><p class="note">No public datasets are listed yet.</p></li>`}
+${publicTreeHtml}
 ${privateTree$}
 </ul>
 <p class="note no-match" id="no-match">No files match.</p>
@@ -478,7 +490,7 @@ ${privateNote}
 </div>
 </section>
 </main>
-<footer><div class="wrap"><span class="mono">DIANA TNBC DATA</span><nav><a href="/index.json">index.json</a><a href="/archive">Earlier public catalog</a><a href="https://diana-tnbc.com">diana-tnbc.com</a></nav></div></footer>
+<footer><div class="wrap"><span class="mono">DIANA TNBC DATA</span><nav><a href="/index.json">index.json</a><a href="https://diana-tnbc.com">diana-tnbc.com</a></nav></div></footer>
 <script>
 (() => {
   const tree = document.getElementById("file-tree");

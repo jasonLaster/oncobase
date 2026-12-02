@@ -88,7 +88,9 @@ Each instance caches the manifest for 60 seconds and waits for the
 refresh once it expires. Missing and malformed manifests yield an empty
 public index and authorize no downloads. Read failures clear public
 authorization and are retried after 10 seconds. The index can still list
-private objects during a manifest read failure.
+private objects during a manifest read failure. The page shows that the
+public listing is unavailable and the JSON index sets `publicUnavailable`
+to `true`.
 
 A manifest change takes effect on refresh. Previously issued presigned
 URLs can remain usable until they expire.

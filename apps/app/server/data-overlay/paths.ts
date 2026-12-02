@@ -31,12 +31,14 @@ const MAX_KEY_BYTES = 1024;
 const ENCODED_FORBIDDEN = /%(?:2e|2f|5c|25|00)/i;
 const DECODED_FORBIDDEN = /[\u0000-\u001f\u007f\\%]/;
 const AUTH_ACTIONS = new Set(["signin", "callback", "signout"]);
-const LEGACY_PUBLIC_INPUTS = new Set([
-  "2026-07-14-echo-personalis",
-  "2026-10-02-scrna-seq-kh022",
-  "2026-10-09-yuga-snrna-kh022",
-  "2026-11-23-natera-signatera-altera",
+export const LEGACY_PUBLIC_INPUTS: ReadonlyMap<string, string> = new Map([
+  ["2026-07-14-echo-personalis/data/wgs", "Personalis NeXT WGS"],
+  ["2026-07-14-echo-personalis/data/immunoid", "Personalis ImmunoID NeXT"],
+  ["2026-11-23-natera-signatera-altera", "Natera Signatera / Altera"],
+  ["2026-10-02-scrna-seq-kh022", "Single-cell RNA-seq"],
+  ["2026-10-09-yuga-snrna-kh022", "Yuga single-nucleus RNA-seq"],
 ]);
+const LEGACY_PUBLIC_INPUT_ROOTS = new Set(Array.from(LEGACY_PUBLIC_INPUTS.keys(), path => path.split("/")[0]));
 const LEGACY_RESTRICTED_SLIDES = new Set([
   "2026-07-30-h-and-e-slides",
   "2026-10-21-h-and-e-slides",
@@ -90,7 +92,7 @@ export function parseDataPath(rawPath: string | null | undefined): DataRoute {
   }
   if (segments[0] === "inputs" && segments[1]) {
     if (LEGACY_RESTRICTED_SLIDES.has(segments[1])) return { kind: "private-root" };
-    if (LEGACY_PUBLIC_INPUTS.has(segments[1])) {
+    if (LEGACY_PUBLIC_INPUT_ROOTS.has(segments[1])) {
       if (!keyFor(PUBLIC_PREFIX, segments)) return { kind: "invalid" };
       try { return { kind: "legacy-public", path: `/${segments.map(encodeURIComponent).join("/")}` }; }
       catch { return { kind: "invalid" }; }

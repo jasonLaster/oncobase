@@ -15,7 +15,7 @@ const dataset = (path: string, overrides: Partial<IndexDataset> = {}): IndexData
 });
 
 const render = (datasets: IndexDataset[]) => renderDataIndexHtml(
-  { datasets, private: [], privateTruncated: false, viewer: null },
+  { datasets, publicUnavailable: false, private: [], privateTruncated: false, viewer: null },
   { signInHref: "/_auth/signin?next=%2F", canSignOut: false },
 );
 

@@ -19,6 +19,17 @@ export const DATA_SESSION_TTL_SECONDS = 60 * 60 * 12;
 export const DATA_STATE_TTL_SECONDS = 60 * 10;
 export const MAIN_HANDOFF_PATH = "/api/data-overlay/handoff";
 const LEGACY_DATA_ORIGIN = "https://diana-omics-open-data.vercel.app";
+const STORAGE_ERROR_CODES = new Set([
+  "AccessDenied",
+  "AccessDeniedException",
+  "AllAccessDisabled",
+  "ExpiredToken",
+  "InvalidAccessKeyId",
+  "KMS.AccessDeniedException",
+  "NoSuchBucket",
+  "SignatureDoesNotMatch",
+  "SlowDown",
+]);
 
 export type DataUser = { _id: string; email: string; name?: string | null };
 
@@ -77,6 +88,12 @@ export class StorageNotConfiguredError extends Error {
 
 function defaultAudit(entry: DataAuditEntry) {
   console.info(JSON.stringify(entry));
+}
+
+function logStorageError(operation: string, error: unknown) {
+  const code = error instanceof Error ? error.name : "";
+  const suffix = STORAGE_ERROR_CODES.has(code) ? ` (${code})` : "";
+  console.error(`[data-overlay] ${operation} failed${suffix}`);
 }
 
 function cookieValue(request: Request, name: string) {
@@ -168,7 +185,7 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
 
   function storageFailure(error: unknown, headers: Record<string, string>) {
     if (error instanceof StorageNotConfiguredError) return textResponse(503, "Data storage is not configured", headers);
-    console.error("[data-overlay] storage failed");
+    logStorageError("storage", error);
     return textResponse(502, "Data storage is unavailable", headers);
   }
 
@@ -197,9 +214,9 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
   async function manifestForIndex() {
     try {
       return await manifest();
-    } catch {
-      console.error("[data-overlay] manifest read failed");
-      return [];
+    } catch (error) {
+      logStorageError("manifest read", error);
+      return null;
     }
   }
 
