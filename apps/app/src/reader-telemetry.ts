@@ -1,4 +1,4 @@
-import { READER_CONNECTIONS, READER_PHASES, READER_REASONS, readerRouteType, type ReaderContext, type ReaderHandoffOutcome, type ReaderPhase, type ReaderReason, type ReaderSpan, type ReaderStartup } from "../shared/reader-telemetry";
+import { READER_CONNECTIONS, READER_DICOM_STRATEGIES, READER_PHASES, READER_REASONS, readerDicomModality, readerRouteType, type ReaderContext, type ReaderDicomStrategy, type ReaderHandoffOutcome, type ReaderPhase, type ReaderReason, type ReaderSpan, type ReaderStartup } from "../shared/reader-telemetry";
 import { storeBootPath } from "./livestore/store-boot-path";
 import { noteNetworkFailure, noteNetworkResponse } from "./sync/connectivity";
 import { isOncobaseHost } from "./site-host";
@@ -96,6 +96,33 @@ export function recordReaderPhase(name: string, data?: Record<string, unknown>, 
     ...(reason ? { reason } : {}), ...(path ? { path } : {}) });
   // Resource timing is complete once the store booted (or gave up).
   if (phase === "store-boot-complete" || phase === "store-timeout") setTimeout(recordBootResources, 0);
+}
+
+/** One DICOM stack's scroll metrics (packages/diagnostics/src/dicom/viewer-metrics.ts), counts and times only. */
+export interface DicomViewerTelemetrySummary {
+  strategy: string; modality: string | null; stackSize: number; firstImageMs: number | null;
+  intents: number; skipped: number; instant: number; stalls: number;
+  waitP50Ms: number; waitP95Ms: number; waitMaxMs: number; totalWaitMs: number;
+  cachedSlices: number; fullyCachedMs: number | null; requests: number; bytes: number; httpCacheHits: number; durationMs: number;
+}
+
+/** Report how a DICOM stack loaded and scrolled: three spans, sent with the next batch. */
+export function recordDicomViewerSession(summary: DicomViewerTelemetrySummary) {
+  if (typeof window === "undefined" || summary.firstImageMs === null) return;
+  const cap = (ms: number) => Math.min(300_000, Math.max(0, Math.round(ms)));
+  const strategy = READER_DICOM_STRATEGIES.includes(summary.strategy as ReaderDicomStrategy) ? summary.strategy as ReaderDicomStrategy : undefined;
+  const base = { status: 200, modality: readerDicomModality(summary.modality), ...(strategy ? { strategy } : {}) };
+  // The stack was selected durationMs ago.
+  const selectedAt = Date.now() - summary.durationMs;
+  enqueue({ ...base, name: "dicom-first-image", start: selectedAt, duration: cap(summary.firstImageMs), count: summary.stackSize });
+  if (summary.intents > 0) {
+    enqueue({ ...base, name: "dicom-scroll", start: selectedAt, duration: cap(summary.totalWaitMs), count: summary.intents,
+      p50Ms: cap(summary.waitP50Ms), p95Ms: cap(summary.waitP95Ms), maxMs: cap(summary.waitMaxMs),
+      stalls: summary.stalls, skipped: summary.skipped, instant: summary.instant });
+  }
+  enqueue({ ...base, name: "dicom-prefetch", start: selectedAt, duration: cap(summary.fullyCachedMs ?? summary.durationMs),
+    cached: summary.fullyCachedMs !== null, count: summary.cachedSlices, bytes: Math.round(summary.bytes),
+    hits: summary.httpCacheHits, requests: summary.requests });
 }
 
 /** Fixed sync failure class: source plus HTTP class, timeout, network or other. Never the message. */

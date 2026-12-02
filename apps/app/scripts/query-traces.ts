@@ -120,6 +120,12 @@ const sections: Array<[string, string]> = [
   // session store holds the route; wait = identity to swap, offset = swap since navigation.
   ["Browser: session handoff outcomes (wait = identity to visible store swap)",
     `${ds} | where name matches regex '^(observation[.])?reader[.]session-handoff$' | extend ms = coalesce(${num("measurement.duration_ms")}, duration / 1ms), offset = ${num("reader.offset_ms")} | summarize n=count(), wait_p50=percentile(ms, 50), wait_p95=percentile(ms, 95), offset_p50=percentile(offset, 50) by outcome=tostring(${attr("reader.handoff_outcome")}) | order by n desc`],
+  // One set per DICOM stack viewed (packages/diagnostics/src/dicom/viewer-metrics.ts).
+  // ready = slice already decoded when asked for; never_shown = scrolled past before it rendered.
+  ["DICOM viewer: scroll experience by prefetch strategy and modality (per stack viewed)",
+    `${ds} | where name matches regex '^(observation[.])?reader[.]dicom-scroll$' | extend intents = ${num("reader.count")}, instant = ${num("dicom.instant")}, skipped = ${num("dicom.skipped")} | summarize stacks=count(), intents=sum(intents), ready_pct=100.0 * sum(instant) / sum(intents), never_shown_pct=100.0 * sum(skipped) / sum(intents), stalls=sum(${num("dicom.stalls")}), wait_p95_p50=percentile(${num("dicom.wait_p95_ms")}, 50), wait_p95_p90=percentile(${num("dicom.wait_p95_ms")}, 90), wait_max_p90=percentile(${num("dicom.wait_max_ms")}, 90) by strategy=tostring(${attr("dicom.prefetch_strategy")}), modality=tostring(${attr("dicom.modality")}), viewport=tostring(${attr("reader.viewport")}) | order by stacks desc | take 30`],
+  ["DICOM viewer: first slice and whole-stack load (cached = the whole stack finished; bytes = network, hits = HTTP cache)",
+    `${ds} | where name matches regex '^(observation[.])?reader[.]dicom-(first-image|prefetch)$' | extend span = extract('(dicom-.*)$', 1, name), ms = coalesce(${num("measurement.duration_ms")}, duration / 1ms), complete = tostring(${attr("reader.cached")}) | summarize n=count(), p50=percentile(ms, 50), p75=percentile(ms, 75), p95=percentile(ms, 95), slices_p50=percentile(${num("reader.count")}, 50), mb_p50=percentile(${num("reader.transfer_bytes")}, 50) / 1000000, cache_hits=sum(${num("dicom.http_cache_hits")}), requests=sum(${num("dicom.requests")}) by span, complete, strategy=tostring(${attr("dicom.prefetch_strategy")}) | order by span asc, n desc | take 30`],
 ];
 for (const [title, text] of sections) {
   const table = (await query(text)).tables[0]!;

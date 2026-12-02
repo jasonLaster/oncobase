@@ -68,6 +68,18 @@ import {
   type AnnotationCoordinateAdapter,
 } from "./dicom-annotation-layer.tsx";
 import { matchesSeriesIdentifier } from "./series-identifier.ts";
+import {
+  browserDicomPrefetchEnvironment,
+  chooseDicomPrefetchPlan,
+  createDicomStackPrefetcher,
+  type DicomStackPrefetcher,
+} from "./stack-prefetch.ts";
+import {
+  createDicomViewerMetrics,
+  type DicomIntentSource,
+  type DicomViewerMetrics,
+  type DicomViewerPerformanceSummary,
+} from "./viewer-metrics.ts";
 
 type CornerstoneCore = typeof import("@cornerstonejs/core");
 
@@ -152,6 +164,8 @@ interface ActiveStack {
   studyDate: string | null;
   directory: string;
   images: ViewerImage[];
+  /** Estimated decoded pixel bytes for the whole stack. */
+  decodedBytes: number;
 }
 
 async function fetchDicomCatalog(url: string) {
@@ -229,6 +243,18 @@ interface DicomViewerClientProps {
   initialStudySet?: string | null;
   /** Host hook for the collapse-guardrails control to shrink the app sidebar. */
   setSidebarWidth?: (width: number) => void;
+  /**
+   * Called when a stack is left (another stack, unmount, or the page hidden)
+   * with how scrolling it performed. Counts and times only.
+   */
+  onPerformanceReport?: (summary: DicomViewerPerformanceSummary) => void;
+}
+
+declare global {
+  interface Window {
+    /** The current stack's scroll metrics, for the scroll eval and debugging. */
+    __oncobaseDicomViewerMetrics?: () => DicomViewerPerformanceSummary | null;
+  }
 }
 
 export function DicomViewerClient({
@@ -237,7 +263,13 @@ export function DicomViewerClient({
   initialSeriesId = null,
   initialStudySet = null,
   setSidebarWidth,
+  onPerformanceReport,
 }: DicomViewerClientProps) {
+  const prefetcherRef = useRef<DicomStackPrefetcher | null>(null);
+  const metricsRef = useRef<DicomViewerMetrics | null>(null);
+  const onPerformanceReportRef = useRef(onPerformanceReport);
+  onPerformanceReportRef.current = onPerformanceReport;
+  const [cacheProgress, setCacheProgress] = useState<{ cached: number; total: number } | null>(null);
   const viewportElementRef = useRef<HTMLDivElement | null>(null);
   const renderingEngineRef = useRef<InstanceType<CornerstoneCore["RenderingEngine"]> | null>(
     null,
@@ -414,6 +446,12 @@ export function DicomViewerClient({
       modality: selectedSeries.modality,
       studyDate: selectedSeries.studyDate,
       directory: selectedSeries.relativeDirectory,
+      decodedBytes: selectedSeries.images.reduce(
+        (total, image) =>
+          total +
+          (image.rows && image.columns ? image.rows * image.columns * 2 : image.byteLength * 2),
+        0,
+      ),
       images: selectedSeries.images.map((image, index) => ({
         imageId: `wadouri:${image.imageId}`,
         label: image.instanceNumber ? `#${image.instanceNumber}` : `Slice ${index + 1}`,
@@ -554,13 +592,69 @@ export function DicomViewerClient({
     const modules = loadedModules;
 
     let cancelled = false;
+    const imageIds = currentStack.images.map((image) => image.imageId);
+    const { cache, imageLoader } = modules.core;
+    const isCached = (imageId: string) =>
+      cache.isLoaded(imageId) || Boolean(cache.getImageLoadObject(imageId));
+    const plan = chooseDicomPrefetchPlan(
+      browserDicomPrefetchEnvironment(currentStack.decodedBytes),
+    );
+    const metrics = createDicomViewerMetrics({
+      strategy: plan.name,
+      modality: currentStack.modality,
+      stackSize: imageIds.length,
+    });
+    const prefetcher = createDicomStackPrefetcher({
+      imageIds,
+      plan,
+      isCached,
+      load: (imageId) => imageLoader.loadAndCacheImage(imageId),
+      onComplete: () => metrics.fullyCached(),
+    });
+    metricsRef.current = metrics;
+    prefetcherRef.current = prefetcher;
+    window.__oncobaseDicomViewerMetrics = () => {
+      metrics.setCachedSlices(prefetcher.progress().cached);
+      return metrics.summary();
+    };
+    let reported = false;
+    const report = () => {
+      if (reported || metrics.summary().firstImageMs === null) return;
+      reported = true;
+      metrics.setCachedSlices(prefetcher.progress().cached);
+      onPerformanceReportRef.current?.(metrics.summary());
+    };
+    const onPageHidden = () => {
+      if (document.visibilityState === "hidden") report();
+    };
+    document.addEventListener("visibilitychange", onPageHidden);
+    window.addEventListener("pagehide", report);
+    const progressTimer = window.setInterval(() => {
+      const progress = prefetcher.progress();
+      setCacheProgress((current) =>
+        current?.cached === progress.cached && current.total === progress.total
+          ? current
+          : progress,
+      );
+    }, 250);
+
     const onNewImage = (event: Event) => {
       const detail = (event as CustomEvent<{ imageIdIndex: number }>).detail;
       if (typeof detail?.imageIdIndex === "number") {
+        metrics.shown(detail.imageIdIndex);
+        prefetcher.setFocus(detail.imageIdIndex);
         sliceIndexRef.current = detail.imageIdIndex;
         setSliceIndex(detail.imageIdIndex);
         setLoadingImageIndex(null);
       }
+    };
+    // Wheel scrolling moves the viewport directly (StackScrollTool), without
+    // showImage; the scroll event carries the slice the user asked for.
+    const onScroll = (event: Event) => {
+      const detail = (event as CustomEvent<{ newImageIdIndex: number; imageId: string }>).detail;
+      if (typeof detail?.newImageIdIndex !== "number") return;
+      metrics.intent(detail.newImageIdIndex, isCached(detail.imageId), "wheel");
+      prefetcher.setFocus(detail.newImageIdIndex);
     };
     const onViewportChanged = () => {
       if (viewportRevisionFrameRef.current) return;
@@ -572,6 +666,10 @@ export function DicomViewerClient({
     viewportElement.addEventListener(
       modules.core.Enums.Events.STACK_NEW_IMAGE,
       onNewImage,
+    );
+    viewportElement.addEventListener(
+      modules.core.Enums.Events.STACK_VIEWPORT_SCROLL,
+      onScroll,
     );
     viewportElement.addEventListener(
       modules.core.Enums.Events.CAMERA_MODIFIED,
@@ -618,7 +716,6 @@ export function DicomViewerClient({
         ) as InstanceType<CornerstoneCore["StackViewport"]>;
         viewportRef.current = viewport;
 
-        const imageIds = currentStack.images.map((image) => image.imageId);
         const requestedInitialIndex = deepLinkTargetReadyRef.current
           ? (initialImageIndexRef.current ?? readInitialImageIndexFromLocation())
           : null;
@@ -631,8 +728,12 @@ export function DicomViewerClient({
         await waitForElementSize(viewportElement);
         if (cancelled) return;
         setLoadingImageIndex(initialIndex);
+        // Start the first slice and its neighbours together rather than
+        // waiting for setStack to finish the first one alone.
+        prefetcher.setFocus(initialIndex);
         await viewport.setStack(imageIds, initialIndex);
         if (cancelled) return;
+        metrics.firstImage();
 
         renderingEngine.resize(true, false);
         viewport.resetCamera();
@@ -663,6 +764,16 @@ export function DicomViewerClient({
 
     return () => {
       cancelled = true;
+      report();
+      prefetcher.stop();
+      metrics.dispose();
+      window.clearInterval(progressTimer);
+      document.removeEventListener("visibilitychange", onPageHidden);
+      window.removeEventListener("pagehide", report);
+      if (prefetcherRef.current === prefetcher) prefetcherRef.current = null;
+      if (metricsRef.current === metrics) metricsRef.current = null;
+      if (window.__oncobaseDicomViewerMetrics) window.__oncobaseDicomViewerMetrics = () => null;
+      setCacheProgress(null);
       if (viewportRevisionFrameRef.current) {
         window.cancelAnimationFrame(viewportRevisionFrameRef.current);
         viewportRevisionFrameRef.current = 0;
@@ -670,6 +781,10 @@ export function DicomViewerClient({
       viewportElement.removeEventListener(
         modules.core.Enums.Events.STACK_NEW_IMAGE,
         onNewImage,
+      );
+      viewportElement.removeEventListener(
+        modules.core.Enums.Events.STACK_VIEWPORT_SCROLL,
+        onScroll,
       );
       viewportElement.removeEventListener(
         modules.core.Enums.Events.CAMERA_MODIFIED,
@@ -713,13 +828,21 @@ export function DicomViewerClient({
   }, []);
 
   const showImage = useCallback(
-    async (nextIndex: number) => {
+    async (nextIndex: number, source: DicomIntentSource = "key") => {
       const images = activeStack?.images;
       const count = images?.length ?? 0;
       const viewport = viewportRef.current;
       if (!viewport || !images || count === 0) return;
       const clamped = Math.max(0, Math.min(nextIndex, count - 1));
       if (clamped === sliceIndexRef.current) return;
+      const imageIdToShow = images[clamped]!.imageId;
+      const cache = modulesRef.current?.core.cache;
+      metricsRef.current?.intent(
+        clamped,
+        Boolean(cache?.isLoaded(imageIdToShow)),
+        source,
+      );
+      prefetcherRef.current?.setFocus(clamped);
 
       const requestId = imageRequestIdRef.current + 1;
       imageRequestIdRef.current = requestId;
@@ -751,7 +874,7 @@ export function DicomViewerClient({
     const pending = initialImageIndexRef.current;
     if (pending === null) return;
     initialImageIndexRef.current = null;
-    void showImage(pending);
+    void showImage(pending, "link");
   }, [activeStackLoaded, deepLinkTargetReady, requestedBiopsy, selectedSeriesBiopsy, showImage]);
 
   useEffect(() => {
@@ -771,7 +894,7 @@ export function DicomViewerClient({
     if (!isPlaying || !activeStack?.images.length) return;
     const timer = window.setInterval(() => {
       const count = activeStack.images.length;
-      void showImage((sliceIndexRef.current + 1) % count);
+      void showImage((sliceIndexRef.current + 1) % count, "play");
     }, 180);
     return () => window.clearInterval(timer);
   }, [activeStack?.images.length, isPlaying, showImage]);
@@ -1229,16 +1352,33 @@ export function DicomViewerClient({
               >
                 <ChevronRight className="size-4" />
               </Button>
-              <div className="min-w-24 flex-1 px-1 sm:min-w-36 sm:px-2">
+              <div className="relative min-w-24 flex-1 px-1 sm:min-w-36 sm:px-2">
                 <RangeSlider
                   disabled={!hasStack}
                   label="Image"
                   max={Math.max(0, (activeStack?.images.length ?? 1) - 1)}
                   min={0}
-                  onValueChange={(index) => void showImage(index)}
+                  onValueChange={(index) => void showImage(index, "slider")}
                   value={loadingImageIndex ?? sliceIndex}
                   valueText={(index) => `Image ${index + 1} of ${activeStack?.images.length ?? 0}`}
                 />
+                {hasStack && cacheProgress && cacheProgress.total > 0 ? (
+                  <div
+                    className="pointer-events-none absolute inset-x-1 -bottom-1 h-0.5 overflow-hidden rounded-full bg-white/10 sm:inset-x-2"
+                    data-test-id="dicom-cache-progress"
+                    role="progressbar"
+                    aria-label="Images loaded"
+                    aria-valuemin={0}
+                    aria-valuemax={cacheProgress.total}
+                    aria-valuenow={cacheProgress.cached}
+                    title={`${cacheProgress.cached} of ${cacheProgress.total} images loaded`}
+                  >
+                    <div
+                      className="h-full bg-emerald-400/60 transition-[width] duration-200"
+                      style={{ width: `${(cacheProgress.cached / cacheProgress.total) * 100}%` }}
+                    />
+                  </div>
+                ) : null}
               </div>
               <div className="shrink-0 font-mono text-xs text-zinc-400">
                 <span data-test-id="dicom-slice-counter">

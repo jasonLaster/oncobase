@@ -473,6 +473,7 @@ function createFakeConvexClient({
               fileName: "06-26-breast-mri-4013-MR.dcm",
               path: "06-26-breast-mri/dicoms/06-26-breast-mri-4013-MR.dcm",
               sizeBytes: 1024,
+              contentHash: "dicomhash1",
               uploadedAt: 0,
               instanceNumber: 1,
               imagePosition: [0, 0, -89.28],
@@ -481,6 +482,17 @@ function createFakeConvexClient({
               pixelSpacing: [0.7031, 0.7031],
             },
           ];
+        case "dicom:getImageByPath":
+          return args.path === "06-26-breast-mri/dicoms/06-26-breast-mri-4013-MR.dcm"
+            ? {
+                _id: "image-1",
+                fileName: "06-26-breast-mri-4013-MR.dcm",
+                path: args.path,
+                blobUrl: "data:application/dicom;base64,RElDTQ==",
+                sizeBytes: 4,
+                contentHash: "dicomhash1",
+              }
+            : null;
         case "documents:getBySlug":
           return pages.find((page) => page.slug === args.slug) ?? null;
         case "documents:getPdfAssetByPath":
@@ -1868,9 +1880,27 @@ describe("wiki Vite API auth and scoped archive behavior", () => {
     expect(series.images).toHaveLength(1);
     expect(series.images[0]).toMatchObject({
       imageId:
-        "/api/dicom/file?path=06-26-breast-mri%2Fdicoms%2F06-26-breast-mri-4013-MR.dcm",
+        "/api/dicom/file?path=06-26-breast-mri%2Fdicoms%2F06-26-breast-mri-4013-MR.dcm&v=dicomhash1",
       pixelSpacing: [0.7031, 0.7031],
     });
+  });
+
+  test("caches a DICOM file for two days only when ?v= is its stored hash", async () => {
+    const handler = createWikiApiHandler(createFakeConvexClient() as never);
+    const base = "/api/dicom/file?path=06-26-breast-mri%2Fdicoms%2F06-26-breast-mri-4013-MR.dcm";
+    const matched = await handler(request(`${base}&v=dicomhash1`));
+    expect(matched?.status).toBe(200);
+    expect(matched!.headers.get("cache-control")).toBe("private, max-age=172800, immutable");
+    expect(matched!.headers.get("x-wiki-version")).toBe("match");
+    expect(await matched!.text()).toBe("DICM");
+
+    const stale = await handler(request(`${base}&v=older`));
+    expect(stale!.headers.get("cache-control")).toBe("private, no-store");
+    expect(stale!.headers.get("x-wiki-version")).toBe("mismatch");
+
+    const unversioned = await handler(request(base));
+    expect(unversioned!.headers.get("cache-control")).toBe("private, no-store");
+    expect(unversioned!.headers.has("x-wiki-version")).toBe(false);
   });
 });
 

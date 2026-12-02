@@ -119,8 +119,10 @@ test.describe("DICOM imaging journeys", () => {
     await expect(shareButton).toHaveAttribute("aria-label", "Copied current image URL");
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
 
-    // The copied link opens the same image on a fresh page.
+    // The copied link opens the same image on a fresh page. Prefetch is off
+    // there so the uncached-image loading state below stays observable.
     const shared = await page.evaluate(() => navigator.clipboard.readText());
+    await page.addInitScript(() => window.localStorage.setItem("oncobase:dicom-prefetch", "off"));
     await page.goto(shared, { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("dicom-slice-counter")).toHaveText(counter(5), { timeout: 30_000 });
 
@@ -164,6 +166,31 @@ test.describe("DICOM imaging journeys", () => {
     await expect(page.getByRole("button", { name: "Pause cine" })).toBeVisible();
     await page.keyboard.press("Space");
     await expect(page.getByRole("button", { name: "Play cine" })).toBeVisible();
+  });
+
+  test("prefetches the whole stack so the next images are ready before they are asked for", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const requested = new Set<string>();
+    page.on("request", (request) => {
+      if (request.url().includes("/api/dicom/file")) requested.add(new URL(request.url()).searchParams.get("path") ?? "");
+    });
+    await gotoViewer(page);
+    const progress = page.getByTestId("dicom-cache-progress");
+    await expect(progress).toHaveAttribute("aria-valuenow", String(BIOPSY_IMAGE_COUNT), { timeout: 30_000 });
+    await expect(progress).toHaveAttribute("aria-valuemax", String(BIOPSY_IMAGE_COUNT));
+    // Each slice is requested once.
+    expect(requested.size).toBe(BIOPSY_IMAGE_COUNT);
+
+    // A held request cannot slow the next image: it is already decoded.
+    const heldRequest = holdDicomFileRequest(page, "IMG00006.dcm");
+    await page.getByRole("button", { name: "Next image" }).click();
+    await expect(page.getByTestId("dicom-slice-counter")).toHaveText(`6 / ${BIOPSY_IMAGE_COUNT}`);
+    await expect(page.getByTestId("dicom-image-loading")).toBeHidden();
+    heldRequest.release();
+
+    const metrics = await page.evaluate(() => window.__oncobaseDicomViewerMetrics?.());
+    expect(metrics).toMatchObject({ strategy: "stack-8", stackSize: BIOPSY_IMAGE_COUNT, intents: 1, instant: 1, skipped: 0, stalls: 0, cachedSlices: BIOPSY_IMAGE_COUNT });
+    expect(metrics?.fullyCachedMs).not.toBeNull();
   });
 
   test("draws an annotation, keeps it per image, and restores it after reload", async ({ page }) => {

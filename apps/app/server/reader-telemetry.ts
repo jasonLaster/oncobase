@@ -67,6 +67,12 @@ export async function handleReaderTelemetry(request: Request) {
       // Boot spans: start since navigation (client clock), transfer bytes, resource count.
       ...(span.offsetMs === undefined ? {} : { "reader.offset_ms": span.offsetMs }),
       ...(span.bytes === undefined ? {} : { "reader.transfer_bytes": span.bytes }), ...(span.count === undefined ? {} : { "reader.count": span.count }),
+      // DICOM viewer: prefetch preset and modality split every percentile; scroll waits and outcomes per stack.
+      ...(span.strategy === undefined ? {} : { "dicom.prefetch_strategy": span.strategy }), ...(span.modality === undefined ? {} : { "dicom.modality": span.modality }),
+      ...(span.p50Ms === undefined ? {} : { "dicom.wait_p50_ms": span.p50Ms }), ...(span.p95Ms === undefined ? {} : { "dicom.wait_p95_ms": span.p95Ms }),
+      ...(span.maxMs === undefined ? {} : { "dicom.wait_max_ms": span.maxMs }), ...(span.stalls === undefined ? {} : { "dicom.stalls": span.stalls }),
+      ...(span.skipped === undefined ? {} : { "dicom.skipped": span.skipped }), ...(span.instant === undefined ? {} : { "dicom.instant": span.instant }),
+      ...(span.hits === undefined ? {} : { "dicom.http_cache_hits": span.hits }), ...(span.requests === undefined ? {} : { "dicom.requests": span.requests }),
     }, span.status === 0 || span.status >= 400);
     console.info("oncobase.reader", JSON.stringify(batch));
     return new Response(null, { status: 204, headers });

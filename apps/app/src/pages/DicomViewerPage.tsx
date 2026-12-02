@@ -1,6 +1,7 @@
 import { DicomViewerClient } from "@oncobase/diagnostics/dicom";
 import { setResizableSidebarWidth } from "@oncobase/wiki-shell";
 import { useSearchParams } from "react-router";
+import { recordDicomViewerSession } from "../reader-telemetry";
 
 export function DicomViewerPage() {
   const [searchParams] = useSearchParams();
@@ -13,6 +14,7 @@ export function DicomViewerPage() {
       )}
       initialSeriesId={searchParams.get("seriesId")}
       initialStudySet={searchParams.get("studySet")}
+      onPerformanceReport={recordDicomViewerSession}
     />
   );
 }

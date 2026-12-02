@@ -25,6 +25,26 @@ import { traceBackendPhase } from "../backend-tracing";
 import { fetchBlob } from "../blob-fetch";
 import { withSiteSlug } from "../reader-access";
 import { blobRequestHeaders } from "./common";
+import { WIKI_VERSION_HEADER, WIKI_VERSION_PARAM } from "@oncobase/wiki-content";
+
+/**
+ * A study is usually read over a day or two, then rarely again. Keep slices
+ * long enough for re-reads and follow-up questions without holding hundreds
+ * of megabytes of imaging in the browser cache indefinitely.
+ */
+export const DICOM_VERSIONED_CACHE_CONTROL = "private, max-age=172800, immutable";
+
+/**
+ * The viewer's URL for one DICOM file. With a stored content hash the URL
+ * names the bytes (`?v=`), so the browser may keep the response for two days:
+ * scrolling back through a stack, reopening it, or Cornerstone evicting and
+ * reloading a slice then costs no request at all.
+ */
+export function dicomFileUrl(filePath: string, contentHash?: string | null) {
+  const query = new URLSearchParams({ path: filePath });
+  if (contentHash) query.set(WIKI_VERSION_PARAM, contentHash);
+  return `/api/dicom/file?${query.toString().replace(/\+/g, "%20")}`;
+}
 
 export const TIMELINE_META_KEY = "diagnosticTimeline:data";
 
@@ -93,7 +113,7 @@ export async function handleDicomStudiesRequest(
               relativePath: image.path,
               byteLength: image.sizeBytes,
               modifiedAt: new Date(image.uploadedAt).toISOString(),
-              imageId: `/api/dicom/file?path=${encodeURIComponent(image.path)}`,
+              imageId: dicomFileUrl(image.path, image.contentHash),
               instanceNumber: image.instanceNumber ?? null,
               imagePosition: image.imagePosition ?? null,
               rows: image.rows ?? null,
@@ -153,7 +173,7 @@ export async function handleDicomSeriesRequest(
         relativePath: image.path,
         byteLength: image.sizeBytes,
         modifiedAt: new Date(image.uploadedAt).toISOString(),
-        imageId: `/api/dicom/file?path=${encodeURIComponent(image.path)}`,
+        imageId: dicomFileUrl(image.path, image.contentHash),
         instanceNumber: image.instanceNumber ?? null,
         imagePosition: image.imagePosition ?? null,
         rows: image.rows ?? null,
@@ -183,7 +203,9 @@ export async function handleDicomFileRequest(
     });
   }
 
-  const relativePath = new URL(request.url).searchParams.get("path") ?? "";
+  const url = new URL(request.url);
+  const relativePath = url.searchParams.get("path") ?? "";
+  const requestedVersion = url.searchParams.get(WIKI_VERSION_PARAM);
 
   try {
     const row = await client.query(api.dicom.getImageByPath, {
@@ -197,8 +219,13 @@ export async function handleDicomFileRequest(
         signal: request.signal,
       }));
       if (upstream.ok) {
+        // `?v=` caches for two days only when it is exactly the stored hash, and
+        // only after the route gate admitted the request; any other value is
+        // answered as if absent.
+        const versionMatch = requestedVersion !== null && Boolean(row.contentHash) &&
+          requestedVersion === row.contentHash;
         const headers = new Headers({
-          "Cache-Control": "private, no-store",
+          "Cache-Control": versionMatch ? DICOM_VERSIONED_CACHE_CONTROL : "private, no-store",
           "Content-Disposition": `inline; filename="${row.fileName}"`,
           "Content-Length": upstream.headers.get("content-length") ?? String(row.sizeBytes),
           "Content-Type": upstream.headers.get("content-type") ?? "application/dicom",
@@ -208,6 +235,7 @@ export async function handleDicomFileRequest(
         if (acceptRanges) headers.set("Accept-Ranges", acceptRanges);
         const contentRange = upstream.headers.get("content-range");
         if (contentRange) headers.set("Content-Range", contentRange);
+        if (requestedVersion !== null) headers.set(WIKI_VERSION_HEADER, versionMatch ? "match" : "mismatch");
         return new Response(upstream.body, {
           status: upstream.status,
           headers,

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor, SamplingDecision } from "@opentelemetry/sdk-trace-base";
 import { ROOT_CONTEXT, SpanKind } from "@opentelemetry/api";
-import { parseReaderBatch, readReaderBatch, readerRouteType } from "../shared/reader-telemetry";
+import { parseReaderBatch, readReaderBatch, readerDicomModality, readerRouteType } from "../shared/reader-telemetry";
 import { parseManifestTelemetry } from "../shared/manifest-telemetry";
 import { handleReaderTelemetry, boundedJson } from "./reader-telemetry";
 import { traceBackendHandler } from "./backend-tracing";
@@ -198,4 +198,20 @@ test("store boot spans keep only the fixed snapshot path enum and relay it", asy
   expect(finished.find(s => s.name === "observation.reader.store-fast-path")!.attributes["reader.store_path"]).toBe("fast");
   expect(finished.find(s => s.name === "observation.reader.request-manifest")).toBeUndefined();
   await provider.shutdown();
+});
+
+test("DICOM viewer spans keep only bounded numbers and fixed strategy and modality classes", () => {
+  const span = { name: "dicom-scroll" as const, start: Date.now() - 10_000, duration: 420, status: 200, count: 1778,
+    strategy: "stack-8-ahead" as const, modality: "CT" as const, p50Ms: 3, p95Ms: 180, maxMs: 410, stalls: 2, skipped: 1, instant: 1700, hits: 12, requests: 90 };
+  const parsed = parseReaderBatch({ ...fixture(), spans: [span] })!.spans[0];
+  expect(parsed).toEqual(span);
+  const hostile = parseReaderBatch({ ...fixture(), spans: [{ ...span, strategy: "PRIVATE", modality: "1.2.840 series", p95Ms: -1, stalls: 1.5, requests: 1e9 }] })!.spans[0]!;
+  expect(hostile).not.toHaveProperty("strategy");
+  expect(hostile).not.toHaveProperty("modality");
+  expect(hostile).not.toHaveProperty("p95Ms");
+  expect(hostile).not.toHaveProperty("stalls");
+  expect(hostile).not.toHaveProperty("requests");
+  expect(readerDicomModality("ct ")).toBe("CT");
+  expect(readerDicomModality("SR")).toBe("other");
+  expect(readerDicomModality(null)).toBe("other");
 });
