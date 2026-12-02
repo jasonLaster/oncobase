@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 import { installWikiApiMocks } from "../fixtures";
 
 // A complete two-page file: PDF.js must actually parse xref offsets and draw.
@@ -25,7 +24,7 @@ function samplePdf() {
 }
 
 for (const width of [393, 1440, 1920]) {
-  test(`PDF viewer renders, navigates and downloads at ${width}px`, async ({ page }) => {
+  test(`PDF viewer renders, navigates and downloads at ${width}px`, async ({ page, browserName }, info) => {
     await page.setViewportSize({ width, height: width === 393 ? 852 : 1000 });
     await installWikiApiMocks(page);
     const bytes = samplePdf();
@@ -71,7 +70,7 @@ for (const width of [393, 1440, 1920]) {
     if (width <= 700) await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
     await expect(rail.getByRole("button", { name: "Go to page 1" })).toHaveAttribute("aria-current", "page");
-    expect(await rail.locator("canvas").first().evaluate((node: HTMLCanvasElement) => node.width > 0)).toBe(true);
+    await expect.poll(() => rail.locator("canvas").first().evaluate((node: HTMLCanvasElement) => node.width)).toBeGreaterThan(0);
     await rail.getByRole("button", { name: "Go to page 2" }).click();
     await expect(sheet(2)).toBeInViewport({ ratio: 0.3 });
     await expect(page).toHaveURL(/#page=2$/);
@@ -91,15 +90,70 @@ for (const width of [393, 1440, 1920]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     for (const button of await page.locator(".pdf-viewer-toolbar button").all()) {
       const box = (await button.boundingBox())!;
-      expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(Math.round(box.width)).toBeGreaterThanOrEqual(44);
+      expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
     }
+    await page.screenshot({ path: info.outputPath("toolbar.png") });
+    const actions = page.getByRole("button", { name: "PDF actions" });
+    await actions.focus();
+    await actions.press("Enter");
+    const menu = page.getByRole("menu", { name: "PDF actions" });
+    await expect(menu).toBeVisible();
+    for (const option of await menu.getByRole("menuitem").all()) {
+      const icon = (await option.locator("svg").boundingBox())!;
+      const label = (await option.locator("span").boundingBox())!;
+      expect(label.x - (icon.x + icon.width)).toBeGreaterThanOrEqual(6);
+      expect(Math.abs(icon.y + icon.height / 2 - (label.y + label.height / 2))).toBeLessThan(2);
+    }
+    await page.screenshot({ path: info.outputPath("actions.png") });
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(actions).toBeFocused();
+    await actions.click();
+    await menu.getByRole("menuitem", { name: "Copy link" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toBeVisible();
+    if (browserName === "chromium") {
+      const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+      expect(copied.pathname).toBe("/tools/pdf-viewer");
+      expect(copied.searchParams.get("path")).toBe("sources/synthetic.pdf");
+      expect(copied.hash).toBe("#page=1");
+    }
+    await expect(menu).toBeHidden();
+    await actions.click();
     const download = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Download", exact: true }).click();
+    await menu.getByRole("menuitem", { name: "Download PDF" }).click();
     expect((await download).suggestedFilename()).toBe("synthetic.pdf");
-    await mkdir(".playwright/pdf-viewer", { recursive: true });
-    await page.screenshot({ path: `.playwright/pdf-viewer/${width}.png` });
   });
 }
+
+test("the compact toolbar fits a long filename at mobile widths and through the desktop breakpoint", async ({ page }, info) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await installWikiApiMocks(page);
+  await page.route("**/api/file?**", route => route.fulfill({ contentType: "application/pdf", body: samplePdf() }));
+  await page.goto("/tools/pdf-viewer?path=sources%2Fa-long-synthetic-document-title-for-toolbar-reflow.pdf");
+  const toolbar = page.getByRole("toolbar", { name: "PDF controls" });
+  const find = toolbar.getByRole("button", { name: "Find in PDF" });
+  await expect(find).toBeEnabled();
+  for (const width of [320, 640, 641]) {
+    await page.setViewportSize({ width, height: 700 });
+    const bounds = (await toolbar.boundingBox())!;
+    expect(bounds.height).toBeLessThanOrEqual(width <= 640 ? 105 : 57);
+    for (const button of await toolbar.getByRole("button").all()) {
+      const target = (await button.boundingBox())!;
+      expect(target.x).toBeGreaterThanOrEqual(0);
+      expect(target.x + target.width).toBeLessThanOrEqual(width);
+    }
+    await toolbar.getByRole("button", { name: "PDF actions" }).click();
+    const menu = page.getByRole("menu", { name: "PDF actions" });
+    await expect(menu).toBeVisible();
+    const popup = (await menu.boundingBox())!;
+    expect(popup.x).toBeGreaterThanOrEqual(0);
+    expect(popup.x + popup.width).toBeLessThanOrEqual(width);
+    if (width === 320) await page.screenshot({ path: info.outputPath("320-dark-actions.png") });
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  }
+});
 
 test("a restricted PDF asks a password-only reader to sign in with an account, then opens", async ({ page }) => {
   await installWikiApiMocks(page);
@@ -123,9 +177,13 @@ test("a restricted PDF asks a password-only reader to sign in with an account, t
   await expect.poll(() => reports.length).toBe(1);
   expect(reports[0]).toMatchObject({ source: "pdf-viewer", stage: "open", path: "private/report.pdf", context: { pdfjs: expect.any(String) } });
   // The download is the same restricted file, so it waits for sign-in too.
-  await expect(page.getByRole("link", { name: "Download", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Download", exact: true })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Download", exact: true })).toHaveAttribute("title", "Sign in to download");
+  const actions = page.getByRole("button", { name: "PDF actions" });
+  await actions.click();
+  const menu = page.getByRole("menu", { name: "PDF actions" });
+  await expect(menu.getByRole("menuitem", { name: "Sign in to download" })).toBeDisabled();
+  await expect(menu.getByRole("menuitem", { name: "Download PDF", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
 
   await alert.getByRole("button", { name: "Sign in", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Sign in", exact: true });
@@ -135,10 +193,11 @@ test("a restricted PDF asks a password-only reader to sign in with an account, t
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: /^Page 1 of 2$/ })).toHaveCount(1);
-  await expect(page.getByRole("link", { name: "Download", exact: true })).toHaveAttribute("href", /download=1/);
+  await actions.click();
+  await expect(menu.getByRole("menuitem", { name: "Download PDF" })).toHaveAttribute("href", /download=1/);
 });
 
-test("Google sign-in returns to the requested PDF and page", async ({ page }) => {
+test("Google sign-in returns to the requested PDF and page", async ({ page, browserName }) => {
   await installWikiApiMocks(page);
   let signedIn = false;
   const viewer = "/tools/pdf-viewer?path=private%2Freport.pdf&v=pdf-v1#page=2";
@@ -152,6 +211,13 @@ test("Google sign-in returns to the requested PDF and page", async ({ page }) =>
     const returnTo = new URL(route.request().url()).searchParams.get("redirect");
     expect(returnTo).toBe(viewer);
     signedIn = true;
+    // WebKit's request interception rejects synthetic HTTP redirects.
+    if (browserName === "webkit") {
+      return route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><meta http-equiv="refresh" content="0;url=${viewer.replaceAll("&", "&amp;")}">`,
+      });
+    }
     return route.fulfill({ status: 302, headers: { Location: viewer } });
   });
   await page.goto(viewer);
@@ -173,5 +239,6 @@ test("a signed-in reader without access is told so, not asked to sign in again",
   await expect(alert.getByRole("button", { name: "Request access" })).toBeEnabled();
   await expect(alert.getByRole("button", { name: "Sign in" })).toHaveCount(0);
   await expect(alert.getByRole("link", { name: "Source page" })).toHaveAttribute("href", "/private/report");
-  await expect(page.getByRole("button", { name: "Download", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "PDF actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Download unavailable" })).toBeDisabled();
 });

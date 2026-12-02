@@ -22,6 +22,14 @@ Verification covers byte-preserving API responses and restricted-file denials,
 standalone asset publishing, file/Markdown/directory collisions, desktop/mobile
 rendering, aligned text selection, pagination, zoom, download and failure states.
 
+## Viewer controls
+
+The toolbar keeps thumbnails, search, page navigation and zoom directly
+available as named icon controls. On small screens the document and search
+controls sit above page navigation and zoom. The PDF actions menu contains
+Copy link and Download PDF. If access is required, the menu explains why the
+download is unavailable.
+
 ## Find in PDF
 
 The Find button and Ctrl+F or Cmd+F open text search. All pages searches the

@@ -3,13 +3,10 @@ import { useLocation } from "react-router";
 import { getDocument, GlobalWorkerOptions, ResponseException, TextLayer, version as pdfjsVersion, type PDFDocumentProxy, type PDFPageProxy, type RenderTask } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { withContentVersion } from "@oncobase/wiki-content";
-import { NumberInput, NumberInputControl } from "@oncobase/ui/number-input";
-import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarInput } from "@oncobase/ui/toolbar";
 import type { WikiAuthProviders } from "@oncobase/wiki-shell";
 import { PdfAccessRequest } from "./PdfAccessRequest";
-import { copyTextToClipboard } from "@oncobase/wiki-shell";
-import { shareableUrl } from "../share-link";
-import { Search, X, ChevronUp, ChevronDown } from "lucide-react";
+import { PdfViewerToolbar } from "./PdfViewerToolbar";
+import { X, ChevronUp, ChevronDown } from "lucide-react";
 import { usePdfFind } from "./use-pdf-find";
 import { createPdfSearchIndex } from "./pdf-search";
 import { paintPdfHighlights, type NumberedPdfMatch } from "./pdf-highlights";
@@ -214,7 +211,6 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [searchIndex, setSearchIndex] = useState<ReturnType<typeof createPdfSearchIndex> | null>(null);
   const [page, setPage] = useState(initialPage);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const [pageInput, setPageInput] = useState<number | null>(page);
   const [zoom, setZoom] = useState(1);
   const [width, setWidth] = useState(Math.max(240, window.innerWidth - 32));
@@ -476,53 +472,16 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
     if (orderedMatches.length) setSelectedMatch((nextMatch!.id + direction + orderedMatches.length) % orderedMatches.length);
   }
 
-  const copyLink = async () => {
-    try {
-      await copyTextToClipboard(shareableUrl(window.location.href));
-      setCopyState("copied");
-    } catch (error) {
-      console.warn("[pdf-viewer] copy link failed", error);
-      setCopyState("failed");
-    }
-    window.setTimeout(() => setCopyState("idle"), 2000);
-  };
+  const downloadUnavailable = failure && failure.kind !== "invalid"
+    ? failure.kind === "signed-out" ? "Sign in to download" : "Download unavailable"
+    : undefined;
 
   return <main className="pdf-viewer" aria-label="PDF viewer">
-    <header className="pdf-viewer-header">
-      <a className="pdf-viewer-back" href="/">← Wiki</a>
-      <h1 title={path}>{name}</h1>
-      <button type="button" className="pdf-viewer-download pdf-viewer-copy-link" onClick={copyLink}
-        aria-live="polite">{copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : "Copy link"}</button>
-      {failure && failure.kind !== "invalid"
-        ? <button type="button" className="pdf-viewer-download" disabled
-          title={failure.kind === "signed-out" ? "Sign in to download" : "Download unavailable"}>Download</button>
-        : <a className="pdf-viewer-download" href={`${fileUrl}&download=1`} download={name}>Download</a>}
-    </header>
-    <Toolbar className="pdf-viewer-toolbar" aria-label="PDF controls">
-      <ToolbarGroup className="pdf-viewer-view-controls" aria-label="View">
-        <ToolbarButton aria-label="Page thumbnails" aria-pressed={showThumbnails} aria-controls="pdf-thumbnails" disabled={!pdf}
-          onClick={() => setShowThumbnails(value => !value)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></svg></ToolbarButton>
-        <ToolbarButton ref={findButton} aria-label="Find in PDF" aria-expanded={findOpen} aria-controls="pdf-find"
-          aria-keyshortcuts="Control+F Meta+F" disabled={!pdf || Boolean(error)}
-          onClick={() => { if (findOpen) closeFind(); else setFindOpen(true); }}><Search size={18} aria-hidden="true" /></ToolbarButton>
-      </ToolbarGroup>
-      <ToolbarGroup className="pdf-viewer-page-controls" aria-label="Page">
-        <ToolbarButton aria-label="Previous page" disabled={!pdf || page <= 1} onClick={() => goToPage(page - 1)}>←</ToolbarButton>
-        <NumberInput className="pdf-viewer-page-field" value={pageInput} min={1} max={pdf?.numPages ?? 1}
-          format={{ useGrouping: false }} disabled={!pdf} onValueChange={setPageInput} onValueCommit={goToPage}>
-          <label htmlFor="pdf-page">Page</label>
-          <ToolbarInput render={<NumberInputControl id="pdf-page" aria-label="Page number" />} />
-          <span className="pdf-viewer-page-count">of {pdf?.numPages ?? "…"}</span>
-        </NumberInput>
-        <ToolbarButton aria-label="Next page" disabled={!pdf || page >= pdf.numPages} onClick={() => goToPage(page + 1)}>→</ToolbarButton>
-      </ToolbarGroup>
-      <ToolbarGroup className="pdf-viewer-zoom-controls" aria-label="Zoom">
-        <ToolbarButton aria-label="Zoom out" disabled={!pdf || zoom <= 0.5} onClick={() => setZoom(value => Math.max(0.5, value - 0.25))}>−</ToolbarButton>
-        <ToolbarButton className="pdf-viewer-fit" disabled={!pdf} onClick={() => setZoom(1)} aria-label="Fit page width">{zoom === 1 ? "Fit width" : `${Math.round(zoom * 100)}%`}</ToolbarButton>
-        <ToolbarButton aria-label="Zoom in" disabled={!pdf || zoom >= 3} onClick={() => setZoom(value => Math.min(3, value + 0.25))}>+</ToolbarButton>
-      </ToolbarGroup>
-    </Toolbar>
+    <PdfViewerToolbar path={path} name={name} fileUrl={fileUrl} downloadUnavailable={downloadUnavailable}
+      pageCount={pdf?.numPages} page={page} pageInput={pageInput} onPageInput={setPageInput} onPage={goToPage}
+      zoom={zoom} onZoom={setZoom} thumbnailsOpen={showThumbnails} onToggleThumbnails={() => setShowThumbnails(value => !value)}
+      findOpen={findOpen} findDisabled={!pdf || Boolean(error)} findButton={findButton}
+      onToggleFind={() => { if (findOpen) closeFind(); else setFindOpen(true); }} />
     <search ref={findBar} id="pdf-find" className="pdf-find" aria-label="Find in PDF" hidden={!findOpen || Boolean(error)}>
       <input ref={findInput} type="search" aria-label="Search PDF text" placeholder="Find text" value={findValue}
         onChange={event => { setSearchStartPage(page); setSelectedMatch(0); setFindValue(event.target.value); }}
@@ -537,9 +496,9 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
       <span className="pdf-find-count" role="status">{pending ? "Searching…" : nextMatch
         ? `${nextMatch.id + 1} of ${orderedMatches.length}` : failed > 0 && failed === (findOnlyPage ? 1 : pdf?.numPages) ? "Search unavailable" : findValue.trim() ? "No matches" : ""}</span>
       <div className="pdf-find-navigation">
-        <button type="button" aria-label="Previous match" disabled={!nextMatch} onClick={() => moveMatch(-1)}><ChevronUp size={18} aria-hidden="true" /></button>
-        <button type="button" aria-label="Next match" disabled={!nextMatch} onClick={() => moveMatch(1)}><ChevronDown size={18} aria-hidden="true" /></button>
-        <button type="button" aria-label="Close find" onClick={closeFind}><X size={18} aria-hidden="true" /></button>
+        <button type="button" aria-label="Previous match" title="Previous match" disabled={!nextMatch} onClick={() => moveMatch(-1)}><ChevronUp size={18} aria-hidden="true" /></button>
+        <button type="button" aria-label="Next match" title="Next match" disabled={!nextMatch} onClick={() => moveMatch(1)}><ChevronDown size={18} aria-hidden="true" /></button>
+        <button type="button" aria-label="Close find" title="Close find" onClick={closeFind}><X size={18} aria-hidden="true" /></button>
       </div>
       {failed > 0 ? <p className="pdf-find-warning" role="status">{failed === 1 ? "1 page could not be searched." : `${failed} pages could not be searched.`}</p> : null}
     </search>
