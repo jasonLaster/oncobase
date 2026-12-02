@@ -8,6 +8,8 @@
   "exports": {
     "./pathology": "./src/pathology/index.ts",
     "./pathology/model": "./src/pathology/model.ts",
+    "./pathology/review": "./src/pathology/review.ts",
+    "./pathology/reviews": "./src/pathology/reviews/index.ts",
     "./pathology/styles.css": "./src/pathology/styles.css",
     ".": {
       "types": "./src/index.ts",

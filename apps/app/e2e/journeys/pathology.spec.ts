@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { keepAllResourceTimings } from "./helpers";
 import type { PathologyRegion, PathologySlide } from "@oncobase/diagnostics/pathology/model";
+import { pathologyReviews } from "@oncobase/diagnostics/pathology/reviews";
+import { mapPoint } from "@oncobase/diagnostics/pathology/review";
 
 const slides: PathologySlide[] = ["a", "b"].map((letter, index) => ({
   slideId: `he-${letter.repeat(20)}`, label: `Synthetic slide ${index + 1}`, accession: `FIXTURE-${index + 1}`, stain: "H&E",
@@ -309,4 +311,89 @@ test("missing shared sources and failed tiles show explicit errors", async ({ pa
   await page.getByRole("button", { name: "Open slide collection" }).click();
   await expect(page.getByTestId("pathology-canvas")).toHaveAttribute("data-render-status", "error");
   await expect(page.getByRole("alert")).toContainText("Some slide tiles could not load.");
+});
+
+// Guided multi-stain review (?review=). Slide ids come from the review definition; tiles and
+// the stain-mask overlay are route mocks, so no slides need to be published to run these.
+const review = pathologyReviews["b6-trop2-her3"];
+const reviewSizes: Record<string, [number, number]> = { trop2: [131811, 70432], her3: [140404, 88027], he: [101735, 77593] };
+const reviewSlides: PathologySlide[] = review.panes.map((pane, i) => ({
+  ...slides[0], slideId: pane.slideId, stain: pane.stain, label: pane.label, sourceSha256: String(i + 1).repeat(64),
+  width: reviewSizes[pane.key][0], height: reviewSizes[pane.key][1], maxLevel: 18, mppX: .262778, mppY: .262778, scanDate: "10/27/2026",
+}));
+const pane = (page: Page, key: string) => page.locator(`[data-pane="${key}"] [data-test-id="pathology-canvas"]`);
+const center = async (page: Page, key: string) => {
+  const canvas = pane(page, key);
+  return { x: Number(await canvas.getAttribute("data-center-x")), y: Number(await canvas.getAttribute("data-center-y")) };
+};
+const inside = (p: { x: number; y: number }, r: { x: number; y: number; width: number; height: number }) =>
+  p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
+
+async function openReview(page: Page) {
+  await fixture(page, reviewSlides);
+  const overlayRequests: string[] = [];
+  const png = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 8; return c.toDataURL("image/png").split(",")[1]; });
+  await page.route("**/api/file?**", route => { overlayRequests.push(route.request().url()); return route.fulfill({ contentType: "image/png", body: Buffer.from(png, "base64") }); });
+  await page.goto("/tools/pathology-viewer?review=b6-trop2-her3");
+  for (const key of ["trop2", "her3", "he"]) await expect(pane(page, key)).toHaveAttribute("data-render-status", "ready");
+  return overlayRequests;
+}
+
+test("guided B6 review flies every pane to an annotation, keeps registered panes in sync, and shows measurement callouts", async ({ page }) => {
+  const failures: string[] = []; page.on("pageerror", e => failures.push(e.message));
+  const overlayRequests = await openReview(page);
+  await expect(page.getByRole("heading", { name: "B6 TROP2 and HER3" })).toBeVisible();
+  await expect(page.getByTestId("pathology-navigator").or(page.getByLabel("Tissue overview navigator"))).toHaveCount(3);
+
+  const focus = review.annotations.find(a => a.id === "focus")!;
+  await page.getByTestId("pathology-review-annotation").filter({ hasText: "Tumor focus" }).click();
+  for (const key of ["trop2", "her3"]) await expect.poll(async () => inside(await center(page, key), focus.rects[key]!)).toBe(true);
+  await expect(page.locator('[data-pane="trop2"] [data-test-id="pathology-callout"]').first()).toHaveText("median DAB OD: 0.19");
+  await expect(page.locator('[data-pane="her3"] [data-test-id="pathology-callout"]').first()).toHaveText("median DAB OD: 0.065");
+  await expect(page.locator('[data-pane="he"] [data-test-id="pathology-region-shape"][data-region-id="focus"]')).toHaveAttribute("data-approximate", "true");
+
+  await page.getByTestId("pathology-review-annotation").filter({ hasText: "Ducts outside the focus (TROP2)" }).click();
+  await expect.poll(async () => inside(await center(page, "trop2"), review.annotations.find(a => a.id === "ducts-trop2")!.rects.trop2!)).toBe(true);
+  await expect(page.locator('[data-pane="trop2"] [data-test-id="pathology-callout"]').filter({ hasText: "stained area outside focus: ~36%" })).toHaveCount(1);
+
+  // Dragging one pane moves the others to the same registered tissue.
+  const box = (await pane(page, "trop2").boundingBox())!;
+  const drag = async () => {
+    await page.mouse.move(box.x + box.width * .5, box.y + box.height * .5); await page.mouse.down();
+    await page.mouse.move(box.x + box.width * .3, box.y + box.height * .4, { steps: 6 }); await page.mouse.up();
+  };
+  const her3Before = await center(page, "her3");
+  await drag();
+  await expect.poll(async () => { const c = await center(page, "her3"); return Math.hypot(c.x - her3Before.x, c.y - her3Before.y); }).toBeGreaterThan(200);
+  await expect.poll(async () => {
+    const t = await center(page, "trop2"), h = await center(page, "her3");
+    const expected = mapPoint(review.panes[0], review.panes[1], t.x, t.y);
+    return Math.hypot(h.x - expected.x, h.y - expected.y);
+  }).toBeLessThan(40);
+
+  await page.getByRole("button", { name: "Sync panes" }).click();
+  const her3Unsynced = await center(page, "her3");
+  await drag();
+  await page.waitForTimeout(400);
+  expect(await center(page, "her3")).toEqual(her3Unsynced);
+
+  await page.getByRole("button", { name: "10× magnification in every pane" }).click();
+  for (const key of ["trop2", "her3", "he"]) await expect(pane(page, key).getByTestId("pathology-magnification")).toHaveText("10.0×");
+  await page.getByTestId("pathology-review-annotation").filter({ hasText: "Tumor cells, 40×" }).click();
+  for (const key of ["trop2", "her3", "he"]) await expect(pane(page, key).getByTestId("pathology-magnification")).toHaveText("40.0×");
+  await page.getByRole("button", { name: "40× magnification in every pane" }).click();
+  for (const key of ["trop2", "her3", "he"]) await expect(pane(page, key).getByTestId("pathology-magnification")).toHaveText("40.0×");
+  await expect(page.getByTestId("pathology-scalebar")).toHaveCount(3);
+
+  await page.getByRole("button", { name: "Stain mask" }).click();
+  await expect.poll(() => overlayRequests.some(url => decodeURIComponent(url).includes("trop2-dab-mask.png"))).toBe(true);
+  await page.getByRole("button", { name: "Markups" }).click();
+  await expect(page.getByTestId("pathology-region-shape")).toHaveCount(0);
+  expect(failures).toEqual([]);
+});
+
+test("a guided review whose slides are not published says so", async ({ page }) => {
+  await fixture(page, slides);
+  await page.goto("/tools/pathology-viewer?review=b6-trop2-her3");
+  await expect(page.getByTestId("pathology-review-unpublished")).toContainText("not published yet");
 });
