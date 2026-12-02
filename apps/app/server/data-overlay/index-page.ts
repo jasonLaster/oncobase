@@ -266,6 +266,7 @@ ${children}
 
 const ICON_SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>';
 const ICON_MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg>';
+const ICON_SYSTEM = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg>';
 
 const DARK_PALETTE = "color-scheme: dark; --fg: #e6e9e7; --bg: #111413; --panel: #171b19; --muted: #99a19c; --line: #2c322f; --soft: #1d2220; --accent: #6cc4a1; --folder: #d9a62e; --code-bg: #0b0e0d;";
 const DATA_REQUEST_HREF = `mailto:jason.laster.11@gmail.com?subject=${encodeURIComponent("Diana TNBC private data request")}&body=${encodeURIComponent("Hi Jason,\n\nI’d like to request access to the following Diana TNBC dataset or folder:\n\n")}`;
@@ -323,7 +324,7 @@ export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, 
   const publicCount = `${countLabel(publicEntries.length + earlierCount - archivedCount)} public${archivedCount ? ` · ${archivedCount} archived` : ""}`;
   const publicTreeHtml = index.publicUnavailable
     ? `<li><p class="note">The public file listing is temporarily unavailable.</p></li>`
-    : publicEntries.length ? renderFolder(publicTree, 0, ["wgs"], "wgs")
+    : publicEntries.length ? renderFolder(publicTree, 2, ["wgs"], "wgs")
     : earlierCount ? "" : `<li><p class="note">No public datasets are listed yet.</p></li>`;
   const earlierTrees = focused ? "" : earlierSources.map(source => {
     const tree = source.files.length ? renderFolder(sources.get(source.id)!, source.id === "inputs" ? 1 : 2, [source.id], source.id) : "";
@@ -401,13 +402,10 @@ header .wrap { display: grid; grid-template-columns: 1fr auto auto; align-items:
 .account :is(.button, button) { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .button, button { font: inherit; font-size: 13px; font-weight: 600; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .75rem; cursor: pointer; text-decoration: none; white-space: nowrap; }
 .button:hover, button:hover { border-color: var(--muted); }
-.theme-picker { display: flex; border: 1px solid var(--line); border-radius: 6px; padding: 0; margin: 0; min-width: 0; overflow: hidden; background: var(--panel); }
-.theme-picker[hidden] { display: none; }
-.sr-only, .theme-picker input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
-.theme-picker label { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; padding-inline: .4rem; color: var(--muted); font-size: 13px; cursor: pointer; }
-.theme-picker svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.theme-picker input:checked + label { background: var(--soft); color: var(--accent); font-weight: 700; }
-.theme-picker input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -3px; }
+.theme-toggle:not([hidden]) { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; color: var(--accent); }
+.theme-toggle svg { display: block; width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle span { display: none; }
+.theme-toggle[data-mode="system"] [data-icon="system"], .theme-toggle[data-mode="light"] [data-icon="light"], .theme-toggle[data-mode="dark"] [data-icon="dark"] { display: block; }
 .request-data { display: inline-flex; align-items: center; min-height: 2.75rem; background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .request-data:hover { text-decoration: underline; }
 .files-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
@@ -434,7 +432,8 @@ section.block { margin-top: 3.5rem; }
 .download-guide .panel { margin-top: .5rem; }
 .breadcrumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; font-size: 14px; overflow-wrap: anywhere; }
 .hero h1 { overflow-wrap: anywhere; }
-.folder-meta a { display: inline-block; padding-inline: .3rem; margin-inline-start: .3rem; }
+.folder-meta { display: flex; align-items: baseline; gap: .5rem; }
+.folder-meta a { margin-inline-start: auto; }
 .panel { background: var(--code-bg); color: var(--code-fg); border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgb(0 0 0 / .12); }
 .panel-bar { display: flex; justify-content: space-between; align-items: center; padding: .5rem .5rem .5rem 1rem; border-bottom: 1px solid rgb(255 255 255 / .08); font-size: 11px; color: var(--code-muted); }
 .panel-bar button { background: transparent; color: var(--code-fg); border-color: rgb(255 255 255 / .2); font-size: 11px; padding: .2rem .6rem; }
@@ -507,11 +506,11 @@ footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 <body>
 <header><div class="wrap">
 <a class="brand" href="/"><span class="mark" aria-hidden="true">D</span>Diana TNBC data</a>
-<fieldset class="theme-picker" hidden>
-<legend class="sr-only">Color theme</legend>
-<input type="radio" name="theme" id="theme-light" value="light"><label for="theme-light">${ICON_SUN}<span class="sr-only">Light</span></label>
-<input type="radio" name="theme" id="theme-dark" value="dark"><label for="theme-dark">${ICON_MOON}<span class="sr-only">Dark</span></label>
-</fieldset>
+<button class="theme-toggle" type="button" hidden>
+<span data-icon="system">${ICON_SYSTEM}</span>
+<span data-icon="light">${ICON_SUN}</span>
+<span data-icon="dark">${ICON_MOON}</span>
+</button>
 <div class="account">${account}</div>
 </div></header>
 <main class="wrap">
@@ -553,20 +552,28 @@ ${focused ? "" : `<nav class="archive-links" aria-label="Earlier downloads"><a h
 <footer><div class="wrap"><span class="mono">DIANA TNBC DATA</span><nav><a href="/index.json">index.json</a><a href="https://diana-tnbc.com">diana-tnbc.com</a></nav></div></footer>
 <script>
 (() => {
-  const theme = document.querySelector(".theme-picker");
+  const theme = document.querySelector(".theme-toggle");
   const root = document.documentElement;
-  const systemDark = matchMedia("(prefers-color-scheme: dark)");
+  const modes = ["system", "light", "dark"];
+  const names = { system: "System", light: "Light", dark: "Dark" };
+  const nextMode = () => modes[(modes.indexOf(root.dataset.theme || "system") + 1) % modes.length];
   const syncTheme = () => {
-    const active = root.dataset.theme || (systemDark.matches ? "dark" : "light");
-    theme.querySelector("#theme-" + active).checked = true;
+    const active = root.dataset.theme || "system";
+    theme.dataset.mode = active;
+    const label = "Theme: " + names[active] + ". Switch to " + names[nextMode()];
+    theme.setAttribute("aria-label", label);
+    theme.title = label;
   };
-  theme.addEventListener("change", event => {
-    const selected = event.target.value;
-    if (selected !== "light" && selected !== "dark") return;
-    root.dataset.theme = selected;
-    try { localStorage.setItem("diana-data-theme", selected); } catch {}
+  theme.addEventListener("click", () => {
+    const selected = nextMode();
+    if (selected === "system") delete root.dataset.theme;
+    else root.dataset.theme = selected;
+    try {
+      if (selected === "system") localStorage.removeItem("diana-data-theme");
+      else localStorage.setItem("diana-data-theme", selected);
+    } catch {}
+    syncTheme();
   });
-  systemDark.addEventListener("change", syncTheme);
   syncTheme();
   theme.hidden = false;
   const tree = document.getElementById("file-tree");
