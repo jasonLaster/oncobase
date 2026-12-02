@@ -231,6 +231,7 @@ export function enhanceSmartTableElement(
 
   const layoutCleanup = installSmartTableLayout(table, wrapper, {
     persistenceKey: options.persistenceKey,
+    autoSizeColumns: layoutAdapter.autoSizeColumns,
   });
   const resizeCleanup = attachSmartResizeHandles(table, {
     persistenceKey: options.persistenceKey,

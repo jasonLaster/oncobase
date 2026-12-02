@@ -29,6 +29,10 @@
 }
 
 .diagnostics-count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  min-inline-size: 7rem;
+  text-align: center;
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--muted-foreground);
@@ -38,6 +42,7 @@
   white-space: nowrap;
 }
 
+.diagnostics-imaging-loading,
 .diagnostics-load-error {
   margin-inline: auto;
   max-width: 72rem;

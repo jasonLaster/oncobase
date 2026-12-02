@@ -19,6 +19,7 @@ import { pathologyCollectionHref, pathologyCollections } from "../pathology/coll
 
 export interface DiagnosticImagingProps {
   comparisons: DiagnosticComparisonManifest[];
+  loading?: boolean;
   studies: DiagnosticStudy[];
   pathologySlides?: PathologySlide[];
   pathologyError?: boolean;
@@ -41,6 +42,7 @@ interface ImagingEntry {
 
 export function DiagnosticImaging({
   comparisons,
+  loading = false,
   studies,
   pathologySlides = [],
   pathologyError = false,
@@ -79,7 +81,7 @@ export function DiagnosticImaging({
           <h1>Imaging</h1>
           <p>Imaging and pathology slides with linked reports and source files.</p>
         </div>
-        <span className="diagnostics-count">{entries.length} studies</span>
+        <span className="diagnostics-count">{loading ? "—" : entries.length} studies</span>
       </header>
 
       {pathologyError ? (
@@ -87,15 +89,16 @@ export function DiagnosticImaging({
           Pathology slides could not load. {onRetryPathology ? <button onClick={onRetryPathology} type="button">Retry</button> : null}
         </p>
       ) : null}
-      <DiagnosticStudiesTable studies={entries} />
-      <section className="diagnostics-mobile-list" data-test-id="diagnostics-mobile-list">
-        {entries.map((study) => (
-          <DiagnosticStudyCard
-            key={study.id}
-            study={study}
-          />
-        ))}
-      </section>
+      {loading ? (
+        <div className="diagnostics-imaging-loading" role="status">Loading imaging studies…</div>
+      ) : (
+        <>
+          <DiagnosticStudiesTable studies={entries} />
+          <section className="diagnostics-mobile-list" data-test-id="diagnostics-mobile-list">
+            {entries.map((study) => <DiagnosticStudyCard key={study.id} study={study} />)}
+          </section>
+        </>
+      )}
     </article>
   );
 }

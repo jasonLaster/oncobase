@@ -21,17 +21,17 @@ export function DiagnosticImagingPage() {
     const value = params.toString();
     return value ? `?${value}` : "";
   }, [studySet]);
-  const { data: studiesPayload } = useSWR<DiagnosticStudiesPayload>(
+  const { data: studiesPayload, isLoading: studiesLoading } = useSWR<DiagnosticStudiesPayload>(
     `/api/diagnostic-studies${query}`,
     fetchJson,
     { revalidateOnFocus: false },
   );
-  const { data: comparisonsPayload } = useSWR<{ comparisons: DiagnosticComparisonManifest[] }>(
+  const { data: comparisonsPayload, isLoading: comparisonsLoading } = useSWR<{ comparisons: DiagnosticComparisonManifest[] }>(
     `/api/dicom/comparisons${query}`,
     fetchJson,
     { revalidateOnFocus: false },
   );
-  const { data: pathologyPayload, error: pathologyError, mutate: reloadPathology } = useSWR<{ slides: PathologySlide[] }>(
+  const { data: pathologyPayload, isLoading: pathologyLoading, error: pathologyError, mutate: reloadPathology } = useSWR<{ slides: PathologySlide[] }>(
     "/api/pathology/slides",
     fetchJson,
     { revalidateOnFocus: false },
@@ -39,6 +39,7 @@ export function DiagnosticImagingPage() {
 
   return (
     <DiagnosticImaging
+      loading={studiesLoading || comparisonsLoading || pathologyLoading}
       comparisons={comparisonsPayload?.comparisons ?? []}
       pathologySlides={pathologyPayload?.slides ?? []}
       pathologyError={Boolean(pathologyError)}

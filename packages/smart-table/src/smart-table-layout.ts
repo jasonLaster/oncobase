@@ -64,6 +64,7 @@ interface TablePlan {
 
 interface SmartTableOptions {
   persistenceKey?: string;
+  autoSizeColumns?: boolean;
 }
 
 const canvas =
@@ -850,7 +851,7 @@ export function installSmartTableLayout(
       return;
     }
 
-    if (restorePersistedState()) {
+    if (restorePersistedState() || options.autoSizeColumns === false) {
       return;
     }
 
@@ -944,7 +945,7 @@ export function attachSmartResizeHandles(
     const onMouseDown = (event: MouseEvent) => {
       event.preventDefault();
 
-      const widths = readCurrentWidths(table, headerCells.length);
+      const widths = readCurrentWidths(table, headerCells.length).map(roundWidth);
       const cols = ensureColgroup(table, headerCells.length);
       widths.forEach((width, widthIndex) => {
         const col = cols[widthIndex];
@@ -961,7 +962,7 @@ export function attachSmartResizeHandles(
       const startX = event.clientX;
       const startWidth = widths[columnIndex] ?? cell.getBoundingClientRect().width;
       const startTableWidth = widths.reduce((sum, width) => sum + width, 0);
-      const nextWidths = widths.map((width) => roundWidth(width));
+      const nextWidths = [...widths];
       let pendingWidth = startWidth;
       let appliedWidth = roundWidth(startWidth);
       let frame = 0;

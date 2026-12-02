@@ -352,32 +352,34 @@ function WikiFilePaletteDialog({
               <span aria-label="Finding recommended pages" className="wiki-shell-file-palette-spinner" role="status" />
             ) : searchIcon}
           </WikiCommandSearch>
-          <WikiCommandEmpty>
-            {(state) =>
-              state.loading ? (
-                <>
-                  {loadingIcon}
-                  <span>Loading pages...</span>
-                </>
-              ) : state.empty ? (
-                "No pages found."
-              ) : null
-            }
-          </WikiCommandEmpty>
-          <WikiCommandList
-            className="wiki-shell-file-palette-list"
-            id="page-palette-list"
-            ref={setListElement}
-          >
-            {() => (
-              <WikiFilePaletteEntries
-                pageIcon={pageIcon}
-                rows={visibleRows}
-                rowVirtualizer={rowVirtualizer}
-                valueMode={query ? "slug" : "label"}
-              />
-            )}
-          </WikiCommandList>
+          <div className="wiki-shell-file-palette-results">
+            <WikiCommandEmpty>
+              {(state) =>
+                state.loading ? (
+                  <>
+                    {loadingIcon}
+                    <span>Loading pages...</span>
+                  </>
+                ) : state.empty ? (
+                  "No pages found."
+                ) : null
+              }
+            </WikiCommandEmpty>
+            <WikiCommandList
+              className="wiki-shell-file-palette-list"
+              id="page-palette-list"
+              ref={setListElement}
+            >
+              {() => (
+                <WikiFilePaletteEntries
+                  pageIcon={pageIcon}
+                  rows={visibleRows}
+                  rowVirtualizer={rowVirtualizer}
+                  valueMode={query ? "slug" : "label"}
+                />
+              )}
+            </WikiCommandList>
+          </div>
         </Command>
         {footer === false ? null : (
           <WikiCommandFooter>

@@ -28,6 +28,8 @@ type SmartTableObserveOverlayContext = SmartTableElementContext & {
 };
 
 export interface SmartTableLayoutAdapter {
+  /** Keep browser sizing when the host presents tables before enhancement. */
+  autoSizeColumns?: boolean;
   shouldUseOverlay?: () => boolean;
   getVerticalScrollContainer?: (node: HTMLElement) => HTMLElement;
   getExpandedBleed?: (context: SmartTableElementContext) => SmartTableBleed | null;

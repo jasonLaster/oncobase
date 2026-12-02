@@ -1573,9 +1573,20 @@ html[data-initial-sidebar-state="collapsed"]
   padding: 0.25rem 0.75rem 0.5rem;
 }
 
+.wiki-shell-file-palette-results {
+  --palette-results-height: min(60dvh, 18rem);
+  display: grid;
+  block-size: var(--palette-results-height);
+}
+
+.wiki-shell-file-palette-results > * {
+  grid-area: 1 / 1;
+  min-block-size: 0;
+}
+
 .wiki-shell-file-palette .wiki-shell-command-list {
   margin-inline: 0.25rem;
-  max-height: min(60dvh, 18rem);
+  max-height: var(--palette-results-height);
   overflow-x: hidden;
   overflow-y: auto;
   padding-inline: 0.5rem;
@@ -2209,8 +2220,8 @@ html[data-initial-sidebar-state="collapsed"]
 }
 
 @media (max-width: 767px) {
-  .wiki-shell-file-palette .wiki-shell-command-list {
-    max-height: min(60dvh, 31.65625rem);
+  .wiki-shell-file-palette-results {
+    --palette-results-height: min(60dvh, 31.65625rem);
   }
 
   .wiki-shell-page-header {

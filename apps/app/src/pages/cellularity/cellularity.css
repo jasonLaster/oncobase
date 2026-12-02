@@ -337,6 +337,8 @@
   outline-offset: 2px;
 }
 
+.cel-card { font-variant-numeric: tabular-nums; }
+
 .cel-canvas-wrap {
   position: relative;
   background: var(--cel-canvas-bg);
@@ -453,6 +455,13 @@
   background: var(--panel-alt);
   border-radius: 8px;
   padding: 8px 10px;
+}
+
+.cel-block-report-note {
+  color: var(--text-muted);
+  font-size: 13.2px;
+  margin: 8px 0 4px;
+  min-block-size: 1lh;
 }
 
 .cel-stat-mini .lbl {

@@ -61,6 +61,13 @@
   animation: reader-breathe 2.4s ease-in-out infinite;
 }
 
+/* Natural reader table widths need whole words as their minimum. Dragged
+   columns retain the table package's wrapping inside the specified width. */
+[data-test-id="document-article"] .wiki-markdown table:not([data-smart-table-locked]) :is(th, td) {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 .reader-navigation-status {
   display: flex;
   align-items: center;
@@ -78,6 +85,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+}
+
+.reader-navigation-status-detail {
+  justify-content: flex-end;
+  min-inline-size: 4.5rem;
 }
 
 .reader-navigation-status-detail:not(:empty),
@@ -439,6 +451,28 @@
 
 #roles .admin-table-wrap table {
   min-width: 1120px;
+}
+
+.admin-roles-table,
+.admin-users-table {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+
+.admin-roles-table th:last-child {
+  width: 10rem;
+}
+
+.admin-users-table th:first-child {
+  width: 5rem;
+}
+
+.admin-users-table th:last-child {
+  width: 14rem;
+}
+
+#roles .admin-heading-row .admin-muted {
+  font-variant-numeric: tabular-nums;
 }
 
 #pages .admin-table-wrap table {

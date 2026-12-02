@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Carousel,
   CarouselContent,
@@ -74,12 +74,17 @@ export function ImageTheaterModal({
       alt={item.alt}
       className="wiki-image-theater__image"
       loading={item.src === image.src ? "eager" : "lazy"}
+      style={item.aspectRatio ? { "--wiki-image-theater-aspect-ratio": item.aspectRatio } as CSSProperties : undefined}
+      data-image-sizing={item.aspectRatio ? undefined : "pending"}
       onLoad={({ currentTarget }) => {
+        if (item.aspectRatio) return;
         const { naturalWidth, naturalHeight } = currentTarget;
         if (naturalWidth && naturalHeight) {
           currentTarget.style.setProperty("--wiki-image-theater-aspect-ratio", String(naturalWidth / naturalHeight));
         }
+        currentTarget.removeAttribute("data-image-sizing");
       }}
+      onError={({ currentTarget }) => currentTarget.removeAttribute("data-image-sizing")}
       src={item.src}
     />
   );

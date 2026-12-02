@@ -74,6 +74,7 @@ function scheduleAnimationFrame(callback: () => void) {
 }
 
 export const wikiViteSmartTableLayoutAdapter: SmartTableLayoutAdapter = {
+  autoSizeColumns: false,
   shouldUseOverlay() {
     return window.matchMedia("(min-width: 1024px)").matches;
   },

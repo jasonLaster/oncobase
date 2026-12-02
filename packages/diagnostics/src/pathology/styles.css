@@ -86,6 +86,7 @@
 .pathology-region-editor label { display: block; font-size: 11px; color: var(--p-muted); margin-bottom: 12px; }
 .pathology-region-editor input:not([type="color"]), .pathology-region-editor textarea { display: block; width: 100%; border: 1px solid var(--p-border); border-radius: 5px; padding: 7px; margin-top: 4px; color: var(--p-text); background: var(--p-surface); }.pathology-region-editor textarea { resize: vertical; }
 .pathology-region-editor input[type="color"] { display: block; margin-top: 4px; width: 40px; height: 28px; border: 0; background: none; }
+.pathology-layout > .pathology-empty { grid-column: 1 / -1; }
 .pathology-empty { margin: auto; text-align: center; padding: 24px; }.pathology-empty h2 { font-size: 20px; }.pathology-empty a { margin-left: 12px; }
 @media (min-width: 1800px) { .pathology-layout { grid-template-columns: 250px minmax(0, 1fr) 280px; } }
 @media (max-width: 1150px) { .pathology-layout { grid-template-columns: 185px minmax(0, 1fr) 218px; }.pathology-slide-card img { height: 96px; }.pathology-compare-label { margin-left: 0; }.pathology-toolbar { gap: 5px; }.pathology-canvas { --p-navigator-height: 88px; }.pathology-navigator { width: 125px !important; } }

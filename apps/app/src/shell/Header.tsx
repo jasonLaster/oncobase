@@ -188,7 +188,10 @@ function useWikiAuthState() {
   // `authProviders` comes from a server that predates Google sign-in.
   const [authProviders, setAuthProviders] = useState<WikiAuthProviders>({ google: true, password: true });
   const identityPending = useWikiIdentityPending();
-  const accountPending = identityPending;
+  // The reader identity can settle before the separate account request. An
+  // authenticated reader should keep the prompt hidden through both handoffs.
+  const identity = useWikiSession();
+  const accountPending = identityPending || identity?.authenticated === true;
 
   useEffect(() => {
     let cancelled = false;

@@ -459,9 +459,14 @@ function GeneLegend({ gene, meta, values, layer, lookup }: { gene: string; meta?
       <div className="sc-gradient" style={{ background: EXPRESSION_GRADIENT_CSS }} aria-hidden="true" />
       <div className="sc-gradient-scale sc-small sc-muted">
         <span>low</span>
-        <span>{values ? `high (${values.max.toFixed(1)} log-normalized)` : "high"}</span>
+        <span className="sc-gradient-value"><span>{values?.max.toFixed(1) ?? "—"}</span> log-normalized</span>
+        <span>high</span>
       </div>
-      <p className="sc-small sc-muted"><span className="sc-swatch sc-swatch-zero" /> grey = no {gene} RNA counted. {layer === "raw" ? "Raw counts, before background removal." : "Background-corrected counts."}</p>
+      <p className="sc-small sc-muted"><span className="sc-swatch sc-swatch-zero" /> grey = no {gene} RNA counted.</p>
+      <p className="sc-small sc-muted sc-count-description">
+        <span aria-hidden={layer !== "raw"}>Raw counts, before background removal.</span>
+        <span aria-hidden={layer === "raw"}>Background-corrected counts.</span>
+      </p>
     </div>
   );
 }

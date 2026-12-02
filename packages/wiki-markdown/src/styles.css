@@ -725,8 +725,15 @@
   max-height: 100%;
   object-fit: contain;
   pointer-events: auto;
-  /* Fit the element itself so any space around the image hits the scrim. */
-  width: min(100%, calc(100cqh * var(--wiki-image-theater-aspect-ratio, 1)));
+  /* Size the actual hit area before decode when the opener has dimensions.
+     An image with unknown dimensions joins the already-sized stage after load. */
+  aspect-ratio: var(--wiki-image-theater-aspect-ratio, auto);
+  max-width: 100%;
+  width: min(100%, calc(100cqh * var(--wiki-image-theater-aspect-ratio)));
+}
+
+.wiki-image-theater__image[data-image-sizing="pending"] {
+  visibility: hidden;
 }
 
 /* ---- Mobile markdown tables (<=640px) ----

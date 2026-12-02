@@ -804,9 +804,7 @@ export function ChatInterface({
 
   return (
     <div
-      className={`flex flex-col h-full w-full relative ${
-        showEmptyState ? "" : "max-w-3xl mx-auto"
-      }`}
+      className="relative mx-auto flex h-full w-full max-w-3xl flex-col"
       data-test-id="chat-interface"
       data-chat-status={status}
       data-chat-conversation-id={activeConvId ?? "new"}
@@ -816,8 +814,8 @@ export function ChatInterface({
           className="flex-1 min-h-0 flex flex-col w-full overflow-y-auto"
           data-test-id="chat-empty-state"
         >
-          <div className="w-full px-4 sm:px-6 pt-16 sm:pt-24 pb-24 sm:pb-32 flex flex-col items-center">
-            <div className="w-full max-w-2xl flex flex-col gap-6">
+          <div className="w-full px-2 sm:px-4 pt-16 sm:pt-24 pb-24 sm:pb-32 flex flex-col items-center">
+            <div className="w-full flex flex-col gap-6">
               <div className="space-y-2 text-center">
                 <h2 className="font-semibold text-2xl sm:text-3xl tracking-tight text-[var(--foreground)]">
                   {copy.emptyStateTitle}
@@ -838,7 +836,7 @@ export function ChatInterface({
         <>
       <ScrollArea stickToEnd className="relative min-h-0 min-w-0 flex-1 overflow-y-hidden">
         <ScrollAreaViewport
-          className="size-full [scrollbar-gutter:stable_both-edges]"
+          className="size-full"
           role="log"
           aria-label="Conversation"
           aria-live="polite"

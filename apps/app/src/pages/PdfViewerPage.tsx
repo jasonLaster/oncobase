@@ -64,8 +64,8 @@ function pageScale(size: PageSize, width: number, zoom: number) {
  * the scrollbar and page offsets are stable; the canvas and text layer render
  * only while the sheet is near the viewport and are released when it leaves.
  */
-function PdfPageView({ pdf, number, size, scale, root, onRendered, onError }: {
-  pdf: PDFDocumentProxy; number: number; size: PageSize; scale: number;
+function PdfPageView({ pdf, number, size, scale, zoom, root, onRendered, onError }: {
+  pdf: PDFDocumentProxy; number: number; size: PageSize; scale: number; zoom: number;
   root: HTMLDivElement | null;
   onRendered: (page: number, done: boolean) => void;
   onError: (page: number, cause: unknown, context: ReportContext) => void;
@@ -74,8 +74,6 @@ function PdfPageView({ pdf, number, size, scale, root, onRendered, onError }: {
   const canvas = useRef<HTMLCanvasElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const [nearby, setNearby] = useState(false);
-  const width = size.width * scale;
-  const height = size.height * scale;
 
   useEffect(() => {
     const element = paper.current;
@@ -133,8 +131,11 @@ function PdfPageView({ pdf, number, size, scale, root, onRendered, onError }: {
     text.current?.replaceChildren();
   }, [nearby]);
 
-  return <div ref={paper} className="pdf-viewer-paper" data-page={number} style={{ width, height }}>
-    <canvas ref={canvas} role="img" aria-label={`Page ${number} of ${pdf.numPages}`} style={{ width, height }} />
+  // The paper follows the content width immediately. Canvas rendering can
+  // then catch up without a second change to the paper's outer dimensions.
+  const width = `calc(min(max(160px, 100cqw - 32px), ${size.width * 1.5}px) * ${zoom})`;
+  return <div ref={paper} className="pdf-viewer-paper" data-page={number} style={{ width, aspectRatio: size.width / size.height }}>
+    <canvas ref={canvas} role="img" aria-label={`Page ${number} of ${pdf.numPages}`} />
     <div ref={text} className="textLayer" />
   </div>;
 }
@@ -382,7 +383,7 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
           format={{ useGrouping: false }} disabled={!pdf} onValueChange={setPageInput} onValueCommit={goToPage}>
           <label htmlFor="pdf-page">Page</label>
           <ToolbarInput render={<NumberInputControl id="pdf-page" aria-label="Page number" />} />
-          <span>of {pdf?.numPages ?? "…"}</span>
+          <span className="pdf-viewer-page-count">of {pdf?.numPages ?? "…"}</span>
         </NumberInput>
         <ToolbarButton aria-label="Next page" disabled={!pdf || page >= pdf.numPages} onClick={() => goToPage(page + 1)}>→</ToolbarButton>
       </ToolbarGroup>
@@ -393,12 +394,13 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
       </ToolbarGroup>
     </Toolbar>
     <div className="pdf-viewer-body">
-    {pdf && !error ? <nav ref={setRail} id="pdf-thumbnails" className="pdf-viewer-thumbnails" aria-label="Page thumbnails" hidden={!showThumbnails}>
-      {sizes.map((size, index) => <button key={index} type="button" data-thumbnail={index + 1} aria-label={`Go to page ${index + 1}`}
+    {!error ? <nav ref={setRail} id="pdf-thumbnails" className="pdf-viewer-thumbnails" aria-label="Page thumbnails" aria-busy={!pdf}
+      hidden={!showThumbnails}>
+      {pdf ? sizes.map((size, index) => <button key={index} type="button" data-thumbnail={index + 1} aria-label={`Go to page ${index + 1}`}
         aria-current={page === index + 1 ? "page" : undefined} onClick={() => goToPage(index + 1)}>
         <PdfThumbnail pdf={pdf} number={index + 1} size={size} root={rail} />
         <span aria-hidden="true">{index + 1}</span>
-      </button>)}
+      </button>) : null}
     </nav> : null}
     <div className="pdf-viewer-content" ref={setContainer} tabIndex={0} aria-label="PDF pages" onScroll={syncPageFromScroll}>
       {error ? <div className="pdf-viewer-message" role={failure?.kind === "checking" ? "status" : "alert"} data-pdf-viewer-failure={failure?.kind}>
@@ -419,7 +421,7 @@ function PdfDocument({ path, version }: { path: string; version: string | null }
       {!error && !pdf ? <p className="pdf-viewer-message" role="status">Opening PDF…</p> : null}
       <div className="pdf-viewer-pages" hidden={!pdf || Boolean(error)} aria-busy={pdf ? !rendered.has(page) : undefined}>
         {pdf ? sizes.map((size, index) => <PdfPageView key={index} pdf={pdf} number={index + 1} size={size}
-          scale={pageScale(size, width, zoom)} root={container} onRendered={markRendered} onError={reportPageError} />) : null}
+          scale={pageScale(size, width, zoom)} zoom={zoom} root={container} onRendered={markRendered} onError={reportPageError} />) : null}
       </div>
     </div>
     </div>

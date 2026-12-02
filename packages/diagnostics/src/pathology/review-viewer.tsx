@@ -82,11 +82,12 @@ export function PathologyReviewViewer({ review, resolveAsset = path => path, bac
       <a href={backHref} className="pathology-back" aria-label="Back to slide collection"><ArrowLeft size={18} /><span>Slides</span></a>
       <div className="pathology-heading"><span className="pathology-eyebrow">{review.eyebrow}</span><h1>{review.title}</h1></div>
     </header>
-    {error ? <div className="pathology-empty" role="alert"><h2>Slides could not load</h2><p>Check your connection or sign in again.</p><button onClick={() => void mutate()}>Retry</button></div>
-      : !data ? <div className="pathology-empty" role="status">Loading slides…</div>
-      : !resolved.length ? <div className="pathology-empty" role="alert" data-test-id="pathology-review-unpublished"><h2>These slides are not published yet</h2>
-        <p>The review needs {review.panes.map(p => p.stain).join(", ")} slides that this site does not serve yet.</p></div>
-      : <div className="pathology-layout pathology-guided-layout">
+    <div className="pathology-layout pathology-guided-layout">
+      {error ? <div className="pathology-empty" key="error" role="alert"><h2>Slides could not load</h2><p>Check your connection or sign in again.</p><button onClick={() => void mutate()}>Retry</button></div>
+        : !data ? <div className="pathology-empty" key="loading" role="status">Loading slides…</div>
+        : !resolved.length ? <div className="pathology-empty" key="unpublished" role="alert" data-test-id="pathology-review-unpublished"><h2>These slides are not published yet</h2>
+          <p>The review needs {review.panes.map(p => p.stain).join(", ")} slides that this site does not serve yet.</p></div>
+        : <>
         <section className="pathology-review" aria-label="Synced slide review">
           <div className="pathology-toolbar" role="toolbar" aria-label="Review tools">
             <div className="pathology-tool-group">
@@ -134,6 +135,7 @@ export function PathologyReviewViewer({ review, resolveAsset = path => path, bac
             <dl>{finding.values.map(v => <div key={v.pane}><dt>{review.panes.find(p => p.key === v.pane)?.stain}</dt><dd>{v.value}</dd></div>)}</dl></li>)}</ul>
           <p className="pathology-guided-source">{review.source}</p>
         </aside>
-      </div>}
+        </>}
+    </div>
   </div>;
 }

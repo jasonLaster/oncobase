@@ -210,7 +210,7 @@ export function DicomCompareClient({
     return `/api/diagnostic-studies${query ? `?${query}` : ""}`;
   }, [initialStudySet]);
 
-  const { data: diagnosticStudiesPayload } = useSWR<DiagnosticStudiesPayload>(
+  const { data: diagnosticStudiesPayload, error: diagnosticStudiesError } = useSWR<DiagnosticStudiesPayload>(
     diagnosticStudiesUrl,
     fetchJson,
     { revalidateOnFocus: false },
@@ -872,17 +872,17 @@ export function DicomCompareClient({
     <div data-test-id="dicom-comparison" className="@container/compare flex h-full min-h-0 flex-col overflow-hidden bg-[#08090a] text-zinc-100">
       <header className="shrink-0 border-b border-white/10 bg-[#11151a] px-3 py-2 @5xl/compare:px-4">
         <div className="flex flex-col gap-2 @5xl/compare:flex-row @5xl/compare:items-center @5xl/compare:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-base font-semibold tracking-normal @5xl/compare:text-lg">
+          <div className="w-full min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-normal @5xl/compare:text-lg" title={comparison?.label}>
                 {comparison?.label ?? "DICOM comparison"}
               </h1>
-              <Badge variant="outline" className="border-white/15 text-zinc-300">
+              <Badge variant="outline" className="w-15 shrink-0 justify-center border-white/15 text-zinc-300">
                 {comparison?.modality ?? "DICOM"}
               </Badge>
               <Badge
                 variant="outline"
-                className={cn("border-white/15", matchStateClass(matchInfo.state))}
+                className={cn("min-w-[min(36vw,9rem)] shrink-0 justify-center border-white/15 tabular-nums", matchStateClass(matchInfo.state))}
                 data-test-id="dicom-compare-match-state"
               >
                 {matchLabel}
@@ -899,7 +899,7 @@ export function DicomCompareClient({
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(540px,1fr)_auto] overflow-y-auto @min-[600px]/compare:grid-rows-[auto_minmax(320px,1fr)_auto] @5xl/compare:grid-cols-[260px_minmax(0,1fr)_300px] @5xl/compare:grid-rows-none @5xl/compare:overflow-hidden">
+      <div className="grid min-h-0 flex-1 grid-rows-[7rem_minmax(540px,1fr)_auto] overflow-y-auto @min-[600px]/compare:grid-rows-[7rem_minmax(320px,1fr)_auto] @5xl/compare:grid-cols-[260px_minmax(0,1fr)_300px] @5xl/compare:grid-rows-none @5xl/compare:overflow-hidden">
         <aside className="min-h-0 overflow-x-auto border-b border-white/10 bg-[#11151a] @5xl/compare:overflow-y-auto @5xl/compare:border-r @5xl/compare:border-b-0">
           <div className="flex gap-2 p-2.5 @5xl/compare:block @5xl/compare:space-y-2 @5xl/compare:p-3">
             {resolvedPairs.map((resolved) => {
@@ -1136,7 +1136,7 @@ export function DicomCompareClient({
               </section>
             ) : null}
 
-            {comparison?.reportAnchors.length ? (
+            {(catalog || catalogError || diagnosticStudiesError) && comparison?.reportAnchors.length ? (
               <section>
                 <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-300 uppercase">
                   <FileText className="size-4" />
@@ -1163,7 +1163,7 @@ export function DicomCompareClient({
               </section>
             ) : null}
 
-            {comparison?.precomputedPanels.length ? (
+            {(catalog || catalogError || diagnosticStudiesError) && comparison?.precomputedPanels.length ? (
               <section>
                 <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-300 uppercase">
                   <LinkIcon className="size-4" />

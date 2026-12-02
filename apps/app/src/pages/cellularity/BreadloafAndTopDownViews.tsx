@@ -686,9 +686,11 @@ export function BlockInspector({
         </span>
       </div>
 
-      {grid.aligned ? (
+      {Object.values(data.grids).some((item) => item.aligned) ? (
         <div
+          aria-hidden={!grid.aligned}
           style={{
+            visibility: grid.aligned ? undefined : "hidden",
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
@@ -777,7 +779,7 @@ export function BlockInspector({
         <div className="cel-stat-mini"><div className="lbl">Keratin+ / Tissue area</div><div className="val">{row.keratin_mm2.toFixed(2)} / {row.specimen_mm2.toFixed(0)} mm²</div></div>
       </div>
 
-      <p style={{ fontSize: 13.2, color: "var(--text-muted)", margin: "8px 0 4px" }}>
+      <p className="cel-block-report-note">
         {slice ? slice.report_note : data.non_bed_notes[selectedBlock] ?? ""}
       </p>
       {grid.align_note ? (

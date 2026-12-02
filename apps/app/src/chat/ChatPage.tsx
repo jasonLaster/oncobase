@@ -19,7 +19,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { api } from "../../convex/_generated/api.js";
 import type { Id } from "../../convex/_generated/dataModel.js";
 import { useWikiSession } from "../wiki-context";
-import { ChatProviders } from "./ChatProviders";
+import { ChatProviders, loadChatMarkdown } from "./ChatProviders";
 
 const PANEL_WIDTH_STORAGE_KEY = "oncobase:wiki-edit-panel-width-pct";
 const DEFAULT_PANEL_WIDTH_PCT = 58;
@@ -169,6 +169,7 @@ function ChatWorkspace() {
 }
 
 export function ChatPage() {
+  useEffect(() => { void loadChatMarkdown().catch(() => {}); }, []);
   return (
     <ChatProviders>
       <WikiEditReviewProvider>

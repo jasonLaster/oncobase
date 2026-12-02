@@ -649,6 +649,10 @@ export function EducationApp() {
                     <Link className="edu-start" to={educationHref(start.slug)}>
                       Start learning <ArrowRight size={17} />
                     </Link>
+                  ) : manifest.loading ? (
+                    <span className="edu-start edu-start-placeholder" aria-hidden="true">
+                      Start learning <ArrowRight size={17} />
+                    </span>
                   ) : null}
                   <a href="#education-topics" className="edu-browse">
                     Explore the library <ChevronDown size={16} />
@@ -717,13 +721,15 @@ export function EducationApp() {
                   </p>
                 ) : null}
               </section>
-              <footer className="edu-home-footer">
-                <BookOpen size={18} />
-                <p>
-                  Curriculum, visual explanations, and resources. All freely
-                  accessible.
-                </p>
-              </footer>
+              {manifest.loading ? null : (
+                <footer className="edu-home-footer">
+                  <BookOpen size={18} />
+                  <p>
+                    Curriculum, visual explanations, and resources. All freely
+                    accessible.
+                  </p>
+                </footer>
+              )}
             </>
           )}
         </main>

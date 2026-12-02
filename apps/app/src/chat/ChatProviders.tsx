@@ -60,10 +60,9 @@ function ChatLink({
 // renders the chat sheet through it), so pulling WikiMarkdown in statically
 // would drag react-markdown and its remark/vfile graph into the shell bundle.
 // Chat transcripts only need the renderer once a conversation is on screen.
+export const loadChatMarkdown = () => import("@oncobase/wiki-markdown/browser");
 const LazyWikiMarkdown = lazy(() =>
-  import("@oncobase/wiki-markdown/browser").then((module) => ({
-    default: module.WikiMarkdown,
-  })),
+  loadChatMarkdown().then((module) => ({ default: module.WikiMarkdown })),
 );
 
 function ChatMarkdownRenderer({
@@ -74,11 +73,12 @@ function ChatMarkdownRenderer({
   disableAnchors?: boolean;
   isStreaming?: boolean;
 }) {
+  const fallback = <div className="wiki-markdown"><p className="whitespace-pre-wrap">{content}</p></div>;
   return (
-    <Suspense fallback={<p className="whitespace-pre-wrap">{content}</p>}>
+    <Suspense fallback={fallback}>
       <LazyWikiMarkdown
         content={content}
-        loadingFallback={<p className="whitespace-pre-wrap">{content}</p>}
+        loadingFallback={fallback}
         disableAnchors={disableAnchors}
         ImageComponent={ChatImage}
         LinkComponent={({ href = "", children, ...props }) => (

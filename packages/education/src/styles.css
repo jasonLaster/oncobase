@@ -325,6 +325,10 @@
   color: var(--edu-paper) !important;
   font-size: 13px;
 }
+.edu-start-placeholder {
+  visibility: hidden;
+}
+
 .edu-start:hover {
   opacity: 0.9;
 }
@@ -415,6 +419,7 @@
 }
 .edu-library-heading > span {
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--edu-muted);
   white-space: nowrap;
 }

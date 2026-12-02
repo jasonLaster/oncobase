@@ -1306,11 +1306,11 @@ export function DicomViewerClient({
                         </Toggle>
                       </div>
                       <dl className="space-y-3 text-sm">
-                        <MetaRow label="Title" value={activeStack?.title} />
+                        <MetaRow label="Title" value={activeStack?.title} multiline />
                         <MetaRow label="Source" value={activeStack?.source} />
                         <MetaRow label="Date" value={activeStack?.studyDate} />
                         <MetaRow label="Modality" value={activeStack?.modality} />
-                        <MetaRow label="Directory" value={activeStack?.directory} />
+                        <MetaRow label="Directory" value={activeStack?.directory} multiline />
                       </dl>
                     </section>
 
@@ -1334,7 +1334,7 @@ export function DicomViewerClient({
                           }
                         />
                       </dl>
-                      <div className="mt-3 break-all rounded-lg border border-white/10 bg-black/30 p-2 font-mono text-[11px] text-zinc-500">
+                      <div className="mt-3 min-h-[calc(2lh+18px)] break-all rounded-lg border border-white/10 bg-black/30 p-2 font-mono text-[11px] text-zinc-500">
                         {currentImage?.relativePath ?? "No image selected"}
                       </div>
                     </section>
@@ -1569,11 +1569,11 @@ function DicomRailResizeHandle({ label, rail }: { label: string; rail: DicomRail
   );
 }
 
-function MetaRow({ label, value }: { label: string; value: string | null | undefined }) {
+function MetaRow({ label, value, multiline }: { label: string; value: string | null | undefined; multiline?: boolean }) {
   return (
     <div>
       <dt className="text-xs text-zinc-500">{label}</dt>
-      <dd className="mt-0.5 break-words text-zinc-200">{value || "—"}</dd>
+      <dd className={cn("mt-0.5 break-words text-zinc-200", multiline && "min-h-[2lh]")}>{value || "—"}</dd>
     </div>
   );
 }

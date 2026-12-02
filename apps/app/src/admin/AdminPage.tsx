@@ -303,7 +303,7 @@ function AdminUsersPage() {
           </AlertDialog>
         </Toolbar>
         <div className="admin-table-wrap">
-          <table>
+          <table className="admin-users-table">
             <thead>
               <tr>
                 <th>Select</th>
@@ -418,7 +418,7 @@ function AdminRolesPage() {
         </header>
         {error ? <p className="admin-error">{error}</p> : null}
         <div className="admin-table-wrap">
-          <table>
+          <table className="admin-roles-table">
             <thead>
               <tr>
                 <th>Role</th>

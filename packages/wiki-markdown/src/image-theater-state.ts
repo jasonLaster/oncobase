@@ -1,6 +1,7 @@
 export type TheaterImageItem = {
   src: string;
   alt: string;
+  aspectRatio?: number;
 };
 
 export type TheaterImageState = TheaterImageItem & {
@@ -43,8 +44,11 @@ function imageItemFromElement(
   const src = image.currentSrc || image.src;
   if (!src || (requireVisible && !isVisibleImage(image))) return null;
 
+  const width = image.naturalWidth || Number(image.getAttribute("width"));
+  const height = image.naturalHeight || Number(image.getAttribute("height"));
   return {
     src,
+    aspectRatio: width > 0 && height > 0 ? width / height : undefined,
     alt: image.alt || "Image preview",
   };
 }
