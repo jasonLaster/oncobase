@@ -231,3 +231,95 @@ test("native table cells and keyboard scrolling are available while SmartTable d
     release();
   }
 });
+
+const forestPlotSource = `import { ForestPlot } from "@oncobase/wiki-markdown"
+
+<ForestPlot title="Treatment effects" domain={[0.25,4]} groups={[{"label":"Randomized","rows":[{"label":"Study A","href":"#study-source","sublabel":"Disease-free survival","hr":0.33,"ciLow":0.126,"ciHigh":8.125,"tooltip":"Prespecified subgroup, 250 participants."},{"label":"Study B","hr":2.8,"ciLow":1,"ciHigh":3.9}]}]}>
+
+Portable study summary.
+
+</ForestPlot>
+
+## Study source
+
+The original study.
+`;
+
+for (const width of [850, 320]) {
+  test(`ForestPlot shows row details and stays within the viewport at ${width}px`, async ({ baseURL, browser, page }) => {
+    const touchContext = width === 320 ? await browser.newContext({
+      viewport: { width, height: 700 }, hasTouch: true, reducedMotion: "reduce",
+      baseURL,
+    }) : undefined;
+    const reader = touchContext ? await touchContext.newPage() : page;
+
+    try {
+      await reader.setViewportSize({ width, height: 700 });
+      await setup(reader, forestPlotSource);
+      await gotoWiki(reader, "/" + fixtureSlug);
+      const plot = await documentArticle(reader).getByRole("table", { name: "Treatment effects" });
+      const row = plot.getByRole("row", { name: /Study A/ });
+      const secondRow = plot.getByRole("row", { name: /Study B/ });
+      const tooltip = reader.getByRole("tooltip");
+
+      for (const dark of [false, true]) {
+        await reader.locator("html").evaluate((el, darkMode) => el.classList.toggle("dark", darkMode), dark);
+        if (width === 320) await row.locator(".fp-track").tap();
+        else await row.locator(".fp-point").hover();
+        await expect(tooltip).toBeVisible();
+        await expect(tooltip).toContainText("Randomized");
+        await expect(tooltip).toContainText("Study A");
+        await expect(tooltip).toContainText("95% CI 0.126–8.125");
+        await expect(tooltip).toContainText("Crosses the null (1).");
+        await expect(tooltip).toContainText("Disease-free survival");
+        await expect(tooltip).toContainText("Prespecified subgroup, 250 participants.");
+        await expect(row).toHaveAttribute("aria-describedby", (await tooltip.getAttribute("id"))!);
+        await expect(row).toHaveAttribute("data-active", "true");
+        await expect(secondRow.locator(".fp-track")).toHaveCSS("opacity", "0.54");
+        await expect(row.locator(".fp-point")).toHaveCSS("scale", "1.4");
+        const bounds = (await tooltip.boundingBox())!;
+        expect(bounds.x).toBeGreaterThanOrEqual(8);
+        expect(bounds.y).toBeGreaterThanOrEqual(8);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 8);
+        expect(bounds.y + bounds.height).toBeLessThanOrEqual(692);
+        const rowBounds = (await row.boundingBox())!;
+        expect(bounds.y >= rowBounds.y + rowBounds.height || bounds.y + bounds.height <= rowBounds.y).toBe(true);
+        await expect(tooltip).toHaveCSS("background-color", dark ? "rgb(30, 30, 50)" : "rgb(255, 255, 255)");
+        const guide = await reader.locator(".fp-guide").boundingBox();
+        const axis = await plot.locator(".fp-axis").boundingBox();
+        const anchor = await row.locator(".fp-anchor").boundingBox();
+        expect(guide?.y).toBeCloseTo(axis!.y, 0);
+        expect(guide?.x).toBeCloseTo(anchor!.x, 0);
+        expect(guide!.y + guide!.height).toBeCloseTo(anchor!.y + anchor!.height / 2, 0);
+        if (width === 320) {
+          await expect(row.locator(".fp-point")).toHaveCSS("transition-duration", "0s");
+          await reader.touchscreen.tap(2, 2);
+        } else {
+          await reader.keyboard.press("Escape");
+          await plot.getByRole("columnheader", { name: "Study or subgroup" }).hover();
+        }
+        await expect(tooltip).toHaveCount(0);
+      }
+
+      if (width === 850) {
+        await row.focus();
+        await expect(tooltip).toBeVisible();
+        await reader.keyboard.press("Escape");
+        await expect(tooltip).toHaveCount(0);
+        await expect(row).toBeFocused();
+        await reader.keyboard.press("Tab");
+        const source = row.getByRole("link", { name: "Study A" });
+        await expect(source).toBeFocused();
+        await expect(tooltip).toBeVisible();
+        await source.press("Enter");
+        await expect(reader).toHaveURL(/#study-source$/);
+      }
+      await reader.emulateMedia({ media: "print" });
+      await expect(documentArticle(reader).getByText("Portable study summary.")).toBeVisible();
+      await expect(plot).toBeHidden();
+      await expect(tooltip).toBeHidden();
+    } finally {
+      await touchContext?.close();
+    }
+  });
+}

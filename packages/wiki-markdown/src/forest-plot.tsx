@@ -1,4 +1,7 @@
-import { type CSSProperties, type ReactNode } from "react";
+"use client";
+
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { resolveHref, sanitizeMarkdownUrl } from "./paths.ts";
 
 export type ForestPlotTone = "neutral" | "match" | "opposite";
@@ -6,6 +9,7 @@ export type ForestPlotTone = "neutral" | "match" | "opposite";
 export type ForestPlotRow = {
   label: string;
   sublabel?: string;
+  tooltip?: string;
   href?: string;
   hr: number;
   ciLow?: number;
@@ -67,10 +71,163 @@ function marker(tone: ForestPlotTone = "neutral") {
   return <span className="fp-symbol" data-tone={tone} aria-hidden="true" />;
 }
 
+type ActiveRow = { key: string; source: "hover" | "focus" | "touch"; element: HTMLDivElement };
+type TooltipDetails = { row: ForestPlotRow; group?: string; ci?: [number, number] };
+
+const detailFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 20 });
+
+function formatDetail(value: number) {
+  return value !== 0 && Math.abs(value) < 1e-10 ? String(value) : detailFormat.format(value);
+}
+
+function referenceDescription(ci: [number, number], reference: number) {
+  const formatted = tickFormat.format(reference);
+  if (ci[0] < reference && ci[1] > reference) return `Crosses the null (${formatted}).`;
+  if (ci.includes(reference)) return `Touches the null (${formatted}).`;
+  return `Does not cross the null (${formatted}).`;
+}
+
+function ForestPlotOverlay({
+  active, details, metricLabel, reference, id, plot, axis, onEnter, onLeave,
+}: {
+  active: ActiveRow;
+  details: TooltipDetails;
+  metricLabel: string;
+  reference: number;
+  id: string;
+  plot: HTMLElement;
+  axis: HTMLElement;
+  onEnter: () => void;
+  onLeave: () => void;
+}) {
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const guideRef = useRef<HTMLDivElement>(null);
+  const { row, group, ci } = details;
+
+  useLayoutEffect(() => {
+    const tooltip = tooltipRef.current;
+    const guide = guideRef.current;
+    const anchor = active.element.querySelector<HTMLElement>(".fp-anchor");
+    if (!tooltip || !guide || !anchor) return;
+    const applyTheme = () => {
+      const theme = getComputedStyle(plot);
+      for (const token of ["popover", "popover-foreground", "border", "muted-foreground"]) {
+        tooltip.style.setProperty(`--fp-${token}`, theme.getPropertyValue(`--${token}`));
+      }
+    };
+
+    const place = () => {
+      const marker = anchor.getBoundingClientRect();
+      const chart = plot.getBoundingClientRect();
+      const rowBounds = active.element.getBoundingClientRect();
+      const axisTop = axis.getBoundingClientRect().top;
+      const x = marker.left + marker.width / 2;
+      const y = marker.top + marker.height / 2;
+      guide.style.left = `${x - chart.left}px`;
+      guide.style.top = `${Math.min(axisTop, y) - chart.top}px`;
+      guide.style.height = `${Math.abs(axisTop - y)}px`;
+
+      const gutter = 8;
+      const gap = 8;
+      const viewportWidth = document.documentElement.clientWidth;
+      const viewportHeight = document.documentElement.clientHeight;
+      const maxWidth = viewportWidth - gutter * 2;
+      tooltip.style.maxWidth = `min(20rem, ${maxWidth}px)`;
+      const width = tooltip.offsetWidth;
+      const naturalHeight = tooltip.scrollHeight + tooltip.offsetHeight - tooltip.clientHeight;
+      const above = Math.max(0, rowBounds.top - gap - gutter);
+      const below = Math.max(0, viewportHeight - rowBounds.bottom - gap - gutter);
+      const topSide = above >= naturalHeight || above >= below;
+      const height = Math.min(naturalHeight, topSide ? above : below);
+      tooltip.style.maxHeight = `${height}px`;
+      tooltip.style.left = `${Math.max(gutter, Math.min(x - width / 2, viewportWidth - width - gutter))}px`;
+      tooltip.style.top = `${topSide ? rowBounds.top - gap - height : rowBounds.bottom + gap}px`;
+      tooltip.style.visibility = height > 0 && marker.bottom > 0 && marker.top < viewportHeight ? "visible" : "hidden";
+    };
+
+    applyTheme();
+    place();
+    const themeObserver = new MutationObserver(applyTheme);
+    for (let element: HTMLElement | null = plot; element; element = element.parentElement) {
+      themeObserver.observe(element, { attributes: true, attributeFilter: ["class"] });
+    }
+    const observer = new ResizeObserver(place);
+    observer.observe(plot);
+    observer.observe(tooltip);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      observer.disconnect();
+      themeObserver.disconnect();
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [active.element, axis, plot, details]);
+
+  return <>
+    <div className="fp-guide" ref={guideRef} aria-hidden="true" />
+    {createPortal(
+      <div ref={tooltipRef} id={id} role="tooltip" className="wiki-forest-plot-tooltip not-prose"
+        onPointerEnter={onEnter} onPointerLeave={onLeave}>
+        {group && <div className="fp-tooltip-meta">{group}</div>}
+        <strong>{row.label}</strong>
+        <div className="fp-tooltip-metric">{metricLabel} {formatDetail(row.hr)}
+          {ci && ` · 95% CI ${ci.map(formatDetail).join("–")}`}
+        </div>
+        {ci && <div className="fp-tooltip-meta">{referenceDescription(ci, reference)}</div>}
+        {row.sublabel && <div className="fp-tooltip-detail">{row.sublabel}</div>}
+        {row.tooltip && <div className="fp-tooltip-detail">{row.tooltip}</div>}
+      </div>,
+      document.body,
+    )}
+  </>;
+}
+
 export default function ForestPlot({
   rows = [], groups, domain, ticks, scale = "log", nullValue = 1, metricLabel = "HR", showCI = true,
   favorsLeft, favorsRight, title, caption, legend = [], children, currentSlug,
 }: ForestPlotProps) {
+  const [active, setActive] = useState<ActiveRow>();
+  const plotRef = useRef<HTMLElement>(null);
+  const axisRef = useRef<HTMLDivElement>(null);
+  const tooltipId = useId();
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  function cancelLeave() {
+    clearTimeout(leaveTimer.current);
+  }
+
+  function leave() {
+    cancelLeave();
+    leaveTimer.current = setTimeout(() => {
+      setActive(current => current?.source === "hover" ? undefined : current);
+    }, 160);
+  }
+
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+
+  useEffect(() => {
+    if (!active) return;
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setActive(undefined);
+      }
+    }
+    function dismissOutside(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Node && !active?.element.contains(target) && !document.getElementById(tooltipId)?.contains(target)) {
+        setActive(undefined);
+      }
+    }
+    document.addEventListener("keydown", dismissOnEscape);
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => {
+      document.removeEventListener("keydown", dismissOnEscape);
+      document.removeEventListener("pointerdown", dismissOutside);
+    };
+  }, [active, tooltipId]);
+
   const log = scale !== "linear";
   const sections = (groups ?? [{ rows }]).map(group => ({
     ...group,
@@ -113,16 +270,21 @@ export default function ForestPlot({
   const axisTicks = visibleTicks.length >= 2 || suppliedTicks ? visibleTicks : [min, ...(min < reference && reference < max ? [reference] : []), max];
   const referenceStyle = reference >= min && reference <= max ? { "--fp-null": position(reference) } as CSSProperties : undefined;
 
+  const [activeGroup, activeIndex] = active?.key.split(":").map(Number) ?? [];
+  const activeSection = sections[activeGroup];
+  const activeEstimate = activeSection?.rows[activeIndex];
+  const details = activeEstimate && { row: activeEstimate, group: activeSection.label, ci: interval(activeEstimate, log) };
+
   return <>
     <style href="wiki-forest-plot" precedence="default">{styles}</style>
-    <figure className="wiki-forest-plot not-prose" data-print-fallback={children ? "" : undefined} style={showCI ? undefined : { "--fp-metric-width": "4rem" } as CSSProperties}>
+    <figure ref={plotRef} className="wiki-forest-plot not-prose" data-interacting={details ? "" : undefined} data-print-fallback={children ? "" : undefined} style={showCI ? undefined : { "--fp-metric-width": "4rem" } as CSSProperties}>
       {title && <div className="fp-title">{title}</div>}
       {sections.length ? <div role="table" aria-label={title || `${metricLabel} forest plot`}>
         <div className="fp-grid fp-head" role="row">
           <span role="columnheader">Study or subgroup</span>
           <div role="columnheader">
             {metricLabel} ({log ? "log" : "linear"} scale)
-            <div className="fp-axis" style={referenceStyle} aria-hidden="true">
+            <div ref={axisRef} className="fp-axis" style={referenceStyle} aria-hidden="true">
               {axisTicks.map(value => <span
                 key={value} className="fp-tick"
                 data-edge={value === min ? "left" : value === max ? "right" : undefined}
@@ -147,9 +309,36 @@ export default function ForestPlot({
             const estimate = formatEstimate(row.hr);
             const offAxis = (ci?.[1] ?? row.hr) < min || (ci?.[0] ?? row.hr) > max;
             const intervalText = ci?.map(formatEstimate).join("–");
-            return <div role="row" className="fp-grid fp-row" data-highlight={row.highlight || undefined} key={rowIndex}>
+            const key = `${groupIndex}:${rowIndex}`;
+            const selected = active?.key === key;
+            const pointPosition = position(row.hr);
+            return <div role="row" className="fp-grid fp-row" data-highlight={row.highlight || undefined}
+              data-active={selected || undefined} aria-describedby={selected ? tooltipId : undefined} tabIndex={0} key={rowIndex}
+              onPointerEnter={event => {
+                if (event.pointerType === "touch") return;
+                cancelLeave();
+                const element = event.currentTarget;
+                setActive(current => current?.key === key ? current : { key, source: "hover", element });
+              }}
+              onPointerLeave={event => { if (event.pointerType !== "touch") leave(); }}
+              onFocus={event => {
+                if (!(event.target as HTMLElement).matches(":focus-visible")) return;
+                cancelLeave();
+                setActive({ key, source: "focus", element: event.currentTarget });
+              }}
+              onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  setActive(current => current?.key === key && current.source === "focus" ? undefined : current);
+                }
+              }}
+              onPointerUp={event => {
+                if (event.pointerType !== "touch" || (event.target as HTMLElement).closest("a")) return;
+                const element = event.currentTarget;
+                setActive(current => current?.key === key && current.source === "touch" ? undefined : { key, source: "touch", element });
+              }}
+            >
               <div role="rowheader" className="fp-label">
-                <strong>{href ? <a href={resolveHref(href, currentSlug)}>{row.label}</a> : row.label}</strong>
+                <strong>{href ? <a href={resolveHref(href, currentSlug)} aria-describedby={selected ? tooltipId : undefined}>{row.label}</a> : row.label}</strong>
                 {row.sublabel && <small>{row.sublabel}</small>}
               </div>
               <div role="cell" className="fp-track" style={referenceStyle} data-tone={row.tone ?? "neutral"}>
@@ -160,7 +349,9 @@ export default function ForestPlot({
                   data-cut-left={cutLeft || undefined} data-cut-right={cutRight || undefined}
                   style={{ left: position(ci[0]), right: `calc(100% - ${position(ci[1])})` }}
                 />}
-                {row.hr >= min && row.hr <= max && <span aria-hidden="true" className="fp-point" style={{ left: position(row.hr) }}>{marker(row.tone)}</span>}
+                <span aria-hidden="true" className="fp-anchor" style={{ left: pointPosition }}>
+                  {row.hr >= min && row.hr <= max && <span className="fp-point">{marker(row.tone)}</span>}
+                </span>
                 {offAxis && <span aria-hidden="true" className="fp-outlier" data-edge={row.hr < min ? "left" : "right"} />}
               </div>
               <div role="cell" className="fp-value">
@@ -175,6 +366,10 @@ export default function ForestPlot({
         {legend.map(item => <li key={item.tone}>{marker(item.tone)}{item.label}</li>)}
       </ul>}
       {caption && <figcaption>{caption}</figcaption>}
+      {active && details && plotRef.current && axisRef.current && <ForestPlotOverlay
+        active={active} details={details} metricLabel={metricLabel} reference={reference}
+        id={tooltipId} plot={plotRef.current} axis={axisRef.current} onEnter={cancelLeave} onLeave={leave}
+      />}
     </figure>
     {children && <div className="wiki-forest-plot-fallback">{children}</div>}
   </>;
@@ -187,6 +382,7 @@ const styles = `
   --fp-match: var(--primary, currentColor);
   --fp-opposite: var(--destructive, currentColor);
   container-type: inline-size;
+  position: relative;
   margin: 0;
   font-size: .875rem;
   line-height: 1.4;
@@ -234,7 +430,7 @@ const styles = `
 .wiki-forest-plot .fp-tick[data-edge="right"] { transform: translateX(-100%); }
 .wiki-forest-plot .fp-directions { display: flex; justify-content: space-between; gap: .5rem; }
 .wiki-forest-plot .fp-directions > :last-child { text-align: right; }
-.wiki-forest-plot .fp-ci, .wiki-forest-plot .fp-point, .wiki-forest-plot .fp-outlier { position: absolute; top: 50%; }
+.wiki-forest-plot .fp-ci, .wiki-forest-plot .fp-anchor, .wiki-forest-plot .fp-outlier { position: absolute; top: 50%; }
 .wiki-forest-plot .fp-ci { height: 0; border-top: 1.5px solid currentColor; }
 .wiki-forest-plot .fp-ci::before, .wiki-forest-plot .fp-ci::after {
   content: ""; position: absolute; top: -1px; transform: translateY(-50%); height: .4rem;
@@ -248,7 +444,8 @@ const styles = `
 .wiki-forest-plot .fp-ci[data-cut-right]::after, .wiki-forest-plot .fp-outlier[data-edge="right"] {
   right: 0; border: .22rem solid transparent; border-right: 0; border-left: .36rem solid currentColor; height: 0; transform: translateY(-50%);
 }
-.wiki-forest-plot .fp-point { transform: translate(-50%, -50%); display: flex; }
+.wiki-forest-plot .fp-anchor { width: 0; height: .65rem; transform: translateY(-50%); }
+.wiki-forest-plot .fp-point { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; }
 .wiki-forest-plot .fp-symbol { display: inline-block; width: .49rem; height: .49rem; background: currentColor; flex: none; }
 .wiki-forest-plot .fp-symbol[data-tone="match"] { transform: rotate(45deg); }
 .wiki-forest-plot .fp-symbol[data-tone="opposite"] { border-radius: 50%; }
@@ -264,7 +461,37 @@ const styles = `
   .wiki-forest-plot .fp-value { grid-column: 2; grid-row: 1; }
   .wiki-forest-plot .fp-interval { display: block; }
 }
+.wiki-forest-plot .fp-row:focus-visible { outline: 2px solid var(--fp-match); outline-offset: -2px; }
+.wiki-forest-plot .fp-row[data-active] { background: color-mix(in srgb, var(--fp-match) 12%, transparent); }
+.wiki-forest-plot[data-interacting] .fp-row:not([data-active]) .fp-track { opacity: .54; }
+.wiki-forest-plot .fp-row[data-active] .fp-point { scale: 1.4; z-index: 1; }
+.wiki-forest-plot .fp-row[data-active] .fp-ci { border-top-width: 2.5px; }
+.wiki-forest-plot .fp-guide {
+  position: absolute; width: 1px; background: var(--fp-match); opacity: .69;
+  pointer-events: none;
+}
+.wiki-forest-plot-tooltip {
+  position: fixed; z-index: 100; visibility: hidden; overflow: auto;
+  box-sizing: border-box; width: max-content; max-width: min(20rem, calc(100vw - 1rem));
+  padding: .6rem .75rem; border: 1px solid var(--fp-border, currentColor); border-radius: .5rem;
+  color: var(--fp-popover-foreground, CanvasText); background: var(--fp-popover, Canvas);
+  box-shadow: 0 4px 16px #0003; overflow-wrap: anywhere;
+  font-size: .8125rem; line-height: 1.4;
+}
+.wiki-forest-plot-tooltip .fp-tooltip-meta { font-size: .75rem; color: var(--fp-muted-foreground, currentColor); }
+.wiki-forest-plot-tooltip .fp-tooltip-metric { font-weight: 600; font-variant-numeric: tabular-nums; margin-top: .25rem; }
+.wiki-forest-plot-tooltip .fp-tooltip-detail { margin-top: .35rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .wiki-forest-plot .fp-row { transition: background-color 140ms ease; }
+  .wiki-forest-plot .fp-track { transition: opacity 140ms ease; }
+  .wiki-forest-plot .fp-point { transition: scale 140ms ease; }
+}
 @media print {
+  .wiki-forest-plot-tooltip, .wiki-forest-plot .fp-guide { display: none !important; }
+  .wiki-forest-plot[data-interacting] .fp-row .fp-track { opacity: 1; }
+  .wiki-forest-plot .fp-row[data-active] .fp-point { scale: 1; }
+  .wiki-forest-plot .fp-row[data-active] .fp-ci { border-top-width: 1.5px; }
+  .wiki-forest-plot .fp-row[data-active]:not([data-highlight]) { background: transparent; }
   .wiki-markdown figure.wiki-component:has(.wiki-forest-plot) { break-inside: auto; }
   .wiki-forest-plot[data-print-fallback] { display: none; }
   .wiki-forest-plot-fallback { display: block; }

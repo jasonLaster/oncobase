@@ -182,7 +182,7 @@ test("only React components wrap markdown; an unclosed wrapper is a visible erro
 });
 
 test("ForestPlot expands self-closing and wrapping literal-prop MDX", async () => {
-  const props = 'groups={[{"label":"Trials","rows":[{"label":"Trial A","hr":0.58,"ciLow":0.39,"ciHigh":0.87}]}]}';
+  const props = 'groups={[{"label":"Trials","rows":[{"label":"Trial A","hr":0.58,"ciLow":0.39,"ciHigh":0.87,"tooltip":"Prespecified subgroup"}]}]}';
   const summary = "| Study | HR |\n| --- | --- |\n| Trial A | 0.58 |";
   const mdx = `import { ForestPlot as Effects } from "@oncobase/wiki-markdown"
 
@@ -196,6 +196,7 @@ ${summary}
 `;
   const expanded = expandWikiMdx(mdx);
   expect(expanded.match(/data-wiki-component-export="ForestPlot"/g)).toHaveLength(2);
+  expect(expanded).toContain("Prespecified subgroup");
   expect(expanded).toContain("data-wiki-component-children");
   expect(toPortableMarkdown(mdx).trim()).toBe(summary);
   const staticHtml = renderWikiMarkdownHtml(mdx, slug);

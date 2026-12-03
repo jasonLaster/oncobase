@@ -41,6 +41,7 @@ const budgets: Budget[] = [
   // moving to vendor-hast, shared by the lazy math and raw-HTML stages:
   // vendor-markdown 57,2xx -> 49,472 B. Cap 59,216 -> 51,712.
   { label: "markdown vendor", pattern: /^vendor-markdown-[\w-]+\.js$/, maxGzipBytes: 51_712 },
+  { label: "interactive forest plot", pattern: /^forest-plot-[\w-]+\.js$/, maxGzipBytes: 6_144 },
   { label: "raw-HTML vendor", pattern: /^vendor-rawhtml-[\w-]+\.js$/, maxGzipBytes: 53_088 },
   { label: "optional math vendor", pattern: /^vendor-math-[\w-]+\.js$/, maxGzipBytes: 87_576 },
   { label: "chat chunk", pattern: /^ChatPage-[\w-]+\.js$/, maxGzipBytes: 114_408 },
@@ -330,7 +331,8 @@ const storeGzipBudget = 828_500;
 // Find adds viewer controls and an ~8.1 KiB OCR client loaded only for scanned pages.
 // DICOM stack prefetch and scroll metrics load with the DICOM viewer. Vercel
 // measured the lazy pool at 4579.2 KiB (~4,689,100 B): 4,688,288 -> 4,692,000.
-const lazyGzipBudget = 4_692_000;
+// ForestPlot hover and touch details add about 2 KiB gzip to its lazy chunk.
+const lazyGzipBudget = 4_695_000;
 
 function formatBytes(bytes: number) {
   return `${(bytes / 1024).toFixed(1)} KiB`;

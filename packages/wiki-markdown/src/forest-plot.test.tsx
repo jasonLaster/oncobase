@@ -21,7 +21,7 @@ test("uses logarithmic positions and clips intervals without changing their disp
   expect(html).toContain('data-highlight="true"');
   expect(html).toContain('--fp-null:50%');
   expect(html).toContain('data-cut-left="true" data-cut-right="true" style="left:0%;right:calc(100% - 100%)"');
-  expect(html).toContain('class="fp-point" style="left:25%"');
+  expect(html).toContain('class="fp-anchor" style="left:25%"');
   expect(html).toContain('> (0.10–8.00)</span>');
   expect(html).toContain('class="fp-outlier" data-edge="right"');
   expect(html).toContain('← Treatment');
@@ -43,7 +43,7 @@ test("supports a linear axis and retains CI text for assistive technology when h
   />);
   expect(html).toContain('Difference (linear scale)');
   expect(html).toContain('--fp-null:50%');
-  expect(html).toContain('class="fp-point" style="left:25%"');
+  expect(html).toContain('class="fp-anchor" style="left:25%"');
   expect(html).toContain('class="fp-sr"> (-2.00–2.00)');
   expect(html.match(/class="fp-ci"/g)).toHaveLength(1);
   expect(html).not.toContain('href="javascript:');
@@ -54,7 +54,7 @@ test("handles point-only data, degenerate bounds and invalid log estimates", () 
     { label: "At null", hr: 1 },
     { label: "Invalid estimate", hr: 0 },
   ]}/>);
-  expect(html).toContain('class="fp-point" style="left:50%"');
+  expect(html).toContain('class="fp-anchor" style="left:50%"');
   expect(html).toContain('>0.5</span>');
   expect(html).toContain('>2</span>');
   expect(html).not.toContain('Invalid estimate');
