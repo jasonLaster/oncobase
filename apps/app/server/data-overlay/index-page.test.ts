@@ -64,7 +64,7 @@ test("the file tree includes earlier public inventories and marks archived files
       ],
     },
   );
-  expect(html).toContain('href="#inputs"');
+  expect(html).toContain('href="/browse/inputs"');
   expect(html).toContain('href="https://example.com/reads.fastq.gz"');
   expect(html).toContain('<span class="name">aligned.bam</span><span class="desc">Restore required</span>');
   expect(html).toContain("Raw data listing is incomplete or unavailable.");
@@ -86,5 +86,7 @@ test("manifest slides have their own directory link outside WGS", () => {
   expect(html).toContain('href="/browse/slides/he-pilot"');
   expect(html).toContain('href="/slides/he-pilot/slide-01.svs"');
   expect(html).toContain('id="wgs"><details>');
+  expect(html).toContain('Whole-genome sequencing');
+  expect(html.indexOf('id="public-data"')).toBeLessThan(html.indexOf('id="private-data"'));
   expect(html).not.toContain("/browse/wgs/slides");
 });

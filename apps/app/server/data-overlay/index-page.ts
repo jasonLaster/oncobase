@@ -296,7 +296,7 @@ export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, 
     facts: {},
   }));
   const slideEntries = publicEntries.filter(file => file.path.startsWith("slides/"));
-  const publicTree = buildTree(publicEntries.filter(file => !file.path.startsWith("slides/")), "WGS files");
+  const publicTree = buildTree(publicEntries.filter(file => !file.path.startsWith("slides/")), "Whole-genome sequencing");
   const slideTree = buildTree(slideEntries.map(file => ({ ...file, path: file.path.slice("slides/".length) })), "Slides");
   const publicSources = new Map([["slides", slideTree], ["wgs", publicTree]]);
   const privateTree = buildTree(privateEntries, "private");
@@ -324,7 +324,7 @@ export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, 
     : `<a class="button" href="${escapeHtml(signInHref)}">Sign in</a>`;
   const earlierCount = earlierSources.reduce((count, source) => count + source.files.length, 0);
   const archivedCount = earlierSources.reduce((count, source) => count + source.files.filter(file => file.url === null).length, 0);
-  const publicCount = `${countLabel(publicEntries.length + earlierCount - archivedCount)} public${archivedCount ? ` · ${archivedCount} archived` : ""}`;
+  const publicCount = `${countLabel(publicEntries.length + earlierCount - archivedCount)} available${archivedCount ? ` · ${archivedCount} archived` : ""}`;
   const publicTreeHtml = index.publicUnavailable
     ? `<li><p class="note">The public file listing is temporarily unavailable.</p></li>`
     : publicEntries.length ? [...publicSources].map(([id, tree]) => tree.count ? renderFolder(tree, id === "wgs" ? 2 : 1, [id], id) : "").join("")
@@ -334,11 +334,6 @@ export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, 
     const status = source.unavailable ? `<li><p class="note">${escapeHtml(source.name)} listing is incomplete or unavailable.</p></li>` : "";
     return tree + status;
   }).join("");
-  const sourceLinks = [
-    ...earlierSources.filter(source => source.files.length).map(source => ({ id: source.id, name: source.name, count: source.files.length })),
-    ...[...publicSources].filter(([, tree]) => tree.count).map(([id, { name, count }]) => ({ id, name, count })),
-    ...(privateEntries.length ? [{ id: "private", name: "Private files", count: privateEntries.length }] : []),
-  ].map(source => `<li><a href="#${escapeHtml(source.id)}">${escapeHtml(source.name)} <span>${source.count}</span></a></li>`).join("");
   const earlierInputs = Array.from(LEGACY_PUBLIC_INPUTS, ([path, name]) =>
     `<li><a href="/inputs/${path.split("/").map(encodeURIComponent).join("/")}">${escapeHtml(name)}</a></li>`,
   ).join("");
@@ -422,7 +417,9 @@ h2 { font-size: 1.6rem; letter-spacing: -.02em; margin: 0 0 .75rem; }
 .archive-links ul { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; margin: .25rem 0 0; padding: 0; font-size: 14px; }
 .source-links { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; margin: 1rem 0 .75rem; padding: 0; }
 .source-links a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: .25rem .65rem; font-size: 14px; }
-.source-links span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.access-heading { padding: .85rem 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; border-top: 1px solid var(--line); }
+.access-heading h3 { margin: 0; font-size: 1.1rem; }
+.access-heading p { margin: .15rem 0 0; color: var(--muted); font-size: 14px; }
 .stats { display: flex; margin: 0; }
 .stats div { padding: 0 1.25rem; border-left: 1px solid var(--line); }
 .stats dt { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
@@ -521,7 +518,7 @@ ${crumbs}
 <div class="hero">
 <div>
 <h1>${escapeHtml(title)}</h1>
-${focused ? "" : `<p class="lede">Sequencing inputs, analysis results, and archived data from Diana's case.</p>`}
+${focused ? "" : `<p class="lede">This collection comes from Diana’s breast cancer care and follow-up research. It brings together lab sequencing deliveries, Diana Omics analysis outputs, and digital pathology slides.</p>`}
 </div>
 <dl class="stats"><div><dt>Files</dt><dd>${visible.length}</dd></div><div><dt>Size</dt><dd>${formatBytes(totalBytes) || "0 B"}</dd></div></dl>
 </div>
@@ -533,21 +530,30 @@ ${command ? `<details><summary>${command.startsWith("aws ") ? "Download this fol
 </section>
 <section class="block" aria-labelledby="files-title">
 <div class="files-head">
-<div><h2 id="files-title">Files</h2>${focused ? "" : `<p>${publicCount}${index.viewer ? ` · ${countLabel(privateEntries.length)} private` : ""}</p>`}</div>
+<div><h2 id="files-title">Files</h2></div>
 <div class="files-actions">
-<a class="button request-data" href="${escapeHtml(DATA_REQUEST_HREF)}">Request private data</a>
+${folder?.[0] === "private" ? `<a class="button request-data" href="${escapeHtml(DATA_REQUEST_HREF)}">Request private data</a>` : ""}
 <div class="tools"><button type="button" data-tree="open">Expand all</button><button type="button" data-tree="close">Collapse all</button></div>
 </div>
 </div>
-${!focused && sourceLinks ? `<nav aria-label="File sources"><ul class="source-links">${sourceLinks}</ul></nav>` : ""}
+${focused ? "" : `<nav aria-label="Data access"><ul class="source-links"><li><a href="#public-data">Public</a></li><li><a href="#private-data">Private</a></li></ul></nav>`}
 <div class="browser">
 <div class="toolbar"><input type="search" id="file-filter" placeholder="Search files and folders" aria-label="Search files and folders"></div>
 <div class="cols" aria-hidden="true"><span>Name</span><span>Size</span><span>SHA-256 · modified</span></div>
-<ul class="tree" id="file-tree">
-${focused ? renderFolder(focused, 0, folder!, undefined, false) : earlierTrees + publicTreeHtml + privateTree$}
-</ul>
+<div id="file-tree">
+${focused ? `<ul class="tree">${renderFolder(focused, 0, folder!, undefined, false)}</ul>` : `
+<section id="public-data" aria-labelledby="public-title">
+<div class="access-heading"><div><h3 id="public-title">Public</h3><p>${publicCount} · No account needed</p><p>Includes sequencing from Personalis, Natera, and single-cell research teams, processed results from Diana Omics, and reviewed H&amp;E slide copies from UCSF scans.</p></div></div>
+<ul class="tree">${earlierTrees + publicTreeHtml}</ul>
+</section>
+<section id="private-data" aria-labelledby="private-title">
+<div class="access-heading"><div><h3 id="private-title">Private</h3><p>Original scans and other restricted materials are shared with approved accounts.${privateEntries.length ? ` ${countLabel(privateEntries.length)} available to you.` : ""}</p></div>
+<a class="button request-data" href="${escapeHtml(DATA_REQUEST_HREF)}">Request private data</a></div>
+${privateTree$ ? `<ul class="tree">${privateTree$}</ul>` : ""}
+${privateNote}
+</section>`}
+</div>
 <p class="note no-match" id="no-match">No files match.</p>
-${focused ? "" : privateNote}
 </div>
 ${focused ? "" : `<nav class="archive-links" aria-label="Earlier downloads"><a href="/archive">Browse the earlier data catalog</a><ul>${earlierInputs}</ul></nav>`}
 </section>
@@ -582,14 +588,6 @@ ${focused ? "" : `<nav class="archive-links" aria-label="Earlier downloads"><a h
   const tree = document.getElementById("file-tree");
   const all = () => tree.querySelectorAll("details");
   const input = document.getElementById("file-filter");
-  document.querySelectorAll(".source-links a").forEach(link => link.addEventListener("click", () => {
-    if (input.value) {
-      input.value = "";
-      input.dispatchEvent(new Event("input"));
-    }
-    const details = document.querySelector(link.hash + " > details");
-    if (details) details.open = true;
-  }));
   document.querySelectorAll("[data-tree]").forEach(button => button.addEventListener("click", () => {
     const open = button.dataset.tree === "open";
     all().forEach(details => { details.open = open; });
