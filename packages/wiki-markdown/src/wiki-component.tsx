@@ -29,8 +29,14 @@ function ScenarioWalkthrough(props: import("./scenario-waterfall.tsx").ScenarioW
   return <Suspense fallback={<div className="scenario-walkthrough-text">{props.children}</div>}><LazyScenarioWalkthrough {...props} /></Suspense>;
 }
 
+const LazyForestPlot = lazy(() => import("./forest-plot.tsx"));
+
+export function ForestPlot(props: ComponentProps<typeof LazyForestPlot>) {
+  return <Suspense fallback={props.children ?? null}><LazyForestPlot {...props} /></Suspense>;
+}
+
 /** React components every host can import from "@oncobase/wiki-markdown" in MDX. */
-export const BUILT_IN_WIKI_MDX_COMPONENTS: WikiMdxComponents = { ScenarioWalkthrough, ScenarioWaterfall, SlidesViewer };
+export const BUILT_IN_WIKI_MDX_COMPONENTS: WikiMdxComponents = { ForestPlot, ScenarioWalkthrough, ScenarioWaterfall, SlidesViewer };
 
 type HastProperties = Record<string, unknown>;
 

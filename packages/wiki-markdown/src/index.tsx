@@ -15,3 +15,5 @@ export const WikiMarkdown = memo(function WikiMarkdown(props: WikiMarkdownProps)
 });
 
 export type { ScenarioWalkthroughProps, ScenarioWaterfallProps } from "./scenario-waterfall.tsx";
+export { ForestPlot } from "./wiki-component.tsx";
+export type { ForestPlotGroup, ForestPlotProps, ForestPlotRow, ForestPlotTone } from "./forest-plot.tsx";

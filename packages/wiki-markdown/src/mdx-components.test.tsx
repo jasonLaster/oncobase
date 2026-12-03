@@ -180,3 +180,35 @@ test("only React components wrap markdown; an unclosed wrapper is a visible erro
   const unclosed = renderWikiMarkdownHtml('import { ScenarioWalkthrough } from "@oncobase/wiki-markdown"\n\n<ScenarioWalkthrough steps={[]}>\n\ntext\n', slug);
   expect(unclosed).toContain("takes no children");
 });
+
+test("ForestPlot expands self-closing and wrapping literal-prop MDX", async () => {
+  const props = 'groups={[{"label":"Trials","rows":[{"label":"Trial A","hr":0.58,"ciLow":0.39,"ciHigh":0.87}]}]}';
+  const summary = "| Study | HR |\n| --- | --- |\n| Trial A | 0.58 |";
+  const mdx = `import { ForestPlot as Effects } from "@oncobase/wiki-markdown"
+
+<Effects ${props} title="Trial estimates" />
+
+<Effects ${props} title="With fallback">
+
+${summary}
+
+</Effects>
+`;
+  const expanded = expandWikiMdx(mdx);
+  expect(expanded.match(/data-wiki-component-export="ForestPlot"/g)).toHaveLength(2);
+  expect(expanded).toContain("data-wiki-component-children");
+  expect(toPortableMarkdown(mdx).trim()).toBe(summary);
+  const staticHtml = renderWikiMarkdownHtml(mdx, slug);
+  expect(staticHtml).toMatch(/<td[^>]*>0\.58<\/td>/);
+  expect(staticHtml).not.toContain("data-wiki-component-props");
+
+  const stream = await renderToReadableStream(createElement(WikiMarkdown, { content: mdx, currentSlug: slug }));
+  await stream.allReady;
+  const html = await new Response(stream).text();
+  expect(html).not.toContain("Component error");
+  expect(html).toContain('role="table" aria-label="Trial estimates"');
+  expect(html).toContain('role="table" aria-label="With fallback"');
+  expect(html).toContain('data-print-fallback=""');
+  expect(html).toMatch(/class="wiki-forest-plot-fallback">[\s\S]*<table/);
+  expect(html).toContain('> (0.39–0.87)</span>');
+});
