@@ -101,16 +101,19 @@ function ForestPlotOverlay({
   onLeave: () => void;
 }) {
   const tooltipRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const guideRef = useRef<HTMLDivElement>(null);
   const { row, group, ci } = details;
 
   useLayoutEffect(() => {
     const tooltip = tooltipRef.current;
+    const content = contentRef.current;
     const guide = guideRef.current;
     const anchor = active.element.querySelector<HTMLElement>(".fp-anchor");
-    if (!tooltip || !guide || !anchor) return;
+    if (!tooltip || !content || !guide || !anchor) return;
     const applyTheme = () => {
       const theme = getComputedStyle(plot);
+      tooltip.style.colorScheme = theme.colorScheme;
       for (const token of ["popover", "popover-foreground", "border", "muted-foreground"]) {
         tooltip.style.setProperty(`--fp-${token}`, theme.getPropertyValue(`--${token}`));
       }
@@ -131,10 +134,12 @@ function ForestPlotOverlay({
       const gap = 8;
       const viewportWidth = document.documentElement.clientWidth;
       const viewportHeight = document.documentElement.clientHeight;
-      const maxWidth = viewportWidth - gutter * 2;
-      tooltip.style.maxWidth = `min(20rem, ${maxWidth}px)`;
-      const width = tooltip.offsetWidth;
-      const naturalHeight = tooltip.scrollHeight + tooltip.offsetHeight - tooltip.clientHeight;
+      const width = tooltip.getBoundingClientRect().width;
+      const { borderTopWidth, borderBottomWidth } = getComputedStyle(tooltip);
+      // Measure the content at its stable wrapping width. The scrollport's
+      // rounded dimensions change when its viewport cap and scrollbar change.
+      const naturalHeight = content.getBoundingClientRect().height
+        + parseFloat(borderTopWidth) + parseFloat(borderBottomWidth);
       const above = Math.max(0, rowBounds.top - gap - gutter);
       const below = Math.max(0, viewportHeight - rowBounds.bottom - gap - gutter);
       const topSide = above >= naturalHeight || above >= below;
@@ -153,14 +158,17 @@ function ForestPlotOverlay({
     }
     const observer = new ResizeObserver(place);
     observer.observe(plot);
-    observer.observe(tooltip);
+    observer.observe(content);
+    const onScroll = (event: Event) => {
+      if (!(event.target instanceof Node) || !tooltip.contains(event.target)) place();
+    };
     window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       observer.disconnect();
       themeObserver.disconnect();
       window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [active.element, axis, plot, details]);
 
@@ -169,14 +177,16 @@ function ForestPlotOverlay({
     {createPortal(
       <div ref={tooltipRef} id={id} role="tooltip" className="wiki-forest-plot-tooltip not-prose"
         onPointerEnter={onEnter} onPointerLeave={onLeave}>
-        {group && <div className="fp-tooltip-meta">{group}</div>}
-        <strong>{row.label}</strong>
-        <div className="fp-tooltip-metric">{metricLabel} {formatDetail(row.hr)}
-          {ci && ` · 95% CI ${ci.map(formatDetail).join("–")}`}
+        <div ref={contentRef} className="fp-tooltip-content">
+          {group && <div className="fp-tooltip-meta">{group}</div>}
+          <strong>{row.label}</strong>
+          <div className="fp-tooltip-metric">{metricLabel} {formatDetail(row.hr)}
+            {ci && ` · 95% CI ${ci.map(formatDetail).join("–")}`}
+          </div>
+          {ci && <div className="fp-tooltip-meta">{referenceDescription(ci, reference)}</div>}
+          {row.sublabel && <div className="fp-tooltip-detail">{row.sublabel}</div>}
+          {row.tooltip && <div className="fp-tooltip-detail">{row.tooltip}</div>}
         </div>
-        {ci && <div className="fp-tooltip-meta">{referenceDescription(ci, reference)}</div>}
-        {row.sublabel && <div className="fp-tooltip-detail">{row.sublabel}</div>}
-        {row.tooltip && <div className="fp-tooltip-detail">{row.tooltip}</div>}
       </div>,
       document.body,
     )}
@@ -471,13 +481,14 @@ const styles = `
   pointer-events: none;
 }
 .wiki-forest-plot-tooltip {
-  position: fixed; z-index: 100; visibility: hidden; overflow: auto;
-  box-sizing: border-box; width: max-content; max-width: min(20rem, calc(100vw - 1rem));
-  padding: .6rem .75rem; border: 1px solid var(--fp-border, currentColor); border-radius: .5rem;
+  position: fixed; z-index: 100; visibility: hidden; overflow: auto; scrollbar-gutter: stable;
+  box-sizing: border-box; width: max-content; max-width: min(20rem, calc(100% - 16px));
+  border: 1px solid var(--fp-border, currentColor); border-radius: .5rem;
   color: var(--fp-popover-foreground, CanvasText); background: var(--fp-popover, Canvas);
   box-shadow: 0 4px 16px #0003; overflow-wrap: anywhere;
   font-size: .8125rem; line-height: 1.4;
 }
+.wiki-forest-plot-tooltip .fp-tooltip-content { padding: .6rem .75rem; }
 .wiki-forest-plot-tooltip .fp-tooltip-meta { font-size: .75rem; color: var(--fp-muted-foreground, currentColor); }
 .wiki-forest-plot-tooltip .fp-tooltip-metric { font-weight: 600; font-variant-numeric: tabular-nums; margin-top: .25rem; }
 .wiki-forest-plot-tooltip .fp-tooltip-detail { margin-top: .35rem; }

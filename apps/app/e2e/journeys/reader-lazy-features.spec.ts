@@ -323,3 +323,54 @@ for (const width of [850, 320]) {
     }
   });
 }
+
+test("a long ForestPlot tooltip keeps its wrapping and position when scrollbars appear", async ({ page }) => {
+  await page.setViewportSize({ width: 850, height: 950 });
+  const detail = "For this matched subgroup, the authors adjusted for treatment imbalance and reported the interval at follow-up. ".repeat(6).trim();
+  await setup(page, forestPlotSource.replace("Prespecified subgroup, 250 participants.", detail));
+  await gotoWiki(page, "/" + fixtureSlug);
+  // Reproduce a fractional content height with space-consuming scrollbars.
+  await page.addStyleTag({ content: `
+    .wiki-forest-plot-tooltip { padding: 0; line-height: 18px; }
+    .wiki-forest-plot-tooltip .fp-tooltip-content { padding: 0; }
+    .wiki-forest-plot-tooltip .fp-tooltip-metric, .wiki-forest-plot-tooltip .fp-tooltip-detail { margin-top: 0; }
+    .wiki-forest-plot-tooltip .fp-tooltip-detail:last-child { min-height: 260.375px; }
+    .wiki-forest-plot-tooltip::-webkit-scrollbar { width: 16px; }
+  ` });
+  const plot = documentArticle(page).getByRole("table", { name: "Treatment effects" });
+  const row = plot.getByRole("row", { name: /Study A/ });
+  await row.focus();
+  const tooltip = page.getByRole("tooltip");
+  await expect(tooltip).toBeVisible();
+  const note = tooltip.getByText(detail);
+  const originalWidth = (await note.boundingBox())!.width;
+  const bottomGap = () => note.evaluate(el => {
+    const panel = el.closest('[role="tooltip"]')!;
+    return panel.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;
+  });
+  expect(await bottomGap()).toBeGreaterThanOrEqual(1);
+
+  await page.setViewportSize({ width: 850, height: 420 });
+  await expect.poll(() => tooltip.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+  expect((await note.boundingBox())!.width).toBe(originalWidth);
+  const samples = await tooltip.evaluate(async el => {
+    const sample = () => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return [x, y, width, height];
+    };
+    const frames = [];
+    el.scrollTop = 100;
+    for (let frame = 0; frame < 15; frame++) {
+      await new Promise(requestAnimationFrame);
+      frames.push(sample());
+    }
+    return { frames, scrollTop: el.scrollTop };
+  });
+  expect(samples.scrollTop).toBeGreaterThan(0);
+  expect(new Set(samples.frames.map(frame => frame.join(","))).size).toBe(1);
+
+  await page.setViewportSize({ width: 850, height: 950 });
+  await expect.poll(() => tooltip.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true);
+  expect((await note.boundingBox())!.width).toBe(originalWidth);
+  expect(await bottomGap()).toBeGreaterThanOrEqual(1);
+});
