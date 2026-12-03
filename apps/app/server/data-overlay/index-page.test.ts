@@ -80,3 +80,11 @@ test("signed-out visitors can request data through a prefilled email", () => {
   expect(url.searchParams.get("subject")).toBe("Diana TNBC private data request");
   expect(url.searchParams.get("body")).toContain("dataset or folder");
 });
+
+test("manifest slides have their own directory link outside WGS", () => {
+  const html = render([dataset("slides/he-pilot/slide-01.svs"), dataset("wgs/tumor.bam")]);
+  expect(html).toContain('href="/browse/slides/he-pilot"');
+  expect(html).toContain('href="/slides/he-pilot/slide-01.svs"');
+  expect(html).toContain('id="wgs"><details>');
+  expect(html).not.toContain("/browse/wgs/slides");
+});

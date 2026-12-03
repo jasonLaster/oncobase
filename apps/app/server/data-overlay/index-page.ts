@@ -295,14 +295,17 @@ export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, 
     modified: object.lastModified,
     facts: {},
   }));
-  const publicTree = buildTree(publicEntries, "WGS files");
+  const slideEntries = publicEntries.filter(file => file.path.startsWith("slides/"));
+  const publicTree = buildTree(publicEntries.filter(file => !file.path.startsWith("slides/")), "WGS files");
+  const slideTree = buildTree(slideEntries.map(file => ({ ...file, path: file.path.slice("slides/".length) })), "Slides");
+  const publicSources = new Map([["slides", slideTree], ["wgs", publicTree]]);
   const privateTree = buildTree(privateEntries, "private");
   // Private keys already start with private/; show that folder as the root.
   const privateRoot = privateTree.folders.get("private") ?? privateTree;
   const sources = new Map(earlierSources.map(source => [
     source.id, buildTree(source.files.map(file => ({ ...file, description: null, sha256: null, facts: {} })), source.name),
   ]));
-  sources.set("wgs", publicTree);
+  for (const [id, tree] of publicSources) sources.set(id, tree);
   if (index.viewer) sources.set("private", privateRoot);
   let focused = folder ? sources.get(folder[0]) : undefined;
   if (folder) {
@@ -324,7 +327,7 @@ export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, 
   const publicCount = `${countLabel(publicEntries.length + earlierCount - archivedCount)} public${archivedCount ? ` · ${archivedCount} archived` : ""}`;
   const publicTreeHtml = index.publicUnavailable
     ? `<li><p class="note">The public file listing is temporarily unavailable.</p></li>`
-    : publicEntries.length ? renderFolder(publicTree, 2, ["wgs"], "wgs")
+    : publicEntries.length ? [...publicSources].map(([id, tree]) => tree.count ? renderFolder(tree, id === "wgs" ? 2 : 1, [id], id) : "").join("")
     : earlierCount ? "" : `<li><p class="note">No public datasets are listed yet.</p></li>`;
   const earlierTrees = focused ? "" : earlierSources.map(source => {
     const tree = source.files.length ? renderFolder(sources.get(source.id)!, source.id === "inputs" ? 1 : 2, [source.id], source.id) : "";
@@ -333,7 +336,7 @@ export function renderDataIndexHtml(index: DataIndex, { signInHref, canSignOut, 
   }).join("");
   const sourceLinks = [
     ...earlierSources.filter(source => source.files.length).map(source => ({ id: source.id, name: source.name, count: source.files.length })),
-    ...(publicEntries.length ? [{ id: "wgs", name: "WGS files", count: publicEntries.length }] : []),
+    ...[...publicSources].filter(([, tree]) => tree.count).map(([id, { name, count }]) => ({ id, name, count })),
     ...(privateEntries.length ? [{ id: "private", name: "Private files", count: privateEntries.length }] : []),
   ].map(source => `<li><a href="#${escapeHtml(source.id)}">${escapeHtml(source.name)} <span>${source.count}</span></a></li>`).join("");
   const earlierInputs = Array.from(LEGACY_PUBLIC_INPUTS, ([path, name]) =>

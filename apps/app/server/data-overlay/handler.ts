@@ -227,7 +227,7 @@ export function createDataOverlayHandler(deps: DataOverlayDeps) {
     if (viewer === "invalid") return invalidBearer();
     if (folder?.[0] === "private" && !viewer) return beginSignIn(folderPath!);
     const prefixes = viewer ? accessiblePrefixes(viewer.roles) : [];
-    const earlierSources = !json && (request.method !== "HEAD" || folder) && folder?.[0] !== "private" && folder?.[0] !== "wgs"
+    const earlierSources = !json && (request.method !== "HEAD" || folder) && !["private", "wgs", "slides"].includes(folder?.[0] ?? "")
       ? deps.earlierCatalog?.().catch(() => []) : undefined;
     let index;
     try {
