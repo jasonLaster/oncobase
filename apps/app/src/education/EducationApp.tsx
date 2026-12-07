@@ -430,19 +430,10 @@ export function EducationApp() {
   );
   const topics = useMemo(() => educationTopics(pages), [pages]);
   const routeSlug = educationSlugFromPathname(location.pathname);
-  const canonicalSlugs = useMemo(() => {
-    const map = new Map(
-      canonicalSlugLookupEntriesFromSlugs(pages.map((page) => page.slug)),
-    );
-    for (const page of pages)
-      if (
-        page.slug.endsWith("/index") &&
-        !map.has(page.slug.slice(0, -6).toLowerCase())
-      ) {
-        map.set(page.slug.slice(0, -6).toLowerCase(), page.slug);
-      }
-    return map;
-  }, [pages]);
+  const canonicalSlugs = useMemo(
+    () => new Map(canonicalSlugLookupEntriesFromSlugs(pages.map((page) => page.slug))),
+    [pages],
+  );
   const slug = routeSlug
     ? (canonicalSlugs.get(routeSlug.toLowerCase()) ?? routeSlug)
     : null;
