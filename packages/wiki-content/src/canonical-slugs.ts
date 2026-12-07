@@ -47,5 +47,17 @@ export function canonicalSlugLookupEntriesFromSlugs(
     seen.add(alias);
   }
 
+  // A folder URL opens its `index` page when no page owns the folder path.
+  for (const canonicalSlug of canonicalSlugs) {
+    const lower = canonicalSlug.toLowerCase();
+    if (!lower.endsWith("/index")) continue;
+    const folder = lower.slice(0, -"/index".length);
+    for (const key of [folder, routeSlugAliasKey(folder)]) {
+      if (seen.has(key)) continue;
+      entries.push([key, canonicalSlug]);
+      seen.add(key);
+    }
+  }
+
   return entries;
 }

@@ -43,6 +43,15 @@ describe("route canonicalization", () => {
     expect(response?.headers.get("Location")).toBe(`https://example.test${review}?scope=public`);
   });
 
+  test("opens a folder URL at its index page", () => {
+    const folder = "sources/diagnostics/10-19-valius-cell-surface-target-report";
+    const slugs = canonicalSlugMap([`${folder}/index`, `${folder}/full-report`, "notes/topic", "notes/topic/index"]);
+    expect(canonicalRoutePathname(`/${folder}`, slugs)).toBe(`/${folder}/index`);
+    expect(canonicalRoutePathname(`/${folder}/`, slugs)).toBe(`/${folder}/index`);
+    expect(canonicalRoutePathname(`/${folder}/index`, slugs)).toBeNull();
+    expect(canonicalRoutePathname("/notes/topic", slugs)).toBeNull();
+  });
+
   test("retains historical research source redirects outside current wiki branches", () => {
     for (const suffix of ["papers/example", "claude/example", "research-review", "reviews-old/example"]) {
       expect(configuredRedirectPathname(`/wiki/research/${suffix}`))
@@ -66,7 +75,9 @@ describe("route canonicalization", () => {
   });
 
   test("before the redirect table loads, only the built-in rules apply", () => {
-    expect(canonicalRoutePathnameWithoutRedirects("/wiki/education/reading-a-tumor", canonicalSlugs)).toBeNull();
+    expect(canonicalRoutePathnameWithoutRedirects("/wiki/education/reading-a-tumor", canonicalSlugs))
+      .toBe("/wiki/education/reading-a-tumor/index");
+    expect(canonicalRoutePathnameWithoutRedirects("/wiki/logistics", canonicalSlugs)).toBeNull();
     expect(canonicalRoutePathnameWithoutRedirects("/about", canonicalSlugs)).toBe("/about/Index");
   });
 
