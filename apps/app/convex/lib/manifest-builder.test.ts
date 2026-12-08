@@ -140,3 +140,28 @@ test("the full builder ignores a legacy delta and records the fallback reason", 
   expect(logged).toHaveLength(1);
   expect(logged[0]).toMatchObject({ incremental: false, strategyReason: "unsupported-pages", outcome: "installed", succeeded: true, phases: { deltaRead: 12 } });
 });
+
+test("a page that became sensitive is removed by the delta, not handed to the full builder", async () => {
+  const page = (slug: string) => ({ slug, title: slug, contentHash: "h", tags: [], description: null, sensitive: false, size: 1 });
+  const core = { schemaVersion: 1, siteSlug: "alpha", scope: "public", compactTree: [["f", "keep"], ["f", "secret"]], pages: [page("keep"), page("secret")], assets: [] };
+  const hash = createHash("sha256").update(JSON.stringify(core)).digest("hex").slice(0, 24);
+  const base = { ...core, manifestHash: hash, generatedAt: "fixture" };
+  let stored: any;
+  const mutations: string[] = [];
+  await withoutTelemetry(() => deltaHandler({
+    runQuery: async (ref: any) => {
+      const name = getFunctionName(ref);
+      if (name === "manifestCache:revision") return 1;
+      if (name === "manifestCache:deltaBase") return { storageId: "base", hash };
+      // Slug order is preserved: "keep" changed, "secret" is sensitive now, "new-private" never was public.
+      if (name === "documents:internal_publisherManifestPages") return [{ ...page("keep"), contentHash: "h2" }, null, null];
+      throw Error("Unexpected full scan");
+    },
+    scheduler: { runAfter: async () => { throw Error("Unexpected full-build handoff"); } },
+    storage: { get: async () => new Blob([JSON.stringify(base)]), store: async (blob: Blob) => { stored = JSON.parse(await blob.text()); return "new-blob"; }, delete: async () => {} },
+    runMutation: async (ref: any) => { mutations.push(getFunctionName(ref)); return "installed"; },
+  }, { siteSlug: "alpha", generation: 1, delta: { baseRevision: 0, slugs: ["keep", "secret", "new-private"] } }));
+  expect(stored.pages.map((p: any) => [p.slug, p.contentHash])).toEqual([["keep", "h2"]]);
+  expect(stored.compactTree).toEqual([["f", "keep"]]);
+  expect(mutations).toContain("manifestCache:install");
+});

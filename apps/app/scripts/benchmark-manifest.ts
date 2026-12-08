@@ -169,7 +169,7 @@ try {
               : { ...updates[i]!, title: "Benchmark synthetic update", contentHash: "benchmark-changed" };
           }
           const patchStart = performance.now();
-          const patched = patchManifestPages(base, siteSlug, before.hash!, updates);
+          const patched = patchManifestPages(base, siteSlug, before.hash!, updates as WikiManifestPage[]);
           sample.phases.patch = performance.now() - patchStart;
           if (!patched) throw Error("Unsupported delta");
           result = JSON.parse(patched);

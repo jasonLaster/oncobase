@@ -2,9 +2,10 @@ import { v } from "convex/values";
 import { mutation, query } from "./lib/serviceFunctions";
 import { DEFAULT_SITE_SLUG, SITE_SLUG_RE, assertSiteSlug } from "./lib/site";
 import { assertPublishRun, OWNED_RUN_PREFIX, PUBLISH_LEASE_MS, PUBLISH_LEASE_RENEW_SKIP_MS } from "./lib/publishRun";
-import { invalidateManifest, queueManifestBuild, MANIFEST_DELTA_LIMIT, MANIFEST_SNAPSHOT_VERSION } from "./lib/manifestRevision";
+import { invalidateManifest, queueManifestBuild, MANIFEST_DELTA_LIMIT, MANIFEST_SNAPSHOT_VERSION, type ManifestDelta } from "./lib/manifestRevision";
 import { bumpAccessRevision } from "./lib/accessRevision";
-import { internalMutation } from "./_generated/server";
+import { internalMutation, type MutationCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 
 function normalizeHost(host: string) {
@@ -347,6 +348,25 @@ export const renewPublish = mutation({
   },
 });
 
+/** The manifest delta for an owned run's writes, or undefined for a full build.
+ * The server journals actual writes in the same transaction as each write, so
+ * this is exact for finished, failed and expired runs alike: a broad selection
+ * or unchanged referenced assets must not force a whole-vault rebuild. Page
+ * keys are slugs (a page that became sensitive is removed by the delta); asset
+ * keys are `kind:path`; a "*" entry (a pre-key writer) needs a full build. */
+async function publishRunDelta(ctx: MutationCtx, site: Doc<"sites">, runId: string | undefined): Promise<ManifestDelta | undefined> {
+  let slugs = site.publishScope?.documents;
+  let assets: string[] | undefined = site.publishScope?.assets.length === 0 ? [] : undefined;
+  if (site.publishJournalVersion === 1 && runId) {
+    const entries = await ctx.db.query("publishChanges").withIndex("by_run_kind_key", q => q.eq("siteId", site._id).eq("runId", runId).eq("kind", "document")).take(MANIFEST_DELTA_LIMIT + 1);
+    slugs = entries.map(entry => entry.key);
+    const assetEntries = await ctx.db.query("publishChanges").withIndex("by_run_kind_key", q => q.eq("siteId", site._id).eq("runId", runId).eq("kind", "asset")).take(MANIFEST_DELTA_LIMIT + 1);
+    assets = assetEntries.some(entry => entry.key === "*") ? undefined : assetEntries.map(entry => entry.key);
+  }
+  return slugs && assets && slugs.length + assets.length > 0 && slugs.length <= MANIFEST_DELTA_LIMIT && assets.length <= MANIFEST_DELTA_LIMIT
+    ? { baseRevision: site.manifestRevision ?? 0, slugs, ...(assets.length ? { assets } : {}) } : undefined;
+}
+
 // A crashed publisher may never abort. Finalize invalidation when its lease
 // expires, but never clear a successor's lock or mark it failed.
 export const expirePublish = internalMutation({
@@ -358,7 +378,7 @@ export const expirePublish = internalMutation({
       await ctx.scheduler.runAfter(0, internal.sites.cleanupPublishChanges, { siteId: site._id, runId });
     }
     if (site.publishRunId !== runId || (site.publishLockUntil ?? 0) > Date.now()) return null;
-    if (site.publishRunChanged !== false) await invalidateManifest(ctx, site._id);
+    if (site.publishRunChanged !== false) await invalidateManifest(ctx, site._id, 0, await publishRunDelta(ctx, site, runId));
     await ctx.db.patch(site._id, { publishRunId: undefined, publishRunChanged: undefined, publishJournalVersion: undefined, publishScope: undefined, publishLockUntil: undefined,
       lastPublishStatus: "failed", lastPublishError: "Publisher lease expired before completion", updatedAt: Date.now() });
     return null;
@@ -377,21 +397,7 @@ export const finishPublish = mutation({
     if (!site) throw new Error("site not found");
     const owned = assertPublishRun(site, runId);
     if (owned && site.publishRunChanged !== false) {
-      // The server records actual writes transactionally. A broad selection or
-      // unchanged referenced assets must not force a whole-vault rebuild.
-      // Journaled asset upserts carry `kind:path` keys the delta can patch; a
-      // "*" entry (a sensitivity change, or a pre-key writer) needs a full build.
-      let slugs = site.publishScope?.documents;
-      let assets: string[] | undefined = site.publishScope?.assets.length === 0 ? [] : undefined;
-      if (site.publishJournalVersion === 1 && runId) {
-        const entries = await ctx.db.query("publishChanges").withIndex("by_run_kind_key", q => q.eq("siteId", site._id).eq("runId", runId).eq("kind", "document")).take(MANIFEST_DELTA_LIMIT + 1);
-        slugs = entries.map(entry => entry.key);
-        const assetEntries = await ctx.db.query("publishChanges").withIndex("by_run_kind_key", q => q.eq("siteId", site._id).eq("runId", runId).eq("kind", "asset")).take(MANIFEST_DELTA_LIMIT + 1);
-        assets = assetEntries.some(entry => entry.key === "*") ? undefined : assetEntries.map(entry => entry.key);
-      }
-      const delta = slugs && assets && slugs.length + assets.length > 0 && slugs.length <= MANIFEST_DELTA_LIMIT && assets.length <= MANIFEST_DELTA_LIMIT
-        ? { baseRevision: site.manifestRevision ?? 0, slugs, ...(assets.length ? { assets } : {}) } : undefined;
-      await invalidateManifest(ctx, site._id, 0, delta, clientTraceId);
+      await invalidateManifest(ctx, site._id, 0, await publishRunDelta(ctx, site, runId), clientTraceId);
     }
     // A no-op can reuse only the current-format/current-revision snapshot.
     // Missing/stale snapshots still need repair and reader verification.
@@ -445,7 +451,8 @@ export const failPublish = mutation({
     const owned = assertPublishRun(site, runId, { allowExpired: true });
     // Failed runs can have partially applied writes. Never leave an old snapshot
     // installed indefinitely just because the publisher did not reach finish.
-    if (owned && site.publishRunChanged !== false) await invalidateManifest(ctx, site._id);
+    // The journal holds exactly the writes that landed, so patch those.
+    if (owned && site.publishRunChanged !== false) await invalidateManifest(ctx, site._id, 0, await publishRunDelta(ctx, site, runId));
     await ctx.db.patch(site._id, {
       lastPublishStatus: "failed",
       lastPublishError: error.slice(0, 2000),

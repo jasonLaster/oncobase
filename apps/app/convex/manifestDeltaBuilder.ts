@@ -34,7 +34,8 @@ export const build = internalAction({
         const deltaStarted = performance.now();
         try {
           const base = await ctx.runQuery(internal.manifestCache.deltaBase, { siteSlug, baseRevision: delta.baseRevision });
-          const pages: Array<WikiManifestPage | null> = [];
+          const pages: WikiManifestPage[] = [];
+          const removed: string[] = [];
           const assets: ManifestAssetUpdate[] = [];
           let bytes: Blob | null = null;
           if (base) {
@@ -47,12 +48,13 @@ export const build = internalAction({
             const [blob, rows, changedAssets] = await Promise.all([ctx.storage.get(base.storageId), Promise.all(batches),
               assetKeys.length ? ctx.runQuery(internal.documents.internal_publisherManifestAssets, { siteSlug, keys: assetKeys }) : []]);
             bytes = blob;
-            for (const batch of rows) pages.push(...batch);
+            // Rows come back in slug order; null means sensitive or deleted now.
+            rows.flat().forEach((page, index) => { if (page) pages.push(page); else removed.push(delta.slugs[index]!); });
             assets.push(...changedAssets);
           }
           if (!base || !bytes) fallback = "base-unavailable";
           else {
-            json = patchManifestPages(JSON.parse(await bytes.text()), siteSlug, base.hash, pages, assets);
+            json = patchManifestPages(JSON.parse(await bytes.text()), siteSlug, base.hash, pages, assets, removed);
             if (json === null) fallback = "unsupported-pages";
           }
         } catch { fallback = "delta-failed"; }

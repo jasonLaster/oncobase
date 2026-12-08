@@ -25,7 +25,6 @@ test("incremental public page metadata matches a complete rebuild; unsafe depend
   expect(patched.assets).toEqual(base.assets);
   expect(patchManifestPages(base, "beta", base.manifestHash, [pages[0]])).toBeNull();
   expect(patchManifestPages(base, "alpha", "wrong", [pages[0]])).toBeNull();
-  expect(patchManifestPages(base, "alpha", base.manifestHash, [null])).toBeNull();
   const additions = ["new/deep/page", "home/child", "file", ".hidden/page", "z-last", "a-first"].map(page);
   pages.push(...additions);
   const extended = JSON.parse(patchManifestPages(base, "alpha", base.manifestHash, [pages[0], ...additions])!);
@@ -34,6 +33,42 @@ test("incremental public page metadata matches a complete rebuild; unsafe depend
   expect(patchManifestPages(base, "alpha", base.manifestHash, [{ ...pages[0], sensitive: true }])).toBeNull();
   expect(patchManifestPages(base, "alpha", base.manifestHash, [pages[0], pages[0]])).toBeNull();
   expect(patchManifestPages({ ...base, pages: [] }, "alpha", base.manifestHash, [pages[0]])).toBeNull();
+});
+
+test("pages that became sensitive or were deleted are removed exactly like a complete rebuild", async () => {
+  const page = (slug: string) => ({ slug, title: slug, tags: [], description: null, contentHash: "h", sensitive: false, size: 1 });
+  let pages = [page("home"), page("folder/other"), page("folder/third"), page("solo/only")];
+  const documents: WikiApiDocumentsGateway = {
+    listManifestPage: async () => ({ page: pages, isDone: true, continueCursor: null }),
+    listPdfAssetVisibilityPage: async () => ({ page: [{ path: "folder/file.pdf", ownerSlugs: ["folder/other"], sensitive: false }], isDone: true, continueCursor: null }),
+    listFileAssetVisibilityPage: async () => ({ page: [], isDone: true, continueCursor: null }),
+    listPageWithContent: async () => { throw Error("unexpected fallback"); },
+    listPdfAssetPathsPage: async () => { throw Error("unexpected fallback"); },
+    listFileAssetPathsPage: async () => { throw Error("unexpected fallback"); },
+    getBySlug: async () => null,
+  };
+  const build = async () => (await createWikiManifestResponse(new Request("https://fixture.test/api/wiki/manifest?scope=public"), { siteSlug: "alpha", documents, getSessionUser: async () => null })).json();
+  const strip = (manifest: any) => ({ ...manifest, generatedAt: "" });
+  const base = await build();
+
+  // One page leaves, another changes, and a whole folder empties out.
+  const home = { ...page("home"), title: "Home v2", contentHash: "h2" };
+  pages = [home, page("folder/third")];
+  const patched = JSON.parse(patchManifestPages(base, "alpha", base.manifestHash, [home], [], ["folder/other", "solo/only"])!);
+  expect(strip(patched)).toEqual(strip(await build()));
+  expect(patched.compactTree).not.toEqual(base.compactTree);
+
+  // Removing a page the public manifest never listed (a new sensitive page) is a no-op.
+  const unchanged = JSON.parse(patchManifestPages(patched, "alpha", patched.manifestHash, [], [], ["never-public"])!);
+  expect(strip(unchanged)).toEqual(strip(patched));
+
+  // A page that comes back public is an addition.
+  pages = [home, page("folder/other"), page("folder/third")];
+  const restored = JSON.parse(patchManifestPages(patched, "alpha", patched.manifestHash, [page("folder/other")])!);
+  expect(strip(restored)).toEqual(strip(await build()));
+
+  // A slug cannot be both updated and removed.
+  expect(patchManifestPages(base, "alpha", base.manifestHash, [home], [], ["home"])).toBeNull();
 });
 
 test("stored Convex key order is preserved while validating and patching the manifest", () => {

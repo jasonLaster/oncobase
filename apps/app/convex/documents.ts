@@ -777,7 +777,10 @@ export const upsert = mutation({
       ) {
         return { skipped: true };
       }
-      await recordPublishChange(ctx, site.site, ownedRun, (existing.sensitive === true) !== sensitive ? undefined : slug);
+      // A sensitivity flip is still a page change: the delta re-reads the slug
+      // and removes or adds the page. Public asset entries depend only on the
+      // asset rows' own visibility, which their writers journal separately.
+      await recordPublishChange(ctx, site.site, ownedRun, slug);
       await archiveBeforeOverwrite(ctx, existing, { title, content });
       await patchDocument(ctx, existing, {
         title,
@@ -795,7 +798,7 @@ export const upsert = mutation({
       });
       return { skipped: false };
     }
-    await recordPublishChange(ctx, site.site, ownedRun, sensitive ? undefined : slug);
+    await recordPublishChange(ctx, site.site, ownedRun, slug);
     await insertDocument(ctx, {
       ...(site.siteId ? { siteId: site.siteId } : {}),
       slug,
@@ -1277,9 +1280,12 @@ export const backfillAssetHashes = mutation({
         siteId: site.siteId ?? row.siteId,
       });
       result.patched++;
+      // Name each patched row so the manifest delta re-reads just these assets
+      // instead of rebuilding the whole site.
+      if (ownedRun) await recordPublishChange(ctx, site.site, ownedRun, undefined, `${entry.kind}:${entry.path}`);
     }
 
-    if (result.patched) await recordPublishChange(ctx, site.site, ownedRun);
+    if (result.patched && !ownedRun) await recordPublishChange(ctx, site.site, false);
     return result;
   },
 });

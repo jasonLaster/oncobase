@@ -138,7 +138,7 @@ test("owned no-ops preserve revisions; missing snapshots rebuild and old runs in
 
 
 test("manifest strategy follows actual writes, with bounded journals and conservative fallbacks", async () => {
-  for (const scenario of ["one", "129", "asset", "legacy", "bulk", "visibility"] as const) {
+  for (const scenario of ["one", "129", "asset", "legacy", "bulk", "visibility", "backfill", "failed"] as const) {
     const t = convexTest(schema, {
       "../documents.ts": () => import("../documents"), "../sites.ts": () => import("../sites"),
       "../_generated/server.js": () => import("../_generated/server"),
@@ -151,6 +151,7 @@ test("manifest strategy follows actual writes, with bounded journals and conserv
     const runId = `scoped:${scenario}`;
     await t.mutation(api.sites.beginPublish, { slug: "fixture", runId, scope: { documents: Array.from({ length: 1000 }, (_, i) => `doc-${i}`), assets: ["pdf:asset.pdf"] } });
     if (scenario === "visibility") await t.run(ctx => ctx.db.insert("documents", { siteId, slug: "doc-0", title: "fixture", content: "body", tags: [], sensitive: true, updatedAt: 1 }));
+    if (scenario === "backfill") await t.run(ctx => ctx.db.insert("pdfAssets", { siteId, path: "asset.pdf", blobUrl: "https://fixture.invalid/asset.pdf", sizeBytes: 4, contentHash: "old", ownerSlugs: [], sensitive: false, sensitiveInclude: [], visibilityHash: "v", uploadedAt: 1 }));
     for (let i = 0; i < (scenario === "129" ? 129 : 1); i++) await t.mutation(api.documents.upsert, {
       siteSlug: "fixture", runId, slug: `doc-${i}`, title: "fixture", content: "body", contentHash: "hash", tags: [],
     });
@@ -159,19 +160,24 @@ test("manifest strategy follows actual writes, with bounded journals and conserv
     if (scenario === "bulk") await t.mutation(api.documents.bulkSetContentHash, { siteSlug: "fixture", runId, entries: [{ slug: "doc-0", contentHash: "third" }] });
     if (scenario === "asset") await t.mutation(api.documents.upsertPdfAsset, { siteSlug: "fixture", runId, path: "asset.pdf", blobUrl: "https://fixture.invalid/asset.pdf", sizeBytes: 4 });
     if (scenario === "legacy") await t.run(ctx => ctx.db.patch(siteId, { publishJournalVersion: undefined }));
+    if (scenario === "backfill") await t.mutation(api.documents.backfillAssetHashes, { siteSlug: "fixture", runId,
+      entries: [{ kind: "pdf", path: "asset.pdf", contentHash: "new", ownerSlugs: ["doc-0"], sensitive: true, sensitiveInclude: [], visibilityHash: "v2" }] });
     // Cleanup cannot race a live owner and lose changes.
     await t.mutation(internal.sites.cleanupPublishChanges, { siteId, runId });
     // eslint-disable-next-line no-restricted-syntax -- Test fixture queries its explicit site/run index.
     expect((await t.run(ctx => ctx.db.query("publishChanges").withIndex("by_run_kind_key", q => q.eq("siteId", siteId).eq("runId", runId)).collect())).length).toBeGreaterThan(0);
-    await t.mutation(api.sites.finishPublish, { slug: "fixture", runId });
+    // A failed run patches exactly the writes that landed, like a finished one.
+    if (scenario === "failed") await t.mutation(api.sites.failPublish, { slug: "fixture", runId, error: "fixture" });
+    else await t.mutation(api.sites.finishPublish, { slug: "fixture", runId });
     const jobs = await t.run(ctx => ctx.db.system.query("_scheduled_functions").collect());
-    // An asset upsert names its path, so it patches too; a sensitivity flip ("*") does not.
-    const deltaScenario = scenario === "one" || scenario === "bulk" || scenario === "asset";
+    // Every journaled write names its page or asset, so only an oversized
+    // journal or a legacy run without one needs the full builder.
+    const deltaScenario = scenario !== "129" && scenario !== "legacy";
     // Deltas run in the default runtime; everything else goes straight to the Node full builder.
     const build = jobs.find(job => job.name === (deltaScenario ? "manifestDeltaBuilder:build" : "manifestBuilder:build"))!;
     expect(build).toBeDefined();
     const args = build.args[0] as { delta?: { baseRevision: number; slugs: string[]; assets?: string[] } };
-    if (deltaScenario) expect(args.delta).toEqual({ baseRevision: 10, slugs: ["doc-0"], ...(scenario === "asset" ? { assets: ["pdf:asset.pdf"] } : {}) });
+    if (deltaScenario) expect(args.delta).toEqual({ baseRevision: 10, slugs: ["doc-0"], ...(scenario === "asset" || scenario === "backfill" ? { assets: ["pdf:asset.pdf"] } : {}) });
     else expect(args.delta).toBeUndefined();
     await t.mutation(internal.sites.cleanupPublishChanges, { siteId, runId });
     // eslint-disable-next-line no-restricted-syntax -- Test fixture queries its explicit site/run index.
