@@ -375,16 +375,6 @@
     "permanent": true
   },
   {
-    "source": "/log",
-    "destination": "/about/Log",
-    "permanent": true
-  },
-  {
-    "source": "/Notes/Ericka's%20Feedback",
-    "destination": "/sources/emails/Ericka's%20Feedback",
-    "permanent": true
-  },
-  {
     "source": "/Prognostic%20Indicators",
     "destination": "/wiki/care/results",
     "permanent": true
@@ -3195,16 +3185,6 @@
     "permanent": true
   },
   {
-    "source": "/sources/treatment-advances/0328-sid-stranded-technologies-pod",
-    "destination": "/sources/people/peers/sid/03-28-sid-stranded-technologies-pod",
-    "permanent": true
-  },
-  {
-    "source": "/sources/treatment-advances/0328-sid-stranded-technologies-pod-analysis",
-    "destination": "/sources/people/peers/sid/03-28-sid-stranded-technologies-pod-analysis",
-    "permanent": true
-  },
-  {
     "source": "/sources/treatment-advances/0411-james-treatment-addendum",
     "destination": "/sources/resources/04-11-james-treatment-addendum",
     "permanent": true
@@ -3212,51 +3192,6 @@
   {
     "source": "/sources/treatment-advances/0416-hyperbaric-oxygen-therapy-onesheet",
     "destination": "/sources/resources/04-16-hyperbaric-oxygen-therapy-onesheet",
-    "permanent": true
-  },
-  {
-    "source": "/sources/treatment-advances/0416-oop-contact-felix-baldauf-lenschen",
-    "destination": "/sources/people/out-of-pocket/felix-baldauf-lenschen",
-    "permanent": true
-  },
-  {
-    "source": "/sources/treatment-advances/0416-oop-contact-hari-menon",
-    "destination": "/sources/people/out-of-pocket/hari-menon",
-    "permanent": true
-  },
-  {
-    "source": "/sources/treatment-advances/0416-oop-contact-henry-li",
-    "destination": "/sources/people/out-of-pocket/henry-li",
-    "permanent": true
-  },
-  {
-    "source": "/sources/treatment-advances/0416-oop-contact-josh-nidus",
-    "destination": "/sources/people/out-of-pocket/josh-nidus",
-    "permanent": true
-  },
-  {
-    "source": "/sources/treatment-advances/0416-oop-contact-laura-heacock",
-    "destination": "/sources/people/out-of-pocket/laura-heacock",
-    "permanent": true
-  },
-  {
-    "source": "/sources/treatment-advances/0416-oop-contact-laura-stratte",
-    "destination": "/sources/people/out-of-pocket/laura-stratte",
-    "permanent": true
-  },
-  {
-    "source": "/sources/treatment-advances/0416-oop-contact-spencer-klubben",
-    "destination": "/sources/people/out-of-pocket/spencer-klubben",
-    "permanent": true
-  },
-  {
-    "source": "/sources/treatment-advances/0416-oop-contact-tavi-nathanson",
-    "destination": "/sources/people/out-of-pocket/tavi-nathanson",
-    "permanent": true
-  },
-  {
-    "source": "/sources/treatment-advances/0416-oop-contact-vera-mucaj",
-    "destination": "/sources/people/out-of-pocket/vera-mucaj",
     "permanent": true
   },
   {
@@ -3322,11 +3257,6 @@
   {
     "source": "/sources/treatment-advances/practical-tips-breast-cancer-treatment",
     "destination": "/sources/resources/practical-tips-breast-cancer-treatment",
-    "permanent": true
-  },
-  {
-    "source": "/sources/treatment-advances/sid-data/analysis",
-    "destination": "/sources/people/peers/sid/sid-data/analysis",
     "permanent": true
   },
   {
@@ -3850,11 +3780,6 @@
     "permanent": true
   },
   {
-    "source": "/wiki/precision-oncology",
-    "destination": "/sources/people/peers/sid/sid-founder-mode",
-    "permanent": true
-  },
-  {
     "source": "/wiki/prognosis/Cohort%20Analysis",
     "destination": "/wiki/education/guides/reading-cancer-evidence/03-check-applicability-and-uncertainty",
     "permanent": true
@@ -4007,11 +3932,6 @@
   {
     "source": "/wiki/strategy/patient-first-policy",
     "destination": "/sources/companies/even-one-ventures/patient-first-policy",
-    "permanent": true
-  },
-  {
-    "source": "/wiki/strategy/sid-founder-mode",
-    "destination": "/sources/people/peers/sid/sid-founder-mode",
     "permanent": true
   },
   {
