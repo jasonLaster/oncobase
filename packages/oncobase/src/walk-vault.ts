@@ -578,7 +578,7 @@ function assetsFromEntries(entries: Entry[], documents: Array<DocumentEntry | Do
 }
 
 export type VaultLinkInventory = {
-  documents: Array<{ slug: string; relativePath: string; title: string; raw: string }>;
+  documents: Array<{ slug: string; relativePath: string; title: string; raw: string; sensitive: boolean }>;
   assetPaths: string[];
 };
 
@@ -590,6 +590,7 @@ export function readVaultLinkInventory(vaultPath: string): VaultLinkInventory {
     relativePath,
     title: document.title,
     raw,
+    sensitive: document.sensitive,
   }));
   const assetPaths = entries
     .map(({ relativePath }) => relativePath)

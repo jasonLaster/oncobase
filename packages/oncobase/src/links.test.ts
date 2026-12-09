@@ -24,7 +24,7 @@ const overview = doc(
     "[relative](12-08---consult-formatted.md) and [root-in-relative](wiki/results.md)",
     "![missing](images/fig.png) ![present](images/real.png) [pdf](paper.pdf#page=3)",
     "[^1]: For a footnote",
-    "[external](https://example.com) [app](/search) [redirected](/old-results)",
+    "[external](https://example.com) [app](/search) [redirected](/old-results) [rooted](/12-08---consult-raw)",
     "![[wiki/results]]",
     "[same page](#nowhere)",
     "Folder: [[sources/meeting-notes/]]",
@@ -75,6 +75,10 @@ describe("checkLinks", () => {
     expect(rootInRelative.kind).toBe("missing-page");
     expect(rootInRelative.suggestion).toBe("wiki/results");
     expect(rootInRelative.fix).toBe("[root-in-relative](../../wiki/results.md)");
+  });
+
+  test("keeps root-absolute links root-absolute", () => {
+    expect(byRaw.get("[rooted](/12-08---consult-raw)")!.fix).toBe(`[rooted](/${meetingDir}/12-08---consult-raw)`);
   });
 
   test("checks assets and ignores code, footnotes, external, app and redirected links", () => {

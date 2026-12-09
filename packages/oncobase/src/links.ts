@@ -43,9 +43,11 @@ export type LinkIssue = {
   candidates?: string[];
   /** Replacement for `raw` that resolves in Obsidian and on the site. */
   fix?: string;
+  /** Why `--fix` leaves this link alone even though it has a fix. */
+  fixWithheld?: string;
 };
 
-export type LinkDocument = { slug: string; relativePath: string; title: string; raw: string };
+export type LinkDocument = { slug: string; relativePath: string; title: string; raw: string; sensitive?: boolean };
 
 export type RedirectRule = { source: string; destination: string; exclude?: string[] };
 
@@ -57,7 +59,23 @@ export type LinkCheckOptions = {
   sources?: string[];
   /** Folder name of the vault, to recover links written as absolute local paths. */
   vaultName?: string;
+  /** Old page slug (lowercase) -> current slug, from the vault's rename history. */
+  pageMoves?: ReadonlyMap<string, string>;
+  /** Old asset path -> current asset path, from the vault's rename history. */
+  assetMoves?: ReadonlyMap<string, string>;
 };
+
+const PROTECTED_FOLDERS = new Set(["images", "receipts", "provenance", "prompts"]);
+
+/** Pages `--fix` must not rewrite: restricted pages and hash-bound or original records. */
+export function fixWithheldReason(document: Pick<LinkDocument, "relativePath" | "sensitive">) {
+  if (document.sensitive) return "restricted page";
+  const segments = document.relativePath.split("/");
+  if (segments.slice(0, -1).some((segment) => PROTECTED_FOLDERS.has(segment))) return "hash-bound record folder";
+  if (document.relativePath.startsWith("project-management/audits/")) return "audit snapshot";
+  if (/-raw(?:-public)?\.mdx?$/i.test(document.relativePath)) return "original transcript";
+  return undefined;
+}
 
 export type LinkCheckResult = {
   documents: number;
@@ -65,28 +83,40 @@ export type LinkCheckResult = {
   issues: LinkIssue[];
 };
 
+/**
+ * Routes the reader app serves itself. A trailing slash marks a prefix
+ * ("tools/" covers /tools/dicom-viewer); other entries match exactly, so a
+ * missing vault page under about/ is still reported.
+ */
 export const DEFAULT_APP_ROUTES = [
   "",
   "index",
   "about",
+  "about/Index",
   "access",
-  "admin",
-  "chat",
+  "admin/",
+  "chat/",
   "comments",
   "compare",
-  "diagnostics",
-  "education",
+  "diagnostics/",
+  "education/",
   "features",
   "login",
   "robots.txt",
   "search",
   "sign-in",
   "sitemap.xml",
-  "tags",
+  "tags/",
   "terms-and-conditions",
   "timeline",
-  "tools",
+  "tools/",
 ];
+
+export function isAppRoute(slug: string, routes: readonly string[] = DEFAULT_APP_ROUTES) {
+  return routes.some((route) =>
+    route.endsWith("/") ? slug === route.slice(0, -1) || slug.startsWith(route) : slug === route,
+  );
+}
 
 const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 
@@ -321,7 +351,9 @@ function buildFix(link: FoundLink, sourceSlug: string, suggestion: string, isAss
 
   const writtenPath = fragmentIndex === -1 ? link.target : link.target.slice(0, fragmentIndex);
   const extension = isAsset ? "" : /\.mdx?$/i.exec(writtenPath)?.[0] ?? "";
-  let destination = relativeVaultPath(sourceSlug, suggestion) + extension + fragment;
+  // Keep the author's style: a root-absolute link stays root-absolute.
+  const base = writtenPath.startsWith("/") && !writtenPath.startsWith("//") ? `/${suggestion}` : relativeVaultPath(sourceSlug, suggestion);
+  let destination = base + extension + fragment;
   if (!link.raw.slice(link.targetOffset - 1, link.targetOffset).startsWith("<") && /[\s()]/.test(destination)) {
     destination = destination.replace(/ /g, "%20").replace(/\(/g, "%28").replace(/\)/g, "%29");
   }
@@ -360,8 +392,6 @@ export function checkLinks(
     return null;
   };
 
-  const isAppRoute = (slug: string) =>
-    appRoutes.some((route) => slug === route || (route && slug.startsWith(`${route}/`)));
 
   const idsFor = (slug: string) => {
     let ids = headingCache.get(slug);
@@ -374,7 +404,14 @@ export function checkLinks(
   };
 
   const vaultPrefix = options.vaultName ? new RegExp(`^(?:.*/)?${options.vaultName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`) : null;
-  const suggest = (written: string, resolved: string, sourceSlug: string, pool: Map<string, string[]>, exists: (value: string) => string | null) => {
+  const suggest = (
+    written: string,
+    resolved: string,
+    sourceSlug: string,
+    pool: Map<string, string[]>,
+    exists: (value: string) => string | null,
+    moved: (value: string) => string | undefined,
+  ) => {
     const writtenPath = safeDecode(written.split("#")[0].split("?")[0]).replace(/\.(?:md|mdx)$/i, "").replace(/\/+$/, "");
     const roots = [
       // A path written from the vault root inside a relative markdown link.
@@ -389,6 +426,12 @@ export function checkLinks(
         const found = attempt && attempt !== sourceSlug ? exists(attempt) : null;
         if (found && found !== sourceSlug) return { suggestion: found };
       }
+    }
+    // The page or file was renamed; Git history says where it lives now.
+    for (const attempt of [resolved, ...roots]) {
+      const target = moved(attempt);
+      const found = target ? exists(target) : null;
+      if (found && found !== sourceSlug) return { suggestion: found };
     }
     const key = basenameKey(resolved);
     if (key === "index") return {};
@@ -405,6 +448,7 @@ export function checkLinks(
 
   for (const document of documents) {
     if (options.sources?.length && !options.sources.some((prefix) => document.relativePath.startsWith(prefix))) continue;
+    const withheld = fixWithheldReason(document);
     const starts = lineStarts(document.raw);
     const lines = document.raw.split("\n");
     for (const link of findLinks(document.raw, document.slug)) {
@@ -428,27 +472,29 @@ export function checkLinks(
         const caseMatch = assetLower.get(destination.path.toLowerCase());
         const hint = caseMatch
           ? { suggestion: caseMatch }
-          : suggest(link.target, destination.path, document.slug, assetsByBasename, (value) => (assetSet.has(value) ? value : null));
+          : suggest(link.target, destination.path, document.slug, assetsByBasename, (value) => (assetSet.has(value) ? value : null), (value) => options.assetMoves?.get(value));
         issues.push({
           ...base,
           resolved: destination.path,
           kind: "missing-asset",
           ...hint,
           fix: hint.suggestion ? buildFix(link, document.slug, hint.suggestion, true, lines[line - 1]) : undefined,
+          ...(hint.suggestion && withheld ? { fixWithheld: withheld } : {}),
         });
         continue;
       }
 
       const page = resolvePage(destination.slug);
       if (!page) {
-        if (isAppRoute(destination.slug) || assetSet.has(destination.slug)) continue;
-        const hint = suggest(link.target, destination.slug, document.slug, pagesByBasename, (value) => resolvePage(value));
+        if (isAppRoute(destination.slug, appRoutes) || assetSet.has(destination.slug)) continue;
+        const hint = suggest(link.target, destination.slug, document.slug, pagesByBasename, (value) => resolvePage(value), (value) => options.pageMoves?.get(value.toLowerCase()));
         issues.push({
           ...base,
           resolved: destination.slug,
           kind: "missing-page",
           ...hint,
           fix: hint.suggestion ? buildFix(link, document.slug, hint.suggestion, false, lines[line - 1]) : undefined,
+          ...(hint.suggestion && withheld ? { fixWithheld: withheld } : {}),
         });
         continue;
       }
@@ -482,7 +528,7 @@ export function checkLinks(
 export function applyFixes(documents: LinkDocument[], issues: LinkIssue[]) {
   const bySource = new Map<string, LinkIssue[]>();
   for (const issue of issues) {
-    if (!issue.fix) continue;
+    if (!issue.fix || issue.fixWithheld) continue;
     bySource.set(issue.source, [...(bySource.get(issue.source) ?? []), issue]);
   }
   const changed = new Map<string, string>();

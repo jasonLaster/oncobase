@@ -52,18 +52,60 @@ Common causes, in the order they usually appear:
 - **Moved or renamed pages** whose old path has no redirect.
 - **Images referenced by converted papers** that were never committed.
 
+## Where suggestions come from
+
+In order: the path as written read from the vault root or the linking page's
+folder (and `folder` ⇄ `folder/index`); the vault's Git rename history (on by
+default when the vault is in Git; `--no-history` turns it off); extra moves
+from `--moves <file>`; then a unique page or file with the same name.
+
+Git records a rename only when most of the file survived. Pages folded into
+another page show up as deletions. Collect those in a reviewed JSON map
+(`{"old/slug": "new/slug"}`) from the deleting commit, the monthly log, and any
+reorganization dispositions, then pass it with `--moves`. Only include mappings
+whose destination clearly holds the old content.
+
 ## Fixing
 
 - `--fix` rewrites only links with exactly one matching target: wikilinks get
-  the full path and keep their visible label (`\|` inside tables), markdown
-  links get the correct relative path. It never touches ambiguous links,
-  missing headings or missing assets without a single candidate.
+  the full path and keep their visible label (`\|` inside tables). Markdown
+  links keep their style: root-absolute stays root-absolute, relative stays
+  relative. It never touches ambiguous links, missing headings or missing
+  assets without a single candidate.
+- It also leaves restricted (`sensitive`) pages, original transcripts
+  (`*-raw.md`), audit snapshots and `images/`, `receipts/`, `provenance/` and
+  `prompts/` folders alone. The report marks those `not auto-fixed:` with the
+  reason; a person decides.
 - Run `--fix` on a clean tree, then review `git diff` before committing.
   Spot-check a few rewrites in Obsidian and on the site.
 - Ambiguous links and missing headings need a person or a reading of the
   surrounding text to pick the right target.
 - Do not mass-rewrite pages another session is editing. Prefer `--source` to
   limit the run.
+
+## Redirects for moved pages
+
+`--emit-redirects <file>` writes redirect rules for every page that moved
+(Git history plus `--moves`) and whose old path is not a page today. Folders
+that moved as a whole collapse to one `:path*` rule; app routes are never
+shadowed.
+
+The oncobase repo is public. Filter out old paths that name personal records
+(emails, diagnostics, medical records, insurance, meeting notes, logs, project
+management, personal people pages) before adding the rest to
+`apps/app/redirects-history.json`. The server loads that table on demand and
+applies it before the page lookup, because a moved page's old document stays
+published. Hand-written redirects stay in `apps/app/redirects.json`.
+
+## Missing files
+
+Look in Git history first (`git log --all --diff-filter=A -- '*/<name>'`, then
+`git show <sha>:<path>`; historical images may be LFS pointers, so fetch the
+real bytes). Then try work folders outside the vault. Converted papers that
+shared one `images/` folder overwrote each other's `img-NNN` figures; put a
+recovered figure under `images/<paper>/` and repoint only that paper's links,
+so no paper shows another paper's figure. `*_MD5` images are gitignored and
+need `git add -f`.
 
 ## Escalate
 

@@ -3,7 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadConfig } from "./config";
 import { hasFlag, readFlag } from "./cli";
-import { applyFixes, checkLinks, type LinkIssue, type LinkIssueKind, type RedirectRule } from "./links";
+import { applyFixes, checkLinks, isAppRoute, type LinkIssue, type LinkIssueKind, type RedirectRule } from "./links";
+import { historicalRedirects, pageMoves, readMoveHistory } from "./link-history";
 import { readVaultLinkInventory } from "./walk-vault";
 
 const USAGE = `Usage: oncobase links (--site <slug> | --vault <path>) [options]
@@ -12,7 +13,11 @@ Find links that will not resolve on the published site.
 
 Options:
   --source <prefix>[,<prefix>]  Only check pages under these vault paths
-  --redirects <file>            Treat links matching these redirects (redirects.json) as working
+  --redirects <file>[,<file>]   Treat links matching these redirect tables as working
+  --no-history                  Do not use the vault's Git rename history for suggestions
+  --moves <file>                Extra {"old/slug": "new/slug"} page moves Git did not record (folded pages)
+  --emit-redirects <file>       Write redirect rules for pages that moved (from Git history)
+  --exclude-redirects <prefix>[,<prefix>]  Old paths to leave out of --emit-redirects
   --kinds <kind>[,<kind>]       Report only: missing-page, missing-asset, missing-heading, missing-anchor, page-embed
   --json <file>                 Write every issue as JSON ("-" for stdout)
   --fix                         Rewrite links that have exactly one matching target
@@ -32,17 +37,49 @@ if (!site && !vaultFlag) {
 }
 const vaultPath = path.resolve(vaultFlag ?? loadConfig(site!).vaultPath);
 const list = (flag: string) => readFlag(args, flag)?.split(",").map((value) => value.trim()).filter(Boolean);
-const redirectsPath = readFlag(args, "--redirects");
-const redirects = redirectsPath
-  ? (JSON.parse(fs.readFileSync(redirectsPath, "utf8")) as RedirectRule[])
+const redirectPaths = list("--redirects") ?? [];
+const redirects = redirectPaths.length
+  ? redirectPaths.flatMap((file) => JSON.parse(fs.readFileSync(file, "utf8")) as RedirectRule[])
   : undefined;
 const kinds = list("--kinds") as LinkIssueKind[] | undefined;
 const limit = Number(readFlag(args, "--limit") ?? 50);
 const jsonPath = readFlag(args, "--json");
 
 const inventory = readVaultLinkInventory(vaultPath);
+const gitHistory = hasFlag(args, "--no-history") ? null : readMoveHistory(vaultPath);
+const movesPath = readFlag(args, "--moves");
+const extraMoves = movesPath ? (JSON.parse(fs.readFileSync(movesPath, "utf8")) as Record<string, string>) : {};
+const relativeBySlug = new Map(inventory.documents.map((document) => [document.slug, document.relativePath]));
+const history = gitHistory || movesPath ? { files: new Map(gitHistory?.files) } : null;
+for (const [from, to] of Object.entries(extraMoves)) {
+  const target = relativeBySlug.get(to.replace(/\.(?:md|mdx)$/i, ""));
+  if (!target) {
+    console.error(`--moves: ${to} is not a page in the vault`);
+    process.exit(1);
+  }
+  history!.files.set(/\.(?:md|mdx)$/i.test(from) ? from : `${from}.md`, target);
+}
+const emitRedirects = readFlag(args, "--emit-redirects");
+if (emitRedirects) {
+  if (!history) {
+    console.error("--emit-redirects needs the vault's Git history.");
+    process.exit(1);
+  }
+  const excluded = list("--exclude-redirects") ?? [];
+  const rules = historicalRedirects(history, inventory.documents.map((document) => document.slug), {
+    // Never shadow a route the app serves itself (e.g. /about/Index).
+    exclude: (slug) => isAppRoute(slug) || excluded.some((prefix) => slug.startsWith(prefix)),
+  });
+  fs.writeFileSync(emitRedirects, `${JSON.stringify(rules, null, 2)}\n`);
+  console.log(`Wrote ${rules.length} redirect rules to ${emitRedirects}`);
+}
+const assetMoves = new Map(
+  [...(history?.files ?? [])].filter(([from]) => !/\.(?:md|mdx)$/i.test(from)),
+);
 const result = checkLinks(inventory.documents, inventory.assetPaths, {
   redirects,
+  pageMoves: history ? pageMoves(history) : undefined,
+  assetMoves,
   sources: list("--source"),
   vaultName: path.basename(vaultPath),
 });
@@ -68,6 +105,7 @@ function describe(issue: LinkIssue) {
   parts.push(`      site resolves to: ${issue.resolved}`);
   if (issue.suggestion) parts.push(`      meant:            ${issue.suggestion}`);
   if (issue.candidates) parts.push(`      ambiguous:        ${issue.candidates.join(" | ")}`);
+  if (issue.fixWithheld) parts.push(`      not auto-fixed:   ${issue.fixWithheld}`);
   return parts.join("\n");
 }
 
@@ -78,7 +116,7 @@ if (jsonPath !== "-") {
   for (const issue of issues) byKind.set(issue.kind, [...(byKind.get(issue.kind) ?? []), issue]);
   if (issues.length === 0) console.log("No broken links found.");
   for (const [kind, group] of byKind) {
-    const fixable = group.filter((issue) => issue.fix).length;
+    const fixable = group.filter((issue) => issue.fix && !issue.fixWithheld).length;
     console.log(`\n${LABELS[kind]}: ${group.length}${fixable ? ` (${fixable} auto-fixable)` : ""}`);
     const folders = new Map<string, number>();
     for (const issue of group) {
@@ -97,10 +135,15 @@ if (hasFlag(args, "--fix")) {
   for (const [relativePath, text] of changed) {
     fs.writeFileSync(path.join(vaultPath, relativePath), text);
   }
-  const fixed = issues.filter((issue) => issue.fix && changed.has(issue.source)).length;
+  const fixed = issues.filter((issue) => issue.fix && !issue.fixWithheld && changed.has(issue.source)).length;
+  const withheld = issues.filter((issue) => issue.fix && issue.fixWithheld);
   console.log(`\nFixed ${fixed} links in ${changed.size} files. Review with git diff before publishing.`);
-  process.exit(0);
+  if (withheld.length) {
+    const files = new Set(withheld.map((issue) => issue.source));
+    console.log(`Left ${withheld.length} fixable links in ${files.size} restricted or record files for a person to review.`);
+  }
+} else {
+  // exitCode, not exit(): exit() drops output still buffered for a pipe.
+  const broken = issues.filter((issue) => issue.kind === "missing-page" || issue.kind === "missing-asset");
+  process.exitCode = broken.length > 0 ? 1 : 0;
 }
-
-const broken = issues.filter((issue) => issue.kind === "missing-page" || issue.kind === "missing-asset");
-process.exit(broken.length > 0 ? 1 : 0);

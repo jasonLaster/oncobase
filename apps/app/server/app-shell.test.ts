@@ -135,7 +135,7 @@ describe("wiki Vite app-shell password gate", () => {
 
   test("education pages and markdown aliases open without a password using a separate cache", async () => {
     const handler = createWikiViteHandler({ client: fakeClient() as never, distDir });
-    for (const route of ["/wiki/education/oncology-101/index", "/wiki/education/oncology-101/index.md"]) {
+    for (const route of ["/wiki/education/guides/how-the-immune-system-fights-cancer/index", "/wiki/education/guides/how-the-immune-system-fights-cancer/index.md"]) {
       const response = await handler(request(route));
       expect(response.status).toBe(200);
       expect(response.headers.get("cache-control")).toBe("private, no-store");
@@ -144,7 +144,7 @@ describe("wiki Vite app-shell password gate", () => {
       expect(html).toContain('"publicAccessPartition":"education"');
       expect(html).toContain('"publicSessionVerified":true');
     }
-    const route = "/wiki/education/oncology-101/index";
+    const route = "/wiki/education/guides/how-the-immune-system-fights-cancer/index";
     const hint = `wiki_reader_shell=${encodeURIComponent(JSON.stringify([route]))}`;
     const hinted = await handler(request(route, { headers: { Cookie: hint } }));
     expect((await hinted.text())).toContain('name="wiki-reader-access" content="education"');

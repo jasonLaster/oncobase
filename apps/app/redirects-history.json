@@ -1,0 +1,4132 @@
+[
+  {
+    "source": "/Research/inside-precision-medicine/:path*",
+    "destination": "/sources/research/papers/inside-precision-medicine/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/md-anderson/:path*",
+    "destination": "/sources/people/providers/md-anderson/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/msk/:path*",
+    "destination": "/sources/people/providers/msk/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/stanford/:path*",
+    "destination": "/sources/people/providers/stanford/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/ucsf/:path*",
+    "destination": "/sources/people/providers/ucsf/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/summary/:path*",
+    "destination": "/about/overview/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/rlt-tnbc/:path*",
+    "destination": "/sources/research/syntheses/rlt-tnbc/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ablation-immunotherapy/:path*",
+    "destination": "/sources/research/papers/ablation-immunotherapy/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/biopsy-safety/:path*",
+    "destination": "/sources/research/papers/biopsy-safety/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/biopsy-timing/:path*",
+    "destination": "/sources/research/papers/biopsy-timing/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/biorxiv/:path*",
+    "destination": "/sources/research/papers/biorxiv/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cancer-vaccines/:path*",
+    "destination": "/sources/research/papers/cancer-vaccines/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/car-nk-therapy-tnbc/:path*",
+    "destination": "/sources/research/papers/car-nk-therapy-tnbc/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/car-t-tnbc/:path*",
+    "destination": "/sources/research/papers/car-t-tnbc/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/century-of-bio/:path*",
+    "destination": "/sources/research/papers/century-of-bio/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cfdna-subtyping/:path*",
+    "destination": "/sources/research/papers/cfdna-subtyping/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ctc-monitoring/:path*",
+    "destination": "/sources/research/papers/ctc-monitoring/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ctdna-tnbc/:path*",
+    "destination": "/sources/research/papers/ctdna-tnbc/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/dana-farber-tnbc-review/:path*",
+    "destination": "/sources/research/papers/dana-farber-tnbc-review/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/early-response/:path*",
+    "destination": "/sources/research/papers/early-response/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/granzyme-pet/:path*",
+    "destination": "/sources/research/papers/granzyme-pet/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/hrd-tnbc/:path*",
+    "destination": "/sources/research/papers/hrd-tnbc/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/inside-precision-medicine/:path*",
+    "destination": "/sources/research/papers/inside-precision-medicine/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/keynote522-tnbc-immunotherapy/:path*",
+    "destination": "/sources/research/papers/keynote522-tnbc-immunotherapy/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mrna-vaccines/:path*",
+    "destination": "/sources/research/papers/mrna-vaccines/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/myo10-cgas-sting/:path*",
+    "destination": "/sources/research/papers/myo10-cgas-sting/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/neoantigen-vaccines/:path*",
+    "destination": "/sources/research/papers/neoantigen-vaccines/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/newman-methods/:path*",
+    "destination": "/sources/research/papers/newman-methods/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/nrco-highlights/:path*",
+    "destination": "/sources/research/papers/nrco-highlights/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/pcr-biomarkers/:path*",
+    "destination": "/sources/research/papers/pcr-biomarkers/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/pdx-tnbc/:path*",
+    "destination": "/sources/research/papers/pdx-tnbc/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/phm-addons/:path*",
+    "destination": "/sources/research/papers/phm-addons/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/rlt-tnbc/:path*",
+    "destination": "/sources/research/papers/rlt-tnbc/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/st-foundation-models/:path*",
+    "destination": "/sources/research/papers/st-foundation-models/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-ai-precision-oncology/:path*",
+    "destination": "/sources/research/papers/stanford-ai-precision-oncology/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-ai-spatial-oncology/:path*",
+    "destination": "/sources/research/papers/stanford-ai-spatial-oncology/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-dirbas/:path*",
+    "destination": "/sources/people/providers/stanford/dirbas/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-kurian/:path*",
+    "destination": "/sources/people/providers/stanford/kurian/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-newman/:path*",
+    "destination": "/sources/people/providers/stanford/newman/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-telli/:path*",
+    "destination": "/sources/people/providers/stanford/telli/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/synthetic-biology/:path*",
+    "destination": "/sources/research/papers/synthetic-biology/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tdxd-her2-low/:path*",
+    "destination": "/sources/research/papers/tdxd-her2-low/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tm-vahdat/:path*",
+    "destination": "/sources/research/papers/tm-vahdat/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-dx/:path*",
+    "destination": "/sources/research/papers/tnbc-dx/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-neoantigen-vaccine-domain-a/:path*",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-a/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-neoantigen-vaccine-domain-b/:path*",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-b/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-neoantigen-vaccine-domain-c/:path*",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-c/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-neoantigen-vaccine-domain-d/:path*",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-d/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-neoantigen-vaccine-domain-e/:path*",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-e/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-neoantigen-vaccine-domain-f/:path*",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-f/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-neoantigen-vaccine-domain-g/:path*",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-g/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-neoantigen-vaccine-elicit-q1q23/:path*",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-elicit-q1q23/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-neoantigen-vaccine-g1-g10/:path*",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-g1-g10/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-neoantigen-vaccine-oe/:path*",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-oe/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-neoantigen-vaccine-r1-r10/:path*",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-r1-r10/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/vaccine-drug-interactions/:path*",
+    "destination": "/sources/research/papers/vaccine-drug-interactions/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/virtual-cells/:path*",
+    "destination": "/sources/research/papers/virtual-cells/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/williams-cancer-institute/:path*",
+    "destination": "/sources/research/papers/williams-cancer-institute/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/wsg-adapt-tn/:path*",
+    "destination": "/sources/research/papers/wsg-adapt-tn/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/questions/in-vivo-vaccination/:path*",
+    "destination": "/wiki/questions/abscopal-effect/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/ai-models/:path*",
+    "destination": "/sources/research/ai-models/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/institutions/:path*",
+    "destination": "/sources/people/researchers/institutions/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/paper-catalog/:path*",
+    "destination": "/sources/research/paper-catalog/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/strategy/valius-pathologist/:path*",
+    "destination": "/sources/research/syntheses/valius-pathologist/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/companies/:path*",
+    "destination": "/wiki/companies/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/kaiser/:path*",
+    "destination": "/wiki/people/providers/kaiser/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/other/:path*",
+    "destination": "/wiki/people/providers/other/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/private/:path*",
+    "destination": "/wiki/people/providers/private/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/sutter/:path*",
+    "destination": "/wiki/people/providers/sutter/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/fm-escalation-answers/:path*",
+    "destination": "/sources/research/papers/ai-science-tools/fm-escalation-answers/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-residual-risk-calibration/:path*",
+    "destination": "/wiki/research/reviews/2026-11-adjuvant-planning/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/analysis/824-trop2",
+    "destination": "/wiki/research/reviews/2026-08-trop2-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/analysis/825-pan-cancer-adc-atlas",
+    "destination": "/wiki/research/reviews/2026-08-pan-cancer-adc-atlas",
+    "permanent": true
+  },
+  {
+    "source": "/Cohort%20Analysis",
+    "destination": "/wiki/education/guides/reading-cancer-evidence/03-check-applicability-and-uncertainty",
+    "permanent": true
+  },
+  {
+    "source": "/Journal",
+    "destination": "/about/Journal",
+    "permanent": true
+  },
+  {
+    "source": "/log",
+    "destination": "/about/Log",
+    "permanent": true
+  },
+  {
+    "source": "/Notes/Ericka's%20Feedback",
+    "destination": "/sources/emails/Ericka's%20Feedback",
+    "permanent": true
+  },
+  {
+    "source": "/Prognostic%20Indicators",
+    "destination": "/wiki/care/results",
+    "permanent": true
+  },
+  {
+    "source": "/Research/relevant-articles",
+    "destination": "/sources/research/research-articles",
+    "permanent": true
+  },
+  {
+    "source": "/sources/claudes-research/04-08-outpatient-biopsy-facilities",
+    "destination": "/sources/research/claude/04-08-outpatient-biopsy-facilities",
+    "permanent": true
+  },
+  {
+    "source": "/sources/claudes-research/408-outpatient-biopsy-facilities",
+    "destination": "/sources/research/claude/04-08-outpatient-biopsy-facilities",
+    "permanent": true
+  },
+  {
+    "source": "/sources/claudes-research/chemo-associated-risk",
+    "destination": "/sources/research/claude/chemo-associated-risk",
+    "permanent": true
+  },
+  {
+    "source": "/sources/claudes-research/comprehensive-report",
+    "destination": "/sources/research/claude/comprehensive-report",
+    "permanent": true
+  },
+  {
+    "source": "/sources/claudes-research/life-expectancy",
+    "destination": "/sources/research/claude/life-expectancy",
+    "permanent": true
+  },
+  {
+    "source": "/sources/claudes-research/life-expectancy-research",
+    "destination": "/sources/research/claude/life-expectancy-research",
+    "permanent": true
+  },
+  {
+    "source": "/sources/claudes-research/risk-assessment",
+    "destination": "/sources/research/claude/risk-assessment",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/sources/clinical-trials/catalog/index",
+    "destination": "/sources/clinical-trials/catalog/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/topics/in-vivo-nac-vaccine-trials",
+    "destination": "/sources/clinical-trials/topics/nac-abscopal-effect-local-icd-treatment-trials",
+    "permanent": true
+  },
+  {
+    "source": "/sources/companies/valius/10-05-patient-services-agreement/analysis",
+    "destination": "/sources/resources/companies/valius/10-05-patient-services-agreement/analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/companies/valius/10-05-patient-services-agreement/index",
+    "destination": "/sources/resources/companies/valius/10-05-patient-services-agreement/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/arizona/andrew-weil",
+    "destination": "/wiki/people/providers/arizona/andrew-weil",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/cedars-sinai/alice-chung",
+    "destination": "/wiki/people/providers/cedars-sinai/alice-chung",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/el-camino/tran-ho",
+    "destination": "/wiki/people/providers/el-camino/tran-ho",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/integrative/ladeana-jeane",
+    "destination": "/wiki/people/providers/integrative/ladeana-jeane",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/integrative/leigh-erin-connealy",
+    "destination": "/wiki/people/providers/integrative/leigh-erin-connealy",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/john-muir/alison-savitz",
+    "destination": "/wiki/people/providers/john-muir/alison-savitz",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/marin/cynthia-m-goodman",
+    "destination": "/wiki/people/providers/marin/cynthia-m-goodman",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/msk/jacqueline-bromberg",
+    "destination": "/wiki/people/providers/msk/jacqueline-bromberg",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/msk/yara-abuhadra",
+    "destination": "/wiki/people/providers/msk/yara-abuhadra",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/south-bay/elaine-lee",
+    "destination": "/wiki/people/providers/south-bay/elaine-lee",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/aaron-newman-analysis",
+    "destination": "/wiki/people/providers/stanford/aaron-newman",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/allison-kurian-analysis",
+    "destination": "/wiki/people/providers/stanford/allison-kurian",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/arash-momeni",
+    "destination": "/wiki/people/providers/stanford/arash-momeni-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/benjamin-raber",
+    "destination": "/wiki/people/providers/stanford/benjamin-raber-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/dung-nguyen",
+    "destination": "/wiki/people/providers/stanford/dung-nguyen-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/dung-nguyen-analysis",
+    "destination": "/wiki/people/providers/stanford/dung-nguyen",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/frederick-m-dirbas",
+    "destination": "/wiki/people/providers/stanford/frederick-m-dirbas-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/frederick-m-dirbas-analysis",
+    "destination": "/wiki/people/providers/stanford/frederick-m-dirbas",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/george-labban",
+    "destination": "/wiki/people/providers/stanford/george-labban-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/george-sledge",
+    "destination": "/wiki/people/providers/stanford/george-sledge-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/george-sledge-analysis",
+    "destination": "/wiki/people/providers/stanford/george-sledge",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/ilana-yurkiewicz",
+    "destination": "/wiki/people/providers/stanford/ilana-yurkiewicz-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/ilana-yurkiewicz-analysis",
+    "destination": "/wiki/people/providers/stanford/ilana-yurkiewicz",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/irene-wapnir",
+    "destination": "/wiki/people/providers/stanford/irene-wapnir-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/irene-wapnir-analysis",
+    "destination": "/wiki/people/providers/stanford/irene-wapnir",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/jean-jingzhi-bao-analysis",
+    "destination": "/wiki/people/providers/stanford/jean-jingzhi-bao",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/jeffrey-zweig",
+    "destination": "/wiki/people/providers/stanford/jeffrey-zweig-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/jeffrey-zweig-analysis",
+    "destination": "/wiki/people/providers/stanford/jeffrey-zweig",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/jocelyn-j-dunn",
+    "destination": "/wiki/people/providers/stanford/jocelyn-j-dunn-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/jocelyn-j-dunn-analysis",
+    "destination": "/wiki/people/providers/stanford/jocelyn-j-dunn",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/lidia-schapira-analysis",
+    "destination": "/wiki/people/providers/stanford/lidia-schapira",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/mardi-r-karin",
+    "destination": "/wiki/people/providers/stanford/mardi-r-karin-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/mardi-r-karin-analysis",
+    "destination": "/wiki/people/providers/stanford/mardi-r-karin",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/maximilian-diehn-analysis",
+    "destination": "/wiki/people/providers/stanford/maximilian-diehn",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/melinda-telli-analysis",
+    "destination": "/wiki/people/providers/stanford/melinda-telli",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/miglis",
+    "destination": "/wiki/people/providers/stanford/miglis-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/miglis-analysis",
+    "destination": "/wiki/people/providers/stanford/miglis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/milana-v-dolezal",
+    "destination": "/wiki/people/providers/stanford/milana-v-dolezal-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/milana-v-dolezal-analysis",
+    "destination": "/wiki/people/providers/stanford/milana-v-dolezal",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/rahim-nazerali",
+    "destination": "/wiki/people/providers/stanford/rahim-nazerali-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/rahim-nazerali-analysis",
+    "destination": "/wiki/people/providers/stanford/rahim-nazerali",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/tsai",
+    "destination": "/wiki/people/providers/stanford/tsai-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/stanford/tsai-analysis",
+    "destination": "/wiki/people/providers/stanford/tsai",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/cheryl-a-ewing",
+    "destination": "/wiki/people/providers/ucsf/cheryl-a-ewing-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/donald-i-abrams",
+    "destination": "/wiki/people/providers/ucsf/donald-i-abrams-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/donald-i-abrams-analysis",
+    "destination": "/wiki/people/providers/ucsf/donald-i-abrams",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/elham-vosoughi",
+    "destination": "/wiki/people/providers/ucsf/elham-vosoughi-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/elham-vosoughi-analysis",
+    "destination": "/wiki/people/providers/ucsf/elham-vosoughi",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/george-sawaya",
+    "destination": "/wiki/people/providers/ucsf/george-sawaya-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/george-sawaya-analysis",
+    "destination": "/wiki/people/providers/ucsf/george-sawaya",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/hemali-batra-sharma",
+    "destination": "/wiki/people/providers/ucsf/hemali-batra-sharma-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/hemali-batra-sharma-analysis",
+    "destination": "/wiki/people/providers/ucsf/hemali-batra-sharma",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/hope-rugo",
+    "destination": "/wiki/people/providers/ucsf/hope-rugo-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/hope-rugo-analysis",
+    "destination": "/wiki/people/providers/ucsf/hope-rugo",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/jennifer-rosenbluth",
+    "destination": "/wiki/people/providers/ucsf/jennifer-rosenbluth-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/jennifer-rosenbluth-analysis",
+    "destination": "/wiki/people/providers/ucsf/jennifer-rosenbluth",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/jo-chien",
+    "destination": "/wiki/people/providers/ucsf/jo-chien-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/john-rose",
+    "destination": "/wiki/people/providers/ucsf/john-rose-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/jordan-jackson",
+    "destination": "/wiki/people/providers/ucsf/jordan-jackson-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/jordan-jackson-analysis",
+    "destination": "/wiki/people/providers/ucsf/jordan-jackson",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/kao",
+    "destination": "/wiki/people/providers/ucsf/kao-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/kao-analysis",
+    "destination": "/wiki/people/providers/ucsf/kao",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/karen-goodwin",
+    "destination": "/wiki/people/providers/ucsf/karen-goodwin-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/laura-a-huppert",
+    "destination": "/wiki/people/providers/ucsf/laura-a-huppert-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/lee-char",
+    "destination": "/wiki/people/providers/ucsf/lee-char-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/mark-moasser",
+    "destination": "/wiki/people/providers/ucsf/mark-moasser-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/mark-moasser-analysis",
+    "destination": "/wiki/people/providers/ucsf/mark-moasser",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/melanie-majure",
+    "destination": "/wiki/people/providers/ucsf/melanie-majure-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/melissa-taylor",
+    "destination": "/wiki/people/providers/ucsf/melissa-taylor-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/melissa-taylor-analysis",
+    "destination": "/wiki/people/providers/ucsf/melissa-taylor",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/merisa-piper",
+    "destination": "/wiki/people/providers/ucsf/merisa-piper-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/michael-alvarado",
+    "destination": "/wiki/people/providers/ucsf/michael-alvarado-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/michael-alvarado-analysis",
+    "destination": "/wiki/people/providers/ucsf/michael-alvarado",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/mukhtar",
+    "destination": "/wiki/people/providers/ucsf/mukhtar-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/mukhtar-analysis",
+    "destination": "/wiki/people/providers/ucsf/mukhtar",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/natalie-marshall",
+    "destination": "/wiki/people/providers/ucsf/natalie-marshall-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/nicole-prionas",
+    "destination": "/wiki/people/providers/ucsf/nicole-prionas-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/pamela-munster",
+    "destination": "/wiki/people/providers/ucsf/pamela-munster-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/pamela-munster-analysis",
+    "destination": "/wiki/people/providers/ucsf/pamela-munster",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/robyn-a-lamar",
+    "destination": "/wiki/people/providers/ucsf/robyn-a-lamar-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/robyn-a-lamar-analysis",
+    "destination": "/wiki/people/providers/ucsf/robyn-a-lamar",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/providers/ucsf/ziv/ziv-2021-germline-immune",
+    "destination": "/sources/people/providers/ucsf/ziv/ziv-2021-germline-immune-overview",
+    "permanent": true
+  },
+  {
+    "source": "/sources/people/researchers/institutions/breast-cryo-radiation-institutions",
+    "destination": "/sources/research/codex/breast-cryo-radiation-institution-map",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/04-29-add-ons-evaluation",
+    "destination": "/sources/research/syntheses/04-29-add-ons-evaluation",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/biopsy-timing-day7-11-synthesis",
+    "destination": "/sources/research/syntheses/biopsy-timing-day7-11-synthesis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/crunchbase-similar-companies-2026-04-13",
+    "destination": "/sources/research/syntheses/crunchbase-similar-companies-2026-04-13",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/EFS%20vs%20IDFS",
+    "destination": "/sources/research/syntheses/EFS%20vs%20IDFS",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/elicit-2026-05-11-leukopak-timing/index",
+    "destination": "/sources/research/elicit/elicit-2026-05-11-leukopak-timing/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/elicit-rlt-target-landscape-tnbc",
+    "destination": "/sources/research/syntheses/rlt-tnbc/elicit-rlt-target-landscape-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/ericas-feedback",
+    "destination": "/sources/research/syntheses/ericas-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/ipm-articles-review",
+    "destination": "/sources/research/syntheses/ipm-articles-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/ipm-articles-review-analysis",
+    "destination": "/sources/research/syntheses/ipm-articles-review-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/Prognostic%20Risk%20Stratification%20and%20AI-Powered%20ctDNA%20Surveillance%20in%20Stage%20III%20TNBC%20-%20Platform%20Comparison%2C%20Monitoring%20Protocol%2C%20and%20Adjuvant%20Decision%20Framework",
+    "destination": "/sources/research/syntheses/Prognostic%20Risk%20Stratification%20and%20AI-Powered%20ctDNA%20Surveillance%20in%20Stage%20III%20TNBC%20-%20Platform%20Comparison%2C%20Monitoring%20Protocol%2C%20and%20Adjuvant%20Decision%20Framework",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/TmS%20as%20a%20Predictive%20Biomarker%20for%20pCR",
+    "destination": "/sources/research/syntheses/TmS%20as%20a%20Predictive%20Biomarker%20for%20pCR",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-analyses/When%20pCR%20Is%20Not%20Achieved%20-%20Using%20ctDNA%20Dynamics%20to%20Stratify%20Risk%2C%20Trigger%20Adjuvant%20Escalation%2C%20and%20Intercept%20Relapse%20Before%20Metastasis%20in%20Stage%20III%20TNBC",
+    "destination": "/sources/research/syntheses/When%20pCR%20Is%20Not%20Achieved%20-%20Using%20ctDNA%20Dynamics%20to%20Stratify%20Risk%2C%20Trigger%20Adjuvant%20Escalation%2C%20and%20Intercept%20Relapse%20Before%20Metastasis%20in%20Stage%20III%20TNBC",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/anthropic-healthcare-blog",
+    "destination": "/sources/research/papers/ai-science-tools/anthropic-healthcare-blog",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/anthropic-healthcare-blog-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/anthropic-healthcare-blog-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/avsec-2026-alphagenome",
+    "destination": "/sources/research/papers/ai-science-tools/avsec-2026-alphagenome",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/avsec-2026-alphagenome-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/avsec-2026-alphagenome-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/bennett-2025-rfantibody",
+    "destination": "/sources/research/papers/ai-science-tools/bennett-2025-rfantibody",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/bennett-2025-rfantibody-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/bennett-2025-rfantibody-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/big-tech-oncology-ai-review",
+    "destination": "/sources/research/papers/ai-science-tools/big-tech-oncology-ai-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/big-tech-oncology-ai-review-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/big-tech-oncology-ai-review-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/biomni-lab-2026-ai-biology-agent",
+    "destination": "/sources/research/papers/ai-science-tools/biomni-lab-2026-ai-biology-agent",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/biomni-lab-2026-ai-biology-agent-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/biomni-lab-2026-ai-biology-agent-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/brandes-2023-esm1b-variants",
+    "destination": "/sources/research/papers/ai-science-tools/brandes-2023-esm1b-variants",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/brandes-2023-esm1b-variants-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/brandes-2023-esm1b-variants-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/chai-2024-chai1",
+    "destination": "/sources/research/papers/ai-science-tools/chai-2024-chai1",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/chai-2024-chai1-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/chai-2024-chai1-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/chai-2025-zero-shot-antibody",
+    "destination": "/sources/research/papers/ai-science-tools/chai-2025-zero-shot-antibody",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/chai-2025-zero-shot-antibody-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/chai-2025-zero-shot-antibody-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/cheng-2023-alphamissense",
+    "destination": "/sources/research/papers/ai-science-tools/cheng-2023-alphamissense",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/cheng-2023-alphamissense-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/cheng-2023-alphamissense-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/closing-loop-ai-protein-design",
+    "destination": "/sources/research/papers/ai-science-tools/closing-loop-ai-protein-design",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/closing-loop-ai-protein-design-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/closing-loop-ai-protein-design-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/deepmind-alphagenome-blog",
+    "destination": "/sources/research/papers/ai-science-tools/deepmind-alphagenome-blog",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/deepmind-alphagenome-blog-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/deepmind-alphagenome-blog-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/deepmind-alphaproteo-blog",
+    "destination": "/sources/research/papers/ai-science-tools/deepmind-alphaproteo-blog",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/deepmind-alphaproteo-blog-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/deepmind-alphaproteo-blog-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/deepmind-medgemma-blog",
+    "destination": "/sources/research/papers/ai-science-tools/deepmind-medgemma-blog",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/deepmind-medgemma-blog-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/deepmind-medgemma-blog-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/deepmind-mosaic-medgemini-blog",
+    "destination": "/sources/research/papers/ai-science-tools/deepmind-mosaic-medgemini-blog",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/deepmind-mosaic-medgemini-blog-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/deepmind-mosaic-medgemini-blog-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/elicit-big-tech-oncology-fm-comparison",
+    "destination": "/sources/research/papers/ai-science-tools/elicit-big-tech-oncology-fm-comparison",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/elicit-big-tech-oncology-fm-comparison-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/elicit-big-tech-oncology-fm-comparison-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/erdat-2025-gpt4-tumor-board",
+    "destination": "/sources/research/papers/ai-science-tools/erdat-2025-gpt4-tumor-board",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/erdat-2025-gpt4-tumor-board-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/erdat-2025-gpt4-tumor-board-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/ferber-2025-ai-agent-oncology",
+    "destination": "/sources/research/papers/ai-science-tools/ferber-2025-ai-agent-oncology",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/ferber-2025-ai-agent-oncology-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/ferber-2025-ai-agent-oncology-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/fisher-2024-digital-pcr-tnbc",
+    "destination": "/sources/research/papers/ai-science-tools/fisher-2024-digital-pcr-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/fisher-2024-digital-pcr-tnbc-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/fisher-2024-digital-pcr-tnbc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/google-c2s-scale-27b-blog",
+    "destination": "/sources/research/papers/ai-science-tools/google-c2s-scale-27b-blog",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/google-c2s-scale-27b-blog-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/google-c2s-scale-27b-blog-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/hassan-2024-alphamissense-sarcoma",
+    "destination": "/sources/research/papers/ai-science-tools/hassan-2024-alphamissense-sarcoma",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/hassan-2024-alphamissense-sarcoma-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/hassan-2024-alphamissense-sarcoma-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/hayes-2024-esm3",
+    "destination": "/sources/research/papers/ai-science-tools/hayes-2024-esm3",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/hayes-2024-esm3-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/hayes-2024-esm3-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/hoie-2025-antifold",
+    "destination": "/sources/research/papers/ai-science-tools/hoie-2025-antifold",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/hoie-2025-antifold-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/hoie-2025-antifold-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/ibm-2026-quantum-protein-chemistry",
+    "destination": "/sources/research/papers/ai-science-tools/ibm-2026-quantum-protein-chemistry",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/isomorphic-labs-2026-funding",
+    "destination": "/sources/research/papers/ai-science-tools/isomorphic-labs-2026-funding",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/isomorphic-labs-2026-funding-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/isomorphic-labs-2026-funding-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/janes-2024-alphamissense-cancer",
+    "destination": "/sources/research/papers/ai-science-tools/janes-2024-alphamissense-cancer",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/janes-2024-alphamissense-cancer-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/janes-2024-alphamissense-cancer-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/johansen-2024-pmhc-binders",
+    "destination": "/sources/research/papers/ai-science-tools/johansen-2024-pmhc-binders",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/johansen-2024-pmhc-binders-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/johansen-2024-pmhc-binders-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/kosmos-2026-ai-scientist",
+    "destination": "/sources/research/papers/ai-science-tools/kosmos-2026-ai-scientist",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/kosmos-2026-ai-scientist-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/kosmos-2026-ai-scientist-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/kosmos-2026-ai-scientist-overview",
+    "destination": "/sources/research/papers/ai-science-tools/kosmos-2026-ai-scientist-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/krishnamurthy-2023-cnn-pcr-tnbc",
+    "destination": "/sources/research/papers/ai-science-tools/krishnamurthy-2023-cnn-pcr-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/krishnamurthy-2023-cnn-pcr-tnbc-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/krishnamurthy-2023-cnn-pcr-tnbc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/levine-2026-origin1-antibody",
+    "destination": "/sources/research/papers/ai-science-tools/levine-2026-origin1-antibody",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/levine-2026-origin1-antibody-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/levine-2026-origin1-antibody-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/li-2025-msight-virtual-mif",
+    "destination": "/sources/research/papers/ai-science-tools/li-2025-msight-virtual-mif",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/li-2025-msight-virtual-mif-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/li-2025-msight-virtual-mif-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/liu-2025-alphagenome-rhd",
+    "destination": "/sources/research/papers/ai-science-tools/liu-2025-alphagenome-rhd",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/liu-2025-alphagenome-rhd-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/liu-2025-alphagenome-rhd-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/ljungdahl-2023-alphamissense-functional",
+    "destination": "/sources/research/papers/ai-science-tools/ljungdahl-2023-alphamissense-functional",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/ljungdahl-2023-alphamissense-functional-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/ljungdahl-2023-alphamissense-functional-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/ma-2023-medsam",
+    "destination": "/sources/research/papers/ai-science-tools/ma-2023-medsam",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/ma-2023-medsam-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/ma-2023-medsam-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/meta-fair-esm-oncology-review",
+    "destination": "/sources/research/papers/ai-science-tools/meta-fair-esm-oncology-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/meta-fair-esm-oncology-review-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/meta-fair-esm-oncology-review-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/microsoft-biogpt-blog",
+    "destination": "/sources/research/papers/ai-science-tools/microsoft-biogpt-blog",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/microsoft-biogpt-blog-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/microsoft-biogpt-blog-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/microsoft-biomedparse-blog",
+    "destination": "/sources/research/papers/ai-science-tools/microsoft-biomedparse-blog",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/microsoft-biomedparse-blog-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/microsoft-biomedparse-blog-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/microsoft-dayhoff-blog",
+    "destination": "/sources/research/papers/ai-science-tools/microsoft-dayhoff-blog",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/microsoft-dayhoff-blog-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/microsoft-dayhoff-blog-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/microsoft-gigapath-blog",
+    "destination": "/sources/research/papers/ai-science-tools/microsoft-gigapath-blog",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/microsoft-gigapath-blog-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/microsoft-gigapath-blog-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/microsoft-virchow-pathology-blog",
+    "destination": "/sources/research/papers/ai-science-tools/microsoft-virchow-pathology-blog",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/microsoft-virchow-pathology-blog-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/microsoft-virchow-pathology-blog-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/nguyen-2025-alphamissenser",
+    "destination": "/sources/research/papers/ai-science-tools/nguyen-2025-alphamissenser",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/nguyen-2025-alphamissenser-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/nguyen-2025-alphamissenser-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/overath-2025-binder-meta-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/overath-2025-binder-meta-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/overath-2025-binder-meta-analysis-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/overath-2025-binder-meta-analysis-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/overath-2025-binder-meta-study",
+    "destination": "/sources/research/papers/ai-science-tools/overath-2025-binder-meta-study",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/overath-2025-binder-meta-study-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/overath-2025-binder-meta-study-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/pacesa-2025-bindcraft",
+    "destination": "/sources/research/papers/ai-science-tools/pacesa-2025-bindcraft",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/pacesa-2025-bindcraft-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/pacesa-2025-bindcraft-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/passaro-2025-boltz2",
+    "destination": "/sources/research/papers/ai-science-tools/passaro-2025-boltz2",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/passaro-2025-boltz2-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/passaro-2025-boltz2-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/review-2026-fm-agents-biology",
+    "destination": "/sources/research/papers/ai-science-tools/review-2026-fm-agents-biology",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/review-2026-fm-agents-biology-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/review-2026-fm-agents-biology-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/rydzewski-2024-llms-clinical-oncology",
+    "destination": "/sources/research/papers/ai-science-tools/rydzewski-2024-llms-clinical-oncology",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/rydzewski-2024-llms-clinical-oncology-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/rydzewski-2024-llms-clinical-oncology-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/sappington-2026-rfdiffusion-beta",
+    "destination": "/sources/research/papers/ai-science-tools/sappington-2026-rfdiffusion-beta",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/sappington-2026-rfdiffusion-beta-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/sappington-2026-rfdiffusion-beta-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/shamai-2022-pdl1-he-prediction",
+    "destination": "/sources/research/papers/ai-science-tools/shamai-2022-pdl1-he-prediction",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/shamai-2022-pdl1-he-prediction-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/shamai-2022-pdl1-he-prediction-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/shanker-2024-esm-if1-evolution",
+    "destination": "/sources/research/papers/ai-science-tools/shanker-2024-esm-if1-evolution",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/shanker-2024-esm-if1-evolution-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/shanker-2024-esm-if1-evolution-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/smorodina-2026-ab-ag-benchmark",
+    "destination": "/sources/research/papers/ai-science-tools/smorodina-2026-ab-ag-benchmark",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/smorodina-2026-ab-ag-benchmark-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/smorodina-2026-ab-ag-benchmark-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/stark-2025-boltzgen",
+    "destination": "/sources/research/papers/ai-science-tools/stark-2025-boltzgen",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/stark-2025-boltzgen-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/stark-2025-boltzgen-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/trieu-2020-deepmilo",
+    "destination": "/sources/research/papers/ai-science-tools/trieu-2020-deepmilo",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/trieu-2020-deepmilo-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/trieu-2020-deepmilo-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/wang-2025-iggm-antibody",
+    "destination": "/sources/research/papers/ai-science-tools/wang-2025-iggm-antibody",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/wang-2025-iggm-antibody-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/wang-2025-iggm-antibody-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/watson-2023-rfdiffusion",
+    "destination": "/sources/research/papers/ai-science-tools/watson-2023-rfdiffusion",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/watson-2023-rfdiffusion-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/watson-2023-rfdiffusion-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/wu-2025-tfold-antibody",
+    "destination": "/sources/research/papers/ai-science-tools/wu-2025-tfold-antibody",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/wu-2025-tfold-antibody-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/wu-2025-tfold-antibody-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/yazaki-2025-alphamissense-ddr",
+    "destination": "/sources/research/papers/ai-science-tools/yazaki-2025-alphamissense-ddr",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/yazaki-2025-alphamissense-ddr-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/yazaki-2025-alphamissense-ddr-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/zalewski-2025-esmfold-docking",
+    "destination": "/sources/research/papers/ai-science-tools/zalewski-2025-esmfold-docking",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/zalewski-2025-esmfold-docking-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/zalewski-2025-esmfold-docking-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/zambaldi-2024-alphaproteo",
+    "destination": "/sources/research/papers/ai-science-tools/zambaldi-2024-alphaproteo",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/zambaldi-2024-alphaproteo-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/zambaldi-2024-alphaproteo-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/zhao-2024-peptide-esm2",
+    "destination": "/sources/research/papers/ai-science-tools/zhao-2024-peptide-esm2",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ai-science-tools/zhao-2024-peptide-esm2-analysis",
+    "destination": "/sources/research/papers/ai-science-tools/zhao-2024-peptide-esm2-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/apap-pembro/lin-2025-apap-ici-meta/lin-2025-apap-ici-meta",
+    "destination": "/sources/research/papers/apap-pembro/lin-2025-apap-ici-meta/lin-2025-apap-ici-meta",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/apap-pembro/lin-2025-apap-ici-meta/lin-2025-apap-ici-meta-analysis",
+    "destination": "/sources/research/papers/apap-pembro/lin-2025-apap-ici-meta/lin-2025-apap-ici-meta-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/balkhi-2025-car-nk-solid-tumors/balkhi-2025-car-nk-solid-tumors",
+    "destination": "/sources/research/papers/balkhi-2025-car-nk-solid-tumors/balkhi-2025-car-nk-solid-tumors",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/balkhi-2025-car-nk-solid-tumors/balkhi-2025-car-nk-solid-tumors-analysis",
+    "destination": "/sources/research/papers/balkhi-2025-car-nk-solid-tumors/balkhi-2025-car-nk-solid-tumors-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/bassiouni-2023-st-tnbc-architecture/bassiouni-2023-st-tnbc-architecture",
+    "destination": "/sources/research/papers/bassiouni-2023-st-tnbc-architecture/bassiouni-2023-st-tnbc-architecture",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/bassiouni-2023-st-tnbc-architecture/bassiouni-2023-st-tnbc-architecture-analysis",
+    "destination": "/sources/research/papers/bassiouni-2023-st-tnbc-architecture/bassiouni-2023-st-tnbc-architecture-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/bilous-2026-xenium-split/bilous-2026-xenium-split",
+    "destination": "/sources/research/papers/bilous-2026-xenium-split/bilous-2026-xenium-split",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/bilous-2026-xenium-split/bilous-2026-xenium-split-analysis",
+    "destination": "/sources/research/papers/bilous-2026-xenium-split/bilous-2026-xenium-split-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cabel-2025-ultrasensitive-ctdna-tnbc-scandare",
+    "destination": "/sources/research/papers/cabel-2025-ultrasensitive-ctdna-tnbc-scandare",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cabel-2025-ultrasensitive-ctdna-tnbc-scandare-analysis",
+    "destination": "/sources/research/papers/cabel-2025-ultrasensitive-ctdna-tnbc-scandare-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cai-2026-b-cells-breast/cai-2026-b-cells-breast",
+    "destination": "/sources/research/papers/cai-2026-b-cells-breast/cai-2026-b-cells-breast",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cai-2026-b-cells-breast/cai-2026-b-cells-breast-analysis",
+    "destination": "/sources/research/papers/cai-2026-b-cells-breast/cai-2026-b-cells-breast-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cancer_as_metabolic_disease",
+    "destination": "/sources/research/papers/cancer_as_metabolic_disease",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cancer_as_metabolic_disease-analysis",
+    "destination": "/sources/research/papers/cancer_as_metabolic_disease-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/capivasertib-tnbc/howell-2022-faktion/howell-2022-faktion",
+    "destination": "/sources/research/papers/capivasertib-tnbc/howell-2022-faktion/howell-2022-faktion",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/capivasertib-tnbc/howell-2022-faktion/howell-2022-faktion-analysis",
+    "destination": "/sources/research/papers/capivasertib-tnbc/howell-2022-faktion/howell-2022-faktion-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/car-t-autoimmune/liebowitz-2026-car-t-autoimmune-newyorker",
+    "destination": "/sources/research/papers/car-t-autoimmune/liebowitz-2026-car-t-autoimmune-newyorker",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/car-t-autoimmune/liebowitz-2026-car-t-autoimmune-newyorker-analysis",
+    "destination": "/sources/research/papers/car-t-autoimmune/liebowitz-2026-car-t-autoimmune-newyorker-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/chamoto-2020-pd1-blockade-review",
+    "destination": "/sources/research/papers/chamoto-2020-pd1-blockade-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/chamoto-2020-pd1-blockade-review-analysis",
+    "destination": "/sources/research/papers/chamoto-2020-pd1-blockade-review-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/chen-2020-co26-dual-checkpoint/chen-2020-co26-dual-checkpoint",
+    "destination": "/sources/research/papers/chen-2020-co26-dual-checkpoint/chen-2020-co26-dual-checkpoint",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/chen-2020-co26-dual-checkpoint/chen-2020-co26-dual-checkpoint-analysis",
+    "destination": "/sources/research/papers/chen-2020-co26-dual-checkpoint/chen-2020-co26-dual-checkpoint-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cryo-ici/comen-2024-cryo-ipi-nivo/comen-2024-cryo-ipi-nivo",
+    "destination": "/sources/research/papers/cryo-ici/comen-2024-cryo-ipi-nivo/comen-2024-cryo-ipi-nivo",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cryo-ici/comen-2024-cryo-ipi-nivo/comen-2024-cryo-ipi-nivo-analysis",
+    "destination": "/sources/research/papers/cryo-ici/comen-2024-cryo-ipi-nivo/comen-2024-cryo-ipi-nivo-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ctdna-mrd/garcia-murillas-2015-ctdna-mrd/garcia-murillas-2015-ctdna-mrd",
+    "destination": "/sources/research/papers/ctdna-mrd/garcia-murillas-2015-ctdna-mrd/garcia-murillas-2015-ctdna-mrd",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ctdna-mrd/garcia-murillas-2015-ctdna-mrd/garcia-murillas-2015-ctdna-mrd-analysis",
+    "destination": "/sources/research/papers/ctdna-mrd/garcia-murillas-2015-ctdna-mrd/garcia-murillas-2015-ctdna-mrd-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cui-2026-haiku-spatial-biology/cui-2026-haiku-spatial-biology",
+    "destination": "/sources/research/papers/cui-2026-haiku-spatial-biology/cui-2026-haiku-spatial-biology",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cui-2026-haiku-spatial-biology/cui-2026-haiku-spatial-biology-analysis",
+    "destination": "/sources/research/papers/cui-2026-haiku-spatial-biology/cui-2026-haiku-spatial-biology-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cytotrace-stemness/gulati-2020-cytotrace-stemness",
+    "destination": "/sources/research/papers/cytotrace-stemness/gulati-2020-cytotrace-stemness",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/cytotrace-stemness/gulati-2020-cytotrace-stemness-analysis",
+    "destination": "/sources/research/papers/cytotrace-stemness/gulati-2020-cytotrace-stemness-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/dai-2026-tms-tnbc",
+    "destination": "/sources/research/papers/dai-2026-tms-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/dai-2026-tms-tnbc-analysis",
+    "destination": "/sources/research/papers/dai-2026-tms-tnbc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/dai-2026-tms-tnbc-supplement",
+    "destination": "/sources/research/papers/dai-2026-tms-tnbc-supplement",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/dai-2026-tms-tnbc-supplement-analysis",
+    "destination": "/sources/research/papers/dai-2026-tms-tnbc-supplement-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/enable-medicine/quek-2024-spatial-multiomics-melanoma-ici",
+    "destination": "/sources/research/papers/enable-medicine/quek-2024-spatial-multiomics-melanoma-ici",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/enable-medicine/quek-2024-spatial-multiomics-melanoma-ici-analysis",
+    "destination": "/sources/research/papers/enable-medicine/quek-2024-spatial-multiomics-melanoma-ici-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ezh2-tnbc-mechanism/verma-2022-ezh2-krt14-peritoneal/verma-2022-ezh2-krt14-peritoneal",
+    "destination": "/sources/research/papers/ezh2-tnbc-mechanism/verma-2022-ezh2-krt14-peritoneal/verma-2022-ezh2-krt14-peritoneal",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ezh2-tnbc-mechanism/verma-2022-ezh2-krt14-peritoneal/verma-2022-ezh2-krt14-peritoneal-analysis",
+    "destination": "/sources/research/papers/ezh2-tnbc-mechanism/verma-2022-ezh2-krt14-peritoneal/verma-2022-ezh2-krt14-peritoneal-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/genomic-foundation-models/shah-2026-dnahnet",
+    "destination": "/sources/research/papers/genomic-foundation-models/shah-2026-dnahnet",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/genomic-foundation-models/shah-2026-dnahnet-analysis",
+    "destination": "/sources/research/papers/genomic-foundation-models/shah-2026-dnahnet-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/genomic-foundation-models/shah-2026-dnahnet-overview",
+    "destination": "/sources/research/papers/genomic-foundation-models/shah-2026-dnahnet-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/grippin-2025-covid-mrna-ici/grippin-2025-covid-mrna-ici",
+    "destination": "/sources/research/papers/grippin-2025-covid-mrna-ici/grippin-2025-covid-mrna-ici",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/grippin-2025-covid-mrna-ici/grippin-2025-covid-mrna-ici-analysis",
+    "destination": "/sources/research/papers/grippin-2025-covid-mrna-ici/grippin-2025-covid-mrna-ici-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/hartweger-2026-b-cell-protein-factories/hartweger-2026-b-cell-protein-factories",
+    "destination": "/sources/research/papers/hartweger-2026-b-cell-protein-factories/hartweger-2026-b-cell-protein-factories",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/he-2026-panospace/he-2026-panospace",
+    "destination": "/sources/research/papers/he-2026-panospace/he-2026-panospace",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/he-2026-panospace/he-2026-panospace-analysis",
+    "destination": "/sources/research/papers/he-2026-panospace/he-2026-panospace-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/hessey-2026-lung-metastasis/hessey-2026-lung-metastasis",
+    "destination": "/sources/research/papers/hessey-2026-lung-metastasis/hessey-2026-lung-metastasis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/hessey-2026-lung-metastasis/hessey-2026-lung-metastasis-analysis",
+    "destination": "/sources/research/papers/hessey-2026-lung-metastasis/hessey-2026-lung-metastasis-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ho-2024-pearl-radiation-pembrolizumab/ho-2024-pearl-radiation-pembrolizumab",
+    "destination": "/sources/research/papers/ho-2024-pearl-radiation-pembrolizumab/ho-2024-pearl-radiation-pembrolizumab",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ho-2024-pearl-radiation-pembrolizumab/ho-2024-pearl-radiation-pembrolizumab-analysis",
+    "destination": "/sources/research/papers/ho-2024-pearl-radiation-pembrolizumab/ho-2024-pearl-radiation-pembrolizumab-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/horns-2026-mrna-delivery-cells",
+    "destination": "/sources/research/papers/horns-2026-mrna-delivery-cells",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/iftehimul-2026-ecdna-chemoresistance/iftehimul-2026-ecdna-chemoresistance",
+    "destination": "/sources/research/papers/iftehimul-2026-ecdna-chemoresistance/iftehimul-2026-ecdna-chemoresistance",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/iftehimul-2026-ecdna-chemoresistance/iftehimul-2026-ecdna-chemoresistance-analysis",
+    "destination": "/sources/research/papers/iftehimul-2026-ecdna-chemoresistance/iftehimul-2026-ecdna-chemoresistance-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/jit-2025-alternative-promoters/jit-2025-alternative-promoters",
+    "destination": "/sources/research/papers/jit-2025-alternative-promoters/jit-2025-alternative-promoters",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/jit-2025-alternative-promoters/jit-2025-alternative-promoters-analysis",
+    "destination": "/sources/research/papers/jit-2025-alternative-promoters/jit-2025-alternative-promoters-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/kacperczyk-2026-st-tnbc-ln-mets/kacperczyk-2026-st-tnbc-ln-mets",
+    "destination": "/sources/research/papers/kacperczyk-2026-st-tnbc-ln-mets/kacperczyk-2026-st-tnbc-ln-mets",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/kacperczyk-2026-st-tnbc-ln-mets/kacperczyk-2026-st-tnbc-ln-mets-analysis",
+    "destination": "/sources/research/papers/kacperczyk-2026-st-tnbc-ln-mets/kacperczyk-2026-st-tnbc-ln-mets-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/keynote-942/weber2024",
+    "destination": "/sources/research/papers/keynote-942/weber2024",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/keynote-942/weber2024-analysis",
+    "destination": "/sources/research/papers/keynote-942/weber2024-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/labenz-2025-ai-cancer-journey/labenz-2025-ai-cancer-journey",
+    "destination": "/sources/research/papers/labenz-2025-ai-cancer-journey/labenz-2025-ai-cancer-journey",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/labenz-2025-ai-cancer-journey/labenz-2025-ai-cancer-journey-analysis",
+    "destination": "/sources/research/papers/labenz-2025-ai-cancer-journey/labenz-2025-ai-cancer-journey-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/leong-2025-ntx250-mrna-hpv/leong-2025-ntx250-mrna-hpv",
+    "destination": "/sources/research/papers/leong-2025-ntx250-mrna-hpv/leong-2025-ntx250-mrna-hpv",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/leong-2025-ntx250-mrna-hpv/leong-2025-ntx250-mrna-hpv-analysis",
+    "destination": "/sources/research/papers/leong-2025-ntx250-mrna-hpv/leong-2025-ntx250-mrna-hpv-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/li-2026-finest/li-2026-finest",
+    "destination": "/sources/research/papers/li-2026-finest/li-2026-finest",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/li-2026-finest/li-2026-finest-analysis",
+    "destination": "/sources/research/papers/li-2026-finest/li-2026-finest-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/magbanua-2023-ctdna-neoadjuvant-i-spy2",
+    "destination": "/sources/research/papers/magbanua-2023-ctdna-neoadjuvant-i-spy2",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/magbanua-2023-ctdna-neoadjuvant-i-spy2-analysis",
+    "destination": "/sources/research/papers/magbanua-2023-ctdna-neoadjuvant-i-spy2-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/marin-2024-car-nk-cells/marin-2024-car-nk-cells",
+    "destination": "/sources/research/papers/marin-2024-car-nk-cells/marin-2024-car-nk-cells",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/marin-2024-car-nk-cells/marin-2024-car-nk-cells-analysis",
+    "destination": "/sources/research/papers/marin-2024-car-nk-cells/marin-2024-car-nk-cells-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/bonadio-2022-post-pembro-management",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/bonadio-2022-post-pembro-management",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/bonadio-2022-post-pembro-management-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/bonadio-2022-post-pembro-management-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/connors-2025-realworld-k522-surgical",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/connors-2025-realworld-k522-surgical",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/connors-2025-realworld-k522-surgical-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/connors-2025-realworld-k522-surgical-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/deng-2021-serial-scrnaseq-pembro",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/deng-2021-serial-scrnaseq-pembro",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/deng-2021-serial-scrnaseq-pembro-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/deng-2021-serial-scrnaseq-pembro-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/dhruba-2025-decodem",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/dhruba-2025-decodem",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/dhruba-2025-decodem-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/dhruba-2025-decodem-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/echeverria-2019-drug-tolerant-persisters",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/echeverria-2019-drug-tolerant-persisters",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/echeverria-2019-drug-tolerant-persisters-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/echeverria-2019-drug-tolerant-persisters-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/evans-2017-parp-brcawt-pdx",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/evans-2017-parp-brcawt-pdx",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/evans-2017-parp-brcawt-pdx-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/evans-2017-parp-brcawt-pdx-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/fan-2024-future-super",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/fan-2024-future-super",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/fan-2024-future-super-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/fan-2024-future-super-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/gou-2022-trg-score",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/gou-2022-trg-score",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/gou-2022-trg-score-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/gou-2022-trg-score-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/hunter-2026-predict-ctdna",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/hunter-2026-predict-ctdna",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/hunter-2026-predict-ctdna-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/hunter-2026-predict-ctdna-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/hunter-2026-predict-ctdna-overview",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/hunter-2026-predict-ctdna-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/khoury-2025-realworld-k522",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/khoury-2025-realworld-k522",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/khoury-2025-realworld-k522-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/khoury-2025-realworld-k522-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/kim-2018-chemoresistance-singlecell",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/kim-2018-chemoresistance-singlecell",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/kim-2018-chemoresistance-singlecell-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/kim-2018-chemoresistance-singlecell-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/lee-2026-rcb-lvi",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/lee-2026-rcb-lvi",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/lee-2026-rcb-lvi-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/lee-2026-rcb-lvi-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/medford-2023-mrd-interception",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/medford-2023-mrd-interception",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/medford-2023-mrd-interception-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/medford-2023-mrd-interception-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/morganti-2024-parp-review",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/morganti-2024-parp-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/morganti-2024-parp-review-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/morganti-2024-parp-review-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/nanda-2020-ispy2-pembro",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/nanda-2020-ispy2-pembro",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/nanda-2020-ispy2-pembro-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/nanda-2020-ispy2-pembro-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/pusztai-2024-k522-efs-rcb",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/pusztai-2024-k522-efs-rcb",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/pusztai-2024-k522-efs-rcb-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/pusztai-2024-k522-efs-rcb-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/radovich-2020-ctdna-ctc-bre12158",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/radovich-2020-ctdna-ctc-bre12158",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/radovich-2020-ctdna-ctc-bre12158-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/radovich-2020-ctdna-ctc-bre12158-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/schmid-2022-k522-efs",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/schmid-2022-k522-efs",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/schmid-2022-k522-efs-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/schmid-2022-k522-efs-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/schmid-2024-k522-os",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/schmid-2024-k522-os",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/schmid-2024-k522-os-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/schmid-2024-k522-os-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/stecklein-2023-ctdna-rcb",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/stecklein-2023-ctdna-rcb",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/stecklein-2023-ctdna-rcb-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/stecklein-2023-ctdna-rcb-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/tarantino-2024-rcb-heterogeneity",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/tarantino-2024-rcb-heterogeneity",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/tarantino-2024-rcb-heterogeneity-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/tarantino-2024-rcb-heterogeneity-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/tutt-2021-olympia",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/tutt-2021-olympia",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/tutt-2021-olympia-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/tutt-2021-olympia-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/velazquez-2023-brca1-methylated-rad51",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/velazquez-2023-brca1-methylated-rad51",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/velazquez-2023-brca1-methylated-rad51-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/velazquez-2023-brca1-methylated-rad51-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/wang-2022-egfr-immunoactive",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/wang-2022-egfr-immunoactive",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/wang-2022-egfr-immunoactive-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/wang-2022-egfr-immunoactive-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/yi-2020-neobioscore",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/yi-2020-neobioscore",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mdanderson-tnbc-review/yi-2020-neobioscore-analysis",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/yi-2020-neobioscore-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mesrizadeh-2025-tnbc-subtyping/mesrizadeh-2025-tnbc-subtyping",
+    "destination": "/sources/research/papers/mesrizadeh-2025-tnbc-subtyping/mesrizadeh-2025-tnbc-subtyping",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mesrizadeh-2025-tnbc-subtyping/mesrizadeh-2025-tnbc-subtyping-analysis",
+    "destination": "/sources/research/papers/mesrizadeh-2025-tnbc-subtyping/mesrizadeh-2025-tnbc-subtyping-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mid-nact-biomarkers/sinn-2024-mid-nact-biomarkers/sinn-2024-mid-nact-biomarkers",
+    "destination": "/sources/research/papers/mid-nact-biomarkers/sinn-2024-mid-nact-biomarkers/sinn-2024-mid-nact-biomarkers",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mid-nact-biomarkers/sinn-2024-mid-nact-biomarkers/sinn-2024-mid-nact-biomarkers-analysis",
+    "destination": "/sources/research/papers/mid-nact-biomarkers/sinn-2024-mid-nact-biomarkers/sinn-2024-mid-nact-biomarkers-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/mukund-2026-spatial-tnbc/mukund-2026-spatial-tnbc-prognosis-analysis",
+    "destination": "/sources/research/papers/stanford-ai-spatial-oncology/mukund-2026-tnbc-prognosis-spatial-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/multifocal-tnbc/toss-2022-tnbc-relapse-predictors/toss-2022-tnbc-relapse-predictors",
+    "destination": "/sources/research/papers/multifocal-tnbc/toss-2022-tnbc-relapse-predictors/toss-2022-tnbc-relapse-predictors",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/multifocal-tnbc/toss-2022-tnbc-relapse-predictors/toss-2022-tnbc-relapse-predictors-analysis",
+    "destination": "/sources/research/papers/multifocal-tnbc/toss-2022-tnbc-relapse-predictors/toss-2022-tnbc-relapse-predictors-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/nanobody-design/zhao-2025-nanobody-dsrct-design",
+    "destination": "/sources/research/papers/nanobody-design/zhao-2025-nanobody-dsrct-design",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/nanobody-design/zhao-2025-nanobody-dsrct-design-analysis",
+    "destination": "/sources/research/papers/nanobody-design/zhao-2025-nanobody-dsrct-design-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/natural-products-tnbc/shiau-2026-det-detd35-atpase/shiau-2026-det-detd35-atpase",
+    "destination": "/sources/research/papers/natural-products-tnbc/shiau-2026-det-detd35-atpase/shiau-2026-det-detd35-atpase",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/natural-products-tnbc/shiau-2026-det-detd35-atpase/shiau-2026-det-detd35-atpase-analysis",
+    "destination": "/sources/research/papers/natural-products-tnbc/shiau-2026-det-detd35-atpase/shiau-2026-det-detd35-atpase-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/parikh-2021-radiation-immunotherapy-mss/parikh-2021-radiation-immunotherapy-mss",
+    "destination": "/sources/research/papers/parikh-2021-radiation-immunotherapy-mss/parikh-2021-radiation-immunotherapy-mss",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/parikh-2021-radiation-immunotherapy-mss/parikh-2021-radiation-immunotherapy-mss-analysis",
+    "destination": "/sources/research/papers/parikh-2021-radiation-immunotherapy-mss/parikh-2021-radiation-immunotherapy-mss-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/pembro-ac-tcr/chun-2022-pembro-cd4/chun-2022-pembro-cd4",
+    "destination": "/sources/research/papers/pembro-ac-tcr/chun-2022-pembro-cd4/chun-2022-pembro-cd4",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/pembro-ac-tcr/chun-2022-pembro-cd4/chun-2022-pembro-cd4-analysis",
+    "destination": "/sources/research/papers/pembro-ac-tcr/chun-2022-pembro-cd4/chun-2022-pembro-cd4-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/sahin-2026-tnbc-mrna-vaccine",
+    "destination": "/sources/research/papers/sahin-2026-tnbc-mrna-vaccine",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/sahin-2026-tnbc-mrna-vaccine-analysis",
+    "destination": "/sources/research/papers/sahin-2026-tnbc-mrna-vaccine-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-hai/ai_index_report_2026",
+    "destination": "/sources/research/papers/stanford-hai/ai_index_report_2026",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-hai/ai_index_report_2026-analysis",
+    "destination": "/sources/research/papers/stanford-hai/ai_index_report_2026-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-hai/ai-index-2026",
+    "destination": "/sources/research/papers/stanford-hai/ai-index-2026",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-hai/ai-index-2026-analysis",
+    "destination": "/sources/research/papers/stanford-hai/ai-index-2026-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-hai/ai-index-2026-overview",
+    "destination": "/sources/research/papers/stanford-hai/ai-index-2026-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/bischoff-2025-post-neoadjuvant-tnbc",
+    "destination": "/sources/research/papers/stanford-tnbc-review/bischoff-2025-post-neoadjuvant-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/bischoff-2025-post-neoadjuvant-tnbc-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/bischoff-2025-post-neoadjuvant-tnbc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/craven-2021-cibersort-tnbc",
+    "destination": "/sources/research/papers/stanford-tnbc-review/craven-2021-cibersort-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/craven-2021-cibersort-tnbc-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/craven-2021-cibersort-tnbc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/echeverria-2023-pdx-engraftment-predictors",
+    "destination": "/sources/research/papers/stanford-tnbc-review/echeverria-2023-pdx-engraftment-predictors",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/echeverria-2023-pdx-engraftment-predictors-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/echeverria-2023-pdx-engraftment-predictors-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/greenwald-2026-tme-spatial-ici",
+    "destination": "/sources/research/papers/stanford-tnbc-review/greenwald-2026-tme-spatial-ici",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/greenwald-2026-tme-spatial-ici-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/greenwald-2026-tme-spatial-ici-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/gupta-2023-parp-io-tnbc",
+    "destination": "/sources/research/papers/stanford-tnbc-review/gupta-2023-parp-io-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/gupta-2023-parp-io-tnbc-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/gupta-2023-parp-io-tnbc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/hammerl-2021-spatial-immunophenotypes-pd1",
+    "destination": "/sources/research/papers/stanford-tnbc-review/hammerl-2021-spatial-immunophenotypes-pd1",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/hammerl-2021-spatial-immunophenotypes-pd1-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/hammerl-2021-spatial-immunophenotypes-pd1-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/li-2025-dynamic-ctdna-tnbc",
+    "destination": "/sources/research/papers/stanford-tnbc-review/li-2025-dynamic-ctdna-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/li-2025-dynamic-ctdna-tnbc-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/li-2025-dynamic-ctdna-tnbc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/mittendorf-2025-impassion031-ctdna",
+    "destination": "/sources/research/papers/stanford-tnbc-review/mittendorf-2025-impassion031-ctdna",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/mittendorf-2025-impassion031-ctdna-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/mittendorf-2025-impassion031-ctdna-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/mittendorf-2025-impassion031-ctdna-overview",
+    "destination": "/sources/research/papers/stanford-tnbc-review/mittendorf-2025-impassion031-ctdna-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/mortimer-2025-brca-prevalence",
+    "destination": "/sources/research/papers/stanford-tnbc-review/mortimer-2025-brca-prevalence",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/mortimer-2025-brca-prevalence-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/mortimer-2025-brca-prevalence-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/mutai-2024-brca-platinum-nac",
+    "destination": "/sources/research/papers/stanford-tnbc-review/mutai-2024-brca-platinum-nac",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/mutai-2024-brca-platinum-nac-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/mutai-2024-brca-platinum-nac-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/mutai-2024-brca-platinum-nac-overview",
+    "destination": "/sources/research/papers/stanford-tnbc-review/mutai-2024-brca-platinum-nac-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/nederlof-2021-tnbc-microenvironment",
+    "destination": "/sources/research/papers/stanford-tnbc-review/nederlof-2021-tnbc-microenvironment",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/nederlof-2021-tnbc-microenvironment-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/nederlof-2021-tnbc-microenvironment-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/park-2024-brca-tnbc-outcomes",
+    "destination": "/sources/research/papers/stanford-tnbc-review/park-2024-brca-tnbc-outcomes",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/park-2024-brca-tnbc-outcomes-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/park-2024-brca-tnbc-outcomes-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/parsons-2023-tbcrc030-ctdna-rcb",
+    "destination": "/sources/research/papers/stanford-tnbc-review/parsons-2023-tbcrc030-ctdna-rcb",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/parsons-2023-tbcrc030-ctdna-rcb-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/parsons-2023-tbcrc030-ctdna-rcb-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/parsons-2023-tbcrc030-ctdna-rcb-overview",
+    "destination": "/sources/research/papers/stanford-tnbc-review/parsons-2023-tbcrc030-ctdna-rcb-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/pavese-2022-brca-neoadjuvant",
+    "destination": "/sources/research/papers/stanford-tnbc-review/pavese-2022-brca-neoadjuvant",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/pavese-2022-brca-neoadjuvant-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/pavese-2022-brca-neoadjuvant-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/pavese-2022-brca-neoadjuvant-overview",
+    "destination": "/sources/research/papers/stanford-tnbc-review/pavese-2022-brca-neoadjuvant-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/riaz-2025-tnbc-treatment-review",
+    "destination": "/sources/research/papers/stanford-tnbc-review/riaz-2025-tnbc-treatment-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/riaz-2025-tnbc-treatment-review-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/riaz-2025-tnbc-treatment-review-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/richters-2025-genetic-alterations-tnbc",
+    "destination": "/sources/research/papers/stanford-tnbc-review/richters-2025-genetic-alterations-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/richters-2025-genetic-alterations-tnbc-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/richters-2025-genetic-alterations-tnbc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/rinkenbaugh-2025-pdx-biobank-artemis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/rinkenbaugh-2025-pdx-biobank-artemis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/rinkenbaugh-2025-pdx-biobank-artemis-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/rinkenbaugh-2025-pdx-biobank-artemis-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/roseshter-2026-tricia-ctdna",
+    "destination": "/sources/research/papers/stanford-tnbc-review/roseshter-2026-tricia-ctdna",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/roseshter-2026-tricia-ctdna-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/roseshter-2026-tricia-ctdna-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/shea-2025-pdx-drug-responses",
+    "destination": "/sources/research/papers/stanford-tnbc-review/shea-2025-pdx-drug-responses",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/shea-2025-pdx-drug-responses-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/shea-2025-pdx-drug-responses-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/wang-2023-spatial-predictors-immunotherapy",
+    "destination": "/sources/research/papers/stanford-tnbc-review/wang-2023-spatial-predictors-immunotherapy",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/wang-2023-spatial-predictors-immunotherapy-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/wang-2023-spatial-predictors-immunotherapy-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/wang-2024-spatial-transcriptomics-tnbc",
+    "destination": "/sources/research/papers/stanford-tnbc-review/wang-2024-spatial-transcriptomics-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/wang-2024-spatial-transcriptomics-tnbc-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/wang-2024-spatial-transcriptomics-tnbc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/zhao-2023-bcell-tnbc-tme",
+    "destination": "/sources/research/papers/stanford-tnbc-review/zhao-2023-bcell-tnbc-tme",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-tnbc-review/zhao-2023-bcell-tnbc-tme-analysis",
+    "destination": "/sources/research/papers/stanford-tnbc-review/zhao-2023-bcell-tnbc-tme-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-wapnir/basik-2025-tumor-bed-biopsy-pcr",
+    "destination": "/sources/people/providers/stanford/wapnir/basik-2025-tumor-bed-biopsy-pcr",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/stanford-wapnir/wapnir-overview",
+    "destination": "/sources/people/providers/stanford/wapnir/wapnir-overview",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/surgical-innovation/meyers-2020-surgical-innovation",
+    "destination": "/sources/research/papers/surgical-innovation/meyers-2020-surgical-innovation",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/surgical-innovation/meyers-2020-surgical-innovation-analysis",
+    "destination": "/sources/research/papers/surgical-innovation/meyers-2020-surgical-innovation-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tcr-t-tnbc/foy-2022-neotcr-pact/foy-2022-neotcr-pact",
+    "destination": "/sources/research/papers/tcr-t-tnbc/foy-2022-neotcr-pact/foy-2022-neotcr-pact",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tcr-t-tnbc/foy-2022-neotcr-pact/foy-2022-neotcr-pact-analysis",
+    "destination": "/sources/research/papers/tcr-t-tnbc/foy-2022-neotcr-pact/foy-2022-neotcr-pact-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tms-cell-reports-medicine-2026",
+    "destination": "/sources/research/papers/tms-cell-reports-medicine-2026",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tms-cell-reports-medicine-2026-analysis",
+    "destination": "/sources/research/papers/tms-cell-reports-medicine-2026-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-csc-xenografts/nakayama-2022-tnbc-csc-xenografts",
+    "destination": "/sources/research/papers/tnbc-csc-xenografts/nakayama-2022-tnbc-csc-xenografts",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-csc-xenografts/nakayama-2022-tnbc-csc-xenografts-analysis",
+    "destination": "/sources/research/papers/tnbc-csc-xenografts/nakayama-2022-tnbc-csc-xenografts-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-pdox-ctc/ramani-2019-tnbc-pdox-ctc",
+    "destination": "/sources/research/papers/tnbc-pdox-ctc/ramani-2019-tnbc-pdox-ctc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-pdox-ctc/ramani-2019-tnbc-pdox-ctc-analysis",
+    "destination": "/sources/research/papers/tnbc-pdox-ctc/ramani-2019-tnbc-pdox-ctc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-pdx-celllines/sulaiman-2017-tnbc-pdx-celllines",
+    "destination": "/sources/research/papers/tnbc-pdx-celllines/sulaiman-2017-tnbc-pdx-celllines",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tnbc-pdx-celllines/sulaiman-2017-tnbc-pdx-celllines-analysis",
+    "destination": "/sources/research/papers/tnbc-pdx-celllines/sulaiman-2017-tnbc-pdx-celllines-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tran-2026-phoenix-virtual-st/tran-2026-phoenix-virtual-st",
+    "destination": "/sources/research/papers/tran-2026-phoenix-virtual-st/tran-2026-phoenix-virtual-st",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tran-2026-phoenix-virtual-st/tran-2026-phoenix-virtual-st-analysis",
+    "destination": "/sources/research/papers/tran-2026-phoenix-virtual-st/tran-2026-phoenix-virtual-st-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tumor-acidity-immune/williams-2026-tumor-acidity-immune-barrier",
+    "destination": "/sources/research/papers/tumor-acidity-immune/williams-2026-tumor-acidity-immune-barrier",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/tumor-acidity-immune/williams-2026-tumor-acidity-immune-barrier-analysis",
+    "destination": "/sources/research/papers/tumor-acidity-immune/williams-2026-tumor-acidity-immune-barrier-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/twyman-saint-victor-2015-radiation-dual-checkpoint/twyman-saint-victor-2015-radiation-dual-checkpoint",
+    "destination": "/sources/research/papers/twyman-saint-victor-2015-radiation-dual-checkpoint/twyman-saint-victor-2015-radiation-dual-checkpoint",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/twyman-saint-victor-2015-radiation-dual-checkpoint/twyman-saint-victor-2015-radiation-dual-checkpoint-analysis",
+    "destination": "/sources/research/papers/twyman-saint-victor-2015-radiation-dual-checkpoint/twyman-saint-victor-2015-radiation-dual-checkpoint-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/amara-2017-immune-subtypes",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/amara-2017-immune-subtypes",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/amara-2017-immune-subtypes-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/amara-2017-immune-subtypes-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/asiedu-2014-axl-emt",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/asiedu-2014-axl-emt",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/asiedu-2014-axl-emt-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/asiedu-2014-axl-emt-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/bansal-2023-tnbc-brain-mets",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/bansal-2023-tnbc-brain-mets",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/bansal-2023-tnbc-brain-mets-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/bansal-2023-tnbc-brain-mets-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/bernstein-molho-2021-ashkenazi-genotyping",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/bernstein-molho-2021-ashkenazi-genotyping",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/bernstein-molho-2021-ashkenazi-genotyping-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/bernstein-molho-2021-ashkenazi-genotyping-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/boughey-2023-axilla-ispy2",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/boughey-2023-axilla-ispy2",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/boughey-2023-axilla-ispy2-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/boughey-2023-axilla-ispy2-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/bui-2025-organoid-biomarkers",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/bui-2025-organoid-biomarkers",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/bui-2025-organoid-biomarkers-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/bui-2025-organoid-biomarkers-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/chopra-2020-hrd-parp",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/chopra-2020-hrd-parp",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/chopra-2020-hrd-parp-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/chopra-2020-hrd-parp-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/connors-2025-realworld-k522",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/connors-2025-realworld-k522",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/connors-2025-realworld-k522-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/connors-2025-realworld-k522-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/cortes-2022-k355-os",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/cortes-2022-k355-os",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/cortes-2022-k355-os-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/cortes-2022-k355-os-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/dent-2024-qol-k522",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/dent-2024-qol-k522",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/dent-2024-qol-k522-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/dent-2024-qol-k522-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/frey-2019-nonfounder-brca",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/frey-2019-nonfounder-brca",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/frey-2019-nonfounder-brca-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/frey-2019-nonfounder-brca-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/gan-2024-brain-metastasis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/gan-2024-brain-metastasis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/gan-2024-brain-metastasis-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/gan-2024-brain-metastasis-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/glencer-2021-dcis-pembrolizumab",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/glencer-2021-dcis-pembrolizumab",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/glencer-2021-dcis-pembrolizumab-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/glencer-2021-dcis-pembrolizumab-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/hu-2021-carriers",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/hu-2021-carriers",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/hu-2021-carriers-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/hu-2021-carriers-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/kuemmel-2023-tad-safety",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/kuemmel-2023-tad-safety",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/kuemmel-2023-tad-safety-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/kuemmel-2023-tad-safety-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/kuemmel-2026-k522-surgery",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/kuemmel-2026-k522-surgery",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/kuemmel-2026-k522-surgery-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/kuemmel-2026-k522-surgery-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/leon-ferre-2025-stage-rcb",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/leon-ferre-2025-stage-rcb",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/leon-ferre-2025-stage-rcb-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/leon-ferre-2025-stage-rcb-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/lim-2018-germline-polymorphisms",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/lim-2018-germline-polymorphisms",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/lim-2018-germline-polymorphisms-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/lim-2018-germline-polymorphisms-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/lu-2023-adc-combinations",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/lu-2023-adc-combinations",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/lu-2023-adc-combinations-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/lu-2023-adc-combinations-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/magbanua-2025-ctdna-risk",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/magbanua-2025-ctdna-risk",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/magbanua-2025-ctdna-risk-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/magbanua-2025-ctdna-risk-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/mcguinness-2021-adc-tnbc",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/mcguinness-2021-adc-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/mcguinness-2021-adc-tnbc-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/mcguinness-2021-adc-tnbc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/montagna-2026-micronac",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/montagna-2026-micronac",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/montagna-2026-micronac-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/montagna-2026-micronac-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/morganti-2024-parp-review",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/morganti-2024-parp-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/morganti-2024-parp-review-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/morganti-2024-parp-review-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/mori-2020-multiplex-if",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/mori-2020-multiplex-if",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/mori-2020-multiplex-if-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/mori-2020-multiplex-if-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/mukhtar-2023-bcs-mastectomy",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/mukhtar-2023-bcs-mastectomy",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/mukhtar-2023-bcs-mastectomy-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/mukhtar-2023-bcs-mastectomy-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/ozyurt-2023-axl-tnbc",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/ozyurt-2023-axl-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/ozyurt-2023-axl-tnbc-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/ozyurt-2023-axl-tnbc-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/pagadala-2023-germline-modifiers",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/pagadala-2023-germline-modifiers",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/pagadala-2023-germline-modifiers-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/pagadala-2023-germline-modifiers-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/pantelaiou-prokaki-2023-axl-chemoresistance",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/pantelaiou-prokaki-2023-axl-chemoresistance",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/pantelaiou-prokaki-2023-axl-chemoresistance-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/pantelaiou-prokaki-2023-axl-chemoresistance-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/pusztai-2024-rcb-k522",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/pusztai-2024-rcb-k522",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/pusztai-2024-rcb-k522-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/pusztai-2024-rcb-k522-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/ramalingam-2025-mrna2752-dcis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/ramalingam-2025-mrna2752-dcis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/ramalingam-2025-mrna2752-dcis-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/ramalingam-2025-mrna2752-dcis-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/roseshter-2026-tricia-ctdna",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/roseshter-2026-tricia-ctdna",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/roseshter-2026-tricia-ctdna-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/roseshter-2026-tricia-ctdna-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/sayaman-2021-germline-immune",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/sayaman-2021-germline-immune",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/sayaman-2021-germline-immune-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/sayaman-2021-germline-immune-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/schmid-2018-impassion130",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/schmid-2018-impassion130",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/schmid-2018-impassion130-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/schmid-2018-impassion130-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/schmid-2022-k522-efs",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/schmid-2022-k522-efs",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/schmid-2022-k522-efs-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/schmid-2022-k522-efs-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/shahamatdar-2020-germline-infiltration",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/shahamatdar-2020-germline-infiltration",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/shahamatdar-2020-germline-infiltration-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/shahamatdar-2020-germline-infiltration-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/sharma-2024-neopact",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/sharma-2024-neopact",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/sharma-2024-neopact-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/sharma-2024-neopact-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/sharma-2024-neopact-overview",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/sharma-2024-neopact-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/symmans-2021-rcb-ispy2",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/symmans-2021-rcb-ispy2",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/symmans-2021-rcb-ispy2-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/symmans-2021-rcb-ispy2-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/wolf-2022-redefining-subtypes",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/wolf-2022-redefining-subtypes",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/wolf-2022-redefining-subtypes-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/wolf-2022-redefining-subtypes-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/wood-2024-tils-k522",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/wood-2024-tils-k522",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/ucsf-keynote522-research/wood-2024-tils-k522-analysis",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/wood-2024-tils-k522-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/vasudevan-2026-tnbc-neoantigens/vasudevan-2026-tnbc-neoantigens",
+    "destination": "/sources/research/papers/vasudevan-2026-tnbc-neoantigens/vasudevan-2026-tnbc-neoantigens",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/vasudevan-2026-tnbc-neoantigens/vasudevan-2026-tnbc-neoantigens-analysis",
+    "destination": "/sources/research/papers/vasudevan-2026-tnbc-neoantigens/vasudevan-2026-tnbc-neoantigens-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/wang-2025-ist-platforms-benchmark/wang-2025-ist-platforms-benchmark",
+    "destination": "/sources/research/papers/wang-2025-ist-platforms-benchmark/wang-2025-ist-platforms-benchmark",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/wang-2025-ist-platforms-benchmark/wang-2025-ist-platforms-benchmark-analysis",
+    "destination": "/sources/research/papers/wang-2025-ist-platforms-benchmark/wang-2025-ist-platforms-benchmark-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/wang-2026-oncrna-barcodes/wang-2026-oncrna-barcodes",
+    "destination": "/sources/research/papers/wang-2026-oncrna-barcodes/wang-2026-oncrna-barcodes",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/wang-2026-oncrna-barcodes/wang-2026-oncrna-barcodes-analysis",
+    "destination": "/sources/research/papers/wang-2026-oncrna-barcodes/wang-2026-oncrna-barcodes-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/websdale-2025-adipocyte-oxysterols/websdale-2025-adipocyte-oxysterols",
+    "destination": "/sources/research/papers/websdale-2025-adipocyte-oxysterols/websdale-2025-adipocyte-oxysterols",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/websdale-2025-adipocyte-oxysterols/websdale-2025-adipocyte-oxysterols-analysis",
+    "destination": "/sources/research/papers/websdale-2025-adipocyte-oxysterols/websdale-2025-adipocyte-oxysterols-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/woo-2026-co-ith/woo-2026-co-ith",
+    "destination": "/sources/research/papers/woo-2026-co-ith/woo-2026-co-ith",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/woo-2026-co-ith/woo-2026-co-ith-analysis",
+    "destination": "/sources/research/papers/woo-2026-co-ith/woo-2026-co-ith-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/yang-2026-her2-cnv-clonal/yang-2026-her2-cnv-clonal",
+    "destination": "/sources/research/papers/yang-2026-her2-cnv-clonal/yang-2026-her2-cnv-clonal",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/yang-2026-her2-cnv-clonal/yang-2026-her2-cnv-clonal-analysis",
+    "destination": "/sources/research/papers/yang-2026-her2-cnv-clonal/yang-2026-her2-cnv-clonal-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/zhang-2026-spacna/zhang-2026-spacna",
+    "destination": "/sources/research/papers/zhang-2026-spacna/zhang-2026-spacna",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/zhang-2026-spacna/zhang-2026-spacna-analysis",
+    "destination": "/sources/research/papers/zhang-2026-spacna/zhang-2026-spacna-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/zhang-2026-spatial-ecotypes/zhang-2026-spatial-ecotypes",
+    "destination": "/sources/research/papers/zhang-2026-spatial-ecotypes/zhang-2026-spatial-ecotypes",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research-articles/zhang-2026-spatial-ecotypes/zhang-2026-spatial-ecotypes-analysis",
+    "destination": "/sources/research/papers/zhang-2026-spatial-ecotypes/zhang-2026-spatial-ecotypes-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/ai-science-tools/kosmos-2026-ai-scientist-overview",
+    "destination": "/sources/research/papers/ai-science-tools/kosmos-2026-ai-scientist-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/genomic-foundation-models/shah-2026-dnahnet-overview",
+    "destination": "/sources/research/papers/genomic-foundation-models/shah-2026-dnahnet-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/mdanderson-tnbc-review/hunter-2026-predict-ctdna-overview",
+    "destination": "/sources/research/papers/mdanderson-tnbc-review/hunter-2026-predict-ctdna-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/pcr-biomarkers/filho-2021-brightness-immunophenotype-analysis-overview",
+    "destination": "/sources/research/papers/pcr-biomarkers/filho-2021-brightness-immunophenotype-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/sahin-2026-mrna-vaccines-tnbc/sahin-2026-mrna-vaccines-tnbc",
+    "destination": "/sources/research/papers/sahin-2026-tnbc-mrna-vaccine",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/sahin-2026-mrna-vaccines-tnbc/sahin-2026-mrna-vaccines-tnbc-analysis",
+    "destination": "/sources/research/papers/sahin-2026-tnbc-mrna-vaccine-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/stanford-hai/ai-index-2026-overview",
+    "destination": "/sources/research/papers/stanford-hai/ai-index-2026-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/stanford-tnbc-review/mittendorf-2025-impassion031-ctdna-overview",
+    "destination": "/sources/research/papers/stanford-tnbc-review/mittendorf-2025-impassion031-ctdna-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/stanford-tnbc-review/mutai-2024-brca-platinum-nac-overview",
+    "destination": "/sources/research/papers/stanford-tnbc-review/mutai-2024-brca-platinum-nac-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/stanford-tnbc-review/parsons-2023-tbcrc030-ctdna-rcb-overview",
+    "destination": "/sources/research/papers/stanford-tnbc-review/parsons-2023-tbcrc030-ctdna-rcb-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/stanford-tnbc-review/pavese-2022-brca-neoadjuvant-overview",
+    "destination": "/sources/research/papers/stanford-tnbc-review/pavese-2022-brca-neoadjuvant-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-c/burger-2021-immunodominance-pmhc-stability",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-c/burger-2021-antigen-dominance-tcf1-tumors",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/papers/ucsf-keynote522-research/sharma-2024-neopact-overview",
+    "destination": "/sources/research/papers/ucsf-keynote522-research/sharma-2024-neopact-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles/tnbc-neoantigen-vaccine-domain-b/gartner-2021-rf-neoepitopes",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-b/gartner-2021-neoantigen-ranking-ml",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles/tnbc-neoantigen-vaccine-domain-b/jappe-2020-mhc-stability-mass-spec",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-b/jappe-2020-thermostability-immunopeptidomics",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles/tnbc-neoantigen-vaccine-domain-b/pyke-2023-sherpa-personalis",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-b/pyke-2023-sherpa-immunopeptidome",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles/tnbc-neoantigen-vaccine-domain-b/wang-2016-stability-affinity",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-b/wang-2016-peptide-hla-immunogenicity",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles/tnbc-neoantigen-vaccine-domain-b/wells-2020-immunogenicity-prediction",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-b/wells-2020-tumor-epitope-immunogenicity",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles/tnbc-neoantigen-vaccine-domain-c/bazhan-2010-polyepitope-spacers",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-c/bazhan-2010-polyepitope-dna-vaccine-hiv",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles/tnbc-neoantigen-vaccine-domain-c/swartz-2021-p30-helper",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-domain-c/swartz-2021-conjoined-helper-epitope-neoantigen-vaccine",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles/tnbc-neoantigen-vaccine-oe/aparicio-2022-hla-i-tnbc-neoantigens",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-oe/aparicio-2022-hla-class-i-tnbc-neoantigens",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles/tnbc-neoantigen-vaccine-oe/mcgranahan-2017-hla-loh",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-oe/mcgranahan-2017-hla-loh-lung",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles/tnbc-neoantigen-vaccine-oe/morganti-2024-chip-breast-cancer",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-oe/morganti-2024-chip-breast-cancer",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles/tnbc-neoantigen-vaccine-oe/wickland-2024-spliceomics",
+    "destination": "/sources/research/papers/tnbc-neoantigen-vaccine-oe/wickland-2024-splice-neo-cancer",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/syntheses/ctdna-mrd",
+    "destination": "/wiki/diagnostics/ctdna-mrd",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/syntheses/pre-op-radiation-dirbas-literature-review",
+    "destination": "/sources/research/syntheses/pre-op-radiation-dirbas-subtype-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/0411-james-treatment-addendum",
+    "destination": "/sources/resources/04-11-james-treatment-addendum",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/0416-hyperbaric-oxygen-therapy-onesheet",
+    "destination": "/sources/resources/04-16-hyperbaric-oxygen-therapy-onesheet",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/0416-hyperbaric-oxygen-therapy-onesheet-analysis",
+    "destination": "/sources/resources/04-16-hyperbaric-oxygen-therapy-onesheet-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/0416-phm-neoadjuvant-addons-analysis",
+    "destination": "/sources/companies/private-health-management/04-16-phm-neoadjuvant-addons-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/0420-phm-mopro-wishlist-analysis",
+    "destination": "/sources/companies/private-health-management/04-20-phm-mopro-wishlist-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0328-sid-stranded-technologies-pod",
+    "destination": "/sources/people/peers/sid/03-28-sid-stranded-technologies-pod",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0328-sid-stranded-technologies-pod-analysis",
+    "destination": "/sources/people/peers/sid/03-28-sid-stranded-technologies-pod-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0411-james-treatment-addendum",
+    "destination": "/sources/resources/04-11-james-treatment-addendum",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-hyperbaric-oxygen-therapy-onesheet",
+    "destination": "/sources/resources/04-16-hyperbaric-oxygen-therapy-onesheet",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-oop-contact-felix-baldauf-lenschen",
+    "destination": "/sources/people/out-of-pocket/felix-baldauf-lenschen",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-oop-contact-hari-menon",
+    "destination": "/sources/people/out-of-pocket/hari-menon",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-oop-contact-henry-li",
+    "destination": "/sources/people/out-of-pocket/henry-li",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-oop-contact-josh-nidus",
+    "destination": "/sources/people/out-of-pocket/josh-nidus",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-oop-contact-laura-heacock",
+    "destination": "/sources/people/out-of-pocket/laura-heacock",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-oop-contact-laura-stratte",
+    "destination": "/sources/people/out-of-pocket/laura-stratte",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-oop-contact-spencer-klubben",
+    "destination": "/sources/people/out-of-pocket/spencer-klubben",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-oop-contact-tavi-nathanson",
+    "destination": "/sources/people/out-of-pocket/tavi-nathanson",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-oop-contact-vera-mucaj",
+    "destination": "/sources/people/out-of-pocket/vera-mucaj",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-phm-neoadjuvant-addons",
+    "destination": "/sources/companies/private-health-management/04-16-phm-neoadjuvant-addons",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0416-phm-neoadjuvant-addons-summary",
+    "destination": "/sources/companies/private-health-management/04-16-phm-neoadjuvant-addons-summary",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0420-ai-mrna-vaccine-systems-design",
+    "destination": "/sources/resources/ai-and-platforms/04-20-ai-mrna-vaccine-systems-design",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0420-lilly-kelonia-in-vivo-car-t",
+    "destination": "/sources/resources/ai-and-platforms/04-20-lilly-kelonia-in-vivo-car-t",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/0420-pancreatic-vaccine-kras-access-timeline",
+    "destination": "/sources/resources/ai-and-platforms/04-20-pancreatic-vaccine-kras-access-timeline",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/10x-atera/index",
+    "destination": "/sources/resources/companies/10x-atera/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/founder-mode-on-cancer",
+    "destination": "/sources/resources/essays-and-podcasts/century-of-bio/founder-mode-on-cancer",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/gordian-bio/introducing-high-throughput-in-vivo-screening",
+    "destination": "/sources/resources/companies/gordian-bio/introducing-high-throughput-in-vivo-screening",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/gordian-bio/mosaic-screening-preprint-2026",
+    "destination": "/sources/resources/companies/gordian-bio/mosaic-screening-preprint-2026",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/gt-bio/deliveromics-overview",
+    "destination": "/sources/resources/companies/gt-bio/deliveromics-overview",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/manifold-bio/barcoded-biologics-century-of-bio",
+    "destination": "/sources/resources/companies/manifold-bio/barcoded-biologics-century-of-bio",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/phm-cancer-care-brochure",
+    "destination": "/sources/companies/private-health-management/phm-cancer-care-brochure",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/practical-tips-breast-cancer-treatment",
+    "destination": "/sources/resources/practical-tips-breast-cancer-treatment",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/sid-data/analysis",
+    "destination": "/sources/people/peers/sid/sid-data/analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/valius/valius-sciences-intro-deck",
+    "destination": "/sources/resources/companies/valius/valius-sciences-intro-deck",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/valius/valius-sciences-intro-deck-analysis",
+    "destination": "/sources/resources/companies/valius/valius-sciences-intro-deck-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/treatment-advances/waypoint-bio/launch-announcement-2024",
+    "destination": "/sources/resources/companies/waypoint-bio/launch-announcement-2024",
+    "permanent": true
+  },
+  {
+    "source": "/sources/trials/ctg-snapshot-2026-05-11/README",
+    "destination": "/sources/clinical-trials/catalog/resources/ctg-snapshot-2026-05-11/README",
+    "permanent": true
+  },
+  {
+    "source": "/Terminology",
+    "destination": "/about/Terminology",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/about",
+    "destination": "/about/About",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/companies/amazon-ai-oncology-investment-memo",
+    "destination": "/wiki/research/essays/amazon-ai-oncology-investment",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/companies/serova-due-diligence",
+    "destination": "/wiki/companies/serova/evidence-audit",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/companies/serova-institution-outreach",
+    "destination": "/about/private/serova-institution-history",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/biopsy/biopsy-plan-april10",
+    "destination": "/wiki/diagnostics/archived/biopsy/biopsy-plan-april10",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/biopsy/biopsy-vs-infusion-april9",
+    "destination": "/wiki/diagnostics/archived/biopsy-vs-infusion-april9",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/biopsy/day4-biopsy",
+    "destination": "/wiki/diagnostics/archived/biopsy/day4-biopsy",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/brca-hrd",
+    "destination": "/wiki/diagnostics/archived/brca-hrd",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/cfdna-subtyping",
+    "destination": "/sources/research/syntheses/cfdna-subtyping",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/ctdna-companies",
+    "destination": "/wiki/diagnostics/ctdna-mrd",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/diagnosis",
+    "destination": "/wiki/care/diagnosis",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/diagnostic-suggestions",
+    "destination": "/about/overview/test-tracker",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/dirbas-pdx-research",
+    "destination": "/sources/people/providers/stanford/dirbas/dirbas-pdx-research",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/he-to-spatial-transcriptomics",
+    "destination": "/wiki/diagnostics/archived/he-to-spatial-transcriptomics",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/molecular-workup",
+    "destination": "/wiki/diagnostics/archived/molecular-workup",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/pcr-diagnostic-review",
+    "destination": "/sources/research/syntheses/pcr-diagnostic-review",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/pembrolizumab-response-pet",
+    "destination": "/wiki/questions/granzyme-b-pet",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/sox10",
+    "destination": "/about/Terminology",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/test-results-summary",
+    "destination": "/wiki/care/results",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/test-tracker",
+    "destination": "/about/overview/test-tracker",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/tissue-plan",
+    "destination": "/wiki/care/tissue-and-data",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/cellular-therapies/01-cell-therapy-primer",
+    "destination": "/wiki/education/guides/engineered-cell-therapy/01-cell-therapy-primer",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/cellular-therapies/02-car-tcr-til-comparison",
+    "destination": "/wiki/education/guides/engineered-cell-therapy/09-car-tcr-til-comparison",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/cellular-therapies/05-engineered-t-cell-building-blocks",
+    "destination": "/wiki/education/guides/engineered-cell-therapy/03-engineered-t-cell-building-blocks",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/cellular-therapies/06-in-vivo-delivery",
+    "destination": "/wiki/education/guides/engineered-cell-therapy/04-in-vivo-delivery",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/cellular-therapies/07-cytokines-and-programmable-receptors",
+    "destination": "/wiki/education/guides/engineered-cell-therapy/05-cytokines-and-programmable-receptors",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/cellular-therapies/08-solid-tumor-barriers",
+    "destination": "/wiki/education/guides/engineered-cell-therapy/06-solid-tumor-barriers",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/cellular-therapies/09-reading-cell-therapy-evidence",
+    "destination": "/wiki/education/guides/engineered-cell-therapy/08-reading-cell-therapy-evidence",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/concepts/access-and-regulation/approval/ruo-ldt-clia-and-fda-tiers",
+    "destination": "/wiki/education/concepts/access-and-regulation/approval/ruo-ldt-clia-and-fda-authorization",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/concepts/measurement/liquid-biopsy/tumor-informed-mrd-assay",
+    "destination": "/wiki/education/concepts/measurement/liquid-biopsy/tumor-informed-vs-tumor-naive-mrd-assays",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/designing-a-vaccine",
+    "destination": "/wiki/education/guides/personalized-cancer-vaccine/01-why-vaccination-can-help",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/designing-a-vaccine/02-hla-and-antigen-presentation",
+    "destination": "/wiki/education/guides/personalized-cancer-vaccine/03-hla-and-presentation",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/designing-a-vaccine/03-immunopeptidomics",
+    "destination": "/wiki/education/guides/personalized-cancer-vaccine/05-measuring-presentation-and-response",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/designing-a-vaccine/04-how-to-read-a-neoantigen-design-board",
+    "destination": "/wiki/education/guides/personalized-cancer-vaccine/04-reading-a-design-board",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/designing-a-vaccine/05-how-vaccines-are-manufactured",
+    "destination": "/wiki/education/guides/personalized-cancer-vaccine/07-making-the-product",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/designing-a-vaccine/08-porton-mrna-manufacturing",
+    "destination": "/wiki/companies/porton/process",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/designing-a-vaccine/hla-and-antigen-presentation",
+    "destination": "/wiki/education/guides/personalized-cancer-vaccine/03-hla-and-presentation",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/designing-a-vaccine/immunopeptidomics",
+    "destination": "/wiki/education/guides/personalized-cancer-vaccine/05-measuring-presentation-and-response",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/designing-a-vaccine/index",
+    "destination": "/wiki/education/guides/personalized-cancer-vaccine/01-why-vaccination-can-help",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/designing-a-vaccine/serova-process",
+    "destination": "/wiki/companies/serova/process",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/hla-and-antigen-presentation",
+    "destination": "/wiki/education/guides/personalized-cancer-vaccine/03-hla-and-presentation",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/immune-hot-vs-cold",
+    "destination": "/wiki/education/guides/how-the-immune-system-fights-cancer/04-read-an-immune-map",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/immunopeptidomics",
+    "destination": "/wiki/education/guides/personalized-cancer-vaccine/05-measuring-presentation-and-response",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/intratumoral-therapy",
+    "destination": "/wiki/education/concepts/therapeutics/immunotherapy/intratumoral-immunotherapy",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/local-treatment-modalities/01-mechanism",
+    "destination": "/wiki/education/guides/local-therapy-and-the-immune-system/01-mechanism",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/local-treatment-modalities/02-timing",
+    "destination": "/wiki/education/guides/local-therapy-and-the-immune-system/02-timing",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/local-treatment-modalities/03-overlap-and-sequencing",
+    "destination": "/wiki/education/guides/local-therapy-and-the-immune-system/03-overlap-and-sequencing",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/local-treatment-modalities/04-decision-questions",
+    "destination": "/wiki/education/guides/local-therapy-and-the-immune-system/04-decision-questions",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/local-treatment-modalities/05-tissue-and-sample-budget",
+    "destination": "/wiki/education/guides/local-therapy-and-the-immune-system/05-tissue-and-sample-budget",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/local-treatment-modalities/06-comparisons",
+    "destination": "/wiki/education/guides/local-therapy-and-the-immune-system/06-comparisons",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/modeling-tumor-response",
+    "destination": "/wiki/education/guides/predicting-response-before-treating/01-choose-a-model",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/modeling-tumor-response/index",
+    "destination": "/wiki/education/guides/predicting-response-before-treating/01-choose-a-model",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/modeling-tumor-response/verification-and-feedback-loops",
+    "destination": "/wiki/education/guides/predicting-response-before-treating/03-verification-and-feedback-loops",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/01-dna-the-blueprint",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/03-read-dna",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/02-rna-the-activity-layer",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/05-read-rna",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/03-protein-expression-and-activation",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/06-read-protein",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/05-functional-drug-response",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/09-test-function-in-a-model",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/06-ctdna-and-mrd",
+    "destination": "/wiki/education/guides/monitoring-residual-disease/01-read-the-blood-result",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/07-from-data-to-care-plan",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/10-integrate-the-evidence",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/08-profile-residual-tumor",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/12-profile-residual-tumor",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/ctdna-ppm-and-mri",
+    "destination": "/wiki/education/guides/monitoring-residual-disease/02-compare-blood-results-with-imaging",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/evee-pathways/01-autophagy-and-proteostasis",
+    "destination": "/wiki/education/guides/from-variant-to-drug/05-autophagy-flux-and-dependence",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/evee-pathways/03-notch-wnt-and-fgfr",
+    "destination": "/wiki/education/guides/from-variant-to-drug/09-locate-the-active-signaling-step",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/evee-pathways/05-oxidative-metabolism-and-stress",
+    "destination": "/wiki/education/guides/from-variant-to-drug/11-measure-energy-and-damage-separately",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/evee-proposed-pathways",
+    "destination": "/wiki/education/guides/from-variant-to-drug/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/hrd-parp-and-dianas-biology",
+    "destination": "/wiki/education/guides/from-variant-to-drug/02-connect-repair-biology-to-parp-sensitivity",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/parp-and-cell-survival/01-parp-trapping-and-recycling",
+    "destination": "/wiki/education/guides/from-variant-to-drug/04-parp-trapping-and-recycling",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/parp-and-cell-survival/02-autophagy-flux-and-dependence",
+    "destination": "/wiki/education/guides/from-variant-to-drug/05-autophagy-flux-and-dependence",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/parp-and-cell-survival/03-pi3k-akt-mtor-and-repair",
+    "destination": "/wiki/education/guides/from-variant-to-drug/06-pi3k-akt-mtor-and-repair",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/parp-and-cell-survival/04-reading-a-functional-experiment",
+    "destination": "/wiki/education/guides/from-variant-to-drug/07-reading-a-functional-experiment",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/parp-and-cell-survival/index",
+    "destination": "/wiki/education/guides/from-variant-to-drug/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/molecular-profiling/tcr-and-tcr-sequencing",
+    "destination": "/wiki/education/guides/how-the-immune-system-fights-cancer/09-read-a-tcr-sequencing-report",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/multi-omics-foundations/00-genes-rna-and-protein",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/01-genes-rna-and-protein",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/multi-omics-foundations/01-epithelial-and-breast-tissue",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/02-what-is-inside-a-tissue-sample",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/multi-omics-foundations/03-reading-rna-counts",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/05-read-rna",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/multi-omics-foundations/04-copies-alleles-and-clones",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/03-read-dna",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/multi-omics-foundations/07-comparisons-and-evidence",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/08-choose-the-comparison",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/multi-omics-foundations/08-test-a-copy-aware-clone-model",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/04-test-a-copy-aware-clone-model",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/multi-omics-foundations/index",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/oncology-101/2-dendritic-cells",
+    "destination": "/wiki/education/guides/how-the-immune-system-fights-cancer/02-start-a-response",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/oncology-101/3-t-cell-states",
+    "destination": "/wiki/education/guides/how-the-immune-system-fights-cancer/05-t-cell-states",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/oncology-101/4-escape-mechanisms",
+    "destination": "/wiki/education/guides/how-the-immune-system-fights-cancer/06-find-the-failed-step",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/oncology-101/index",
+    "destination": "/wiki/education/guides/how-the-immune-system-fights-cancer/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/reading-a-tumor/immune-hot-vs-cold",
+    "destination": "/wiki/education/guides/how-the-immune-system-fights-cancer/04-read-an-immune-map",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/reading-a-tumor/measuring-t-cell-engagement",
+    "destination": "/wiki/education/guides/how-the-immune-system-fights-cancer/08-measure-a-response",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/reading-a-tumor/omics-and-multi-omics",
+    "destination": "/wiki/education/guides/what-multi-omics-tells-us/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/serova-meeting-prep",
+    "destination": "/wiki/companies/serova/process",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/targeted-therapy-modalities",
+    "destination": "/wiki/education/guides/aiming-a-drug-at-a-surface-target/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/targeted-therapy-modalities/01-mechanism",
+    "destination": "/wiki/education/guides/aiming-a-drug-at-a-surface-target/01-mechanism",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/targeted-therapy-modalities/02-timing",
+    "destination": "/wiki/education/guides/aiming-a-drug-at-a-surface-target/02-timing",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/targeted-therapy-modalities/03-overlap-and-sequencing",
+    "destination": "/wiki/education/guides/accessing-experimental-therapy/05-sequence-the-work",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/targeted-therapy-modalities/04-decision-questions",
+    "destination": "/wiki/education/guides/judging-a-test-or-vendor-claim/04-ask-product-specific-questions",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/targeted-therapy-modalities/06-comparisons",
+    "destination": "/wiki/education/guides/aiming-a-drug-at-a-surface-target/03-comparisons",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/education/targeted-therapy-modalities/index",
+    "destination": "/wiki/education/guides/aiming-a-drug-at-a-surface-target/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/omics/findings-overview",
+    "destination": "/wiki/care/molecular-profile",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/providers/integrative-and-out-of-area",
+    "destination": "/wiki/people/providers/integrative/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/providers/peninsula-south-bay",
+    "destination": "/wiki/people/providers/south-bay/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/providers/sutter-cpmc",
+    "destination": "/wiki/people/providers/sutter/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/precision-oncology",
+    "destination": "/sources/people/peers/sid/sid-founder-mode",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/prognosis/Cohort%20Analysis",
+    "destination": "/wiki/education/guides/reading-cancer-evidence/03-check-applicability-and-uncertainty",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/prognosis/Prognostic%20Indicators",
+    "destination": "/wiki/care/results",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/prognosis/rcb-calculation-and-diana",
+    "destination": "/wiki/care/results",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/prognosis/recurrence-patterns",
+    "destination": "/wiki/education/concepts/breast-cancer/natural-history/tnbc-recurrence-timing-and-sites",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/prognosis/survival-statistics",
+    "destination": "/wiki/research/reviews/2026-10-postoperative-pathology",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/questions/abscopal-effect/ucsd-cryo-sabr-summary",
+    "destination": "/sources/research/syntheses/ucsd-cryo-sabr-local-priming",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/10x-atera-analysis",
+    "destination": "/sources/research/10x-atera-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/ai-fm-escalation-questions",
+    "destination": "/sources/research/ai-fm-escalation-questions",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/biopsy-timing-papers",
+    "destination": "/sources/research/biopsy-timing-papers",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/biorxiv-top100",
+    "destination": "/sources/research/biorxiv-top100",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/biorxiv-top100-ml",
+    "destination": "/sources/research/biorxiv-top100-ml",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/century-of-bio-tnbc-review",
+    "destination": "/sources/research/century-of-bio-tnbc-review",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/genomics-catalog-ctdna",
+    "destination": "/sources/research/genomics-catalog-ctdna",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/genomics-catalog-key-trials",
+    "destination": "/sources/research/genomics-catalog-key-trials",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/genomics-catalog-pcr-biomarkers",
+    "destination": "/sources/research/genomics-catalog-pcr-biomarkers",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/genomics-scoring",
+    "destination": "/sources/research/genomics-scoring",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/md-anderson-faculty",
+    "destination": "/sources/research/faculty/md-anderson-faculty",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/missing-papers",
+    "destination": "/sources/research/missing-papers",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/msk-faculty",
+    "destination": "/sources/research/faculty/msk-faculty",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/pcr-biomarker-deep-dive",
+    "destination": "/sources/research/pcr-biomarker-deep-dive",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/pcr-ctdna-and-trials-deep-dive",
+    "destination": "/sources/research/pcr-ctdna-and-trials-deep-dive",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/research-articles",
+    "destination": "/sources/research/research-articles",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/researchers",
+    "destination": "/sources/people/researchers/researchers",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-next-gen-adc-payloads",
+    "destination": "/wiki/research/reviews/2026-11-further-payload-opportunities",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-payload-landscape-deeper-diligence",
+    "destination": "/wiki/research/reviews/2026-11-further-payload-opportunities",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-residual-risk-calibration",
+    "destination": "/wiki/research/reviews/2026-11-adjuvant-planning",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/strategy/competitive-landscape",
+    "destination": "/wiki/companies/competitive-landscape",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/strategy/elliot-hershberg-framework",
+    "destination": "/sources/resources/essays-and-podcasts/century-of-bio/elliot-hershberg-framework",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/strategy/multiplexed-in-vivo-screening",
+    "destination": "/sources/research/syntheses/multiplexed-in-vivo-screening",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/strategy/noetik-virtual-cells",
+    "destination": "/wiki/companies/noetik-virtual-cells",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/strategy/patient-first-policy",
+    "destination": "/sources/companies/even-one-ventures/patient-first-policy",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/strategy/sid-founder-mode",
+    "destination": "/sources/people/peers/sid/sid-founder-mode",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/strategy/valius-pathologist-augmentation",
+    "destination": "/sources/research/syntheses/valius-pathologist-augmentation",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/ablation-immunotherapy",
+    "destination": "/wiki/treatment/therapeutics/ablation-immunotherapy",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/Cancer%20Vaccines",
+    "destination": "/wiki/treatment/therapeutics/cancer-vaccines",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/echo-immune",
+    "destination": "/wiki/companies/echo-immune",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/escalation-evidence-synthesis",
+    "destination": "/wiki/treatment/archived/escalation-evidence-synthesis",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/pembrolizumab-pneumonitis",
+    "destination": "/wiki/care/complications/pneumonitis",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/plan",
+    "destination": "/wiki/care/treatment-plan",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/plan/breast-conservation-efs-os",
+    "destination": "/wiki/research/reviews/breast-conservation-survival",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/plan/ctdna-schedule",
+    "destination": "/wiki/care/ctdna-monitoring",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/plan/index",
+    "destination": "/wiki/treatment/plan/history-through-2026-09-07",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/plan/lumpectomy-deescalation-review",
+    "destination": "/wiki/research/reviews/2026-09-lumpectomy-deescalation",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/plan/lumpectomy-vs-mastectomy",
+    "destination": "/wiki/research/reviews/surgery-planning-through-2026-09-07",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/plan/single-port-robotic-nipple-sparing-mastectomy",
+    "destination": "/wiki/research/reviews/robotic-nipple-sparing-mastectomy",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/pneumonitis-biomarkers-and-rechallenge-review",
+    "destination": "/wiki/research/reviews/2026-09-pneumonitis-biomarkers-rechallenge",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/radioligand-therapy",
+    "destination": "/wiki/treatment/therapeutics/radioligand-therapy",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/vaccines-technical",
+    "destination": "/wiki/treatment/therapeutics/vaccines-technical",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/updates/post-surgery-update-september-24",
+    "destination": "/wiki/updates/week-28-post-surgery-september-24",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/updates/pre-surgery-update-september-3",
+    "destination": "/wiki/updates/week-25-pre-surgery-september-3",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/updates/week-11-12-draft",
+    "destination": "/wiki/updates/week-11-12-may-23-june-6",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/updates/week-11-draft",
+    "destination": "/wiki/updates/week-11-12-may-23-june-6",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/updates/week-4-april-7-11",
+    "destination": "/wiki/updates/week-4-april-7-to-11",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/vaccines",
+    "destination": "/wiki/treatment/therapeutics/cancer-vaccines",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/virtual-cells",
+    "destination": "/wiki/companies/noetik-virtual-cells",
+    "permanent": true
+  }
+]

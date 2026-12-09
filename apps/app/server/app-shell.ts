@@ -857,6 +857,10 @@ export function createWikiViteHandler({
     const siteSlug = await resolveSiteSlug(request, client);
     const redirectResponse = legacyRedirectResponse(request, siteSlug ?? undefined);
     if (redirectResponse) return redirectResponse;
+    // Loaded on demand: the moved-page table stays out of server startup.
+    const { historyRedirectResponse } = await import("./history-redirects.ts");
+    const historyRedirect = await historyRedirectResponse(request, siteSlug ?? undefined);
+    if (historyRedirect) return historyRedirect;
     const explicitCanonicalRedirect = explicitCanonicalRedirectResponse(request);
     if (explicitCanonicalRedirect) return explicitCanonicalRedirect;
     const canonicalRedirect = await traceBackendPhase("shell.canonical", () => canonicalSlugRedirectResponse(request, client));
