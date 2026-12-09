@@ -12,6 +12,7 @@ This directory is the public documentation hub. App-specific implementation spec
 
 ## Deep Dives
 
+- [How the voice agent works](voice-agent.md) - OncoGuide Talk and Talk with the page: Realtime over WebRTC, tools, privacy, testing.
 - [Next retirement and retained-logic consolidation](next-retirement-2026-09-05.md)
 - [Architecture index](../apps/wiki-vite/docs/architecture/README.md)
 - [Multi-site model](../apps/wiki-vite/specs/multi-site.md)
