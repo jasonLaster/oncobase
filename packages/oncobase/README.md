@@ -27,6 +27,7 @@ The publish token can be provided with `WIKI_PUBLISH_TOKEN_<SITE>`, `WIKI_PUBLIS
 - `oncobase init --site <slug> --vault <path> --publish-url <url>` writes local site configuration.
 - `oncobase sync --site <slug>` reconciles remote documents/assets into the vault and writes review artifacts for conflicts.
 - `oncobase check --site <slug>` runs a dry-run publish and reports changed, unchanged, and stale records.
+- `oncobase links --site <slug>` reports links that will not resolve on the published site (missing pages, assets and headings), with the likely intended target. `--fix` rewrites links that have exactly one match; `--json <file>` writes every issue.
 - `oncobase publish --site <slug>` uploads changed content, assets, embeddings, and confirmed tombstones.
 - `oncobase skills --site <slug>` copies bundled vault skills into `<vault>/.claude/skills`.
 - `oncobase assets:backfill-hashes --site <slug>` backfills asset hashes without a full content upload.
@@ -307,6 +308,7 @@ The CLI ships two default skills:
 
 - [`wiki-quickstart`](skills/wiki-quickstart/SKILL.md) for first-time vault setup and the initial sync/check/publish loop.
 - [`check`](skills/check/SKILL.md) for safe pre-publish validation.
+- [`links`](skills/links/SKILL.md) for finding and fixing broken links across a vault.
 
 After upgrading, `oncobase skills --site <slug>` refreshes these bundled skills.
 The installed bundle takes precedence over an older copy already in the vault;

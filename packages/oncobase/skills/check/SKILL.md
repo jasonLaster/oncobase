@@ -13,6 +13,8 @@ Use this skill when a user asks whether a vault is ready to publish or asks for 
 2. Run the Oncobase dry-run publish check.
 3. Review changed documents, changed assets, stale remote records, and hash-version notices.
 4. Call out any tombstones, large asset batches, missing publish tokens, or dirty-tree blockers.
+5. For pages you changed, run `npx oncobase links --site <slug> --source <folder>` and fix
+   broken links before publishing (see the `links` skill).
 
 ## Commands
 

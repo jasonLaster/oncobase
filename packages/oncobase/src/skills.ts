@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadConfig } from "./config";
 
-const DEFAULT_SKILLS = ["wiki-quickstart", "check"];
+const DEFAULT_SKILLS = ["wiki-quickstart", "check", "links"];
 
 function skillSourceRoot() {
   const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

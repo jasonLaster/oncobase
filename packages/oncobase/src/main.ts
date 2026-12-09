@@ -8,6 +8,7 @@ const COMMANDS = new Set([
   "init",
   "sync",
   "check",
+  "links",
   "publish",
   "skills",
   "assets:backfill-hashes",
@@ -19,7 +20,7 @@ const COMMANDS = new Set([
 
 function usage() {
   console.error(
-    "Usage: oncobase <init|sync|check|publish|skills|assets:backfill-hashes|docs:backfill-hashes|docs:backfill-history|elicit|transcription> [options]",
+    "Usage: oncobase <init|sync|check|links|publish|skills|assets:backfill-hashes|docs:backfill-hashes|docs:backfill-history|elicit|transcription> [options]",
   );
 }
 
@@ -47,6 +48,7 @@ const binDir = path.dirname(fileURLToPath(import.meta.url));
 const commandScripts: Partial<Record<string, string>> = {
   sync: "sync-command.js",
   skills: "skills-command.js",
+  links: "links-command.js",
   "assets:backfill-hashes": "assets-backfill-hashes.js",
   "docs:backfill-hashes": "docs-backfill-hashes.js",
   "docs:backfill-history": "docs-backfill-history.js",

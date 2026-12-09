@@ -576,3 +576,26 @@ function assetsFromEntries(entries: Entry[], documents: Array<DocumentEntry | Do
     return withOwnership;
   });
 }
+
+export type VaultLinkInventory = {
+  documents: Array<{ slug: string; relativePath: string; title: string; raw: string }>;
+  assetPaths: string[];
+};
+
+/** Every published document (raw body) and asset path, for link checking. */
+export function readVaultLinkInventory(vaultPath: string): VaultLinkInventory {
+  const entries = vaultFiles(vaultPath);
+  const documents = documentEntries(vaultPath, entries).map(({ document, relativePath, raw }) => ({
+    slug: document.slug,
+    relativePath,
+    title: document.title,
+    raw,
+  }));
+  const assetPaths = entries
+    .map(({ relativePath }) => relativePath)
+    .filter((relativePath) => {
+      const ext = path.extname(relativePath).toLowerCase();
+      return PDF_EXTENSIONS.has(ext) || FILE_ASSET_EXTENSIONS.has(ext);
+    });
+  return { documents, assetPaths };
+}
