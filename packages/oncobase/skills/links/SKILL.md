@@ -90,10 +90,13 @@ whose destination clearly holds the old content.
 that moved as a whole collapse to one `:path*` rule; app routes are never
 shadowed.
 
-The oncobase repo is public. Filter out old paths that name personal records
-(emails, diagnostics, medical records, insurance, meeting notes, logs, project
-management, personal people pages) before adding the rest to
-`apps/app/redirects-history.json`. The server loads that table on demand and
+The oncobase repo is public, and anything committed there stays in its
+history. Before adding rules to `apps/app/redirects-history.json`, drop every
+rule whose old OR new path names personal records: emails, diagnostics,
+medical records, insurance, meeting notes, logs, project management, contacts
+and peer pages, personal notes (`Notes/`), and absolute machine paths. Filter
+on both sides: an innocuous-looking old path can lead to an email or a
+contact page. Read the final list before committing it. The server loads that table on demand and
 applies it before the page lookup, because a moved page's old document stays
 published. Hand-written redirects stay in `apps/app/redirects.json`.
 
