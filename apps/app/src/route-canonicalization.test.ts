@@ -43,6 +43,25 @@ describe("route canonicalization", () => {
     expect(response?.headers.get("Location")).toBe(`https://example.test${review}?scope=public`);
   });
 
+  test("opens a bare file-name URL at the one page with that name", () => {
+    const meeting = "sources/meeting-notes/12-08---munster-consult-formatted";
+    const slugs = canonicalSlugMap([
+      meeting,
+      "sources/a/shared-name",
+      "sources/b/shared-name",
+      "wiki/a/index",
+      "wiki/b/tools",
+      "about/Notes",
+      "notes",
+    ]);
+    expect(canonicalRoutePathname("/12-08---munster-consult-formatted", slugs)).toBe(`/${meeting}`);
+    expect(canonicalRoutePathname("/12-08---Munster-Consult-Formatted", slugs)).toBe(`/${meeting}`);
+    expect(canonicalRoutePathname("/shared-name", slugs)).toBeNull();
+    expect(canonicalRoutePathname("/tools", slugs)).toBeNull();
+    expect(canonicalRoutePathname("/notes", slugs)).toBeNull();
+    expect(canonicalRoutePathname(`/${meeting}`, slugs)).toBeNull();
+  });
+
   test("opens a folder URL at its index page", () => {
     const folder = "sources/diagnostics/10-19-valius-cell-surface-target-report";
     const slugs = canonicalSlugMap([`${folder}/index`, `${folder}/full-report`, "notes/topic", "notes/topic/index"]);

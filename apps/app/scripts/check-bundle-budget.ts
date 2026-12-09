@@ -108,7 +108,10 @@ const budgets: Budget[] = [
   // 22,228 -> 22,564 B gzip (main -> branch, same machine). Cap 22,272 -> 22,656.
   // Copy page link adds the site token (share-link.ts), +27 B gzip, and the
   // PDF viewer's thumbnail rail left the chunk at the cap. Cap 22,656 -> 22,912.
-  { label: "reader paint chunk", pattern: /^WikiViteRoot-[\w-]+\.js$/, maxGzipBytes: 22_912 },
+  // Bare `[[file-name]]` links resolve to the one page with that name; the
+  // canonical boundary now checks app routes (reader-app-routes) so /tools etc.
+  // keep their pages: 22.3 -> 22.5 KiB gzip. Cap 22,912 -> 23,168.
+  { label: "reader paint chunk", pattern: /^WikiViteRoot-[\w-]+\.js$/, maxGzipBytes: 23_168 },
   // A1 step 1 moved WikiSync's effects into a plain, unit-tested
   // SyncController: 10,959 -> 11,312 B gzip (raw is smaller; the denser code
   // compresses worse). +256 B; the store pool total is unchanged.

@@ -1,4 +1,5 @@
 import { canonicalSlugLookupEntriesFromSlugs } from "@oncobase/wiki-content/canonical-slugs";
+import { isReaderAppRoute } from "./reader-app-routes";
 
 const EXPLICIT_CANONICAL_PATHS = new Map([
   ["/admin/access", "/admin/pages"],
@@ -44,6 +45,8 @@ export function canonicalSlugPathname(
   pathname: string,
   canonicalSlugs: ReadonlyMap<string, string>,
 ) {
+  // App pages such as /tools keep their route even when a wiki file shares the name.
+  if (isReaderAppRoute(pathname)) return null;
   const slug = slugFromRoutePathname(pathname);
   if (!slug || slug === "index") return null;
   const canonicalSlug = canonicalSlugs.get(slug.toLowerCase());
