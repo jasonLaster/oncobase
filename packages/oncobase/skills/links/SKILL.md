@@ -75,7 +75,7 @@ whose destination clearly holds the old content.
 - It also leaves restricted (`sensitive`) pages, original transcripts
   (`*-raw.md`), audit snapshots and `images/`, `receipts/`, `provenance/` and
   `prompts/` folders alone. The report marks those `not auto-fixed:` with the
-  reason; a person decides.
+  reason; a person decides. After they approve, rerun with `--fix --fix-withheld "restricted page,original transcript"` (add `audit snapshot` only for files no receipt records by hash), then confirm sensitivity flags and `<redact>` counts are unchanged.
 - Run `--fix` on a clean tree, then review `git diff` before committing.
   Spot-check a few rewrites in Obsidian and on the site.
 - Ambiguous links and missing headings need a person or a reading of the

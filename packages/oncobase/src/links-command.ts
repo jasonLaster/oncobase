@@ -21,6 +21,9 @@ Options:
   --kinds <kind>[,<kind>]       Report only: missing-page, missing-asset, missing-heading, missing-anchor, page-embed
   --json <file>                 Write every issue as JSON ("-" for stdout)
   --fix                         Rewrite links that have exactly one matching target
+  --fix-withheld <reason>[,...] With --fix, also rewrite links it normally leaves for review
+                                ("restricted page", "original transcript", "audit snapshot");
+                                use only after a person approved it
   --limit <n>                   Issues to print per kind (default 50; 0 = all)`;
 
 const args = process.argv.slice(2);
@@ -131,6 +134,10 @@ if (jsonPath !== "-") {
 }
 
 if (hasFlag(args, "--fix")) {
+  const approved = new Set(list("--fix-withheld") ?? []);
+  for (const issue of issues) {
+    if (issue.fixWithheld && approved.has(issue.fixWithheld)) delete issue.fixWithheld;
+  }
   const changed = applyFixes(inventory.documents, issues);
   for (const [relativePath, text] of changed) {
     fs.writeFileSync(path.join(vaultPath, relativePath), text);
