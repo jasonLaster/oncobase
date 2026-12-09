@@ -596,7 +596,8 @@ export function readVaultLinkInventory(vaultPath: string): VaultLinkInventory {
     .map(({ relativePath }) => relativePath)
     .filter((relativePath) => {
       const ext = path.extname(relativePath).toLowerCase();
-      return PDF_EXTENSIONS.has(ext) || FILE_ASSET_EXTENSIONS.has(ext);
+      return PDF_EXTENSIONS.has(ext) || FILE_ASSET_EXTENSIONS.has(ext) ||
+        (ext === ".html" && isExecutableHtmlAsset(relativePath));
     });
   return { documents, assetPaths };
 }
