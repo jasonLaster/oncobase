@@ -106,6 +106,7 @@ describe("oncobase.io/trial password-gated preview", () => {
     expect(vendorsHtml).toContain("Immune Monitoring");
     expect(vendorsHtml).not.toContain("vs. $8,250 list");
     expect(mainHtml).not.toContain("Up to 65% Off");
+    expect(mainHtml.match(/40% partner discount/g)?.length).toBe(4);
     expect(vendorsHtml).toContain('id="join-form"');
     for (const removed of ["Kernis", "Serova", "PathAI", "Ataraxis", "HistoWiz", "Valius", "Noetik", "Palitra"]) {
       expect(vendorsHtml).not.toContain(removed);

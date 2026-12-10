@@ -562,6 +562,17 @@
       font-size: 12px;
       font-weight: 600;
       color: var(--cobalt);
+      text-align: right;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .story-discount {
+      display: block;
+      margin-top: 2px;
+      font-size: 10.5px;
+      color: var(--emerald-text);
+      white-space: nowrap;
     }
 
     .story-card h3 {
@@ -1637,7 +1648,7 @@
             <div>
               <div class="story-top-row">
                 <span class="pill soft-blue" style="margin:0;">SERIAL LIQUID BIOPSY · ctDNA</span>
-                <span class="story-cost">~$6,000 (12 draws)</span>
+                <span class="story-cost">~$6,000 (12 draws)<span class="story-discount">40% partner discount</span></span>
               </div>
               <h3>Spot recurrence months before a CT scan</h3>
               <p>After surgery, standard scans stay blind until a tumor reaches millions of cells. A tumor-informed blood test drawn monthly—about $500 a draw—tracks up to 1,800 of your tumor's own mutations, catching microscopic return early or confirming deep clearance.</p>
@@ -1757,7 +1768,7 @@
             <div>
               <div class="story-top-row">
                 <span class="pill soft-blue" style="margin:0;">WHOLE EXOME / WHOLE GENOME</span>
-                <span class="story-cost">~$1,000</span>
+                <span class="story-cost">~$1,000<span class="story-discount">40% partner discount</span></span>
               </div>
               <h3>Read the whole tumor genome, not 1% of it</h3>
               <p>Most gene panels check a few hundred genes. Tumor–normal whole-genome sequencing now costs about the same as a panel and reveals DNA-repair scars (HRD), structural variants, and mutational signatures that open treatment and trial options.</p>
@@ -2054,11 +2065,11 @@
         patient: 'High-risk Stage IIB triple-negative breast cancer after surgery and radiation, "clear" on routine CT scans.',
         question: 'Is any cancer left after surgery, and will I know before a scan does?',
         gap: 'Standard surveillance relies on checkups and CT scans that cannot see tumors smaller than ~5 mm (~100 million cells), leaving patients waiting during their highest-risk year.',
-        play: 'Maya used $6,000 of her fund (about $500 a draw) for a tumor-informed test built from her surgical tumor, tracking up to 1,800 of its mutations. Blood was drawn monthly at her cancer center’s lab: 12 timepoints across the year.',
+        play: 'Maya used $6,000 of her fund (about $500 a draw, 40% below list price at a Healthier partner lab) for a tumor-informed test built from her surgical tumor, tracking up to 1,800 of its mutations. Blood was drawn monthly at her cancer center’s lab: 12 timepoints across the year.',
         outcome: 'At Month 5.5 her blood test rose from 0 to 4.2 parts per million while her CT still looked normal. A repeat draw confirmed the rise, and her oncologist enrolled her in an MRD-guided antibody-drug conjugate trial while tumor burden was microscopic. She was back to 0 PPM by Month 12.',
         rating: 'Changed a decision',
         checkin: 'Maya: "I asked whether anything was left. The blood test answered before my scan could." Her oncologist rated it decision-changing: it triggered an earlier trial referral.',
-        costLabel: '$6,000 from $50k fund'
+        costLabel: '$6,000 from $50k fund · 40% partner discount'
       },
       biopsy: {
         crumb: 'CASE STUDY 02 · LONGITUDINAL BIOPSY',
@@ -2138,11 +2149,11 @@
         patient: 'Stage III triple-negative breast cancer, BRCA1/2 negative on germline testing; her 500-gene panel reported only a TP53 mutation.',
         question: 'Is there anything in my tumor’s DNA that the panel couldn’t see?',
         gap: 'Gene panels read a few hundred genes, about 1% of the genome. They miss genome-wide patterns such as homologous-recombination deficiency (HRD) scars, complex rearrangements, and mutational signatures.',
-        play: '$1,000 of her fund covered tumor–normal whole-genome sequencing at a partner lab, with raw data returned to her.',
+        play: '$1,000 of her fund covered tumor–normal whole-genome sequencing at a Healthier partner lab, 40% below its list price, with raw data returned to her.',
         outcome: 'The genome showed a strong HRD signature (deletion and rearrangement patterns typical of broken DNA repair) despite normal BRCA genes, which supported discussing PARP-inhibitor and platinum trials with her oncologist.',
         rating: 'Raised a new question',
         checkin: 'Her oncologist rated it worth far more than its cost: a new trial option for $1,000, plus a genome file that later tests can reuse.',
-        costLabel: '$1,000 from $50k fund'
+        costLabel: '$1,000 from $50k fund · 40% partner discount'
       },
       imaging: {
         crumb: 'CASE STUDY 08 · TARGETED WHOLE-BODY SCANS',
