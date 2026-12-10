@@ -79,12 +79,13 @@ describe("oncobase.io/trial password-gated preview", () => {
     expect(mainHtml).toContain("/trial/vendors");
     expect(mainHtml).toContain("/trial/images/case-1-ctdna.jpg");
     expect(mainHtml).toContain("Every test starts with a question.");
-    expect(mainHtml).toContain("Eight ways patients use their $50,000 fund.");
-    expect(mainHtml.match(/class="story-card"/g)?.length).toBe(8);
+    expect(mainHtml).toContain("Seven ways patients use their $50,000 fund.");
+    expect(mainHtml.match(/class="story-card"/g)?.length).toBe(7);
     expect(mainHtml).not.toMatch(/at-home|mobile phlebotomy/i);
     expect(mainHtml).not.toContain("budget-builder");
+    expect(mainHtml).not.toContain("case-9-vaccine");
     expect(mainHtml).toContain("I'm an oncologist. How does the study work with my practice?");
-    for (const image of ["case-7-spatial.jpg", "case-8-functional.jpg", "case-9-vaccine.jpg"]) {
+    for (const image of ["case-7-spatial.jpg", "case-8-functional.jpg"]) {
       expect(mainHtml).toContain(`/trial/images/${image}`);
       const res = await handleMarketingRequest(
         marketingReq(`/trial/images/${image}`, { headers: { cookie: cookieHeader } }),
