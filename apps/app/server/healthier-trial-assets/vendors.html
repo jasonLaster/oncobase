@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Approved Vendor Directory — Clarity-Maximus</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #FAF9F6;
+      --bg-warm: #F5F3EE;
+      --bg-surface: #FFFFFF;
+
+      --cobalt: #1E40C8;
+      --cobalt-hover: #1734A8;
+      --cobalt-tint: #EDF1FD;
+      --cobalt-border: #CBD7F8;
+
+      --sand-tint: #FDEED9;
+      --sand-soft: #F9F2E4;
+      --sand-border: #F0D2AA;
+      --amber: #C3811C;
+      --amber-dark: #7A4F10;
+
+      --rose-tint: #FCECEB;
+      --rose-border: #F4D2CF;
+      --rose-text: #B4342D;
+
+      --emerald-tint: #EAF6EF;
+      --emerald-border: #C4E6D2;
+      --emerald-text: #166534;
+
+      --violet-tint: #F3EEFD;
+      --violet-border: #DCD0FA;
+      --violet-text: #5B21B6;
+
+      --ink: #161618;
+      --ink-body: #3A3834;
+      --ink-muted: #66635C;
+      --ink-faint: #8C8880;
+      --border: #E6E3DC;
+      --border-soft: #EFECE6;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --max-w: 1140px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --radius-xl: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--ink-body);
+      background: var(--bg-page);
+      line-height: 1.58;
+    }
+
+    .container {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 28px;
+    }
+
+    /* ===== PUBLIC NAVBAR (Matching Main Landing Page) ===== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: 68px;
+      background: rgba(250, 249, 246, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(230, 227, 220, 0.85);
+    }
+
+    .navbar-inner {
+      max-width: var(--max-w);
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .brand-wordmark {
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+    }
+
+    .brand-study-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      padding-left: 10px;
+      border-left: 1px solid var(--border);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--ink);
+      background: rgba(22, 22, 24, 0.04);
+    }
+
+    .nav-link.active {
+      color: var(--cobalt);
+      background: var(--cobalt-tint);
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--cobalt);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 3px rgba(30, 64, 200, 0.22);
+    }
+
+    .btn-primary:hover {
+      background: var(--cobalt-hover);
+      box-shadow: 0 4px 14px rgba(30, 64, 200, 0.25);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: #CCC8BF;
+      background: #FCFBF9;
+    }
+
+    /* ===== SUBPAGE HERO (Signature Healthier Watercolor Wash) ===== */
+    .hero {
+      background:
+        radial-gradient(ellipse 56% 360px at 10% 0%, rgba(190, 216, 253, 0.7) 0%, rgba(190, 216, 253, 0) 72%),
+        radial-gradient(ellipse 52% 380px at 90% 4%, rgba(247, 212, 178, 0.76) 0%, rgba(247, 212, 178, 0) 72%),
+        linear-gradient(180deg, #F6F5F1 0%, #FAF9F6 100%);
+      padding: 46px 0 42px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cobalt);
+      text-decoration: none;
+      margin-bottom: 18px;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 28px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: 50px;
+      font-weight: 400;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--cobalt);
+    }
+
+    .hero-sub {
+      font-size: 16.5px;
+      color: #4A4742;
+      max-width: 660px;
+      line-height: 1.58;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      min-width: 132px;
+    }
+
+    .stat-pill strong {
+      display: block;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .stat-pill span {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    /* ===== FILTER & SEARCH TOOLBAR ===== */
+    .filter-shell {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: 0 4px 20px rgba(22, 22, 24, 0.035);
+    }
+
+    .filter-row-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--ink-faint);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: var(--ink);
+      background: #FAF9F6;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px 10px 38px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--cobalt);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(30, 64, 200, 0.09);
+    }
+
+    .track-segment {
+      display: inline-flex;
+      background: #F4F3EE;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn.active {
+      background: #FFFFFF;
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .clia-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-body);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #FAF9F6;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .clia-toggle input {
+      accent-color: var(--cobalt);
+      width: 15px;
+      height: 15px;
+    }
+
+    .cat-pills {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .cat-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .cat-pill:hover {
+      border-color: var(--cobalt-border);
+      color: var(--cobalt);
+    }
+
+    .cat-pill.active {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: #FFFFFF;
+    }
+
+    /* ===== DIRECTORY BODY & CATEGORY SECTIONS ===== */
+    .directory-main {
+      padding: 48px 0 96px;
+    }
+
+    .results-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 28px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+    }
+
+    .cat-section {
+      margin-bottom: 52px;
+      scroll-margin-top: 84px;
+    }
+
+    .cat-section.hidden {
+      display: none;
+    }
+
+    /* Category Banner Card with Watercolor Thumbnail */
+    .cat-header {
+      display: grid;
+      grid-template-columns: 1fr 240px;
+      gap: 24px;
+      align-items: center;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      margin-bottom: 18px;
+    }
+
+    .cat-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cobalt);
+      margin-bottom: 6px;
+    }
+
+    .cat-header h2 {
+      font-family: var(--font-serif);
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1.12;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .cat-header p {
+      font-size: 14.5px;
+      color: var(--ink-muted);
+      max-width: 660px;
+      line-height: 1.52;
+    }
+
+    .cat-thumb {
+      width: 240px;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-soft);
+      background: #F9F8F4;
+      justify-self: end;
+    }
+
+    .cat-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Vendor Cards Grid */
+    .vendor-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .vendor-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.15s ease, box-shadow 0.16s ease;
+    }
+
+    .vendor-card:hover {
+      border-color: #C7CFE9;
+      box-shadow: 0 6px 22px rgba(30, 64, 200, 0.05);
+    }
+
+    .vendor-card.shortlisted {
+      border-color: var(--cobalt);
+      background: #F9FAFF;
+    }
+
+    .vendor-card.hidden {
+      display: none;
+    }
+
+    .vendor-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .pill.partner {
+      background: var(--cobalt-tint);
+      color: var(--cobalt);
+      border: 1px solid var(--cobalt-border);
+    }
+
+    .pill.outside {
+      background: var(--sand-tint);
+      color: var(--amber-dark);
+      border: 1px solid var(--sand-border);
+    }
+
+    .pill.academic {
+      background: var(--violet-tint);
+      color: var(--violet-text);
+      border: 1px solid var(--violet-border);
+    }
+
+    .pill.clia {
+      background: var(--emerald-tint);
+      color: var(--emerald-text);
+      border: 1px solid var(--emerald-border);
+    }
+
+    .pill.research {
+      background: #F1EFE9;
+      color: #5C5951;
+    }
+
+    .vendor-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .vendor-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+    }
+
+    .vendor-platform {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cobalt);
+      margin-top: 2px;
+      display: block;
+    }
+
+    .vendor-price {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: right;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .vendor-price span {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--ink-faint);
+    }
+
+    .vendor-desc {
+      font-size: 13.5px;
+      line-height: 1.54;
+      color: var(--ink-muted);
+    }
+
+    .vendor-meta-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 10px 12px;
+      background: #FAF9F6;
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+    }
+
+    .v-meta-cell span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-bottom: 2px;
+    }
+
+    .v-meta-cell strong {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-body);
+      line-height: 1.3;
+    }
+
+    .vendor-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 2px;
+    }
+
+    .vendor-note {
+      font-size: 12px;
+      color: var(--ink-faint);
+    }
+
+    .shortlist-btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink-body);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .shortlist-btn:hover {
+      border-color: var(--cobalt);
+      color: var(--cobalt);
+    }
+
+    .shortlist-btn.active {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: #FFFFFF;
+    }
+
+    /* Nominate Lab Callout */
+    .nominate-box {
+      background: var(--sand-tint);
+      border: 1px solid var(--sand-border);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .nominate-box h3 {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 400;
+      color: #2E1F07;
+      margin-bottom: 4px;
+    }
+
+    .nominate-box p {
+      font-size: 14.5px;
+      color: #5C4218;
+      max-width: 640px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      display: none;
+      text-align: center;
+      padding: 56px 24px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    /* Floating Shortlist Bar */
+    .shortlist-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      width: min(740px, calc(100% - 32px));
+      background: #161618;
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 14px 20px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    .shortlist-dock.visible {
+      display: flex;
+    }
+
+    .dock-info strong {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .dock-info span {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #B5B3AC;
+    }
+
+    .dock-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .dock-clear {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #E5E4DF;
+      font-size: 12.5px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .dock-clear:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-warm);
+      padding: 32px 0;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-faint);
+    }
+
+    @media (max-width: 920px) {
+      .nav-links,
+      .brand-study-tag {
+        display: none;
+      }
+      .cat-header {
+        grid-template-columns: 1fr;
+      }
+      .cat-thumb {
+        width: 100%;
+        max-width: 320px;
+        justify-self: start;
+      }
+      .vendor-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .container,
+      .navbar-inner {
+        padding: 0 18px;
+      }
+      .hero-title {
+        font-size: 38px;
+      }
+      .vendor-meta-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    .brand,
+    .nav-link,
+    .navbar .btn-primary {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 1240px) and (min-width: 921px) {
+      .brand-study-tag {
+        display: none;
+      }
+      .nav-link {
+        padding: 8px 8px;
+        font-size: 13.5px;
+      }
+      .navbar-inner {
+        gap: 14px;
+      }
+      .nav-links {
+        gap: 0;
+      }
+    }
+
+    /* ===== VENDOR APPLICATION ===== */
+    .join-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      margin-top: 10px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--cobalt);
+      text-decoration: none;
+    }
+
+    .join-link:hover {
+      text-decoration: underline;
+    }
+
+    .join-section {
+      margin-top: 56px;
+      padding-top: 48px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 84px;
+    }
+
+    .join-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    .join-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--cobalt);
+      margin-bottom: 10px;
+    }
+
+    .join-title {
+      font-family: var(--font-serif);
+      font-size: 38px;
+      font-weight: 400;
+      line-height: 1.1;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+
+    .join-desc {
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+      margin-bottom: 18px;
+    }
+
+    .join-list {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+    }
+
+    .join-list li {
+      position: relative;
+      padding-left: 22px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+    }
+
+    .join-list li::before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      color: var(--cobalt);
+      font-weight: 700;
+    }
+
+    .join-list strong {
+      color: var(--ink);
+    }
+
+    .join-card,
+    .join-confirm {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 28px;
+      box-shadow: 0 6px 28px rgba(22, 22, 24, 0.04);
+    }
+
+    .join-confirm {
+      display: none;
+      background: #F4FBF6;
+      border-color: var(--emerald-border);
+    }
+
+    .join-confirm.show {
+      display: block;
+    }
+
+    .join-confirm h3 {
+      font-family: var(--font-serif);
+      font-size: 30px;
+      font-weight: 400;
+      color: var(--ink);
+      margin: 10px 0 8px;
+    }
+
+    .join-confirm p {
+      font-size: 14.5px;
+      color: var(--ink-body);
+      margin-bottom: 18px;
+    }
+
+    .join-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      color: var(--emerald-text);
+      background: var(--emerald-tint);
+      border: 1px solid var(--emerald-border);
+      border-radius: 999px;
+      padding: 4px 9px;
+    }
+
+    .join-error {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 13px;
+      border-radius: 9px;
+      background: var(--rose-tint);
+      color: var(--rose-text);
+      font-size: 13px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      color: var(--ink);
+      background: #FCFBF9;
+      border: 1px solid #DDDAD2;
+      border-radius: 10px;
+      padding: 11px 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      border-color: var(--cobalt);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(30, 64, 200, 0.1);
+    }
+
+    .textarea {
+      min-height: 78px;
+      resize: vertical;
+    }
+
+    .consent-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+      margin-bottom: 18px;
+      cursor: pointer;
+    }
+
+    .consent-check input {
+      margin-top: 3px;
+      accent-color: var(--cobalt);
+    }
+
+    @media (max-width: 920px) {
+      .join-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .join-title {
+        font-size: 32px;
+      }
+      .join-card,
+      .join-confirm {
+        padding: 22px 18px;
+      }
+      .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .input,
+      .select,
+      .textarea {
+        font-size: 16px;
+      }
+    }
+
+    /* ===== MOBILE ===== */
+    @media (max-width: 960px) {
+      .navbar {
+        height: auto;
+      }
+      .navbar-inner {
+        flex-wrap: wrap;
+        row-gap: 0;
+        padding-top: 10px;
+      }
+      .nav-links {
+        display: flex;
+        order: 3;
+        width: calc(100% + 56px);
+        margin: 6px -28px 0;
+        padding: 0 22px 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        gap: 2px;
+      }
+      .nav-links::-webkit-scrollbar {
+        display: none;
+      }
+      .nav-link {
+        flex: 0 0 auto;
+        font-size: 13.5px;
+        padding: 9px 11px;
+        white-space: nowrap;
+      }
+      .cat-section {
+        scroll-margin-top: 112px;
+      }
+      .vendor-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .navbar-inner {
+        padding-top: 8px;
+      }
+      .nav-links {
+        width: calc(100% + 36px);
+        margin: 4px -18px 0;
+        padding: 0 12px 6px;
+      }
+      .brand-wordmark {
+        font-size: 20px;
+      }
+      .hero-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .stat-pill {
+        min-width: 0;
+        padding: 10px 12px;
+      }
+      .stat-pill span {
+        font-size: 9px;
+        letter-spacing: 0.05em;
+      }
+      .filter-shell {
+        padding: 14px;
+      }
+      .search-box {
+        min-width: 0;
+        flex-basis: 100%;
+      }
+      .search-input {
+        font-size: 16px; /* stops iOS Safari zooming on focus */
+      }
+      /* Network filter: 2x2 grid instead of a row that runs off-screen */
+      .track-segment {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+      }
+      .seg-btn {
+        min-height: 40px;
+        white-space: normal;
+      }
+      .clia-toggle {
+        min-height: 40px;
+      }
+      .cat-pill {
+        min-height: 36px;
+      }
+      .shortlist-btn {
+        min-height: 36px;
+      }
+      .back-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+      }
+      .cat-header {
+        padding: 18px;
+      }
+      .cat-header h2 {
+        font-size: 28px;
+      }
+      .cat-thumb {
+        max-width: none;
+      }
+      .vendor-card {
+        padding: 18px 16px 16px;
+      }
+      .shortlist-dock {
+        bottom: 12px;
+        padding: 12px 14px;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== PUBLIC NAVIGATION ===== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="/trial" class="brand">
+        <span class="brand-wordmark">Healthier</span>
+        <span class="brand-study-tag">Clarity-Maximus</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="/trial/maximus#how-it-works" class="nav-link">Overview</a>
+        <a href="/trial/maximus#what-you-can-test" class="nav-link">Case Studies</a>
+        <a href="/trial/vendors" class="nav-link active">Approved Vendors</a>
+        <a href="/trial/maximus#faq" class="nav-link">FAQ</a>
+      </nav>
+
+      <a href="/trial/maximus#apply" class="btn-primary">
+        Apply Now →
+      </a>
+    </div>
+  </header>
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <div class="container">
+      <a href="/trial/maximus" class="back-link">← Back to Clarity-Maximus</a>
+
+      <div class="hero-top">
+        <div>
+          <h1 class="hero-title">Approved labs &amp; <em>testing partners.</em></h1>
+          <p class="hero-sub">
+            Every dollar of your <strong>$50,000 Personal Testing Fund</strong> can be directed across Healthier's discounted partner labs, vetted specialty laboratories, and leading academic cores—spanning liquid biopsy, proteomics, single-cell, spatial biology, organoids, molecular imaging, and immune monitoring.
+          </p>
+          <a href="#join" class="join-link">Run a lab or imaging center? Apply to join the network →</a>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat-pill">
+            <strong id="stat-total">30</strong>
+            <span>Vetted Platforms</span>
+          </div>
+          <div class="stat-pill">
+            <strong>7</strong>
+            <span>Diagnostic Domains</span>
+          </div>
+          <div class="stat-pill">
+            <strong style="color:var(--cobalt);">0%</strong>
+            <span>Healthier Markup</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Filter Toolbar -->
+      <div class="filter-shell">
+        <div class="filter-row-top">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="vendor-search" class="search-input" type="search" placeholder="Search by vendor, assay, or technology (e.g., Personalis, Signios, PARIS, mProbe, Xenium, FFPE)..." />
+          </div>
+
+          <div class="track-segment" role="group" aria-label="Filter by network track">
+            <button type="button" class="seg-btn active" data-track="all">All Networks</button>
+            <button type="button" class="seg-btn" data-track="partner">Healthier Partner</button>
+            <button type="button" class="seg-btn" data-track="outside">Outside Specialty</button>
+            <button type="button" class="seg-btn" data-track="academic">Academic Core</button>
+          </div>
+
+          <label class="clia-toggle">
+            <input id="clia-only" type="checkbox" />
+            <span>CLIA / Clinical only</span>
+          </label>
+        </div>
+
+        <div class="cat-pills" role="tablist" aria-label="Filter by category">
+          <button type="button" class="cat-pill active" data-cat="all">All Domains</button>
+          <button type="button" class="cat-pill" data-cat="ctdna">Liquid Biopsy &amp; ctDNA</button>
+          <button type="button" class="cat-pill" data-cat="proteomics">Proteomics &amp; Signaling</button>
+          <button type="button" class="cat-pill" data-cat="single-cell">Single-Cell &amp; Spatial</button>
+          <button type="button" class="cat-pill" data-cat="organoids">Organoids &amp; Functional</button>
+          <button type="button" class="cat-pill" data-cat="genomics">Genomics &amp; DNA Repair</button>
+          <button type="button" class="cat-pill" data-cat="imaging">Molecular Imaging</button>
+          <button type="button" class="cat-pill" data-cat="immune">Immune Monitoring</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MAIN DIRECTORY ===== -->
+  <main class="directory-main">
+    <div class="container">
+      <div class="results-meta">
+        <span id="results-count">Showing 30 vetted vendors across 7 diagnostic domains</span>
+        <span>All sequencing orders include standing raw-data (BAM / FASTQ / per-cell table) export rights.</span>
+      </div>
+
+      <div id="directory-container">
+        <!-- Rendered from curated Obsidian vendor catalog -->
+      </div>
+
+      <div id="empty-state" class="empty-state">
+        <h3 style="font-family:var(--font-serif); font-size:28px; font-weight:400; color:var(--ink); margin-bottom:8px;">No matching vendors found</h3>
+        <p style="font-size:14.5px; color:var(--ink-muted); margin-bottom:16px;">Try clearing your search or switching back to all networks and domains.</p>
+        <button type="button" id="clear-filters-btn" class="btn-secondary">Reset all filters</button>
+      </div>
+
+      <!-- Open-Ended Vendor Nomination Box -->
+      <div class="nominate-box">
+        <div>
+          <h3>Need a lab or academic core not listed here?</h3>
+          <p>
+            Clarity-Maximus is designed to stay open-ended. Enrolled patients and their oncologists can nominate any CLIA laboratory or NCI-designated academic translational core for a <strong>72-hour IRB Scientific Committee review</strong> and direct funding from their $50,000 balance.
+          </p>
+        </div>
+        <a href="/trial/maximus#apply" class="btn-primary">Enroll &amp; Nominate a Lab →</a>
+      </div>
+
+      <!-- Vendor application -->
+      <section id="join" class="join-section">
+        <div class="join-grid">
+          <div>
+            <div class="join-eyebrow">FOR LABS, CORES &amp; IMAGING CENTERS</div>
+            <h2 class="join-title">Apply to join the approved network.</h2>
+            <p class="join-desc">
+              Offer a test patients should be able to choose? Tell us about it. The Healthier Scientific Committee reviews every application, and approved vendors are listed here and paid directly from patients' testing funds.
+            </p>
+            <ul class="join-list">
+              <li><strong>Published study pricing.</strong> One clear per-test price for enrolled patients, with no surprise fees.</li>
+              <li><strong>Raw data to the patient.</strong> Reports plus raw files (FASTQ, BAM, per-cell tables, DICOM) where the assay produces them.</li>
+              <li><strong>Clear labeling.</strong> State whether results are CLIA clinical or research use only.</li>
+              <li><strong>Check-in friendly results.</strong> A plain-language summary of what the test can and cannot answer, so patients can rate how helpful it was.</li>
+              <li><strong>No referral fees.</strong> Healthier takes no payments from vendors for listing or orders.</li>
+            </ul>
+          </div>
+
+          <div>
+            <form id="join-form" class="join-card" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="j-company">Company or lab *</label>
+                  <input id="j-company" class="input" type="text" placeholder="e.g., Acme Diagnostics" required />
+                </div>
+                <div class="field">
+                  <label for="j-website">Website</label>
+                  <input id="j-website" class="input" type="url" placeholder="https://" />
+                </div>
+                <div class="field">
+                  <label for="j-name">Contact name *</label>
+                  <input id="j-name" class="input" type="text" placeholder="Your name" required />
+                </div>
+                <div class="field">
+                  <label for="j-email">Work email *</label>
+                  <input id="j-email" class="input" type="email" placeholder="you@company.com" required />
+                </div>
+                <div class="field">
+                  <label for="j-domain">Category *</label>
+                  <select id="j-domain" class="select" required>
+                    <option value="">Choose one...</option>
+                    <option>Liquid biopsy &amp; ctDNA</option>
+                    <option>Proteomics &amp; signaling</option>
+                    <option>Single-cell &amp; spatial</option>
+                    <option>Organoids &amp; functional testing</option>
+                    <option>Genomics &amp; DNA repair</option>
+                    <option>Molecular imaging</option>
+                    <option>Immune monitoring</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="j-reg">Regulatory status *</label>
+                  <select id="j-reg" class="select" required>
+                    <option value="">Choose one...</option>
+                    <option>CLIA / CAP clinical lab</option>
+                    <option>CLIA lab, research-use assay</option>
+                    <option>Academic core (research only)</option>
+                    <option>Imaging center</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div class="field full">
+                  <label for="j-test">Test or platform, sample type, and turnaround *</label>
+                  <textarea id="j-test" class="textarea" placeholder="e.g., Tumor-informed ctDNA MRD; blood + FFPE; 10 business days for baseline, 5 for serial draws" required></textarea>
+                </div>
+                <div class="field">
+                  <label for="j-price">Proposed study price</label>
+                  <input id="j-price" class="input" type="text" placeholder="e.g., $500 per draw" />
+                </div>
+                <div class="field">
+                  <label for="j-data">Raw data returned</label>
+                  <input id="j-data" class="input" type="text" placeholder="e.g., FASTQ, BAM, VCF" />
+                </div>
+              </div>
+
+              <label class="consent-check">
+                <input id="j-consent" type="checkbox" required />
+                <span>We agree to publish study pricing, return results and raw data to the patient, and accept no referral fees.</span>
+              </label>
+
+              <div id="j-error" class="join-error"></div>
+
+              <button type="submit" class="btn-primary" style="width:100%;">Submit Vendor Application →</button>
+            </form>
+
+            <div id="join-confirm" class="join-confirm" aria-live="polite">
+              <span class="join-pill">APPLICATION RECEIVED</span>
+              <h3>Thanks — we'll be in touch.</h3>
+              <p>The Healthier partnerships team will email <strong id="join-confirm-email">you</strong> within five business days with next steps for Scientific Committee review.</p>
+              <button type="button" id="join-again" class="btn-secondary">Edit application</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ===== FLOATING SHORTLIST DOCK ===== -->
+  <div id="shortlist-dock" class="shortlist-dock" aria-live="polite">
+    <div class="dock-info">
+      <strong id="dock-title">0 vendors shortlisted</strong>
+      <span id="dock-sub">Select labs above to build a sample testing shortlist</span>
+    </div>
+    <div class="dock-actions">
+      <button type="button" id="dock-clear" class="dock-clear">Clear</button>
+      <a href="/trial/maximus#apply" class="btn-primary">Carry into Application →</a>
+    </div>
+  </div>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <span>HEALTHIER · CLARITY-MAXIMUS · PROTOCOL HLT-MDX-001 · VENDOR DIRECTORY</span>
+        <span>PRICING ESTIMATES ILLUSTRATIVE · CLINICAL &amp; RESEARCH TIERS CLEARLY SEPARATED UNDER IRB</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Static image registry for the category watercolor illustrations -->
+  <div hidden aria-hidden="true">
+    <img id="art-ctdna" src="/trial/images/case-1-ctdna.jpg" alt="" />
+    <img id="art-organoids" src="/trial/images/case-2-organoids.jpg" alt="" />
+    <img id="art-single-cell" src="/trial/images/case-3-single-cell.jpg" alt="" />
+    <img id="art-proteomics" src="/trial/images/case-4-proteomics.jpg" alt="" />
+    <img id="art-genomics" src="/trial/images/case-5-genomics.jpg" alt="" />
+    <img id="art-immune" src="/trial/images/case-8-functional.jpg" alt="" />
+    <img id="art-imaging" src="/trial/images/case-6-imaging.jpg" alt="" />
+  </div>
+
+  <script>
+    const getArt = (id) => document.getElementById(id)?.src || '';
+
+    const CATEGORIES = [
+      {
+        id: 'ctdna',
+        eyebrow: '01 · LIQUID BIOPSY & MRD',
+        title: 'Serial ctDNA & Minimal Residual Disease',
+        desc: 'Track microscopic tumor DNA in blood weeks to months before imaging changes—combining tumor-informed ultra-sensitive panels, tumor-naïve backup options, and full raw-data retention.',
+        image: getArt('art-ctdna')
+      },
+      {
+        id: 'proteomics',
+        eyebrow: '02 · PROTEOMICS & SIGNALING',
+        title: 'Proteomics & Phosphoproteomics',
+        desc: 'DNA tells you what mutations exist; protein measurement shows which drug targets (like TROP-2 or HER2) and signaling pathways are actually active on tumor cells.',
+        image: getArt('art-proteomics')
+      },
+      {
+        id: 'single-cell',
+        eyebrow: '03 · SINGLE-CELL & SPATIAL BIOLOGY',
+        title: 'Single-Cell RNA-seq & Spatial Profiling',
+        desc: 'Resolve individual resistant clones, immune T-cell states, and exact tumor-vs-stroma geography—including same-section methods that read protein and whole-transcriptome RNA from a single FFPE slide.',
+        image: getArt('art-single-cell')
+      },
+      {
+        id: 'organoids',
+        eyebrow: '04 · LIVING MODELS & FUNCTIONAL TESTING',
+        title: 'Organoids, Ex-Vivo Screens & Functional Assays',
+        desc: 'Measure how live patient tumor or immune cells respond directly to drugs and combinations outside the body—paired with specialist navigation to match model design to tissue viability.',
+        image: getArt('art-organoids')
+      },
+      {
+        id: 'genomics',
+        eyebrow: '05 · GENOMICS, MULTI-OMICS & DNA REPAIR',
+        title: 'Whole-Genome, Clinical CGP & Functional HRD',
+        desc: 'Comprehensive tumor/normal DNA + RNA sequencing, companion-diagnostic panels, direct DNA-break assays, and independent computational pathway analysis.',
+        image: getArt('art-genomics')
+      },
+      {
+        id: 'imaging',
+        eyebrow: '06 · MOLECULAR IMAGING',
+        title: 'Targeted Molecular & Total-Body PET',
+        desc: 'Map receptor targets across every metastasis with specialized PET tracers, or image the whole body in one pass on a total-body scanner.',
+        image: getArt('art-imaging')
+      },
+      {
+        id: 'immune',
+        eyebrow: '07 · IMMUNE MONITORING',
+        title: 'Immune Monitoring',
+        desc: 'Track how your immune system is responding over time—T-cell receptor expansion, immune-cell states, and live-cell tests of whether checkpoint drugs still activate your T cells—from simple blood draws.',
+        image: getArt('art-immune')
+      }
+    ];
+
+    // Curated directly from the Obsidian vault vendor directories & cost trackers (public-safe, no personal emails/PHI)
+    const VENDORS = [
+      // 1. Liquid Biopsy & ctDNA
+      {
+        id: 'personalis-next',
+        cat: 'ctdna',
+        name: 'Personalis',
+        platform: 'NeXT Personal® Ultra-Sensitive MRD',
+        track: 'partner',
+        clia: true,
+        regLabel: 'CLIA Clinical',
+        price: 'Discounted',
+        priceSub: 'Healthier partner rate',
+        desc: 'Tumor-informed whole-genome ctDNA tracking up to 1,800 patient-specific clonal variants down to ~1.7–3.5 parts per million, with strong breast cancer lead-time validation (SCANDARE).',
+        specimen: 'Blood + FFPE',
+        output: 'PPM score + BAM/FASTQ',
+        useCase: 'Ultra-deep post-surgery MRD'
+      },
+      {
+        id: 'natera-signatera',
+        cat: 'ctdna',
+        name: 'Natera',
+        platform: 'Signatera™ & Signatera Genome',
+        track: 'partner',
+        clia: true,
+        regLabel: 'CLIA Clinical',
+        price: 'Discounted',
+        priceSub: 'Healthier partner rate',
+        desc: 'Widely adopted tumor-informed mPCR assay (16–64 variants) used across major MRD interventional trials. Frequently paired alongside NeXT Personal for orthogonal confirmation.',
+        specimen: 'Blood + FFPE',
+        output: 'MTM/mL trend + VCF',
+        useCase: 'Serial tracking & trial entry'
+      },
+      {
+        id: 'guardant-360',
+        cat: 'ctdna',
+        name: 'Guardant Health',
+        platform: 'Guardant360® & Guardant Reveal™',
+        track: 'partner',
+        clia: true,
+        regLabel: 'CLIA Clinical',
+        price: 'Discounted',
+        priceSub: 'Healthier partner rate',
+        desc: 'Tumor-naïve blood profiling (Guardant360) for rapid resistance mutation detection and epigenomic MRD (Reveal)—ideal when archival surgical tissue is unavailable or exhausted.',
+        specimen: 'Blood Only',
+        output: 'Mutation report + BAM',
+        useCase: 'Tissue-free rapid liquid biopsy'
+      },
+      {
+        id: 'foresight-phased',
+        cat: 'ctdna',
+        name: 'Foresight Diagnostics',
+        platform: 'PhasED-Seq Ultra-Sensitive MRD',
+        track: 'outside',
+        clia: true,
+        regLabel: 'CLIA / Trial Grade',
+        price: 'Protocol Quote',
+        priceSub: 'Next-gen Natera/Foresight',
+        desc: 'Phased-variant sequencing tracking multiple mutations on the same DNA molecule to suppress background error and detect ultra-low residual disease without requiring large variant panels.',
+        specimen: 'Blood Only',
+        output: 'Ultra-low MRD readout',
+        useCase: 'High-sensitivity response check'
+      },
+      {
+        id: 'selvana-mrd',
+        cat: 'ctdna',
+        name: 'Selvana',
+        platform: 'Structural-Variant Custom WGS MRD',
+        track: 'outside',
+        clia: false,
+        regLabel: 'IRB Research',
+        price: 'Protocol Quote',
+        priceSub: 'Custom SV tracking',
+        desc: 'Custom whole-genome MRD design targeting structural rearrangements and supporting non-blood biofluid monitoring alongside low-cellularity residual tissue resequencing.',
+        specimen: 'Blood / Biofluid + Tissue',
+        output: 'Custom SV assay + raw data',
+        useCase: 'Low-shedding / complex tumors'
+      },
+      {
+        id: 'mrd-edge',
+        cat: 'ctdna',
+        name: 'MRD-EDGE (Weill Cornell / NYGC)',
+        platform: 'WGS + Machine-Learning ctDNA',
+        track: 'academic',
+        clia: false,
+        regLabel: 'Academic IRB',
+        price: 'Research Collab',
+        priceSub: 'Academic core route',
+        desc: 'Pioneering whole-genome machine-learning liquid biopsy platform pushing analytical detection below 1 part per million in solid tumors including triple-negative breast cancer.',
+        specimen: 'Blood + WGS Data',
+        output: 'Research MRD score',
+        useCase: 'Sub-1 PPM research surveillance'
+      },
+
+      // 2. Proteomics & Phosphoproteomics
+      {
+        id: 'mprobe-oncoomics',
+        cat: 'proteomics',
+        name: 'mProbe / OncoOmics Dx',
+        platform: 'Quantitative Targeted Mass-Spec Proteomics',
+        track: 'partner',
+        clia: true,
+        regLabel: 'CLIA Clinical',
+        price: 'Discounted',
+        priceSub: 'Healthier partner rate',
+        desc: 'Directly quantifies absolute attomole protein levels of dozens of actionable drug targets (including TROP-2, HER2, PD-L1, and chemo-response proteins) straight from FFPE sections.',
+        specimen: 'FFPE Slides',
+        output: 'Absolute amol/µg report',
+        useCase: 'ADC & targeted protein levels'
+      },
+      {
+        id: 'ignite-proteomics',
+        cat: 'proteomics',
+        name: 'Ignite Proteomics',
+        platform: 'RPPA Phosphoproteomics & Pathway Signaling',
+        track: 'partner',
+        clia: true,
+        regLabel: 'CLIA Clinical',
+        price: 'Discounted',
+        priceSub: 'Healthier partner rate',
+        desc: 'Reverse-phase protein array measuring not just total protein abundance, but phosphorylation (activation) states across major growth and drug-resistance signaling cascades.',
+        specimen: 'FFPE Slides',
+        output: 'Phospho-pathway profile',
+        useCase: 'Active signaling & resistance'
+      },
+      {
+        id: 'biognosys',
+        cat: 'proteomics',
+        name: 'Biognosys',
+        platform: 'TrueDiscovery® Unbiased DIA Mass Spec',
+        track: 'outside',
+        clia: false,
+        regLabel: 'IRB Research',
+        price: '~$3,500–$6,000',
+        priceSub: 'Per tissue / plasma run',
+        desc: 'Deep, unbiased mass-spectrometry measuring thousands of tumor proteins and phosphorylation patterns without antibody limits—revealing unexpected pathway shifts.',
+        specimen: 'Fresh / Frozen / Plasma',
+        output: 'Full protein matrix',
+        useCase: 'Discovery proteomics & plasma'
+      },
+      {
+        id: 'glyphic-bio',
+        cat: 'proteomics',
+        name: 'Glyphic Biotechnologies',
+        platform: 'Next-Gen Single-Molecule Protein Sequencing',
+        track: 'outside',
+        clia: false,
+        regLabel: 'Translational R&D',
+        price: 'Pilot Access',
+        priceSub: 'Exploratory research',
+        desc: 'Emerging single-molecule protein sequencing platform exploring ultra-sensitive proteoform and low-abundance biomarker readout beyond conventional antibody panels.',
+        specimen: 'Translational Sample',
+        output: 'Research proteomic data',
+        useCase: 'Frontier proteoform research'
+      },
+
+      // 3. Single-Cell & Spatial Biology
+      {
+        id: 'signios-bio',
+        cat: 'single-cell',
+        name: 'Signios Bio',
+        platform: 'Single-Nucleus RNA-seq (Frozen Tissue)',
+        track: 'partner',
+        clia: false,
+        regLabel: 'IRB Research',
+        price: 'Discounted',
+        priceSub: 'Healthier partner rate',
+        desc: 'High-depth single-nucleus RNA sequencing (snRNA-seq) from flash-frozen surgical or biopsy vials—resolving every tumor subclone and infiltrating immune state cleanly.',
+        specimen: 'Flash-Frozen Tissue',
+        output: 'h5ad + FASTQ + cell atlas',
+        useCase: 'Subclone & immune mapping'
+      },
+      {
+        id: 'omapix',
+        cat: 'single-cell',
+        name: 'OMAPiX',
+        platform: 'FFPE Single-Cell & Spatial Transcriptomics',
+        track: 'outside',
+        clia: false,
+        regLabel: 'IRB Research',
+        price: '~$15,000–$20,000',
+        priceSub: 'Full FFPE workflow',
+        desc: 'Specialized service provider running single-cell and high-plex spatial transcriptomics (CosMx / Xenium / Flex) directly on standard archival FFPE blocks when frozen tissue is unavailable.',
+        specimen: 'Archival FFPE',
+        output: 'Single-cell + spatial tables',
+        useCase: 'Single-cell from archival blocks'
+      },
+      {
+        id: 'inocras-snrna',
+        cat: 'single-cell',
+        name: 'Inocras',
+        platform: '10x 3’ snRNA-seq & CancerVision WGS',
+        track: 'outside',
+        clia: true,
+        regLabel: 'CLIA WGS / IRB snRNA',
+        price: '~$7,500–$7,700',
+        priceSub: '100Gb + nuclei prep',
+        desc: 'Combines clinical whole-genome tumor profiling with 10x single-nucleus gene expression from frozen tissue—delivering unified genomic and single-cell cell-state insight.',
+        specimen: 'Frozen Tissue + Blood',
+        output: 'Clinical WGS + snRNA FASTQ',
+        useCase: 'Combined WGS + single-cell'
+      },
+      {
+        id: 'elucidate-bio',
+        cat: 'single-cell',
+        name: 'Elucidate Bio',
+        platform: 'Same-Section Spatial Protein + RNA (IN-DEPTH)',
+        track: 'outside',
+        clia: false,
+        regLabel: 'IRB Research',
+        price: 'Custom Quote',
+        priceSub: 'Tissue-sparing 1-slide run',
+        desc: 'Runs a 51-antibody PhenoCycler-Fusion protein map, H&E stain, and Visium HD whole-transcriptome RNA map on the exact same 5 µm FFPE section—preserving scarce tissue.',
+        specimen: '1 FFPE Slide (5 µm)',
+        output: 'Masks + protein + RNA grid',
+        useCase: 'Scarce-tissue spatial multi-omics'
+      },
+      {
+        id: 'ucsf-colab',
+        cat: 'single-cell',
+        name: 'UCSF Genomics CoLab',
+        platform: '10x Xenium 5K / Atera Spatial Transcriptomics',
+        track: 'academic',
+        clia: false,
+        regLabel: 'Academic Core',
+        price: '~$10,300 / slide',
+        priceSub: 'Academic core rate',
+        desc: 'Subcellular imaging-based spatial transcriptomics reading 5,000 to 18,000 genes in place across archival FFPE tumor tissue, showing exact distances between T-cells and tumor nests.',
+        specimen: 'Archival FFPE',
+        output: 'Subcellular spatial dataset',
+        useCase: 'High-SNR spatial RNA mapping'
+      },
+      {
+        id: 'enable-vicinity',
+        cat: 'single-cell',
+        name: 'Enable Medicine & Vicinity Bio',
+        platform: 'Multiplex Spatial Protein Imaging (CODEX / mIF)',
+        track: 'outside',
+        clia: false,
+        regLabel: 'IRB Research',
+        price: 'Protocol Quote',
+        priceSub: '40–60+ protein markers',
+        desc: 'High-plex immunofluorescence spatial protein profiling and neighborhood analytics measuring membrane target uniformity (e.g., TROP-2, PD-L1) and lymphoid structure architecture.',
+        specimen: 'Archival FFPE',
+        output: 'Multiplex images + cell table',
+        useCase: 'Spatial immune architecture'
+      },
+
+      // 4. Living Organoids & Functional Drug Testing
+      {
+        id: 'curefirst-paris',
+        cat: 'organoids',
+        name: 'Cure First',
+        platform: 'PARIS® 3D Organoid Drug Screen',
+        track: 'outside',
+        clia: true,
+        regLabel: 'CLIA / RUO Combo',
+        price: '~$7,500',
+        priceSub: '47-drug plate (~21 days)',
+        desc: 'Grows 3D patient-derived organoids from fresh surgical or biopsy tissue and screens up to 47 drugs selected from a 200+ drug library (with optional combination and model-banking paths).',
+        specimen: 'Fresh Tissue (<48h)',
+        output: 'Dose-response IC50 ranking',
+        useCase: 'Next-line functional drug screen'
+      },
+      {
+        id: 'travera-nova',
+        cat: 'immune',
+        name: 'Travera',
+        platform: 'NOVA Select™ & Single-Cell Mass Response',
+        track: 'outside',
+        clia: true,
+        regLabel: 'CLIA / Research',
+        price: '~$2,250 / draw',
+        priceSub: 'Rapid 3-day turnaround',
+        desc: 'Uses suspended microchannel resonators (SMR) to measure buoyant-mass shifts of living blood immune cells (NOVA Select for checkpoint response) or malignant-fluid tumor cells.',
+        specimen: 'Blood or Malignant Fluid',
+        output: 'Activation / mass score',
+        useCase: 'Rapid blood immune profiling'
+      },
+      {
+        id: 'first-ascent',
+        cat: 'organoids',
+        name: 'First Ascent Biomedical',
+        platform: 'Co-Culture Functional Drug Testing',
+        track: 'outside',
+        clia: false,
+        regLabel: 'CLIA / Research',
+        price: 'Protocol Quote',
+        priceSub: 'Post-chemo resilient',
+        desc: 'Ex-vivo functional drug and combination screening engineered to tolerate higher dead-cell fractions—especially relevant for post-chemotherapy residual solid tumor specimens.',
+        specimen: 'Fresh Solid Tissue',
+        output: 'Ex-vivo drug sensitivity',
+        useCase: 'Low-viability residual tissue'
+      },
+      {
+        id: 'kyan-optim',
+        cat: 'organoids',
+        name: 'KYAN Technologies',
+        platform: 'Optim.AI™ Drug Combination Platform',
+        track: 'outside',
+        clia: false,
+        regLabel: 'IRB Research',
+        price: 'Protocol Quote',
+        priceSub: 'Combination optimization',
+        desc: 'Pairs live patient tumor experiments with quadratic combinatorial modeling to rank multi-drug combinations rather than single agents alone.',
+        specimen: 'Fresh Live Tissue',
+        output: 'Ranked drug combinations',
+        useCase: 'Rational combo discovery'
+      },
+      {
+        id: 'pear-bio',
+        cat: 'organoids',
+        name: 'Pear Bio',
+        platform: '3D Immune-Microtumor Organoid Platform',
+        track: 'outside',
+        clia: false,
+        regLabel: 'IRB Research',
+        price: 'Protocol Quote',
+        priceSub: 'Immune-preserving 3D',
+        desc: '3D microtumor-on-a-chip culture preserving autologous immune-tumor interactions for ex-vivo immunotherapy and target-validation experiments.',
+        specimen: 'Fresh Tissue + Blood',
+        output: '3D killing & imaging metrics',
+        useCase: 'Immune-tumor functional modeling'
+      },
+      {
+        id: 'academic-organoids',
+        cat: 'organoids',
+        name: 'Academic Organoid & PDX Labs',
+        platform: 'UCLA Soragni · UCSF Rosenbluth · Utah Welm',
+        track: 'academic',
+        clia: false,
+        regLabel: 'Academic IRB',
+        price: 'Grant / Core Fee',
+        priceSub: 'Protocol-dependent',
+        desc: 'Leading academic breast and solid-tumor organoid and xenograft laboratories studying drug sensitivity, microenvironment preservation, and resistance mechanisms.',
+        specimen: 'Fresh Surgical Tissue',
+        output: 'Research model + screen data',
+        useCase: 'Deep academic model building'
+      },
+
+      // 5. Genomics, Multi-Omics & DNA Repair
+      {
+        id: 'personalis-immunoid',
+        cat: 'genomics',
+        name: 'Personalis',
+        platform: 'ImmunoID NeXT® (WES + WTS + HLA)',
+        track: 'partner',
+        clia: true,
+        regLabel: 'CLIA / Translational',
+        price: 'Discounted',
+        priceSub: 'Healthier partner rate',
+        desc: 'Enhanced tumor/normal whole-exome and whole-transcriptome profiling engineered for deep immune biology—covering HLA loss of heterozygosity (HLA-LOH), neoantigens, and TCR repertoire.',
+        specimen: 'FFPE + Blood',
+        output: 'Full VCF, BAM, FASTQ + report',
+        useCase: 'Deep immune genomics & HLA'
+      },
+      {
+        id: 'foundation-cdx',
+        cat: 'genomics',
+        name: 'Foundation Medicine',
+        platform: 'FoundationOne® CDx',
+        track: 'partner',
+        clia: true,
+        regLabel: 'FDA / CLIA Clinical',
+        price: 'Discounted',
+        priceSub: 'Healthier partner rate',
+        desc: 'Gold-standard solid-tissue comprehensive genomic profiling with the widest set of FDA companion-diagnostic labels for on-label targeted therapies—plus raw BAM file export.',
+        specimen: 'FFPE Tissue',
+        output: 'Clinical report + BAM export',
+        useCase: 'On-label therapy matching'
+      },
+      {
+        id: 'tempus-xt',
+        cat: 'genomics',
+        name: 'Tempus',
+        platform: 'Tempus xT (DNA) + xR (Whole RNA)',
+        track: 'partner',
+        clia: true,
+        regLabel: 'CLIA Clinical',
+        price: 'Discounted',
+        priceSub: 'Healthier partner rate',
+        desc: 'Paired tumor/normal clinical DNA panel combined with whole-transcriptome RNA sequencing for fusion detection, expression percentiles, and rapid clinical trial matching.',
+        specimen: 'FFPE + Blood',
+        output: 'DNA/RNA report + raw reads',
+        useCase: 'Clinical DNA + RNA baseline'
+      },
+      {
+        id: 'bostongene',
+        cat: 'genomics',
+        name: 'BostonGene',
+        platform: 'Tumor Portrait™ (WES + RNA + TME)',
+        track: 'outside',
+        clia: true,
+        regLabel: 'CLIA / Research',
+        price: 'Protocol Quote',
+        priceSub: 'Integrated TME report',
+        desc: 'Combines whole-exome and RNA sequencing with computational tumor-microenvironment (TME) subtyping to classify immune-enriched vs. fibrotic/depleted tumor states.',
+        specimen: 'FFPE + Blood',
+        output: 'TME portrait + expression',
+        useCase: 'Microenvironment subtyping'
+      },
+      {
+        id: 'intodna-sstride',
+        cat: 'genomics',
+        name: 'intoDNA',
+        platform: 'sSTRIDE™ Functional DNA-Repair Assay',
+        track: 'outside',
+        clia: false,
+        regLabel: 'IRB Research',
+        price: 'Protocol Quote',
+        priceSub: 'Direct DNA break readout',
+        desc: 'Directly stains single- and double-strand DNA breaks and replication stress in FFPE tumor nuclei—testing functional DNA-repair deficiency even when BRCA mutations are absent.',
+        specimen: 'Archival FFPE',
+        output: 'Quantitative break index',
+        useCase: 'PARP / ATR vulnerability check'
+      },
+
+      // 6. Molecular Imaging
+      {
+        id: 'relit-imaging',
+        cat: 'imaging',
+        name: 'Relit & Academic PET Cores',
+        platform: 'Target-Specific Molecular PET (FES / FAPI / Granzyme-B)',
+        track: 'outside',
+        clia: true,
+        regLabel: 'Clinical / Trial PET',
+        price: '~$5,200',
+        priceSub: 'Tracer + DICOM radiomics',
+        desc: 'Coordinates receptor-specific PET scans (estrogen receptor FES-PET, FAPI-PET, CD8/Granzyme-B immune PET) and academic imaging protocols to map target expression across every lesion body-wide.',
+        specimen: 'Outpatient Imaging Visit',
+        output: 'Quantitative PET + DICOM',
+        useCase: 'Whole-body lesion heterogeneity'
+      },
+      {
+        id: 'uexplorer-total-body',
+        cat: 'imaging',
+        name: 'Total-Body PET Centers (China)',
+        platform: 'uEXPLORER 2-Meter Total-Body PET/CT',
+        track: 'outside',
+        clia: true,
+        regLabel: 'Clinical PET · Travel',
+        price: '~$7,500',
+        priceSub: 'Scan + travel stipend',
+        desc: 'Coordinates travel to partner hospitals in China running United Imaging’s uEXPLORER, a 2-meter scanner that images the entire body in one pass with far higher sensitivity than standard PET—enabling faster, lower-dose, or more detailed whole-body scans.',
+        specimen: 'Imaging Trip Abroad',
+        output: 'Total-body PET + DICOM',
+        useCase: 'Most sensitive whole-body view'
+      },
+
+      // 7. Immune monitoring
+      {
+        id: 'arden-bio',
+        cat: 'immune',
+        name: 'Arden Bio',
+        platform: 'Longitudinal Immune-State & TCR Profiling',
+        track: 'outside',
+        clia: false,
+        regLabel: 'IRB Research',
+        price: 'Protocol Quote',
+        priceSub: 'Serial TCR & immune',
+        desc: 'Synthesizes peripheral T-cell receptor (TCR) expansion and immune-state dynamics across radiation, checkpoint immunotherapy, and personalized vaccination milestones.',
+        specimen: 'Blood / Tissue',
+        output: 'Immune dynamics report',
+        useCase: 'Tracking immune activation'
+      }
+    ];
+
+    let state = {
+      search: '',
+      track: 'all',
+      cat: 'all',
+      cliaOnly: false,
+      shortlist: new Set()
+    };
+
+    function trackPill(track) {
+      if (track === 'partner') return `<span class="pill partner">Healthier Partner</span>`;
+      if (track === 'academic') return `<span class="pill academic">Academic Core</span>`;
+      return `<span class="pill outside">Approved 3rd-Party</span>`;
+    }
+
+    function renderDirectory() {
+      const container = document.getElementById('directory-container');
+      const q = state.search.trim().toLowerCase();
+      let visibleTotal = 0;
+      let visibleCats = 0;
+
+      const html = CATEGORIES.map((cat) => {
+        if (state.cat !== 'all' && state.cat !== cat.id) return '';
+
+        const items = VENDORS.filter((v) => {
+          if (v.cat !== cat.id) return false;
+          if (state.track !== 'all' && v.track !== state.track) return false;
+          if (state.cliaOnly && !v.clia) return false;
+          if (q) {
+            const hay = `${v.name} ${v.platform} ${v.desc} ${v.specimen} ${v.output} ${v.useCase} ${v.regLabel}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (items.length === 0) return '';
+        visibleCats++;
+        visibleTotal += items.length;
+
+        const cards = items.map((v) => {
+          const isShort = state.shortlist.has(v.id);
+          return `
+            <article class="vendor-card ${isShort ? 'shortlisted' : ''}">
+              <div>
+                <div class="vendor-badges">
+                  ${trackPill(v.track)}
+                  <span class="pill ${v.clia ? 'clia' : 'research'}">${v.regLabel}</span>
+                </div>
+                <div class="vendor-head">
+                  <div>
+                    <div class="vendor-name">${v.name}</div>
+                    <span class="vendor-platform">${v.platform}</span>
+                  </div>
+                  <div class="vendor-price">
+                    ${v.price}
+                    <span>${v.priceSub}</span>
+                  </div>
+                </div>
+                <p class="vendor-desc">${v.desc}</p>
+              </div>
+
+              <div>
+                <div class="vendor-meta-row">
+                  <div class="v-meta-cell">
+                    <span>Specimen</span>
+                    <strong>${v.specimen}</strong>
+                  </div>
+                  <div class="v-meta-cell">
+                    <span>Returned Data</span>
+                    <strong>${v.output}</strong>
+                  </div>
+                  <div class="v-meta-cell">
+                    <span>Best For</span>
+                    <strong>${v.useCase}</strong>
+                  </div>
+                </div>
+
+                <div class="vendor-footer" style="margin-top:12px;">
+                  <span class="vendor-note">${v.track === 'partner' ? 'Discounted via $50k fund' : 'Direct fund disbursement'}</span>
+                  <button type="button" class="shortlist-btn ${isShort ? 'active' : ''}" data-shortlist-id="${v.id}">
+                    ${isShort ? '✓ Shortlisted' : '+ Shortlist'}
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        return `
+          <section class="cat-section" id="cat-${cat.id}">
+            <div class="cat-header">
+              <div>
+                <div class="cat-eyebrow">${cat.eyebrow} · ${items.length} ${items.length === 1 ? 'VENDOR' : 'VENDORS'}</div>
+                <h2>${cat.title}</h2>
+                <p>${cat.desc}</p>
+              </div>
+              <div class="cat-thumb">
+                <img src="${cat.image}" alt="${cat.title} illustration" />
+              </div>
+            </div>
+            <div class="vendor-grid">${cards}</div>
+          </section>
+        `;
+      }).join('');
+
+      container.innerHTML = html;
+
+      document.getElementById('results-count').textContent =
+        `Showing ${visibleTotal} vetted vendor${visibleTotal === 1 ? '' : 's'} across ${visibleCats} diagnostic domain${visibleCats === 1 ? '' : 's'}`;
+      document.getElementById('stat-total').textContent = VENDORS.length;
+      document.getElementById('empty-state').classList.toggle('visible', visibleTotal === 0);
+
+      // Attach shortlist handlers
+      container.querySelectorAll('.shortlist-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.shortlistId;
+          if (state.shortlist.has(id)) state.shortlist.delete(id);
+          else state.shortlist.add(id);
+          renderDirectory();
+          updateDock();
+        });
+      });
+    }
+
+    function updateDock() {
+      const dock = document.getElementById('shortlist-dock');
+      const count = state.shortlist.size;
+      dock.classList.toggle('visible', count > 0);
+      if (count > 0) {
+        const names = VENDORS.filter((v) => state.shortlist.has(v.id)).map((v) => v.name);
+        document.getElementById('dock-title').textContent = `${count} vendor${count === 1 ? '' : 's'} shortlisted for your $50,000 fund`;
+        document.getElementById('dock-sub').textContent = names.slice(0, 4).join(' · ') + (names.length > 4 ? ` + ${names.length - 4} more` : '');
+      }
+    }
+
+    // Event bindings
+    document.getElementById('vendor-search').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderDirectory();
+    });
+
+    document.querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.track = btn.dataset.track;
+        document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderDirectory();
+      });
+    });
+
+    document.getElementById('clia-only').addEventListener('change', (e) => {
+      state.cliaOnly = e.target.checked;
+      renderDirectory();
+    });
+
+    document.querySelectorAll('.cat-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        state.cat = pill.dataset.cat;
+        document.querySelectorAll('.cat-pill').forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        renderDirectory();
+      });
+    });
+
+    document.getElementById('clear-filters-btn').addEventListener('click', () => {
+      state.search = '';
+      state.track = 'all';
+      state.cat = 'all';
+      state.cliaOnly = false;
+      document.getElementById('vendor-search').value = '';
+      document.getElementById('clia-only').checked = false;
+      document.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.track === 'all'));
+      document.querySelectorAll('.cat-pill').forEach((p) => p.classList.toggle('active', p.dataset.cat === 'all'));
+      renderDirectory();
+    });
+
+    document.getElementById('dock-clear').addEventListener('click', () => {
+      state.shortlist.clear();
+      renderDirectory();
+      updateDock();
+    });
+
+    renderDirectory();
+    // Vendor application (front-end only, like the patient screening form)
+    const joinForm = document.getElementById('join-form');
+    const joinConfirm = document.getElementById('join-confirm');
+    const joinError = document.getElementById('j-error');
+    joinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = (id) => document.getElementById(id).value.trim();
+      if (!val('j-company') || !val('j-name') || !val('j-email') || !val('j-domain') || !val('j-reg') || !val('j-test')) {
+        joinError.textContent = 'Please fill in the company, contact, email, category, regulatory status, and test details.';
+        joinError.style.display = 'block';
+        return;
+      }
+      if (!document.getElementById('j-consent').checked) {
+        joinError.textContent = 'Please confirm the network terms before submitting.';
+        joinError.style.display = 'block';
+        return;
+      }
+      joinError.style.display = 'none';
+      document.getElementById('join-confirm-email').textContent = val('j-email');
+      joinForm.style.display = 'none';
+      joinConfirm.classList.add('show');
+    });
+    document.getElementById('join-again').addEventListener('click', () => {
+      joinConfirm.classList.remove('show');
+      joinForm.style.display = 'block';
+    });
+  </script>
+</body>
+</html>
