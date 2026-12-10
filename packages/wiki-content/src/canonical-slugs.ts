@@ -59,5 +59,21 @@ export function canonicalSlugLookupEntriesFromSlugs(
     }
   }
 
+  // `[[file-name]]` renders as `/file-name`: open the one page with that file
+  // name. A name shared by several pages stays unresolved.
+  const byName = new Map<string, string | null>();
+  for (const canonicalSlug of canonicalSlugs) {
+    const name = canonicalSlug.slice(canonicalSlug.lastIndexOf("/") + 1);
+    if (name === canonicalSlug || name.toLowerCase() === "index") continue;
+    for (const key of [name.toLowerCase(), routeSlugAliasKey(name)]) {
+      byName.set(key, byName.has(key) && byName.get(key) !== canonicalSlug ? null : canonicalSlug);
+    }
+  }
+  for (const [key, canonicalSlug] of byName) {
+    if (!canonicalSlug || seen.has(key)) continue;
+    entries.push([key, canonicalSlug]);
+    seen.add(key);
+  }
+
   return entries;
 }

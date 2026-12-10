@@ -40,7 +40,9 @@ export function readerSsrModules(directory: string) {
 const KiB = 1024;
 // Keep generous space for access/metadata logic, while catching accidental
 // eager imports of the multi-megabyte API router and optional features.
-export const READER_SERVER_BUDGET_BYTES = 200 * KiB;
+// Main measured 199.7 KiB on 2026-12-09; bare `[[file-name]]` route aliases
+// in canonical-slugs pushed Vercel's build to 200.0. Cap 200 -> 204 KiB.
+export const READER_SERVER_BUDGET_BYTES = 204 * KiB;
 // The router, the gate/access helpers and the hot reader routes measured
 // 182 KiB once features moved behind the route table (2135 KiB before). An
 // eager import of archiver, the AI SDK, Liveblocks or Blob exceeds this.
