@@ -18,6 +18,7 @@ const ALLOWED_IMAGES = new Set([
   "case-6-imaging.jpg",
   "case-7-spatial.jpg",
   "case-8-functional.jpg",
+  "case-10-biopsy.jpg",
 ]);
 
 function configuredPassword(): string {
