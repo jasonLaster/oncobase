@@ -53,10 +53,17 @@ export async function handleMarketingRequest(
   request: Request,
   { distDir, indexHtml }: { distDir: string; indexHtml?: string },
 ): Promise<Response> {
+  const url = new URL(request.url);
+
+  // Password-gated Healthier trial preview at oncobase.io/trial (lazy-loaded so it adds 0 bytes to hot startup).
+  if (url.pathname === "/trial" || url.pathname.startsWith("/trial/")) {
+    const { handleHealthierTrialRequest } = await import("./healthier-trial");
+    return handleHealthierTrialRequest(request);
+  }
+
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(null, { status: 405, headers: { Allow: "GET, HEAD", Vary: "Host" } });
   }
-  const url = new URL(request.url);
 
   if (url.pathname === "/robots.txt") {
     return text(`User-agent: *\nAllow: /\nSitemap: ${url.origin}/sitemap.xml\n`, {
