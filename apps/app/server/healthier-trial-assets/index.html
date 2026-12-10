@@ -2007,6 +2007,19 @@
       color: var(--ink-body);
     }
 
+    .numbered-list.uses .n {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .numbered-list.uses strong {
+      display: block;
+      color: var(--ink);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
     .numbered-list .n {
       display: block;
       font-family: var(--font-mono);
@@ -2095,31 +2108,23 @@
       </nav>
 
       <div class="nav-actions">
-        <a href="#enroll" class="btn-primary">Enroll →</a>
+        <a href="#studies" class="btn-primary" id="nav-cta">See the Studies</a>
       </div>
     </div>
   </header>
 
-  <!-- ===== UMBRELLA: HERO WITH ENROLLMENT AT TOP ===== -->
+  <!-- ===== UMBRELLA: INDEX HERO (enrollment lives on each study page) ===== -->
   <section id="top" class="hero-wrap compact overview-only">
     <div class="container">
-      <div class="top-grid">
-        <div>
-          <div class="hero-pill">
-            <span class="hero-pill-dot"></span>
-            <span>IRB-Approved Diagnostic Studies · $0 Cost to Patients</span>
-          </div>
-          <h1 class="hero-title">Clarity on your cancer, <em>one question at a time.</em></h1>
-          <p class="hero-subtitle">
-            Healthier's <strong>Clarity studies</strong> each pay for one advanced test that insurance rarely covers. Pick the study that matches the question you and your oncologist are facing, or take a $50,000 budget and choose your own tests.
-          </p>
-          <ul class="ticks">
-            <li>Free, never billed to insurance</li>
-            <li>Keep your oncologist</li>
-            <li>Results explained in plain language</li>
-          </ul>
+      <div class="hero-inner">
+        <div class="hero-pill">
+          <span class="hero-pill-dot"></span>
+          <span>IRB-Approved Diagnostic Studies · $0 Cost to Patients</span>
         </div>
-        <div class="enroll-slot" data-title="Enroll through Healthier" data-study-name=""></div>
+        <h1 class="hero-title">Clarity on your cancer, <em>one question at a time.</em></h1>
+        <p class="hero-subtitle">
+          Healthier's <strong>Clarity studies</strong> each pay for one advanced test that insurance rarely covers. Pick the study that matches the question you and your oncologist are facing, or take a $50,000 budget and choose your own tests.
+        </p>
       </div>
     </div>
   </section>
@@ -2139,7 +2144,7 @@
           <div class="study-card-body">
             <div class="study-label">Longitudinal ctDNA</div>
             <h3 class="study-name">Clarity-<em>ctDNA</em></h3>
-            <p class="study-card-summary">A blood test built from your tumor's own mutations, drawn monthly for a year, to spot returning cancer before a scan can.</p>
+            <p class="study-card-summary">Monthly blood tests that show whether treatment is working, when to step it up or down, and which mutations are active now.</p>
             <div class="study-card-meta">
               <span class="meta-chip">Blood · 12 draws</span>
               <span class="meta-chip clinical">Clinical (CLIA)</span>
@@ -2313,7 +2318,7 @@
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            Start from the question you're facing. Watching for recurrence after treatment: <a href="/trial/ctdna">Clarity-ctDNA</a>. Choosing a next treatment, with a biopsy or surgery coming up: <a href="/trial/organoids">Clarity-Organoids</a>. Wondering whether a drug's target is still there, using tissue already on file: <a href="/trial/proteomics">Clarity-Proteomics</a>. Trying to understand why a treatment stopped working, with a biopsy coming up: <a href="/trial/single-cell">Clarity-SingleCell</a>. Several questions at once: <a href="/trial/maximus">Clarity-Maximus</a>. Not sure? Create your profile and a coordinator will help you choose.
+            Start from the question you're facing. Tracking whether treatment is working, whether to step it up or down, or which mutations are active now: <a href="/trial/ctdna">Clarity-ctDNA</a>. Choosing a next treatment, with a biopsy or surgery coming up: <a href="/trial/organoids">Clarity-Organoids</a>. Wondering whether a drug's target is still there, using tissue already on file: <a href="/trial/proteomics">Clarity-Proteomics</a>. Trying to understand why a treatment stopped working, with a biopsy coming up: <a href="/trial/single-cell">Clarity-SingleCell</a>. Several questions at once: <a href="/trial/maximus">Clarity-Maximus</a>. Not sure? Create your profile and a coordinator will help you choose.
           </div>
         </div>
 
@@ -2390,8 +2395,8 @@
     </div>
   </section>
 
-  <!-- ===== CLOSING ENROLL BAND (shared) ===== -->
-  <section class="section tinted">
+  <!-- ===== CLOSING ENROLL BAND (study pages) ===== -->
+  <section class="section tinted study-only">
     <div class="container">
       <div class="cta-band">
         <div class="enroll-slot" data-title="" data-band="1"></div>
@@ -2441,16 +2446,22 @@
         protocol: 'HLT-CLR-101',
         image: '/trial/images/case-1-ctdna.jpg',
         imageAlt: 'Watercolor illustration of tumor DNA fragments in the bloodstream',
-        question: 'Is any cancer left after treatment, and will I know before a scan does?',
-        summary: 'A blood test built from your own tumor’s mutations, repeated every month for a year, looks for cancer DNA long before a tumor is big enough to show on a scan.',
+        question: 'Is my treatment working, should it change, and which mutations are driving my cancer right now?',
+        summary: 'Monthly blood tests follow your cancer’s DNA through the year. A personalized test built from your tumor measures how much cancer is left, and a broad blood panel shows which mutations are active now. Together they help you and your oncologist decide when to step treatment up, when it may be safe to step down, and which drug fits the cancer you have today.',
         ticks: ['12 monthly blood draws', 'Clinical (CLIA) results', 'Free, never billed to insurance'],
         who: [
-          'You finished surgery, chemotherapy, or radiation for a solid tumor in the past two years.',
-          'Tumor tissue from your biopsy or surgery is on file at your hospital.',
-          'Or you’re in treatment and want to track response between scans.'
+          'You’re being treated for a solid tumor, before or after surgery or for metastatic disease, and want to know between scans whether it’s working.',
+          'You’ve finished treatment and want to watch for the cancer returning, or to weigh whether less treatment could be enough.',
+          'Your cancer has progressed and you want to know which mutations are driving it now.'
+        ],
+        uses: [
+          ['Escalate', 'Tumor DNA stays detectable or starts rising, during or after treatment.', 'Grounds to discuss adding or switching therapy, or joining an MRD-guided trial, before a scan shows anything.'],
+          ['De-escalate', 'Tumor DNA clears and stays clear.', 'Supporting evidence when you and your oncologist weigh shorter or lighter treatment, often within a de-escalation trial.'],
+          ['Navigate', 'A new mutation appears in the blood, such as ESR1, PIK3CA, or KRAS.', 'Points to drugs that target what’s active now, sometimes before a scan shows progression.']
         ],
         included: [
-          'A personalized test designed from your tumor, tracking up to 1,800 of its mutations',
+          'A personalized test designed from your tumor sample on file, tracking up to 1,800 of its mutations',
+          'A broad blood mutation panel at the start, at any rise, and at progression, to catch new mutations',
           '12 monthly blood draws at your cancer center’s lab or a nearby draw site',
           'A clinical report after each draw',
           'Healthier’s plain-language interpretation for you and your oncologist'
@@ -2462,7 +2473,7 @@
           did: 'Built her personal test from her surgical tumor and drew blood monthly at her cancer center’s lab: 12 timepoints across the year.',
           outcome: 'At month 5.5 her tumor DNA rose from 0 to 4.2 parts per million while her CT still looked normal. A repeat draw confirmed it, and her oncologist enrolled her in an MRD-guided trial while the disease was microscopic. She was back to 0 by month 12.',
           rating: 'Changed a decision',
-          checkin: 'Maya: "I asked whether anything was left. The blood test answered before my scan could." Her oncologist rated it decision-changing: it triggered an earlier trial referral.'
+          checkin: 'Maya: "I asked whether anything was left. The blood test answered before my scan could." Her oncologist rated it decision-changing: it escalated her care with an earlier trial referral.'
         }
       },
       organoids: {
@@ -2579,6 +2590,9 @@
     if (study) {
       // Study pages drop the umbrella-only sections so they keep a single h1.
       document.querySelectorAll('.overview-only').forEach((el) => el.remove());
+      const navCta = document.getElementById('nav-cta');
+      navCta.href = '#enroll';
+      navCta.textContent = 'Enroll →';
       document.title = `${plainName(study)}: ${study.label} — Healthier`;
       const st = study.story;
       document.getElementById('study-view').innerHTML = `
@@ -2610,6 +2624,17 @@
             <ol class="numbered-list">${study.who.map((w, i) => `<li><span class="n">0${i + 1}</span>${w}</li>`).join('')}</ol>
           </div>
         </section>
+        ${study.uses ? `
+        <section class="section">
+          <div class="container">
+            <div class="section-head">
+              <div class="eyebrow">DECISIONS IT INFORMS</div>
+              <h2 class="section-title">Step up, step down, or change course.</h2>
+            </div>
+            <ol class="numbered-list uses">${study.uses.map(([verb, signal, decision]) => `
+              <li><span class="n">${verb}</span><strong>${signal}</strong>${decision}</li>`).join('')}</ol>
+          </div>
+        </section>` : ''}
 
         <section class="section tinted">
           <div class="container">
@@ -2673,9 +2698,8 @@
 
     // Fill enrollment slots: the first one on the page carries the #enroll anchor.
     document.querySelectorAll('.enroll-slot').forEach((slot) => {
-      const title = slot.dataset.band
-        ? (study ? `Ready to join ${plainName(study)}?` : 'Ready to find your study?')
-        : slot.dataset.title;
+      if (!study) return;
+      const title = slot.dataset.band ? `Ready to join ${plainName(study)}?` : slot.dataset.title;
       const anchored = !document.getElementById('enroll');
       slot.outerHTML = enrollCard(title, anchored);
     });

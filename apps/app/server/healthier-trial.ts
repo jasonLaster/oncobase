@@ -22,6 +22,9 @@ const ALLOWED_IMAGES = new Set([
 ]);
 
 // Clarity study pages share index.html; the server stamps the study key on <body>.
+// Last night's single-trial page (commit 60e2701bf), frozen at /trial-v1.
+const V1_PREFIX = "/trial-v1";
+
 const CLARITY_STUDY_SLUGS = new Set(["ctdna", "organoids", "proteomics", "single-cell"]);
 
 function configuredPassword(): string {
@@ -68,7 +71,7 @@ function isSecureRequest(request: Request): boolean {
 
 function safeNextPath(candidate: string | null | undefined): string {
   if (!candidate) return "/trial";
-  if (candidate === "/trial") return candidate;
+  if (candidate === "/trial" || candidate === V1_PREFIX || candidate === `${V1_PREFIX}/vendors`) return candidate;
   if (candidate.startsWith("/trial/") && !candidate.startsWith("//") && !candidate.includes("\\")) {
     return candidate;
   }
@@ -336,25 +339,26 @@ export async function handleHealthierTrialRequest(request: Request): Promise<Res
       );
     }
 
-    const cookieParts = [
-      `${COOKIE_NAME}=${encodeURIComponent(expectedToken())}`,
-      "Path=/trial",
-      "HttpOnly",
-      "SameSite=Lax",
-      `Max-Age=${COOKIE_MAX_AGE_SECONDS}`,
-    ];
-    if (isSecureRequest(request)) cookieParts.push("Secure");
-
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location: nextPath,
-        "Set-Cookie": cookieParts.join("; "),
-        "Cache-Control": "private, no-store",
-        "X-Robots-Tag": "noindex, nofollow",
-        Vary: "Host, Cookie",
-      },
+    // One cookie per gated path prefix: Path=/trial does not cover /trial-v1.
+    const headers = new Headers({
+      Location: nextPath,
+      "Cache-Control": "private, no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+      Vary: "Host, Cookie",
     });
+    for (const cookiePath of ["/trial", V1_PREFIX]) {
+      const cookieParts = [
+        `${COOKIE_NAME}=${encodeURIComponent(expectedToken())}`,
+        `Path=${cookiePath}`,
+        "HttpOnly",
+        "SameSite=Lax",
+        `Max-Age=${COOKIE_MAX_AGE_SECONDS}`,
+      ];
+      if (isSecureRequest(request)) cookieParts.push("Secure");
+      headers.append("Set-Cookie", cookieParts.join("; "));
+    }
+
+    return new Response(null, { status: 303, headers });
   }
 
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -413,6 +417,10 @@ export async function handleHealthierTrialRequest(request: Request): Promise<Res
   } else if (CLARITY_STUDY_SLUGS.has(studySlug)) {
     assetFile = "index.html";
     studyKey = studySlug;
+  } else if (pathname === V1_PREFIX) {
+    assetFile = "v1/index.html";
+  } else if (pathname === `${V1_PREFIX}/vendors`) {
+    assetFile = "v1/vendors.html";
   } else if (pathname === "/trial/maximus") {
     assetFile = "maximus.html";
   } else if (pathname === "/trial/vendors" || pathname === "/trial/vendors.html") {

@@ -56,7 +56,12 @@ export async function handleMarketingRequest(
   const url = new URL(request.url);
 
   // Password-gated Healthier trial preview at oncobase.io/trial (lazy-loaded so it adds 0 bytes to hot startup).
-  if (url.pathname === "/trial" || url.pathname.startsWith("/trial/")) {
+  if (
+    url.pathname === "/trial" ||
+    url.pathname.startsWith("/trial/") ||
+    url.pathname === "/trial-v1" ||
+    url.pathname.startsWith("/trial-v1/")
+  ) {
     const { handleHealthierTrialRequest } = await import("./healthier-trial");
     return handleHealthierTrialRequest(request);
   }

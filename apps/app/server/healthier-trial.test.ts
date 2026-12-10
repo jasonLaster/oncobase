@@ -26,7 +26,7 @@ describe("oncobase.io/trial password-gated preview", () => {
   });
 
   it("gates study pages and preserves next for each", async () => {
-    for (const page of ["/trial/vendors", "/trial/maximus", "/trial/ctdna", "/trial/single-cell"]) {
+    for (const page of ["/trial/vendors", "/trial/maximus", "/trial/ctdna", "/trial/single-cell", "/trial-v1", "/trial-v1/vendors"]) {
       const res = await handleMarketingRequest(marketingReq(page), { distDir: "/nonexistent" });
       expect(res.status).toBe(200);
       const html = await res.text();
@@ -86,7 +86,9 @@ describe("oncobase.io/trial password-gated preview", () => {
       expect(mainHtml).toContain(`href="/trial/${slug}"`);
     }
     expect(mainHtml.match(/class="study-card( wide)?"/g)?.length).toBe(5);
-    expect(mainHtml).toContain("Create your Healthier profile");
+    // The umbrella page is an index: enrollment cards render only on study pages.
+    expect(mainHtml).not.toContain('data-title="Enroll through Healthier"');
+    expect(mainHtml).toContain("Step up, step down, or change course.");
     expect(mainHtml).toContain("Why it's free: every test starts with a question.");
     expect(mainHtml).not.toContain('id="apply-form"');
     expect(mainHtml).not.toContain("/trial/vendors");
@@ -118,6 +120,18 @@ describe("oncobase.io/trial password-gated preview", () => {
       expect(maxHtml).toContain(`/trial/images/${image}`);
       expect((await get(`/trial/images/${image}`)).status).toBe(200);
     }
+
+    // Last night's single-trial version stays available, frozen, at /trial-v1.
+    expect(setCookie).toContain("Path=/trial-v1");
+    const v1Html = await (await get("/trial-v1")).text();
+    expect(v1Html).toContain("The Full Picture Study");
+    expect(v1Html).toContain("Eight ways patients use their $50,000 fund.");
+    expect(v1Html).toContain('id="apply-form"');
+    expect(v1Html).toContain('href="/trial-v1/vendors"');
+    expect(v1Html).not.toContain('"/trial/vendors');
+    const v1Vendors = await (await get("/trial-v1/vendors")).text();
+    expect(v1Vendors).toContain('href="/trial-v1"');
+    expect(v1Vendors).toContain("Personalis");
 
     const vendorsRes = await get("/trial/vendors");
     expect(vendorsRes.status).toBe(200);
