@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Full Picture Study — Healthier</title>
+  <title>Clarity Studies — Healthier</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1481,128 +1481,780 @@
         overflow-x: auto;
       }
     }
+
+    /* ===== CLARITY STUDIES ===== */
+    body[data-study=""] .study-only,
+    body:not([data-study=""]) .overview-only {
+      display: none !important;
+    }
+
+    .hero-wrap.compact {
+      padding-bottom: 56px;
+    }
+
+    .studies-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-top: 44px;
+    }
+
+    .study-card {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    }
+
+    .study-card:hover {
+      border-color: var(--cobalt-border);
+      box-shadow: 0 14px 34px -18px rgba(30, 64, 200, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .study-card-art {
+      background: var(--bg-warm);
+      min-height: 100%;
+    }
+
+    .study-card-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .study-card-body {
+      padding: 22px 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .study-name {
+      font-family: var(--font-serif);
+      font-size: 30px;
+      line-height: 1.05;
+      color: var(--ink);
+      font-weight: 400;
+    }
+
+    .study-name em {
+      color: var(--cobalt);
+    }
+
+    .study-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .study-card-q {
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--ink-body);
+      border-left: 2px solid var(--cobalt-border);
+      padding-left: 12px;
+    }
+
+    .study-card-meta {
+      margin-top: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .meta-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      background: var(--bg-page);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 3px 9px;
+      white-space: nowrap;
+    }
+
+    .meta-chip.research {
+      color: var(--amber-dark);
+      background: var(--sand-soft);
+      border-color: var(--sand-border);
+    }
+
+    .meta-chip.clinical {
+      color: var(--emerald-text);
+      background: var(--emerald-tint);
+      border-color: var(--emerald-border);
+    }
+
+    .study-card-cta {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--cobalt);
+    }
+
+    .studies-note {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    /* Study page hero */
+    .back-link {
+      display: inline-block;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      text-decoration: none;
+      margin-bottom: 22px;
+    }
+
+    .back-link:hover {
+      color: var(--cobalt);
+    }
+
+    .study-hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 44px;
+      align-items: center;
+    }
+
+    .study-hero-grid .hero-title {
+      margin-bottom: 8px;
+    }
+
+    .study-hero-grid .study-label {
+      font-size: 11.5px;
+      margin-bottom: 22px;
+    }
+
+    .study-question {
+      font-family: var(--font-serif);
+      font-size: 27px;
+      line-height: 1.25;
+      color: var(--ink);
+      border-left: 3px solid var(--cobalt);
+      padding: 2px 0 2px 18px;
+      margin-bottom: 18px;
+    }
+
+    .study-question strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--cobalt);
+      margin-bottom: 6px;
+    }
+
+    .study-hero-grid .hero-subtitle {
+      margin-left: 0;
+      margin-right: 0;
+      text-align: left;
+    }
+
+    .study-hero-grid .hero-cta {
+      justify-content: flex-start;
+    }
+
+    .study-hero-art {
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg-warm);
+      aspect-ratio: 4 / 3;
+    }
+
+    .study-hero-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .detail-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px 26px 24px;
+    }
+
+    .detail-card h3 {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .check-list {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .check-list li {
+      position: relative;
+      padding-left: 26px;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--ink-body);
+    }
+
+    .check-list li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 6px;
+      width: 12px;
+      height: 7px;
+      border-left: 2px solid var(--cobalt);
+      border-bottom: 2px solid var(--cobalt);
+      transform: rotate(-45deg);
+    }
+
+    .detail-card.who .check-list li::before {
+      width: 7px;
+      height: 7px;
+      top: 7px;
+      left: 4px;
+      border: none;
+      border-radius: 50%;
+      background: var(--amber);
+      transform: none;
+    }
+
+    .story-block {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 30px;
+    }
+
+    .story-block-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .story-block-head h3 {
+      font-family: var(--font-serif);
+      font-size: 30px;
+      font-weight: 400;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .story-patient {
+      font-size: 14.5px;
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    .story-three {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .story-three .modal-box h4 {
+      margin-bottom: 6px;
+    }
+
+    .story-block .modal-checkin {
+      margin: 0;
+    }
+
+    .other-studies {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .other-study {
+      display: block;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 18px 16px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.2s;
+    }
+
+    .other-study:hover {
+      border-color: var(--cobalt-border);
+    }
+
+    .other-study .study-name {
+      font-size: 24px;
+      margin-bottom: 4px;
+    }
+
+    .other-study p {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+      margin-top: 8px;
+    }
+
+    .apply-study-tag {
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .studies-grid,
+      .detail-grid,
+      .study-hero-grid,
+      .story-three,
+      .other-studies {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .study-hero-art {
+        order: -1;
+        aspect-ratio: 16 / 9;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .study-card {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .study-card-art {
+        aspect-ratio: 16 / 9;
+      }
+      .study-question {
+        font-size: 23px;
+      }
+      .story-block {
+        padding: 22px 18px;
+      }
+      .story-block-head h3 {
+        font-size: 25px;
+      }
+      .detail-card {
+        padding: 22px 20px;
+      }
+    }
+
+    /* ===== WUNDER-STYLE HERO WITH ENROLLMENT AT TOP ===== */
+    .top-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 48px;
+      align-items: start;
+    }
+
+    .top-grid .hero-title {
+      text-align: left;
+      margin-left: 0;
+      margin-right: 0;
+    }
+
+    .top-grid .hero-subtitle {
+      text-align: left;
+      margin-left: 0;
+      margin-right: 0;
+    }
+
+    .top-grid .hero-pill {
+      margin-left: 0;
+    }
+
+    .ticks {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-top: 4px;
+    }
+
+    .ticks li {
+      position: relative;
+      padding-left: 22px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-body);
+    }
+
+    .ticks li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 6px;
+      width: 10px;
+      height: 6px;
+      border-left: 2px solid var(--emerald-text);
+      border-bottom: 2px solid var(--emerald-text);
+      transform: rotate(-45deg);
+    }
+
+    .enroll-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 26px 24px 22px;
+      box-shadow: 0 24px 48px -30px rgba(22, 22, 24, 0.35);
+      scroll-margin-top: 90px;
+    }
+
+    .enroll-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--emerald-text);
+      margin-bottom: 8px;
+    }
+
+    .enroll-card h2 {
+      font-family: var(--font-serif);
+      font-size: 30px;
+      font-weight: 400;
+      line-height: 1.1;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .enroll-card > p {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--ink-body);
+      margin-bottom: 18px;
+    }
+
+    .enroll-card .btn-primary,
+    .enroll-card .btn-secondary {
+      width: 100%;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .enroll-card .btn-secondary {
+      margin-top: 10px;
+    }
+
+    .enroll-fine {
+      margin-top: 14px;
+      font-size: 12.5px !important;
+      color: var(--ink-muted) !important;
+      line-height: 1.5;
+      margin-bottom: 0 !important;
+    }
+
+    .enroll-stub {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--sand-soft);
+      border: 1px solid var(--sand-border);
+      color: var(--amber-dark);
+      font-size: 13px;
+    }
+
+    .study-card.wide {
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      border-color: var(--sand-border);
+      background: linear-gradient(120deg, var(--bg-surface) 0%, var(--sand-soft) 100%);
+    }
+
+    .study-card-summary {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--ink-body);
+    }
+
+    .numbered-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .numbered-list li {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 22px 20px;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--ink-body);
+    }
+
+    .numbered-list .n {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--cobalt);
+      margin-bottom: 8px;
+    }
+
+    .included-list {
+      list-style: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .included-list li {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 22px;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--ink-body);
+    }
+
+    .included-list li + li {
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .included-list .free {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--emerald-text);
+      flex-shrink: 0;
+    }
+
+    .exchange {
+      max-width: 760px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .cta-band {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 960px) {
+      .top-grid,
+      .numbered-list,
+      .study-card.wide {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .enroll-card {
+        padding: 22px 18px 18px;
+      }
+      .enroll-card h2 {
+        font-size: 26px;
+      }
+      .included-list li {
+        padding: 14px 16px;
+      }
+    }
   </style>
 </head>
-<body>
+<body data-study="">
 
-  <!-- ===== PUBLIC LANDING NAVIGATION ===== -->
   <header class="navbar">
     <div class="navbar-inner">
-      <a href="#top" class="brand">
+      <a href="/trial" class="brand">
         <span class="brand-wordmark">Healthier</span>
-        <span class="brand-study-tag">The Full Picture Study</span>
+        <span class="brand-study-tag">Clarity Studies</span>
       </a>
 
       <nav class="nav-links" aria-label="Main navigation">
-        <a href="#how-it-works" class="nav-link">Overview</a>
-        <a href="#what-you-can-test" class="nav-link">Case Studies</a>
-        <a href="/trial/vendors" class="nav-link">Approved Vendors</a>
+        <a href="/trial#studies" class="nav-link">Studies</a>
+        <a href="#how-it-works" class="nav-link">How It Works</a>
         <a href="#faq" class="nav-link">FAQ</a>
       </nav>
 
       <div class="nav-actions">
-        <a href="#apply" class="btn-primary">
-          Apply Now →
-        </a>
+        <a href="#enroll" class="btn-primary">Enroll →</a>
       </div>
     </div>
   </header>
 
-  <!-- ===== HERO (Signature Healthier Blue-to-Peach Ambient Wash) ===== -->
-  <section id="top" class="hero-wrap">
+  <!-- ===== UMBRELLA: HERO WITH ENROLLMENT AT TOP ===== -->
+  <section id="top" class="hero-wrap compact overview-only">
     <div class="container">
-      <div class="hero-inner">
-        <div class="hero-pill">
-          <span class="hero-pill-dot"></span>
-          <span>IRB-Approved Clinical Study · Open Nationwide · $0 Cost to Patients</span>
+      <div class="top-grid">
+        <div>
+          <div class="hero-pill">
+            <span class="hero-pill-dot"></span>
+            <span>IRB-Approved Diagnostic Studies · $0 Cost to Patients</span>
+          </div>
+          <h1 class="hero-title">Clarity on your cancer, <em>one question at a time.</em></h1>
+          <p class="hero-subtitle">
+            Healthier's <strong>Clarity studies</strong> each pay for one advanced test that insurance rarely covers. Pick the study that matches the question you and your oncologist are facing, or take a $50,000 budget and choose your own tests.
+          </p>
+          <ul class="ticks">
+            <li>Free, never billed to insurance</li>
+            <li>Keep your oncologist</li>
+            <li>Results explained in plain language</li>
+          </ul>
         </div>
-
-        <h1 class="hero-title">
-          Get the full picture of your cancer—<em>not just what insurance covers.</em>
-        </h1>
-
-        <p class="hero-subtitle">
-          Join Healthier's <strong>Full Picture Study</strong> and receive a <strong>$50,000 Personal Testing Fund</strong> to direct over 12 months. Use it for serial liquid biopsies, living tumor drug screens, and deep molecular testing—while keeping your current oncologist and treatment plan.
-        </p>
-
-        <div class="hero-cta">
-          <a href="#apply" class="btn-primary lg">Check Eligibility &amp; Apply →</a>
-          <a href="#what-you-can-test" class="btn-secondary lg">See What You Can Test</a>
-        </div>
-      </div>
-
-      <div class="trust-strip">
-        <div class="trust-item">
-          <div class="trust-num blue">$50,000</div>
-          <div class="trust-label">Personal testing fund for every enrolled patient</div>
-        </div>
-        <div class="trust-item">
-          <div class="trust-num">12 Months</div>
-          <div class="trust-label">Use it upfront or save funds for later decisions</div>
-        </div>
-        <div class="trust-item">
-          <div class="trust-num">Discounted</div>
-          <div class="trust-label">Healthier partner lab rates stretch your budget</div>
-        </div>
-        <div class="trust-item">
-          <div class="trust-num">100% Yours</div>
-          <div class="trust-label">Own every report, scan, and raw data file</div>
-        </div>
+        <div class="enroll-slot" data-title="Enroll through Healthier" data-study-name=""></div>
       </div>
     </div>
   </section>
 
-  <!-- ===== SECTION 1: HOW YOUR $50K PERSONAL TESTING FUND WORKS ===== -->
+  <!-- ===== UMBRELLA: THE STUDIES ===== -->
+  <section id="studies" class="section overview-only">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">THE STUDIES</div>
+        <h2 class="section-title">Pick your question. The study pays for the test.</h2>
+        <p class="section-desc">Eligible for more than one? You can join several, and one planned biopsy can supply both organoids and single-cell.</p>
+      </div>
+
+      <div class="studies-grid">
+        <a class="study-card" href="/trial/ctdna">
+          <div class="study-card-art"><img src="/trial/images/case-1-ctdna.jpg" alt="Watercolor illustration of tumor DNA fragments in the bloodstream" /></div>
+          <div class="study-card-body">
+            <div class="study-label">Longitudinal ctDNA</div>
+            <h3 class="study-name">Clarity-<em>ctDNA</em></h3>
+            <p class="study-card-summary">A blood test built from your tumor's own mutations, drawn monthly for a year, to spot returning cancer before a scan can.</p>
+            <div class="study-card-meta">
+              <span class="meta-chip">Blood · 12 draws</span>
+              <span class="meta-chip clinical">Clinical (CLIA)</span>
+            </div>
+            <span class="study-card-cta">See Clarity-ctDNA →</span>
+          </div>
+        </a>
+
+        <a class="study-card" href="/trial/organoids">
+          <div class="study-card-art"><img src="/trial/images/case-2-organoids.jpg" alt="Watercolor illustration of living 3D tumor organoids in lab wells" /></div>
+          <div class="study-card-body">
+            <div class="study-label">Living tumor organoids</div>
+            <h3 class="study-name">Clarity-<em>Organoids</em></h3>
+            <p class="study-card-summary">Grows tiny copies of your tumor from a fresh biopsy and tests 48 drugs on them, to help choose your next treatment.</p>
+            <div class="study-card-meta">
+              <span class="meta-chip">Fresh biopsy · 48 drugs</span>
+              <span class="meta-chip research">Research</span>
+            </div>
+            <span class="study-card-cta">See Clarity-Organoids →</span>
+          </div>
+        </a>
+
+        <a class="study-card" href="/trial/proteomics">
+          <div class="study-card-art"><img src="/trial/images/case-7-spatial.jpg" alt="Watercolor illustration of a tumor tissue slice mapped with multicolor protein stains" /></div>
+          <div class="study-card-body">
+            <div class="study-label">Spatial tumor proteomics</div>
+            <h3 class="study-name">Clarity-<em>Proteomics</em></h3>
+            <p class="study-card-summary">Maps 51 proteins across a slide of tissue already on file, to show whether your drug's target is still there and whether immune cells are getting in.</p>
+            <div class="study-card-meta">
+              <span class="meta-chip">Archived tissue · 51 proteins</span>
+              <span class="meta-chip research">Research</span>
+            </div>
+            <span class="study-card-cta">See Clarity-Proteomics →</span>
+          </div>
+        </a>
+
+        <a class="study-card" href="/trial/single-cell">
+          <div class="study-card-art"><img src="/trial/images/case-3-single-cell.jpg" alt="Watercolor illustration of tumor tissue separating into single cells" /></div>
+          <div class="study-card-body">
+            <div class="study-label">Single-cell RNA sequencing</div>
+            <h3 class="study-name">Clarity-<em>SingleCell</em></h3>
+            <p class="study-card-summary">Profiles thousands of cells from a fresh biopsy one at a time, to explain why a treatment stopped working.</p>
+            <div class="study-card-meta">
+              <span class="meta-chip">Fresh biopsy · ~15,000 cells</span>
+              <span class="meta-chip research">Research</span>
+            </div>
+            <span class="study-card-cta">See Clarity-SingleCell →</span>
+          </div>
+        </a>
+
+        <a class="study-card wide" href="/trial/maximus">
+          <div class="study-card-art"><img src="/trial/images/case-6-imaging.jpg" alt="Watercolor illustration of a whole-body molecular scan" /></div>
+          <div class="study-card-body">
+            <div class="study-label">Self-directed testing budget</div>
+            <h3 class="study-name">Clarity-<em>Maximus</em></h3>
+            <p class="study-card-summary">Rather than one test, get a $50,000 testing budget for 12 months and choose your own mix with your oncologist: serial ctDNA, repeat biopsies, organoids, single-cell, spatial maps, whole genome, and targeted whole-body scans, at discounted partner labs or approved outside labs.</p>
+            <div class="study-card-meta">
+              <span class="meta-chip">$50,000 budget</span>
+              <span class="meta-chip">12 months</span>
+              <span class="meta-chip">Any approved lab</span>
+            </div>
+            <span class="study-card-cta">See Clarity-Maximus →</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== STUDY PAGE (rendered from STUDIES below) ===== -->
+  <div id="study-view" class="study-only"></div>
+
+  <!-- ===== HOW IT WORKS (shared) ===== -->
   <section id="how-it-works" class="section">
     <div class="container">
       <div class="section-head center">
         <div class="eyebrow">HOW IT WORKS</div>
-        <h2 class="section-title">A $50,000 testing budget—directed by you and your doctor.</h2>
-        <p class="section-desc">
-          Standard cancer care usually covers a single narrow test once. We give you an open-ended testing fund for a full year so you can answer hard clinical questions the moment they come up.
-        </p>
+        <h2 class="section-title">One question, one test, a clear answer.</h2>
       </div>
 
       <div class="steps-row">
         <div class="step-card">
           <div class="step-num">01</div>
-          <h3>Enroll from home in minutes</h3>
-          <p>Complete a short screening form, connect your medical records, and sign IRB consent online. No travel or switching hospitals required.</p>
+          <h3>Create your Healthier profile</h3>
+          <p>Connect your records and sign consent online. A coordinator confirms eligibility with you and your oncologist. No travel or switching hospitals.</p>
         </div>
         <div class="step-card">
           <div class="step-num">02</div>
-          <h3>Choose what to test and when</h3>
-          <p>Work with your oncologist and a Healthier navigator to spend your $50,000 fund across discounted Healthier labs or vetted outside centers.</p>
+          <h3>We run the test, at no cost</h3>
+          <p>Healthier arranges the blood draws or tissue, ships samples to the study lab, and pays for everything. Your insurance is never billed.</p>
         </div>
         <div class="step-card">
           <div class="step-num">03</div>
-          <h3>Bring clear answers to visits</h3>
-          <p>We coordinate lab orders, tissue shipping, and billing—then translate every result into a clear Healthier Research Brief for your care team.</p>
+          <h3>Healthier helps you interpret it</h3>
+          <p>Results land in your profile with a plain-language Research Brief for you and your care team, plus the full report and raw data.</p>
         </div>
       </div>
-
-      <p class="fund-note">
-        <strong>Where the fund goes.</strong> Healthier partner labs are discounted, so your $50,000 stretches further there. You can also spend it at <a href="/trial/vendors">approved outside labs, academic cores, and imaging centers</a>, which we pay directly.
-      </p>
     </div>
   </section>
 
-  <!-- ===== SECTION 1B: QUESTION → ANSWER → CHECK-IN ===== -->
+  <!-- ===== THE EXCHANGE: CHECK-INS (shared) ===== -->
   <section id="check-ins" class="section tinted">
     <div class="container">
       <div class="section-head center">
-        <div class="eyebrow">WHAT THE STUDY MEASURES</div>
-        <h2 class="section-title">Every test starts with a question.</h2>
+        <div class="eyebrow">THE EXCHANGE</div>
+        <h2 class="section-title">Why it's free: every test starts with a question.</h2>
         <p class="section-desc">
-          In return for the fund, we ask you to tell us what each test was for and whether it helped. Short check-ins record the question behind every order, the answer that came back, and what it changed. That is the study's core data.
+          The study pays for your test. In return, you tell us what it was for and whether it helped. Short check-ins record the question behind the test, the answer that came back, and what it changed. That is the study's core data.
         </p>
       </div>
 
       <div class="checkin-flow">
         <div class="checkin-step">
-          <div class="checkin-num">1 · Before ordering</div>
+          <div class="checkin-num">1 · Before the test</div>
           <h3>Name the question</h3>
-          <p>You, your oncologist, and your navigator write down the decision the test should inform: <em>"Is any cancer left after surgery?"</em></p>
+          <p>You and your oncologist write down the decision the test should inform: <em>"Is any cancer left after surgery?"</em></p>
         </div>
         <div class="checkin-step">
           <div class="checkin-num">2 · When results arrive</div>
@@ -1612,7 +2264,7 @@
         <div class="checkin-step">
           <div class="checkin-num">3 · Check-in</div>
           <h3>Rate how helpful it was</h3>
-          <p>A 10-minute check-in after each result, plus a quarterly review. Your oncologist gets the same short form.</p>
+          <p>A 10-minute check-in in your profile after each result. Your oncologist gets the same short form.</p>
           <div class="checkin-scale" aria-label="Helpfulness ratings">
             <span class="checkin-chip strong">Changed a decision</span>
             <span class="checkin-chip">Confirmed the plan</span>
@@ -1622,217 +2274,11 @@
         </div>
       </div>
 
-      <p class="checkin-note">"Not helpful" counts as much as "changed a decision." Honest answers show which tests are worth paying for, and that is what the study is for.</p>
+      <p class="checkin-note">"Not helpful" counts as much as "changed a decision." Honest answers show which tests are worth doing, and that is what the studies are for.</p>
     </div>
   </section>
 
-  <!-- ===== SECTION 2: WHAT YOU CAN TEST (8 Scannable Stories + Click-to-Read Subpages) ===== -->
-  <section id="what-you-can-test" class="section">
-    <div class="container">
-      <div class="section-head">
-        <div class="eyebrow">REAL-WORLD POSSIBILITIES</div>
-        <h2 class="section-title">Eight ways patients use their $50,000 fund.</h2>
-        <p class="section-desc">
-          Every cancer journey has different blind spots. Explore eight composite patient stories, and open any one to see the question behind the test, what it answered, the cost, and how the patient rated it at check-in.
-        </p>
-      </div>
-
-      <div class="stories-grid">
-
-        <!-- CARD 1: SERIAL LIQUID BIOPSY · ctDNA -->
-        <article class="story-card">
-          <div class="story-art" data-open-case="ctdna" title="Read Maya's case study">
-            <img src="/trial/images/case-1-ctdna.jpg" alt="Pastel watercolor and colored-pencil illustration of serial liquid biopsy ctDNA detection in the bloodstream" />
-          </div>
-          <div class="story-body">
-            <div>
-              <div class="story-top-row">
-                <span class="pill soft-blue" style="margin:0;">SERIAL LIQUID BIOPSY · ctDNA</span>
-                <span class="story-cost">~$6,000 (12 draws)<span class="story-discount">40% partner discount</span></span>
-              </div>
-              <h3>Spot recurrence months before a CT scan</h3>
-              <p>After surgery, standard scans stay blind until a tumor reaches millions of cells. A tumor-informed blood test drawn monthly—about $500 a draw—tracks up to 1,800 of your tumor's own mutations, catching microscopic return early or confirming deep clearance.</p>
-            </div>
-            <div class="story-footer">
-              <button type="button" class="story-read-btn" data-open-case="ctdna">Read Maya's case study →</button>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 2: LONGITUDINAL BIOPSY · FNA + CORE NEEDLE -->
-        <article class="story-card">
-          <div class="story-art" data-open-case="biopsy" title="Read Nadia's case study">
-            <img src="/trial/images/case-10-biopsy.jpg" alt="Pastel watercolor illustration of tissue cores and fine-needle cell samples laid out along a timeline, changing color over months" />
-          </div>
-          <div class="story-body">
-            <div>
-              <div class="story-top-row">
-                <span class="pill soft-blue" style="margin:0;">LONGITUDINAL BIOPSY · FNA + CORE</span>
-                <span class="story-cost">~$7,600 (2 cores + 2 FNAs)</span>
-              </div>
-              <h3>Re-biopsy as the cancer changes, not just at diagnosis</h3>
-              <p>Tumors evolve under treatment. Repeat sampling through the year—quick fine-needle aspirations (FNA) for living cells and core needle biopsies for intact tissue—shows when receptors or drug targets shift, opening treatments an old biopsy would rule out.</p>
-            </div>
-            <div class="story-footer">
-              <button type="button" class="story-read-btn" data-open-case="biopsy">Read Nadia's case study →</button>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 3: LIVING TUMOR ORGANOIDS -->
-        <article class="story-card">
-          <div class="story-art" data-open-case="organoids" title="Read David's case study">
-            <img src="/trial/images/case-2-organoids.jpg" alt="Pastel watercolor and colored-pencil illustration of living 3D tumor organoids in glass lab wells undergoing drug testing" />
-          </div>
-          <div class="story-body">
-            <div>
-              <div class="story-top-row">
-                <span class="pill soft-amber" style="margin:0;">LIVING TUMOR ORGANOIDS</span>
-                <span class="story-cost">~$6,000 (48 drugs)</span>
-              </div>
-              <h3>Test 48 drugs on your tumor outside your body first</h3>
-              <p>When DNA tests find no obvious target, choosing the next chemotherapy is guesswork. Growing tiny 3D avatars from a fresh biopsy lets a lab measure which drugs actually kill your cancer cells before you take them.</p>
-            </div>
-            <div class="story-footer">
-              <button type="button" class="story-read-btn" data-open-case="organoids">Read David's case study →</button>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 4: SINGLE-CELL RNA-SEQ -->
-        <article class="story-card">
-          <div class="story-art" data-open-case="scrna" title="Read Elena's case study">
-            <img src="/trial/images/case-3-single-cell.jpg" alt="Pastel watercolor and colored-pencil illustration of tumor tissue separating into single-cell RNA-seq droplets" />
-          </div>
-          <div class="story-body">
-            <div>
-              <div class="story-top-row">
-                <span class="pill soft-amber" style="margin:0;">SINGLE-CELL RNA-SEQ</span>
-                <span class="story-cost">~$4,000</span>
-              </div>
-              <h3>See which cells survived treatment—one by one</h3>
-              <p>Bulk sequencing averages thousands of cells into one readout. Single-cell RNA-seq profiles each cell separately, showing whether T cells are present but exhausted, or whether a small resistant clone is taking over.</p>
-            </div>
-            <div class="story-footer">
-              <button type="button" class="story-read-btn" data-open-case="scrna">Read Elena's case study →</button>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 5: SPATIAL PROTEOMICS + TRANSCRIPTOMICS -->
-        <article class="story-card">
-          <div class="story-art" data-open-case="spatial" title="Read Tom's case study">
-            <img src="/trial/images/case-7-spatial.jpg" alt="Pastel watercolor illustration of a tumor tissue slice mapped cell by cell with multicolor protein stains and an RNA capture grid" />
-          </div>
-          <div class="story-body">
-            <div>
-              <div class="story-top-row">
-                <span class="pill soft-amber" style="margin:0;">SPATIAL PROTEOMICS + TRANSCRIPTOMICS</span>
-                <span class="story-cost">~$5,000</span>
-              </div>
-              <h3>Find out where the drug target went—on one slide</h3>
-              <p>When an antibody-drug conjugate stops working, did the tumor lose the target, or can the drug no longer reach it? A 51-antibody protein map and whole-transcriptome RNA on the same tissue section answers both from an archived block.</p>
-            </div>
-            <div class="story-footer">
-              <button type="button" class="story-read-btn" data-open-case="spatial">Read Tom's case study →</button>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 6: FUNCTIONAL IMMUNE TEST · BLOOD -->
-        <article class="story-card">
-          <div class="story-art" data-open-case="functional" title="Read Linda's case study">
-            <img src="/trial/images/case-8-functional.jpg" alt="Pastel watercolor illustration of living T cells flowing through a microfluidic channel and swelling as a checkpoint drug activates them" />
-          </div>
-          <div class="story-body">
-            <div>
-              <div class="story-top-row">
-                <span class="pill soft-amber" style="margin:0;">FUNCTIONAL IMMUNE TEST · BLOOD</span>
-                <span class="story-cost">~$4,500 (2 draws)</span>
-              </div>
-              <h3>Test whether checkpoint drugs still wake up your T cells</h3>
-              <p>When immunotherapy is paused for a side effect, restarting is a judgment call. A live-cell assay exposes your own blood T cells to several checkpoint drugs and measures which ones activate them, before and after you restart.</p>
-            </div>
-            <div class="story-footer">
-              <button type="button" class="story-read-btn" data-open-case="functional">Read Linda's case study →</button>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 7: WHOLE EXOME / WHOLE GENOME -->
-        <article class="story-card">
-          <div class="story-art" data-open-case="genomics" title="Read Priya's case study">
-            <img src="/trial/images/case-5-genomics.jpg" alt="Pastel watercolor and colored-pencil illustration of a circular whole-genome map uncoiling into DNA" />
-          </div>
-          <div class="story-body">
-            <div>
-              <div class="story-top-row">
-                <span class="pill soft-blue" style="margin:0;">WHOLE EXOME / WHOLE GENOME</span>
-                <span class="story-cost">~$1,000<span class="story-discount">40% partner discount</span></span>
-              </div>
-              <h3>Read the whole tumor genome, not 1% of it</h3>
-              <p>Most gene panels check a few hundred genes. Tumor–normal whole-genome sequencing now costs about the same as a panel and reveals DNA-repair scars (HRD), structural variants, and mutational signatures that open treatment and trial options.</p>
-            </div>
-            <div class="story-footer">
-              <button type="button" class="story-read-btn" data-open-case="genomics">Read Priya's case study →</button>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 8: TARGETED WHOLE-BODY SCANS -->
-        <article class="story-card">
-          <div class="story-art" data-open-case="imaging" title="Read Catherine's case study">
-            <img src="/trial/images/case-6-imaging.jpg" alt="Pastel watercolor and colored-pencil anatomical illustration of targeted whole-body molecular PET receptor mapping" />
-          </div>
-          <div class="story-body">
-            <div>
-              <div class="story-top-row">
-                <span class="pill soft-amber" style="margin:0;">TARGETED WHOLE-BODY SCANS</span>
-                <span class="story-cost">~$5,200</span>
-              </div>
-              <h3>See how every lesion behaves—without six biopsies</h3>
-              <p>Receptor PET (FES, FAPI) and whole-body diffusion MRI show which spots behave differently. The fund can even cover travel to a total-body PET center in China, where 2-meter uEXPLORER scanners image the whole body in one pass.</p>
-            </div>
-            <div class="story-footer">
-              <button type="button" class="story-read-btn" data-open-case="imaging">Read Catherine's case study →</button>
-            </div>
-          </div>
-        </article>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== SECTION 4: BUILT FOR PATIENTS, TRUSTED BY ONCOLOGISTS ===== -->
-  <section class="section tinted">
-    <div class="container">
-      <div class="section-head center">
-        <div class="eyebrow">ETHICS &amp; PEACE OF MIND</div>
-        <h2 class="section-title">Designed to support your care, never disrupt it.</h2>
-        <p class="section-desc">
-          The Full Picture Study is reviewed by an independent Institutional Review Board (IRB) with clear guardrails for clinical safety and patient ownership.
-        </p>
-      </div>
-
-      <div class="trio-grid">
-        <div class="trio-card blue">
-          <h3>Keep your own oncologist</h3>
-          <p>Enrolling never asks you to change doctors, stop current medications, or skip therapeutic clinical trials. Every report is formatted to help your care team make decisions faster.</p>
-        </div>
-        <div class="trio-card amber">
-          <h3>Clear clinical vs. research labels</h3>
-          <p>Clinical (CLIA) results go straight into your medical record. Cutting-edge research tests—like organoids or single-cell maps—are reviewed with our Molecular Tumor Board so you know exactly what they mean.</p>
-        </div>
-        <div class="trio-card rose">
-          <h3>You own every file &amp; can leave anytime</h3>
-          <p>Download your reports and raw data files whenever you want. Your records are HIPAA-protected, only de-identified insights support broader cancer research, and participation is 100% voluntary.</p>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- ===== SECTION 5: PLAIN-ENGLISH FAQ ===== -->
+  <!-- ===== FAQ (shared) ===== -->
   <section id="faq" class="section">
     <div class="container">
       <div class="section-head center">
@@ -1843,21 +2289,51 @@
       <div class="faq-list">
         <div class="faq-item open">
           <button type="button" class="faq-q">
-            <span>Does joining cost me anything, or affect my health insurance?</span>
+            <span>Why do I enroll through a Healthier profile?</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            No. Participation is completely free to enrolled patients. Your $50,000 Personal Testing Fund is funded by the study to cover approved diagnostics, blood-draw fees, and tissue shipping—we never bill your health insurance for study tests, and joining does not affect your existing coverage.
+            Your profile is where your records, consent, test results, and check-ins live. Healthier uses it to coordinate your test and to help you and your oncologist analyze and interpret the results, so you get an answer rather than just a lab report. Creating a profile is free and doesn't commit you to a study.
           </div>
         </div>
 
         <div class="faq-item">
           <button type="button" class="faq-q">
-            <span>What do I agree to do in return?</span>
+            <span>Does joining cost me anything, or affect my health insurance?</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            Check-ins. Before each test you and your oncologist name the question it should answer. After results arrive you spend about 10 minutes recording what it answered and how helpful it was: whether it changed a decision, confirmed the plan, raised a new question, or didn't help. There is also a short quarterly review. These answers are the study's main data, so honest "not helpful" ratings are just as valuable as success stories.
+            No. Each study pays for its test, blood draws, and tissue shipping. We never bill your health insurance for study tests, and joining does not affect your coverage.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-q">
+            <span>Which study is right for me?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-a">
+            Start from the question you're facing. Watching for recurrence after treatment: <a href="/trial/ctdna">Clarity-ctDNA</a>. Choosing a next treatment, with a biopsy or surgery coming up: <a href="/trial/organoids">Clarity-Organoids</a>. Wondering whether a drug's target is still there, using tissue already on file: <a href="/trial/proteomics">Clarity-Proteomics</a>. Trying to understand why a treatment stopped working, with a biopsy coming up: <a href="/trial/single-cell">Clarity-SingleCell</a>. Several questions at once: <a href="/trial/maximus">Clarity-Maximus</a>. Not sure? Create your profile and a coordinator will help you choose.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-q">
+            <span>Can I join more than one study?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-a">
+            Yes, if you're eligible for each. Every study has its own short consent in your profile. When two studies need fresh tissue, we coordinate so one planned biopsy supplies both.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-q">
+            <span>Will I need an extra biopsy?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-a">
+            Clarity-ctDNA needs only blood plus tumor tissue already on file, and Clarity-Proteomics uses archived tissue blocks. Clarity-Organoids and Clarity-SingleCell need fresh tissue, collected during a biopsy or surgery your care team already plans. An extra core is taken only if you and your doctor agree.
           </div>
         </div>
 
@@ -1867,7 +2343,7 @@
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            Not at all. The Full Picture Study is fully decentralized across all 50 U.S. states. You stay with your current oncologist, and our study team works alongside them—handling lab orders, tissue logistics, and sending concise, cited summaries before your appointments.
+            No. The Clarity studies run across all 50 U.S. states. You stay with your current oncologist, and Healthier handles lab orders, sample logistics, and summaries before your appointments.
           </div>
         </div>
 
@@ -1877,461 +2353,353 @@
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            Yes. Because this is an observational diagnostics study (we provide testing, not experimental drugs), it almost never conflicts with therapeutic trials. In fact, many patients use their fund to uncover biomarkers or early MRD signals that help qualify them for better treatment trials.
+            Yes. These are observational diagnostic studies: we provide testing, not experimental drugs, so they almost never conflict with treatment trials. Results often help patients qualify for one.
           </div>
         </div>
 
         <div class="faq-item">
           <button type="button" class="faq-q">
-            <span>I'm an oncologist. How does the study work with my practice?</span>
+            <span>What is the difference between clinical and research results?</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            You keep full clinical authority and order nothing you don't agree with. Healthier handles eConsent, specimen logistics, lab invoicing, and check-in forms, and sends you a short, cited Research Brief plus raw data for every result. CLIA tests return standard reports; research-grade tests (organoids, single-cell, spatial, functional immune assays) are reviewed by our Molecular Tumor Board and labeled as research. After each result you'll get a 3-minute form asking whether it changed a decision. Healthier takes no markup on partner rates and no referral fees from outside labs.
-            <div style="margin-top:14px;"><button type="button" class="btn-secondary" data-open-subpage="protocol">Read the IRB protocol summary →</button></div>
+            Clarity-ctDNA uses a CLIA-certified clinical test, so your doctor can act on the report directly. Organoid, proteomics, and single-cell results are research-grade: they give deeper biological clues, are reviewed by our Molecular Tumor Board with your team, and are labeled as research.
           </div>
         </div>
 
         <div class="faq-item">
           <button type="button" class="faq-q">
-            <span>How do I know which tests to spend my $50,000 fund on?</span>
+            <span>I'm an oncologist. How do the studies work with my practice?</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            You don't have to figure it out alone. After enrolling, a Healthier Translational Navigator reviews your full medical history and builds a recommended 12-month testing plan for you and your oncologist to review—balancing immediate baseline tests with funds held in reserve in case your situation changes.
+            You keep full clinical authority, and nothing is ordered without your agreement. Healthier handles eConsent, specimen logistics, lab invoicing, and check-in forms, and sends you a short, cited Research Brief plus raw data for every result. After each result you'll get a 3-minute form asking whether it changed a decision.
           </div>
         </div>
 
         <div class="faq-item">
           <button type="button" class="faq-q">
-            <span>What is the difference between CLIA clinical tests and research tests?</span>
+            <span>Who is eligible, and do I own my results?</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            CLIA-certified tests (such as tumor-informed ctDNA, clinical whole-genome sequencing, and specialty PET scans) meet standard medical reporting rules and can be acted on directly by your doctor. Research-grade tests (like living tumor organoids, single-cell RNA-seq, and high-plex proteomics) provide deeper biological clues under our IRB protocol; our Molecular Tumor Board reviews them with your team and coordinates clinical confirmation whenever appropriate.
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button type="button" class="faq-q">
-            <span>Do I have to spend all $50,000 right away?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">
-            No—your fund stays open for a full 12 months. Many patients use $15,000–$25,000 in the first few months for baseline genomics and serial liquid biopsies, keeping the rest ready if an upcoming scan, surgery, or treatment change makes fresh-tissue organoids or single-cell testing valuable.
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button type="button" class="faq-q">
-            <span>Who is eligible to apply?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">
-            Adults (18+) living in the United States who have been diagnosed with a solid tumor or complex/rare cancer and are under the care of a U.S. oncologist. We prioritize patients facing key clinical decisions—such as high-risk post-surgery monitoring, treatment resistance, or complex/rare diagnoses.
+            Adults (18+) in the United States with a solid tumor, under the care of a U.S. oncologist. Each study adds its own criteria, listed on its page. You can download every report and raw data file, your records are HIPAA-protected, and you can leave any study at any time.
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ===== SECTION 6: STREAMLINED PUBLIC APPLICATION ===== -->
-  <section id="apply" class="section tinted">
+  <!-- ===== CLOSING ENROLL BAND (shared) ===== -->
+  <section class="section tinted">
     <div class="container">
-      <div class="apply-grid">
-        <div>
-          <div class="eyebrow">OPEN ENROLLMENT · COHORT 1</div>
-          <h2 class="section-title">Apply in two minutes.</h2>
-          <p class="section-desc">
-            Tell us a little about where you are in your care. A Healthier Study Coordinator will follow up within one business day to check eligibility and answer your questions—with zero obligation.
-          </p>
-
-          <div class="apply-steps">
-            <div class="apply-step">
-              <span class="apply-dot"></span>
-              <strong>1. Quick pre-screening (today)</strong>
-              <span>Share your cancer type and current treatment phase—no medical records needed yet.</span>
-            </div>
-            <div class="apply-step">
-              <span class="apply-dot"></span>
-              <strong>2. 20-minute coordinator call (within 24 hrs)</strong>
-              <span>Walk through eligibility, IRB informed consent, and how we work with your oncologist.</span>
-            </div>
-            <div class="apply-step">
-              <span class="apply-dot"></span>
-              <strong>3. Activate your $50,000 fund (Week 1)</strong>
-              <span>Connect your records, write down the questions your first tests should answer, and schedule them.</span>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <form id="apply-form" class="apply-card" novalidate>
-            <div class="form-grid">
-              <div class="field">
-                <label for="f-name">Your Name *</label>
-                <input id="f-name" class="input" type="text" placeholder="Patient or caregiver name" required />
-              </div>
-              <div class="field">
-                <label for="f-email">Email Address *</label>
-                <input id="f-email" class="input" type="email" placeholder="you@example.com" required />
-              </div>
-              <div class="field">
-                <label for="f-cancer">Cancer Type *</label>
-                <input id="f-cancer" class="input" type="text" placeholder="e.g., Triple-negative breast, NSCLC" required />
-              </div>
-              <div class="field">
-                <label for="f-stage">Where You Are Now *</label>
-                <select id="f-stage" class="select" required>
-                  <option value="">Choose one...</option>
-                  <option value="post-surgery">Monitoring after surgery / radiation</option>
-                  <option value="active-early">Currently in treatment (early or locally advanced)</option>
-                  <option value="metastatic">Living with metastatic cancer</option>
-                  <option value="next-line">Cancer grew or returned — choosing next step</option>
-                  <option value="rare">Rare cancer or unclear diagnosis</option>
-                </select>
-              </div>
-              <div class="field full">
-                <label for="f-question">Biggest question you want testing to answer (optional, becomes your first check-in)</label>
-                <textarea id="f-question" class="textarea" placeholder="e.g., Watching closely for recurrence after surgery, or finding what therapy is most likely to work next..."></textarea>
-              </div>
-            </div>
-
-            <label class="consent-check">
-              <input id="f-consent" type="checkbox" required />
-              <span>I understand this is a no-obligation screening form for the IRB-approved Healthier Full Picture Study (Protocol HLT-MDX-001). Formal consent happens before any testing begins.</span>
-            </label>
-
-            <div id="f-error" style="display:none; margin-bottom:14px; padding:10px 13px; border-radius:9px; background:var(--rose-tint); color:var(--rose-text); font-size:13px;"></div>
-
-            <button type="submit" class="btn-primary lg" style="width:100%;">Submit Screening Application →</button>
-          </form>
-
-          <div id="confirm-box" class="confirm-box" aria-live="polite">
-            <span class="pill soft-emerald">SCREENING RECEIVED</span>
-            <h3 id="confirm-title" style="font-family:var(--font-serif); font-size:32px; font-weight:400; color:var(--ink); margin:8px 0 10px;">We've received your application.</h3>
-            <p style="font-size:14.5px; color:var(--ink-body); margin-bottom:18px;">
-              A Healthier Study Coordinator will email <strong id="confirm-email">you</strong> within one business day to set up your 20-minute intake call.
-            </p>
-            <div style="font-family:var(--font-mono); font-size:11.5px; color:var(--ink-muted); margin-bottom:20px;" id="confirm-id">SCREENING ID: HLT-2026-4819</div>
-            <button type="button" id="edit-again-btn" class="btn-secondary">Edit Application</button>
-          </div>
-        </div>
+      <div class="cta-band">
+        <div class="enroll-slot" data-title="" data-band="1"></div>
       </div>
     </div>
   </section>
 
-  <!-- ===== PUBLIC FOOTER ===== -->
+  <!-- ===== OTHER STUDIES (study pages) ===== -->
+  <section class="section study-only">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">THE OTHER CLARITY STUDIES</div>
+        <h2 class="section-title">A different question?</h2>
+      </div>
+      <div id="other-studies" class="other-studies"></div>
+    </div>
+  </section>
+
   <footer class="site-footer">
     <div class="container">
       <div class="footer-inner">
         <span class="brand-wordmark" style="font-size:19px;">Healthier</span>
         <div class="footer-links">
-          <a href="/trial/vendors" style="font-size:13.5px; color:var(--ink-muted); text-decoration:none;">Approved Vendor Directory</a>
-          <a href="/trial/vendors#join" style="font-size:13.5px; color:var(--ink-muted); text-decoration:none;">Labs: Apply to Join</a>
-          <button type="button" data-open-subpage="protocol">IRB Protocol &amp; Physician Brief</button>
-          <button type="button" data-open-case="ctdna">Sample Case Studies</button>
+          <a href="/trial/ctdna" style="font-size:13.5px; color:var(--ink-muted); text-decoration:none;">Clarity-ctDNA</a>
+          <a href="/trial/organoids" style="font-size:13.5px; color:var(--ink-muted); text-decoration:none;">Clarity-Organoids</a>
+          <a href="/trial/proteomics" style="font-size:13.5px; color:var(--ink-muted); text-decoration:none;">Clarity-Proteomics</a>
+          <a href="/trial/single-cell" style="font-size:13.5px; color:var(--ink-muted); text-decoration:none;">Clarity-SingleCell</a>
+          <a href="/trial/maximus" style="font-size:13.5px; color:var(--ink-muted); text-decoration:none;">Clarity-Maximus</a>
         </div>
       </div>
       <div class="footer-meta">
-        <span>THE FULL PICTURE STUDY · PROTOCOL HLT-MDX-001 · NCT07421980 · WCG CENTRAL IRB</span>
+        <span>HEALTHIER CLARITY STUDIES · WCG CENTRAL IRB</span>
         <span>HIPAA COMPLIANT · INFORMATIONAL &amp; RESEARCH USE · NOT MEDICAL ADVICE</span>
       </div>
     </div>
   </footer>
 
-  <!-- ===== SUBPAGE MODAL / DRAWER (Case Studies, Full Lab Directory, Physician IRB Brief) ===== -->
-  <div id="subpage-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <span id="modal-crumb" class="modal-crumb">CASE STUDY</span>
-        <button type="button" id="modal-close" class="modal-close" aria-label="Close">&times;</button>
-      </div>
-      <div id="modal-body" class="modal-content">
-        <!-- Populated dynamically -->
-      </div>
-    </div>
-  </div>
-
   <script>
-    const FUND_CAP = 50000;
+    // Healthier profile destinations. Not connected in this preview.
+    const HEALTHIER_SIGNUP_URL = '';
+    const HEALTHIER_SIGNIN_URL = '';
 
-    const CASE_STUDIES = {
+    const STUDIES = {
       ctdna: {
-        crumb: 'CASE STUDY 01 · SERIAL LIQUID BIOPSY (ctDNA)',
-        badge: 'CLIA CLINICAL · HEALTHIER PARTNER LAB',
+        suffix: 'ctDNA',
+        label: 'Longitudinal ctDNA',
+        protocol: 'HLT-CLR-101',
         image: '/trial/images/case-1-ctdna.jpg',
-        title: 'Maya, 44: Catching microscopic relapse 7 months before a CT scan',
-        patient: 'High-risk Stage IIB triple-negative breast cancer after surgery and radiation, "clear" on routine CT scans.',
-        question: 'Is any cancer left after surgery, and will I know before a scan does?',
-        gap: 'Standard surveillance relies on checkups and CT scans that cannot see tumors smaller than ~5 mm (~100 million cells), leaving patients waiting during their highest-risk year.',
-        play: 'Maya used $6,000 of her fund (about $500 a draw, 40% below list price at a Healthier partner lab) for a tumor-informed test built from her surgical tumor, tracking up to 1,800 of its mutations. Blood was drawn monthly at her cancer center’s lab: 12 timepoints across the year.',
-        outcome: 'At Month 5.5 her blood test rose from 0 to 4.2 parts per million while her CT still looked normal. A repeat draw confirmed the rise, and her oncologist enrolled her in an MRD-guided antibody-drug conjugate trial while tumor burden was microscopic. She was back to 0 PPM by Month 12.',
-        rating: 'Changed a decision',
-        checkin: 'Maya: "I asked whether anything was left. The blood test answered before my scan could." Her oncologist rated it decision-changing: it triggered an earlier trial referral.',
-        costLabel: '$6,000 from $50k fund · 40% partner discount'
-      },
-      biopsy: {
-        crumb: 'CASE STUDY 02 · LONGITUDINAL BIOPSY',
-        badge: 'CLINICAL PROCEDURE · YOUR CANCER CENTER',
-        image: '/trial/images/case-10-biopsy.jpg',
-        title: 'Nadia, 46: Tracking how her cancer changed, one biopsy at a time',
-        patient: 'Metastatic breast cancer, HER2-0 at diagnosis two years earlier, with an enlarged armpit lymph node and liver lesions; on second-line therapy.',
-        question: 'Is my cancer still the same cancer it was at diagnosis, and does that open any new treatment?',
-        gap: 'Treatment choices often rest on a biopsy taken months or years earlier. Receptor status (ER, HER2) and drug targets such as TROP-2 can change under treatment, and insurance rarely pays for a repeat biopsy that isn\'t needed to make a diagnosis.',
-        play: '$7,600 of her fund covered four ultrasound-guided samples over a year: a core needle biopsy of a liver lesion at baseline (~$3,000), quick fine-needle aspirations of the lymph node at 3 and 6 months (~$800 each), and a second core at progression. An FNA uses a thin needle, takes minutes, and yields living cells for cytology, single-cell, or organoid work. A core needle takes an intact strip of tissue for immunohistochemistry and spatial maps. Each sample was taken only after Nadia and her oncologist agreed the information was worth the procedure.',
-        outcome: 'The progression core showed HER2 had moved from 0 to HER2-low (IHC 1+) and ER staining had fallen, while TROP-2 stayed high. HER2-low made her eligible for trastuzumab deruxtecan, which her oncologist started. The FNA cells, profiled by single-cell RNA-seq, showed the ER-low population first appearing at Month 3.',
-        rating: 'Changed a decision',
-        checkin: 'Her oncologist: "The new biopsy changed her eligibility. Without it we would still be treating the cancer she had two years ago." The FNAs were rated helpful for understanding, not decisive on their own.',
-        costLabel: '$7,600 from $50k fund'
+        imageAlt: 'Watercolor illustration of tumor DNA fragments in the bloodstream',
+        question: 'Is any cancer left after treatment, and will I know before a scan does?',
+        summary: 'A blood test built from your own tumor’s mutations, repeated every month for a year, looks for cancer DNA long before a tumor is big enough to show on a scan.',
+        ticks: ['12 monthly blood draws', 'Clinical (CLIA) results', 'Free, never billed to insurance'],
+        who: [
+          'You finished surgery, chemotherapy, or radiation for a solid tumor in the past two years.',
+          'Tumor tissue from your biopsy or surgery is on file at your hospital.',
+          'Or you’re in treatment and want to track response between scans.'
+        ],
+        included: [
+          'A personalized test designed from your tumor, tracking up to 1,800 of its mutations',
+          '12 monthly blood draws at your cancer center’s lab or a nearby draw site',
+          'A clinical report after each draw',
+          'Healthier’s plain-language interpretation for you and your oncologist'
+        ],
+        story: {
+          name: 'Maya, 44', headline: 'Caught a rise in tumor DNA seven months before a scan would have',
+          patient: 'High-risk Stage IIB triple-negative breast cancer after surgery and radiation, "clear" on routine CT scans.',
+          gap: 'CT scans cannot see tumors smaller than about 5 mm, roughly 100 million cells, so patients wait through their highest-risk year.',
+          did: 'Built her personal test from her surgical tumor and drew blood monthly at her cancer center’s lab: 12 timepoints across the year.',
+          outcome: 'At month 5.5 her tumor DNA rose from 0 to 4.2 parts per million while her CT still looked normal. A repeat draw confirmed it, and her oncologist enrolled her in an MRD-guided trial while the disease was microscopic. She was back to 0 by month 12.',
+          rating: 'Changed a decision',
+          checkin: 'Maya: "I asked whether anything was left. The blood test answered before my scan could." Her oncologist rated it decision-changing: it triggered an earlier trial referral.'
+        }
       },
       organoids: {
-        crumb: 'CASE STUDY 03 · LIVING TUMOR ORGANOIDS',
-        badge: 'OUTSIDE FUNCTIONAL LAB · IRB TRANSLATIONAL',
+        suffix: 'Organoids',
+        label: 'Living tumor organoids',
+        protocol: 'HLT-CLR-102',
         image: '/trial/images/case-2-organoids.jpg',
-        title: 'David, 58: Testing 48 drugs on his living tumor before second-line chemo',
-        patient: 'Metastatic cholangiocarcinoma progressing after first-line chemotherapy; a standard 500-gene DNA test found no actionable target.',
-        question: 'Which second-line option is most likely to work on my tumor?',
-        gap: 'Most refractory solid tumors lack a single clear "druggable" mutation. Second-line chemotherapy is often trial-and-error, with low response rates and heavy side effects.',
-        play: 'During a scheduled biopsy, Healthier shipped two fresh cores overnight to an approved functional oncology lab ($6,000 from his fund) to grow 3D tumor organoids and test 48 drugs and combinations.',
-        outcome: 'David’s organoids resisted standard second-line chemotherapy but responded strongly to a WEE1 inhibitor plus low-dose gemcitabine. After Molecular Tumor Board review, his oncologist matched him to a targeted combination trial.',
-        rating: 'Changed a decision',
-        checkin: 'Rated helpful with caveats: organoid results are research-grade, so his team used them to choose between two reasonable options rather than to override standard care.',
-        costLabel: '$6,000 from $50k fund'
+        imageAlt: 'Watercolor illustration of living 3D tumor organoids in lab wells',
+        question: 'Which of my next treatment options is most likely to work on my tumor?',
+        summary: 'Cells from a fresh biopsy are grown into tiny 3D copies of your tumor, then tested against 48 drugs and combinations to see which ones kill them, before you take any of them.',
+        ticks: ['48 drugs tested', 'Uses a biopsy you already have planned', 'Free, never billed to insurance'],
+        who: [
+          'Your cancer has grown or come back, and you have a next treatment to choose.',
+          'A biopsy or surgery is already planned where extra tissue can be collected.',
+          'DNA testing found no clear targeted option.'
+        ],
+        included: [
+          'Overnight shipping of fresh tissue from your scheduled biopsy or surgery',
+          'Organoid growth and a 48-drug screen, including combinations relevant to your cancer',
+          'Molecular Tumor Board review of the results',
+          'Healthier’s plain-language interpretation for you and your oncologist'
+        ],
+        story: {
+          name: 'David, 58', headline: 'Tested 48 drugs on his tumor before second-line chemo',
+          patient: 'Metastatic cholangiocarcinoma progressing after first-line chemotherapy; a 500-gene DNA test found no actionable target.',
+          gap: 'Without a clear target, choosing second-line chemotherapy is trial and error, with low response rates and heavy side effects.',
+          did: 'Two fresh cores from a scheduled biopsy were shipped overnight to the study lab, grown into organoids, and tested against 48 drugs and combinations.',
+          outcome: 'His organoids resisted standard second-line chemotherapy but responded strongly to a WEE1 inhibitor plus low-dose gemcitabine. After tumor board review, his oncologist matched him to a targeted combination trial.',
+          rating: 'Changed a decision',
+          checkin: 'Rated helpful with caveats: organoid results are research-grade, so his team used them to choose between two reasonable options rather than to override standard care.'
+        }
       },
-      scrna: {
-        crumb: 'CASE STUDY 04 · SINGLE-CELL RNA-SEQ',
-        badge: 'ACADEMIC CORE LAB · IRB TRANSLATIONAL',
-        image: '/trial/images/case-3-single-cell.jpg',
-        title: 'Elena, 51: Finding out why immunotherapy stopped working, one cell at a time',
-        patient: 'Metastatic lung cancer progressing on anti-PD-1 immunotherapy after 9 months of response; repeat DNA testing showed no new mutations.',
-        question: 'Are my T cells gone, or just worn out? And is something new growing?',
-        gap: 'Bulk sequencing blends tumor cells, scar tissue, and immune cells into one average. It cannot say whether T cells have disappeared or are still there but exhausted.',
-        play: '$4,000 of her fund paid an NCI-designated academic core to run single-cell RNA and T-cell receptor sequencing on cells dissociated from a fresh progression biopsy.',
-        outcome: 'Of ~18,000 cells profiled, her tumor-reactive T cells were still present but carried LAG-3 and TIM-3 exhaustion programs, and a small TROP-2-high tumor subclone was expanding. That supported a dual-checkpoint plus TROP-2 ADC trial instead of abandoning immunotherapy.',
-        rating: 'Raised a new question',
-        checkin: 'It did not change standard therapy, but it redirected her trial search toward exhaustion-reversing combinations. Elena: "For the first time I understood why the drug stopped working."',
-        costLabel: '$4,000 from $50k fund'
-      },
-      spatial: {
-        crumb: 'CASE STUDY 05 · SPATIAL PROTEOMICS + TRANSCRIPTOMICS',
-        badge: 'APPROVED 3RD-PARTY · RESEARCH USE',
+      proteomics: {
+        suffix: 'Proteomics',
+        label: 'Spatial tumor proteomics',
+        protocol: 'HLT-CLR-103',
         image: '/trial/images/case-7-spatial.jpg',
-        title: 'Tom, 67: Learning his cancer had dropped the drug’s target',
-        patient: 'Metastatic urothelial (bladder) cancer progressing on enfortumab vedotin, an antibody-drug conjugate aimed at Nectin-4.',
-        question: 'Did my cancer lose the drug’s target, or is the drug just not reaching it?',
-        gap: 'A standard biopsy report says "urothelial carcinoma" again. It does not show whether Nectin-4 is still on the tumor cells, where the blood vessels are, or what nearby immune cells are doing, and each answer points to a different next drug.',
-        play: '$5,000 of his fund sent his pre-treatment and progression FFPE blocks to an approved spatial lab running Elucidate Bio’s same-section workflow: a 51-antibody PhenoCycler-Fusion protein map, H&E, and Visium HD whole-transcriptome RNA, all on one 5 µm slide per timepoint.',
-        outcome: 'The paired maps showed Nectin-4 and HER2 had largely disappeared from tumor regions, blood vessels had thinned sharply, and the T cells inside the tumor were exhausted. Another Nectin-4 drug was unlikely to help, so his team moved to a trial with a different target. (Modeled on Elucidate’s published paired-biopsy example; research use only.)',
-        rating: 'Changed a decision',
-        checkin: 'His oncologist: "We avoided a second ADC aimed at a target that wasn’t there anymore."',
-        costLabel: '$5,000 from $50k fund'
+        imageAlt: 'Watercolor illustration of a tumor tissue slice mapped with multicolor protein stains',
+        question: 'Is my drug’s target still on my tumor, and are immune cells getting in?',
+        summary: 'A 51-protein map of one tissue slide, paired with whole-transcriptome RNA from the same section, shows which drug targets are present, where they sit, and what nearby immune cells are doing. It uses tissue already on file.',
+        ticks: ['51 proteins plus RNA', 'No new procedure', 'Free, never billed to insurance'],
+        who: [
+          'You’re on, or considering, an antibody-drug conjugate or another targeted drug.',
+          'Tissue from a past biopsy or surgery is on file.',
+          'Your cancer is progressing, or a decision about the next drug is coming up.'
+        ],
+        included: [
+          'Retrieval of up to two archived tissue blocks, for example before treatment and at progression',
+          'A 51-antibody protein map, H&E, and whole-transcriptome RNA on the same slide',
+          'Image and data files you own',
+          'Healthier’s plain-language interpretation for you and your oncologist'
+        ],
+        story: {
+          name: 'Tom, 67', headline: 'Learned his cancer had dropped the drug’s target',
+          patient: 'Metastatic urothelial (bladder) cancer progressing on enfortumab vedotin, an antibody-drug conjugate aimed at Nectin-4.',
+          gap: 'A standard biopsy report just says "urothelial carcinoma" again. It doesn’t show whether Nectin-4 is still on the tumor, where the blood vessels are, or what immune cells are doing.',
+          did: 'His pre-treatment and progression blocks went to the study lab running Elucidate Bio’s same-section workflow: a 51-antibody protein map, H&E, and whole-transcriptome RNA on one slide per timepoint.',
+          outcome: 'Nectin-4 and HER2 had largely disappeared from the tumor, blood vessels had thinned, and the T cells inside were exhausted. Another Nectin-4 drug was unlikely to help, so his team moved to a trial with a different target. (Modeled on Elucidate’s published paired-biopsy example.)',
+          rating: 'Changed a decision',
+          checkin: 'His oncologist: "We avoided a second ADC aimed at a target that wasn’t there anymore."'
+        }
       },
-      functional: {
-        crumb: 'CASE STUDY 06 · FUNCTIONAL IMMUNE TEST',
-        badge: 'APPROVED 3RD-PARTY · LIVE-CELL ASSAY',
-        image: '/trial/images/case-8-functional.jpg',
-        title: 'Linda, 53: Checking her T cells before restarting immunotherapy',
-        patient: 'Stage III breast cancer; pembrolizumab paused for pneumonitis, and her team was weighing whether to restart.',
-        question: 'If I restart immunotherapy, will my immune cells still respond, and to which checkpoint drug?',
-        gap: 'Nothing in routine care measures whether a patient’s own T cells respond to a checkpoint drug. Restart decisions rest on side-effect history and population data.',
-        play: '$4,500 covered two draws for a live-cell functional assay (such as Travera NOVA Select): her circulating T cells were exposed to five checkpoint drugs outside the body and their mass response measured, once before restarting and once on treatment.',
-        outcome: 'Her T cells were healthy and responded most strongly to pembrolizumab, and the on-treatment draw showed the response held. The test could not predict pneumonitis risk, which stayed a clinical judgment, but it added one objective data point to the restart conversation.',
-        rating: 'Confirmed the plan',
-        checkin: 'Rated reassuring rather than decisive: it supported the restart her team already favored and did not address safety.',
-        costLabel: '$4,500 from $50k fund'
-      },
-      genomics: {
-        crumb: 'CASE STUDY 07 · WHOLE EXOME / WHOLE GENOME',
-        badge: 'CLIA CLINICAL · HEALTHIER PARTNER LAB',
-        image: '/trial/images/case-5-genomics.jpg',
-        title: 'Priya, 39: Finding a DNA-repair scar her gene panel missed',
-        patient: 'Stage III triple-negative breast cancer, BRCA1/2 negative on germline testing; her 500-gene panel reported only a TP53 mutation.',
-        question: 'Is there anything in my tumor’s DNA that the panel couldn’t see?',
-        gap: 'Gene panels read a few hundred genes, about 1% of the genome. They miss genome-wide patterns such as homologous-recombination deficiency (HRD) scars, complex rearrangements, and mutational signatures.',
-        play: '$1,000 of her fund covered tumor–normal whole-genome sequencing at a Healthier partner lab, 40% below its list price, with raw data returned to her.',
-        outcome: 'The genome showed a strong HRD signature (deletion and rearrangement patterns typical of broken DNA repair) despite normal BRCA genes, which supported discussing PARP-inhibitor and platinum trials with her oncologist.',
-        rating: 'Raised a new question',
-        checkin: 'Her oncologist rated it worth far more than its cost: a new trial option for $1,000, plus a genome file that later tests can reuse.',
-        costLabel: '$1,000 from $50k fund · 40% partner discount'
-      },
-      imaging: {
-        crumb: 'CASE STUDY 08 · TARGETED WHOLE-BODY SCANS',
-        badge: 'CLINICAL IMAGING · SPECIALTY CENTER',
-        image: '/trial/images/case-6-imaging.jpg',
-        title: 'Catherine, 66: Mapping receptor differences across her whole body without six biopsies',
-        patient: 'Metastatic lobular breast cancer with mixed response: one liver biopsy was ER+, while pelvic bone lesions kept growing.',
-        question: 'Are all my tumors still driven by estrogen, or have some changed?',
-        gap: 'A needle biopsy samples a tiny fraction of the cancer, and standard FDG-PET often misses lobular or bone disease while saying nothing about receptor loss.',
-        play: 'Catherine used $5,200 of her fund at an approved academic imaging center for an 18F-FES PET scan, which images estrogen receptors body-wide, paired with quantitative radiomics. Patients who want the most sensitive whole-body view can also use the fund for travel to a hospital in China running a 2-meter uEXPLORER total-body PET/CT.',
-        outcome: 'The scan showed 4 liver sites were still strongly ER-driven while 2 growing bone spots had lost ER, so targeted radiation (SBRT) treated the 2 resistant spots while she continued her well-tolerated oral therapy.',
-        rating: 'Changed a decision',
-        checkin: 'Catherine kept a therapy that was still working and treated only the spots that weren’t.',
-        costLabel: '$5,200 from $50k fund'
+      'single-cell': {
+        suffix: 'SingleCell',
+        label: 'Single-cell RNA sequencing',
+        protocol: 'HLT-CLR-104',
+        image: '/trial/images/case-3-single-cell.jpg',
+        imageAlt: 'Watercolor illustration of tumor tissue separating into single cells',
+        question: 'Why did my treatment stop working? Are my T cells gone or worn out, and is something new growing?',
+        summary: 'Thousands of cells from a fresh biopsy are profiled one at a time, showing which tumor cells survived treatment and whether immune cells are still there but exhausted.',
+        ticks: ['~15,000 cells profiled', 'Uses a biopsy you already have planned', 'Free, never billed to insurance'],
+        who: [
+          'Your cancer responded to treatment, especially immunotherapy, then started growing again.',
+          'A biopsy is already planned.',
+          'You’re weighing a trial or a next-line treatment.'
+        ],
+        included: [
+          'Same-day processing of fresh tissue from your scheduled biopsy',
+          'Single-cell RNA and T-cell receptor sequencing on roughly 10,000 to 20,000 cells',
+          'Molecular Tumor Board review and raw data files',
+          'Healthier’s plain-language interpretation for you and your oncologist'
+        ],
+        story: {
+          name: 'Elena, 51', headline: 'Found out why immunotherapy stopped working, one cell at a time',
+          patient: 'Metastatic lung cancer progressing on anti-PD-1 immunotherapy after 9 months of response; repeat DNA testing showed no new mutations.',
+          gap: 'Bulk sequencing blends tumor, scar tissue, and immune cells into one average. It can’t say whether T cells have disappeared or are present but exhausted.',
+          did: 'Cells from a fresh progression biopsy went through single-cell RNA and T-cell receptor sequencing at the study’s academic core.',
+          outcome: 'Of about 18,000 cells, her tumor-reactive T cells were still present but carried LAG-3 and TIM-3 exhaustion programs, and a small TROP-2-high subclone was expanding. That pointed her to a dual-checkpoint plus TROP-2 ADC trial instead of abandoning immunotherapy.',
+          rating: 'Raised a new question',
+          checkin: 'It didn’t change standard therapy, but it redirected her trial search. Elena: "For the first time I understood why the drug stopped working."'
+        }
       }
     };
+
+    const ORDER = ['ctdna', 'organoids', 'proteomics', 'single-cell'];
+    const studyKey = document.body.dataset.study || '';
+    const study = STUDIES[studyKey];
+    const plainName = (s) => `Clarity-${s.suffix}`;
+    const richName = (s) => `Clarity-<em>${s.suffix}</em>`;
+
+    function enrollCard(title, withAnchor) {
+      return `
+        <div class="enroll-card"${withAnchor ? ' id="enroll"' : ''}>
+          <div class="enroll-kicker">Enrollment · Free</div>
+          <h2>${title}</h2>
+          <p>You enroll through your Healthier profile. Healthier gathers your records, coordinates the test, and helps you and your oncologist analyze and interpret the results.</p>
+          <a href="#" class="btn-primary lg" data-enroll="signup">Create your Healthier profile →</a>
+          <a href="#" class="btn-secondary lg" data-enroll="signin">I have a profile · Sign in</a>
+          <p class="enroll-fine">No insurance billing. Consent happens inside your profile before any testing, and you can leave anytime.</p>
+          <div class="enroll-stub" hidden>Profile sign-up isn’t connected in this preview.</div>
+        </div>`;
+    }
+
+    if (study) {
+      // Study pages drop the umbrella-only sections so they keep a single h1.
+      document.querySelectorAll('.overview-only').forEach((el) => el.remove());
+      document.title = `${plainName(study)}: ${study.label} — Healthier`;
+      const st = study.story;
+      document.getElementById('study-view').innerHTML = `
+        <section id="top" class="hero-wrap compact">
+          <div class="container">
+            <a href="/trial" class="back-link">← All Clarity studies</a>
+            <div class="top-grid">
+              <div>
+                <div class="hero-pill">
+                  <span class="hero-pill-dot"></span>
+                  <span>${study.label} · $0 Cost</span>
+                </div>
+                <h1 class="hero-title">${richName(study)}</h1>
+                <p class="study-question"><strong>The question it answers</strong>“${study.question}”</p>
+                <p class="hero-subtitle">${study.summary}</p>
+                <ul class="ticks">${study.ticks.map((t) => `<li>${t}</li>`).join('')}</ul>
+              </div>
+              <div class="enroll-slot" data-title="Enroll in ${plainName(study)}"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="container">
+            <div class="section-head">
+              <div class="eyebrow">WHO IT’S FOR</div>
+              <h2 class="section-title">Is ${plainName(study)} a fit?</h2>
+            </div>
+            <ol class="numbered-list">${study.who.map((w, i) => `<li><span class="n">0${i + 1}</span>${w}</li>`).join('')}</ol>
+          </div>
+        </section>
+
+        <section class="section tinted">
+          <div class="container">
+            <div class="detail-grid">
+              <div>
+                <div class="eyebrow">WHAT’S INCLUDED</div>
+                <h2 class="section-title" style="margin-bottom:18px;">Everything is covered.</h2>
+                <ul class="included-list">${study.included.map((x) => `<li><span>${x}</span><span class="free">FREE</span></li>`).join('')}</ul>
+              </div>
+              <div class="study-hero-art"><img src="${study.image}" alt="${study.imageAlt}" /></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="story" class="section">
+          <div class="container">
+            <div class="section-head">
+              <div class="eyebrow">WHAT IT LOOKS LIKE</div>
+              <h2 class="section-title">One patient’s question, answered.</h2>
+            </div>
+            <article class="story-block">
+              <div class="story-block-head">
+                <h3>${st.name}: ${st.headline}</h3>
+              </div>
+              <p class="story-patient"><strong>Composite profile:</strong> ${st.patient}</p>
+              <div class="story-three">
+                <div class="modal-box"><h4>What standard care misses</h4><p>${st.gap}</p></div>
+                <div class="modal-box"><h4>What the study did</h4><p>${st.did}</p></div>
+                <div class="modal-box"><h4>What the test answered</h4><p>${st.outcome}</p></div>
+              </div>
+              <div class="modal-checkin">
+                <div class="modal-checkin-head">
+                  <h4>Check-in · How helpful was it?</h4>
+                  <span class="checkin-chip ${st.rating === 'Changed a decision' ? 'strong' : ''}">${st.rating}</span>
+                </div>
+                <p>${st.checkin}</p>
+              </div>
+            </article>
+          </div>
+        </section>
+      `;
+
+      const others = ORDER.filter((k) => k !== studyKey).map((k) => {
+        const o = STUDIES[k];
+        return `
+          <a class="other-study" href="/trial/${k}">
+            <div class="study-label">${o.label}</div>
+            <div class="study-name">${richName(o)}</div>
+            <p>“${o.question}”</p>
+          </a>`;
+      });
+      others.push(`
+          <a class="other-study" href="/trial/maximus">
+            <div class="study-label">Self-directed testing budget</div>
+            <div class="study-name">Clarity-<em>Maximus</em></div>
+            <p>A $50,000 budget for 12 months to choose your own tests.</p>
+          </a>`);
+      document.getElementById('other-studies').innerHTML = others.join('');
+      document.querySelector('.footer-meta span').textContent = `HEALTHIER ${plainName(study).toUpperCase()} · PROTOCOL ${study.protocol} · WCG CENTRAL IRB`;
+    }
+
+    // Fill enrollment slots: the first one on the page carries the #enroll anchor.
+    document.querySelectorAll('.enroll-slot').forEach((slot) => {
+      const title = slot.dataset.band
+        ? (study ? `Ready to join ${plainName(study)}?` : 'Ready to find your study?')
+        : slot.dataset.title;
+      const anchored = !document.getElementById('enroll');
+      slot.outerHTML = enrollCard(title, anchored);
+    });
+
+    document.querySelectorAll('[data-enroll]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const url = btn.dataset.enroll === 'signup' ? HEALTHIER_SIGNUP_URL : HEALTHIER_SIGNIN_URL;
+        if (url) {
+          const target = new URL(url);
+          if (study) target.searchParams.set('study', plainName(study));
+          btn.href = target.toString();
+          return;
+        }
+        e.preventDefault();
+        btn.closest('.enroll-card').querySelector('.enroll-stub').hidden = false;
+      });
+    });
 
     // FAQ accordion
     document.querySelectorAll('.faq-q').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const item = btn.closest('.faq-item');
-        item.classList.toggle('open');
+        btn.closest('.faq-item').classList.toggle('open');
       });
     });
-
-    // ===== SUBPAGE MODAL CONTROLLER =====
-    const modal = document.getElementById('subpage-modal');
-    const modalCrumb = document.getElementById('modal-crumb');
-    const modalBody = document.getElementById('modal-body');
-
-    function openModal(crumb, html) {
-      modalCrumb.textContent = crumb;
-      modalBody.innerHTML = html;
-      modal.classList.add('open');
-      modal.setAttribute('aria-hidden', 'false');
-    }
-
-    function closeModal() {
-      modal.classList.remove('open');
-      modal.setAttribute('aria-hidden', 'true');
-    }
-
-    document.getElementById('modal-close').addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
-    });
-
-    // Open Case Study Subpages
-    document.querySelectorAll('[data-open-case]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const c = CASE_STUDIES[btn.dataset.openCase];
-        if (!c) return;
-        openModal(
-          c.crumb,
-          `
-            <span class="pill soft-blue">${c.badge}</span>
-            <h2>${c.title}</h2>
-            <p style="font-size:15px; color:var(--ink-muted); margin-bottom:14px;"><strong>Composite profile:</strong> ${c.patient}</p>
-            <div class="modal-question">
-              <strong>The question behind the order</strong>
-              “${c.question}”
-            </div>
-            <div class="modal-art"><img src="${c.image}" alt="${c.title}" /></div>
-            <div class="modal-two-col">
-              <div class="modal-box">
-                <h4>What Standard Care Misses</h4>
-                <p>${c.gap}</p>
-              </div>
-              <div class="modal-box">
-                <h4>How The $50,000 Fund Was Used</h4>
-                <p>${c.play}</p>
-              </div>
-            </div>
-            <div class="modal-outcome">
-              <strong>What The Test Answered</strong>
-              ${c.outcome}
-            </div>
-            <div class="modal-checkin">
-              <div class="modal-checkin-head">
-                <h4>Check-in · How helpful was it?</h4>
-                <span class="checkin-chip ${c.rating === 'Changed a decision' ? 'strong' : ''}">${c.rating}</span>
-              </div>
-              <p>${c.checkin}</p>
-            </div>
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-              <span style="font-family:var(--font-mono); font-size:12px; color:var(--ink-muted);">Typical fund allocation: <strong style="color:var(--cobalt);">${c.costLabel}</strong></span>
-              <a href="#apply" class="btn-primary" id="modal-apply-link">Apply for Study →</a>
-            </div>
-          `
-        );
-
-        document.getElementById('modal-apply-link').addEventListener('click', closeModal);
-      });
-    });
-
-    // Open Protocol & Lab Directory Subpages
-    document.querySelectorAll('[data-open-subpage]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const type = btn.dataset.openSubpage;
-        if (type === 'protocol') {
-          openModal(
-            'FOR ONCOLOGISTS · IRB PROTOCOL SUMMARY',
-            `
-              <span class="pill blue">PROTOCOL HLT-MDX-001 · NCT07421980</span>
-              <h2>The Healthier Full Picture Study — Physician Overview</h2>
-              <p style="font-size:15px; color:var(--ink-muted); margin-bottom:20px;">
-                A prospective, decentralized, WCG Central IRB-approved observational &amp; patient-directed diagnostics study (N = 250 initial cohort) evaluating the clinical utility of open-ended multi-omic testing.
-              </p>
-              <div class="modal-two-col">
-                <div class="modal-box">
-                  <h4>Role of Treating Oncologist</h4>
-                  <p>You retain full clinical authority. Healthier handles eConsent, specimen logistics, blood-draw scheduling, lab invoicing, and delivers structured, cited summaries + raw data exports directly to your clinic.</p>
-                </div>
-                <div class="modal-box">
-                  <h4>CLIA vs. Translational Return</h4>
-                  <p>CLIA assays return standard medical reports. Research-grade assays (organoids, scRNA-seq, spatial, functional immune tests) undergo Healthier Molecular Tumor Board review with explicit CLIA confirmation pathways.</p>
-                </div>
-              </div>
-              <div class="modal-box" style="margin-bottom:12px;">
-                <h4>Your Part: Two Short Forms Per Test</h4>
-                <p>A one-line clinical question at ordering, and a 3-minute helpfulness rating once results are back. Quarterly, a brief review of the whole testing plan.</p>
-              </div>
-              <div class="modal-box" style="margin-bottom:20px;">
-                <h4>Primary Study Endpoint &amp; Conflict Policy</h4>
-                <p>Decision impact per test, captured at structured check-ins. Before each order the patient and oncologist record the clinical question; after results, both report what the test answered and whether it changed a decision, confirmed the plan, raised a new question, or was not helpful. Secondary: actionable insights (earlier molecular relapse, trial matching, regimen selection) per $50,000 grant versus matched standard-of-care cohorts. Healthier takes 0% markup on partner rates and 0% referral fees from external labs.</p>
-              </div>
-              <a href="#apply" class="btn-primary" id="proto-apply">Refer or Enroll a Patient →</a>
-            `
-          );
-          document.getElementById('proto-apply').addEventListener('click', closeModal);
-        }
-      });
-    });
-
-    // Form submission
-    const form = document.getElementById('apply-form');
-    const confirmBox = document.getElementById('confirm-box');
-    const fError = document.getElementById('f-error');
-
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = document.getElementById('f-name').value.trim();
-      const email = document.getElementById('f-email').value.trim();
-      const cancer = document.getElementById('f-cancer').value.trim();
-      const stage = document.getElementById('f-stage').value;
-      const consent = document.getElementById('f-consent').checked;
-
-      if (!name || !email || !cancer || !stage) {
-        fError.textContent = 'Please fill in your name, email, cancer type, and current situation.';
-        fError.style.display = 'block';
-        return;
-      }
-      if (!consent) {
-        fError.textContent = 'Please check the screening acknowledgment box before submitting.';
-        fError.style.display = 'block';
-        return;
-      }
-
-      fError.style.display = 'none';
-      const id = Math.floor(1000 + Math.random() * 9000);
-
-      document.getElementById('confirm-title').textContent = `Thank you, ${name.split(' ')[0]} — you're in review.`;
-      document.getElementById('confirm-email').textContent = email;
-      document.getElementById('confirm-id').textContent = `SCREENING ID: HLT-2026-${id}`;
-
-      form.style.display = 'none';
-      confirmBox.classList.add('show');
-    });
-
-    document.getElementById('edit-again-btn').addEventListener('click', () => {
-      confirmBox.classList.remove('show');
-      form.style.display = 'block';
-    });
-
-    // Init
   </script>
 </body>
 </html>

@@ -21,6 +21,9 @@ const ALLOWED_IMAGES = new Set([
   "case-10-biopsy.jpg",
 ]);
 
+// Clarity study pages share index.html; the server stamps the study key on <body>.
+const CLARITY_STUDY_SLUGS = new Set(["ctdna", "organoids", "proteomics", "single-cell"]);
+
 function configuredPassword(): string {
   return process.env.HEALTHIER_TRIAL_PASSWORD || DEFAULT_PASSWORD;
 }
@@ -65,7 +68,7 @@ function isSecureRequest(request: Request): boolean {
 
 function safeNextPath(candidate: string | null | undefined): string {
   if (!candidate) return "/trial";
-  if (candidate === "/trial" || candidate === "/trial/vendors") return candidate;
+  if (candidate === "/trial") return candidate;
   if (candidate.startsWith("/trial/") && !candidate.startsWith("//") && !candidate.includes("\\")) {
     return candidate;
   }
@@ -107,7 +110,7 @@ function renderPasswordGateHtml({ error, nextPath }: { error?: string; nextPath:
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Healthier — The Full Picture Study</title>
+  <title>Healthier — Clarity Studies</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -271,8 +274,8 @@ function renderPasswordGateHtml({ error, nextPath }: { error?: string; nextPath:
       <span class="wordmark">Healthier</span>
       <span class="badge">Preview Access</span>
     </div>
-    <h1>The <em>Full Picture</em> Study</h1>
-    <p class="subtitle">Enter the preview password to view the Healthier trial application page and approved vendor directory.</p>
+    <h1>Healthier <em>Clarity</em> Studies</h1>
+    <p class="subtitle">Enter the preview password to view the Healthier Clarity study pages.</p>
     ${errorBlock}
     <form method="POST" action="/trial">
       <input type="hidden" name="next" value="${safeNext}" />
@@ -402,10 +405,21 @@ export async function handleHealthierTrialRequest(request: Request): Promise<Res
     });
   }
 
-  const isMainPage = pathname === "/trial";
-  const isVendorsPage = pathname === "/trial/vendors" || pathname === "/trial/vendors.html";
+  const studySlug = pathname.startsWith("/trial/") ? pathname.slice("/trial/".length) : "";
+  let assetFile: string | null = null;
+  let studyKey = "";
+  if (pathname === "/trial") {
+    assetFile = "index.html";
+  } else if (CLARITY_STUDY_SLUGS.has(studySlug)) {
+    assetFile = "index.html";
+    studyKey = studySlug;
+  } else if (pathname === "/trial/maximus") {
+    assetFile = "maximus.html";
+  } else if (pathname === "/trial/vendors" || pathname === "/trial/vendors.html") {
+    assetFile = "vendors.html";
+  }
 
-  if (!isMainPage && !isVendorsPage) {
+  if (!assetFile) {
     return new Response("Not found", {
       status: 404,
       headers: {
@@ -417,12 +431,13 @@ export async function handleHealthierTrialRequest(request: Request): Promise<Res
   }
 
   if (!isUnlocked(request)) {
-    const requestedNext = isVendorsPage ? "/trial/vendors" : safeNextPath(url.searchParams.get("next"));
+    // pathname is one of the known pages at this point, so it is a safe redirect target.
+    const requestedNext = pathname === "/trial" ? safeNextPath(url.searchParams.get("next")) : pathname.replace(/\.html$/, "");
     const body = renderPasswordGateHtml({ nextPath: requestedNext });
     return htmlResponse(request.method === "HEAD" ? "" : body, 200);
   }
 
-  const assetFile = isVendorsPage ? "vendors.html" : "index.html";
-  const html = await readFile(path.join(resolveAssetsDir(), assetFile), "utf8");
+  let html = await readFile(path.join(resolveAssetsDir(), assetFile), "utf8");
+  if (studyKey) html = html.replace('<body data-study="">', `<body data-study="${studyKey}">`);
   return htmlResponse(request.method === "HEAD" ? "" : html, 200);
 }

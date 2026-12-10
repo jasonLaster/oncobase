@@ -21,16 +21,21 @@ describe("oncobase.io/trial password-gated preview", () => {
     expect(res.headers.get("cache-control")).toContain("no-store");
     const html = await res.text();
     expect(html).toContain('name="password"');
-    expect(html).toContain("The <em>Full Picture</em> Study");
-    expect(html).not.toContain("$50,000 Personal Testing Fund");
+    expect(html).toContain("Healthier <em>Clarity</em> Studies");
+    expect(html).not.toContain("Clarity-<em>ctDNA</em>");
   });
 
-  it("gates /trial/vendors and preserves next=/trial/vendors", async () => {
-    const res = await handleMarketingRequest(marketingReq("/trial/vendors"), { distDir: "/nonexistent" });
-    expect(res.status).toBe(200);
-    const html = await res.text();
-    expect(html).toContain('name="next" value="/trial/vendors"');
-    expect(html).not.toContain("Personalis");
+  it("gates study pages and preserves next for each", async () => {
+    for (const page of ["/trial/vendors", "/trial/maximus", "/trial/ctdna", "/trial/single-cell"]) {
+      const res = await handleMarketingRequest(marketingReq(page), { distDir: "/nonexistent" });
+      expect(res.status).toBe(200);
+      const html = await res.text();
+      expect(html).toContain(`name="next" value="${page}"`);
+      expect(html).not.toContain("Personalis");
+      expect(html).not.toContain("STUDIES");
+    }
+    const unknown = await handleMarketingRequest(marketingReq("/trial/not-a-study"), { distDir: "/nonexistent" });
+    expect(unknown.status).toBe(404);
   });
 
   it("blocks /trial/images/* without a valid cookie", async () => {
@@ -69,35 +74,52 @@ describe("oncobase.io/trial password-gated preview", () => {
     expect(setCookie).toContain("Secure");
     const cookieHeader = setCookie.split(";")[0]!;
 
-    const mainRes = await handleMarketingRequest(
-      marketingReq("/trial", { headers: { cookie: cookieHeader } }),
-      { distDir: "/nonexistent" },
-    );
+    const get = (page: string) =>
+      handleMarketingRequest(marketingReq(page, { headers: { cookie: cookieHeader } }), { distDir: "/nonexistent" });
+
+    // Umbrella page: four Clarity studies plus Clarity-Maximus, enrollment through a Healthier profile.
+    const mainRes = await get("/trial");
     expect(mainRes.status).toBe(200);
     const mainHtml = await mainRes.text();
-    expect(mainHtml).toContain("$50,000 Personal Testing Fund");
-    expect(mainHtml).toContain("/trial/vendors");
-    expect(mainHtml).toContain("/trial/images/case-1-ctdna.jpg");
-    expect(mainHtml).toContain("Every test starts with a question.");
-    expect(mainHtml).toContain("Eight ways patients use their $50,000 fund.");
-    expect(mainHtml.match(/class="story-card"/g)?.length).toBe(8);
+    expect(mainHtml).toContain('<body data-study="">');
+    for (const slug of ["ctdna", "organoids", "proteomics", "single-cell", "maximus"]) {
+      expect(mainHtml).toContain(`href="/trial/${slug}"`);
+    }
+    expect(mainHtml.match(/class="study-card( wide)?"/g)?.length).toBe(5);
+    expect(mainHtml).toContain("Create your Healthier profile");
+    expect(mainHtml).toContain("Why it's free: every test starts with a question.");
+    expect(mainHtml).not.toContain('id="apply-form"');
+    expect(mainHtml).not.toContain("/trial/vendors");
     expect(mainHtml).not.toMatch(/at-home|mobile phlebotomy/i);
-    expect(mainHtml).not.toContain("budget-builder");
-    expect(mainHtml).not.toContain("case-9-vaccine");
-    expect(mainHtml).toContain("I'm an oncologist. How does the study work with my practice?");
-    for (const image of ["case-7-spatial.jpg", "case-8-functional.jpg", "case-10-biopsy.jpg"]) {
-      expect(mainHtml).toContain(`/trial/images/${image}`);
-      const res = await handleMarketingRequest(
-        marketingReq(`/trial/images/${image}`, { headers: { cookie: cookieHeader } }),
-        { distDir: "/nonexistent" },
-      );
+    expect(mainHtml).toContain("I'm an oncologist. How do the studies work with my practice?");
+
+    // Each Clarity study page is index.html stamped with its study key.
+    for (const slug of ["ctdna", "organoids", "proteomics", "single-cell"]) {
+      const res = await get(`/trial/${slug}`);
       expect(res.status).toBe(200);
+      expect(await res.text()).toContain(`<body data-study="${slug}">`);
     }
 
-    const vendorsRes = await handleMarketingRequest(
-      marketingReq("/trial/vendors", { headers: { cookie: cookieHeader } }),
-      { distDir: "/nonexistent" },
-    );
+    // Clarity-Maximus keeps the original $50k study, case studies, and vendor directory.
+    const maxRes = await get("/trial/maximus");
+    expect(maxRes.status).toBe(200);
+    const maxHtml = await maxRes.text();
+    expect(maxHtml).toContain("$50,000 Personal Testing Fund");
+    expect(maxHtml).toContain("Clarity-Maximus");
+    expect(maxHtml).not.toMatch(/Full Picture Study/);
+    expect(maxHtml).toContain("Eight ways patients use their $50,000 fund.");
+    expect(maxHtml.match(/class="story-card"/g)?.length).toBe(8);
+    expect(maxHtml).toContain("/trial/vendors");
+    expect(maxHtml).toContain('data-enroll="signup"');
+    expect(maxHtml).not.toContain('id="apply-form"');
+    expect(maxHtml).not.toContain("case-9-vaccine");
+    expect(maxHtml.match(/40% partner discount/g)?.length).toBe(4);
+    for (const image of ["case-7-spatial.jpg", "case-8-functional.jpg", "case-10-biopsy.jpg"]) {
+      expect(maxHtml).toContain(`/trial/images/${image}`);
+      expect((await get(`/trial/images/${image}`)).status).toBe(200);
+    }
+
+    const vendorsRes = await get("/trial/vendors");
     expect(vendorsRes.status).toBe(200);
     const vendorsHtml = await vendorsRes.text();
     expect(vendorsHtml).toContain("Personalis");
@@ -105,8 +127,8 @@ describe("oncobase.io/trial password-gated preview", () => {
     expect(vendorsHtml).toContain("uEXPLORER");
     expect(vendorsHtml).toContain("Immune Monitoring");
     expect(vendorsHtml).not.toContain("vs. $8,250 list");
-    expect(mainHtml).not.toContain("Up to 65% Off");
-    expect(mainHtml.match(/40% partner discount/g)?.length).toBe(4);
+    expect(maxHtml).not.toContain("Up to 65% Off");
+    expect(vendorsHtml).toContain("/trial/maximus");
     expect(vendorsHtml).toContain('id="join-form"');
     for (const removed of ["Kernis", "Serova", "PathAI", "Ataraxis", "HistoWiz", "Valius", "Noetik", "Palitra"]) {
       expect(vendorsHtml).not.toContain(removed);
