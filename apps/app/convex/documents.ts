@@ -869,9 +869,17 @@ async function retirementState(ctx: AnyCtx, site: SiteCtx, path: string, selecte
     const doc = await findDocumentMetadata(ctx, site, slug);
     return doc && !doc.deletedAt ? "remove" : "absent";
   }
-  const row = await findAssetByPath(ctx, asset!.startsWith("pdf:") ? "pdfAssets" : "fileAssets", site, path);
+  const row = await findAssetByPath(ctx, asset.startsWith("pdf:") ? "pdfAssets" : "fileAssets", site, path);
+  return assetRetirementState(ctx, site, row, selected, retiring, referenced);
+}
+
+async function assetRetirementState(
+  ctx: AnyCtx, site: SiteCtx, row: Doc<"pdfAssets"> | Doc<"fileAssets"> | null,
+  selected: Set<string>, retiring: Set<string>, referenced: Set<string>,
+) {
   if (!row || row.deletedAt) return "absent";
   if (!row.ownerSlugs) return "unknown";
+  const { path } = row;
   if (referenced.has(path)) return "owned";
   const owners = new Set([assetPathToSiblingSlug(path), ...row.ownerSlugs]);
   for (const owner of owners) {
@@ -904,8 +912,9 @@ export const retireBatch = mutation({
   handler: async (ctx, { siteSlug, runId, paths }) => {
     const site = await requireSite(ctx, siteSlug);
     const scope = site.site?.publishScope;
+    const allowed = new Set(scope?.retire?.paths);
     if (!assertPublishRun(site.site, runId) || !scope?.retire || !paths.length || paths.length > 8 ||
-        paths.some(path => !scope.retire!.paths.includes(path))) {
+        paths.some(path => !allowed.has(path))) {
       throw new Error("Publish conflict: retirement outside the declared scope");
     }
     const selected = new Set(scope.documents), referenced = new Set(scope.retire.referenced);
@@ -916,11 +925,11 @@ export const retireBatch = mutation({
         if (!doc || doc.deletedAt) throw new Error("Publish conflict: retirement document changed");
         await patchDocument(ctx, doc, { deletedAt: Date.now(), embedding: undefined, embeddingHash: undefined });
       } else {
-        if (await retirementState(ctx, site, path, selected, new Set(), referenced) !== "remove") {
+        const row = await findAssetByPath(ctx, asset.startsWith("pdf:") ? "pdfAssets" : "fileAssets", site, path);
+        if (!row || await assetRetirementState(ctx, site, row, selected, new Set(), referenced) !== "remove") {
           throw new Error("Publish conflict: retirement asset changed or still owned");
         }
-        const row = await findAssetByPath(ctx, asset!.startsWith("pdf:") ? "pdfAssets" : "fileAssets", site, path);
-        await ctx.db.patch(row!._id, { deletedAt: Date.now() });
+        await ctx.db.patch(row._id, { deletedAt: Date.now() });
       }
       await recordPublishChange(ctx, site.site, true, slug, asset);
     }

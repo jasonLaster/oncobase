@@ -104,5 +104,5 @@ test("CLI retires alone or after verified uploads, fails closed and releases the
     expect(calls).toEqual(["scoped/begin", "scoped/abort"]);
     expect((await run("--dry-run")).code).toBe(1);
     expect(calls).toEqual([]);
-  } finally { server.stop(true); fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally { await server.stop(true); fs.rmSync(dir, { recursive: true, force: true }); }
 }, 20000);

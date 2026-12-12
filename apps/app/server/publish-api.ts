@@ -432,9 +432,9 @@ async function applyRetirement(
   // Documents first. Even a partial failure must never strand a live owner.
   const documents = paths.filter(path => retirementKey(path).slug !== undefined);
   const assets = paths.filter(path => retirementKey(path).asset !== undefined);
+  if (paths.length) await renewPublishLease(client, siteSlug, runId);
   for (const group of [documents, assets]) {
     for (let i = 0; i < group.length; i += 8) {
-      await renewPublishLease(client, siteSlug, runId);
       const batch = group.slice(i, i + 8);
       const changed = await client.mutation(api.documents.retireBatch, { siteSlug, runId, paths: batch });
       if (changed !== batch.length) throw new Error("Incomplete retirement batch");
