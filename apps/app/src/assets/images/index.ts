@@ -60,34 +60,6 @@ import parpSyntheticLethalityDark768Avif from "./parp-synthetic-lethality-dark-7
 import parpSyntheticLethalityDark768Webp from "./parp-synthetic-lethality-dark-768.webp";
 import parpSyntheticLethalityDark1152Avif from "./parp-synthetic-lethality-dark-1152.avif";
 import parpSyntheticLethalityDark1152Webp from "./parp-synthetic-lethality-dark-1152.webp";
-import readerDesktopLight640Avif from "./reader-desktop-light-640.avif";
-import readerDesktopLight640Webp from "./reader-desktop-light-640.webp";
-import readerDesktopLight960Avif from "./reader-desktop-light-960.avif";
-import readerDesktopLight960Webp from "./reader-desktop-light-960.webp";
-import readerDesktopLight1400Avif from "./reader-desktop-light-1400.avif";
-import readerDesktopLight1400Webp from "./reader-desktop-light-1400.webp";
-import readerDesktopLight1800Avif from "./reader-desktop-light-1800.avif";
-import readerDesktopLight1800Webp from "./reader-desktop-light-1800.webp";
-import readerDesktopDark640Avif from "./reader-desktop-dark-640.avif";
-import readerDesktopDark640Webp from "./reader-desktop-dark-640.webp";
-import readerDesktopDark960Avif from "./reader-desktop-dark-960.avif";
-import readerDesktopDark960Webp from "./reader-desktop-dark-960.webp";
-import readerDesktopDark1400Avif from "./reader-desktop-dark-1400.avif";
-import readerDesktopDark1400Webp from "./reader-desktop-dark-1400.webp";
-import readerDesktopDark1800Avif from "./reader-desktop-dark-1800.avif";
-import readerDesktopDark1800Webp from "./reader-desktop-dark-1800.webp";
-import readerMobileLight240Avif from "./reader-mobile-light-240.avif";
-import readerMobileLight240Webp from "./reader-mobile-light-240.webp";
-import readerMobileLight420Avif from "./reader-mobile-light-420.avif";
-import readerMobileLight420Webp from "./reader-mobile-light-420.webp";
-import readerMobileLight600Avif from "./reader-mobile-light-600.avif";
-import readerMobileLight600Webp from "./reader-mobile-light-600.webp";
-import readerMobileDark240Avif from "./reader-mobile-dark-240.avif";
-import readerMobileDark240Webp from "./reader-mobile-dark-240.webp";
-import readerMobileDark420Avif from "./reader-mobile-dark-420.avif";
-import readerMobileDark420Webp from "./reader-mobile-dark-420.webp";
-import readerMobileDark600Avif from "./reader-mobile-dark-600.avif";
-import readerMobileDark600Webp from "./reader-mobile-dark-600.webp";
 import diagnosticsTimelineLight600Avif from "./diagnostics-timeline-light-600.avif";
 import diagnosticsTimelineLight600Webp from "./diagnostics-timeline-light-600.webp";
 import diagnosticsTimelineLight1192Avif from "./diagnostics-timeline-light-1192.avif";
@@ -143,18 +115,6 @@ export const images = {
     height: 768,
     light: { avif: `${parpSyntheticLethalityLight480Avif} 480w, ${parpSyntheticLethalityLight768Avif} 768w, ${parpSyntheticLethalityLight1152Avif} 1152w`, webp: `${parpSyntheticLethalityLight480Webp} 480w, ${parpSyntheticLethalityLight768Webp} 768w, ${parpSyntheticLethalityLight1152Webp} 1152w`, fallback: parpSyntheticLethalityLight768Webp },
     dark: { avif: `${parpSyntheticLethalityDark480Avif} 480w, ${parpSyntheticLethalityDark768Avif} 768w, ${parpSyntheticLethalityDark1152Avif} 1152w`, webp: `${parpSyntheticLethalityDark480Webp} 480w, ${parpSyntheticLethalityDark768Webp} 768w, ${parpSyntheticLethalityDark1152Webp} 1152w`, fallback: parpSyntheticLethalityDark768Webp },
-  },
-  "reader-desktop": {
-    width: 1800,
-    height: 1197,
-    light: { avif: `${readerDesktopLight640Avif} 640w, ${readerDesktopLight960Avif} 960w, ${readerDesktopLight1400Avif} 1400w, ${readerDesktopLight1800Avif} 1800w`, webp: `${readerDesktopLight640Webp} 640w, ${readerDesktopLight960Webp} 960w, ${readerDesktopLight1400Webp} 1400w, ${readerDesktopLight1800Webp} 1800w`, fallback: readerDesktopLight960Webp },
-    dark: { avif: `${readerDesktopDark640Avif} 640w, ${readerDesktopDark960Avif} 960w, ${readerDesktopDark1400Avif} 1400w, ${readerDesktopDark1800Avif} 1800w`, webp: `${readerDesktopDark640Webp} 640w, ${readerDesktopDark960Webp} 960w, ${readerDesktopDark1400Webp} 1400w, ${readerDesktopDark1800Webp} 1800w`, fallback: readerDesktopDark960Webp },
-  },
-  "reader-mobile": {
-    width: 600,
-    height: 1301,
-    light: { avif: `${readerMobileLight240Avif} 240w, ${readerMobileLight420Avif} 420w, ${readerMobileLight600Avif} 600w`, webp: `${readerMobileLight240Webp} 240w, ${readerMobileLight420Webp} 420w, ${readerMobileLight600Webp} 600w`, fallback: readerMobileLight420Webp },
-    dark: { avif: `${readerMobileDark240Avif} 240w, ${readerMobileDark420Avif} 420w, ${readerMobileDark600Avif} 600w`, webp: `${readerMobileDark240Webp} 240w, ${readerMobileDark420Webp} 420w, ${readerMobileDark600Webp} 600w`, fallback: readerMobileDark420Webp },
   },
   "diagnostics-timeline": {
     width: 1192,

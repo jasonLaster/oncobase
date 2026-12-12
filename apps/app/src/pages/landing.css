@@ -1,5 +1,5 @@
 /* The wiki's own palette (indigo on neutral grays, deep navy in dark), so the
-   public pages and the reader never clash. .lp-oncobase tints a region. */
+   public pages and the reader never clash. */
 .landing-page {
   --lp-ink: #1a1a2e;
   --lp-muted: #5b6072;
@@ -29,12 +29,6 @@
   overflow: clip;
   -webkit-font-smoothing: antialiased;
 }
-.lp-oncobase {
-  --lp-page: #f5f6ff;
-  --lp-panel: #eef0ff;
-  --lp-soft: #e0e5ff;
-  --lp-line: #dadff5;
-}
 .dark .landing-page {
   --lp-ink: #ececf4;
   --lp-muted: #a0a4b8;
@@ -50,13 +44,6 @@
   --lp-shadow: 0 0 0;
   color-scheme: dark;
 }
-.dark .landing-page .lp-oncobase {
-  --lp-page: #12122a;
-  --lp-panel: #15152e;
-  --lp-soft: #23224e;
-  --lp-line: #2a2a4a;
-}
-
 .landing-page *,
 .landing-page *::before,
 .landing-page *::after {
@@ -234,16 +221,8 @@
     color 240ms ease,
     border-color 240ms ease;
 }
-.lp-header-shell[data-tone="oncobase"] {
-  --lp-header-bg: #eef0ff;
-  --lp-line: #dadff5;
-}
 .dark .landing-page .lp-header-shell {
   --lp-header-bg: #161625;
-}
-.dark .landing-page .lp-header-shell[data-tone="oncobase"] {
-  --lp-header-bg: #15152e;
-  --lp-line: #2a2a4a;
 }
 .lp-header-actions {
   display: flex;
@@ -255,16 +234,6 @@
 .lp-hero {
   position: relative;
   isolation: isolate;
-  padding: 88px 0 80px;
-  background:
-    radial-gradient(ellipse at 0% 20%, #e0e7ff99, transparent 55%),
-    radial-gradient(ellipse at 100% 45%, #ede9fe80, transparent 50%),
-    var(--lp-page);
-}
-.dark .landing-page .lp-hero {
-  background:
-    radial-gradient(ellipse at 0% 20%, #2b2a6a66, transparent 55%),
-    var(--lp-page);
 }
 .lp-village-texture {
   position: absolute;
@@ -290,19 +259,6 @@
   right: -140px;
   transform: rotate(180deg);
 }
-.lp-hero-inner {
-  text-align: center;
-}
-.landing-page .lp-hero h1 {
-  font-size: clamp(48px, 6.6vw, 88px);
-  font-weight: 600;
-  line-height: 1.02;
-  letter-spacing: -0.045em;
-  white-space: nowrap;
-}
-.lp-hero h1 > span {
-  color: var(--lp-accent);
-}
 .landing-page .lp-hero-description {
   max-width: 640px;
   margin: 26px auto 0;
@@ -313,17 +269,6 @@
 .lp-hero-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 14px 28px;
-  margin-top: 34px;
-}
-.lp-product-shots {
-  position: relative;
-  max-width: 1000px;
-  margin: 64px auto 0;
-  padding: 0 6% 52px 0;
-  text-align: left;
 }
 .lp-browser {
   overflow: hidden;
@@ -334,48 +279,13 @@
     0 10px 24px -14px rgb(var(--lp-shadow) / 0.3),
     0 40px 90px -40px rgb(var(--lp-shadow) / 0.45);
 }
-.lp-browser-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--lp-line);
-  background: var(--lp-panel);
-}
-.lp-browser-bar i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--lp-line);
-}
-.lp-browser-bar span {
-  margin: auto;
-  padding-right: 40px;
-  color: var(--lp-muted);
-  font-size: 12px;
-}
 .lp-browser img,
-.lp-phone img,
-.lp-feature-image img,
 .lp-guide img,
 .lp-screenshot img {
   display: block;
   width: 100%;
   height: auto;
 }
-.lp-phone {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 21%;
-  overflow: hidden;
-  border: 6px solid #1a1a2e;
-  border-radius: 28px;
-  background: #000;
-  box-shadow: 0 30px 60px -24px rgb(0 0 0 / 0.5);
-}
-
 /* Story */
 .lp-story {
   padding-block: 104px;
@@ -464,12 +374,6 @@
 .lp-feature-wide .lp-feature-copy p {
   margin-top: 0;
 }
-.lp-feature-reverse {
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-}
-.lp-feature-reverse > .lp-feature-copy {
-  order: 2;
-}
 .landing-page .lp-feature-copy p {
   margin-top: 16px;
   color: var(--lp-muted);
@@ -478,13 +382,6 @@
 }
 .lp-feature-copy .lp-text-link {
   margin-top: 14px;
-}
-.lp-feature-image {
-  overflow: hidden;
-  border: 1px solid var(--lp-line);
-  border-radius: 14px;
-  background: var(--lp-card);
-  box-shadow: 0 24px 60px -36px rgb(var(--lp-shadow) / 0.35);
 }
 .lp-card-pair {
   display: grid;
@@ -788,22 +685,17 @@
   font-size: 14px;
 }
 
-/* Educational content: a notebook of dots, with a few doodles beside the heading */
+/* Educational content: a notebook of dots */
 .lp-education {
   position: relative;
   isolation: isolate;
 }
-.lp-edu-texture {
+.lp-education::before {
+  content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  overflow: clip;
   pointer-events: none;
-  color: var(--lp-accent);
-}
-.lp-edu-dots {
-  position: absolute;
-  inset: 0;
   background: radial-gradient(
       circle,
       color-mix(in srgb, var(--lp-accent) 34%, transparent) 1.2px,
@@ -819,28 +711,6 @@
     transparent
   );
 }
-.lp-edu-doodles {
-  position: absolute;
-  top: 92px;
-  right: max(24px, calc(50% - 560px));
-  width: 360px;
-  height: 230px;
-  opacity: 0.5;
-}
-.lp-doodle {
-  position: absolute;
-  height: auto;
-  overflow: visible;
-}
-.lp-doodle-spark {
-  opacity: 0.8;
-}
-@media (max-width: 900px) {
-  .lp-edu-doodles {
-    display: none;
-  }
-}
-
 /* Educational content */
 #education h2 > span {
   display: block;
@@ -893,58 +763,6 @@
   display: block;
   color: var(--lp-muted);
   font-size: 15px;
-}
-
-/* Oncobase */
-.lp-platform {
-  padding-block: 104px;
-  border-block: 1px solid var(--lp-line);
-  background: var(--lp-panel);
-  color: var(--lp-ink);
-}
-.lp-platform-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 72px;
-}
-.lp-platform .lp-oncobase-brand {
-  gap: 12px;
-  font-size: 34px;
-}
-.lp-platform .lp-brand-mark {
-  width: 42px;
-  height: 42px;
-}
-.lp-platform .lp-brand-mark svg {
-  width: 26px;
-  height: 26px;
-}
-.landing-page .lp-platform h2 {
-  margin-top: 24px;
-}
-.landing-page .lp-platform-copy p {
-  color: var(--lp-muted);
-  font-size: 18px;
-  line-height: 1.7;
-}
-.landing-page .lp-platform-copy p + p {
-  margin-top: 14px;
-}
-.lp-platform-copy p a {
-  color: var(--lp-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.lp-platform-copy p a:hover {
-  color: var(--lp-accent);
-}
-.lp-platform-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 24px;
-  margin-top: 26px;
 }
 
 /* Password form */
@@ -1156,28 +974,6 @@
   width: 27px;
   height: 27px;
 }
-.lp-footer-platform {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--lp-ink);
-}
-.lp-footer-platform > span {
-  color: var(--lp-muted);
-  font-size: 13px;
-}
-.lp-footer-platform .lp-oncobase-brand {
-  min-height: 44px;
-  font-size: 18px;
-}
-.lp-footer-platform .lp-brand-mark {
-  width: 26px;
-  height: 26px;
-}
-.lp-footer-platform .lp-brand-mark svg {
-  width: 16px;
-  height: 16px;
-}
 .lp-footer-note {
   display: flex;
   flex-wrap: wrap;
@@ -1192,26 +988,6 @@
   min-height: 44px;
   color: var(--lp-ink);
 }
-.landing-page .lp-footer-credit {
-  flex-basis: 100%;
-  color: var(--lp-muted);
-  font-size: 13px;
-}
-.lp-footer-credit a {
-  display: inline-block;
-  min-height: 44px;
-  padding-block: 12px;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-@media (min-width: 1600px) {
-  .lp-hero {
-    padding-top: 104px;
-  }
-}
 @media (max-width: 900px) {
   .lp-container {
     width: calc(100% - 48px);
@@ -1220,8 +996,7 @@
   .lp-feature-wide .lp-feature-copy,
   .lp-card-pair,
   .lp-demo-pair,
-  .lp-story-inner,
-  .lp-platform-inner {
+  .lp-story-inner {
     grid-template-columns: minmax(0, 1fr);
   }
   .lp-feature {
@@ -1233,13 +1008,7 @@
   .lp-feature-wide .lp-feature-copy p {
     margin-top: 16px;
   }
-  .lp-feature-reverse > .lp-feature-copy {
-    order: 0;
-  }
   .lp-story-inner {
-    gap: 32px;
-  }
-  .lp-platform-inner {
     gap: 32px;
   }
 }
@@ -1254,48 +1023,9 @@
     width: 28px;
     height: 28px;
   }
-  .lp-hero {
-    padding: 52px 0 64px;
-  }
-  .landing-page .lp-hero h1 {
-    font-size: clamp(30px, 9.6vw, 54px);
-    letter-spacing: -0.04em;
-  }
-  .landing-page .lp-hero-description {
-    margin-top: 20px;
-    font-size: 17px;
-  }
-  .lp-hero-actions {
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 28px;
-  }
   .lp-hero-actions .lp-button {
     width: 100%;
     max-width: 360px;
-  }
-  .lp-product-shots {
-    margin-top: 40px;
-    padding: 0 12% 40px 0;
-  }
-  .lp-browser-bar {
-    height: 26px;
-    padding: 0 10px;
-  }
-  .lp-browser-bar i {
-    width: 7px;
-    height: 7px;
-  }
-  .lp-browser-bar span {
-    font-size: 12px;
-  }
-  .lp-phone {
-    width: 30%;
-    border-width: 4px;
-    border-radius: 18px;
-  }
-  .lp-story {
-    padding-block: 64px;
   }
   .lp-story-copy {
     font-size: 17px;
@@ -1364,12 +1094,6 @@
   }
   .lp-guide figcaption {
     padding: 12px 16px 16px;
-  }
-  .lp-platform {
-    padding-block: 72px;
-  }
-  .lp-platform .lp-oncobase-brand {
-    font-size: 30px;
   }
   .lp-footer {
     flex-direction: column;

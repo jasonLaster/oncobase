@@ -85,14 +85,13 @@ function Paths() {
     <section className="ft-group lp-container" id="paths" aria-labelledby="paths-title">
       <div className="lp-section-heading">
         <h2 id="paths-title">Pick the simplest thing that works.</h2>
-        <p>Most people don’t need Oncobase, and we’ll say so. Here is how to tell which kind of person you are.</p>
+        <p>Most people don’t need Oncobase. Start with what you need to share.</p>
       </div>
       <div className="oh-paths">
         <article>
           <h3>You just need notes.</h3>
           <p>
-            Start with Notion to share with family today, or Obsidian to keep everything private on your own computer.
-            Both are good enough for most people.
+            Try Notion for sharing with family or Obsidian for notes on your computer.
           </p>
           <a className="lp-text-link" href="/compare#choose">
             Compare the options <ArrowRight size={15} />
@@ -131,16 +130,11 @@ function Agents() {
           <Bot aria-hidden="true" className="oh-heading-icon" size={30} /> Made for you and your agent.
         </h2>
         <p>
-          Have your agent build your own knowledge base with the Oncobase CLI, or have it borrow from the code while it
-          builds yours. Point it at these plain-text pages and it can see everything Oncobase does.
+          Give your agent these plain-text guides to set up a site with the Oncobase CLI or reuse individual components.
         </p>
       </div>
-      <pre className="ft-code" tabIndex={0}>
-        {`/features.md    every feature, where it lives, and how to call it
-/compare.md     how Oncobase compares, and what to reuse
-/llms.txt       the short index`}
-      </pre>
       <p className="oh-links">
+        <a className="lp-text-link" href="/llms.txt">Read llms.txt <ArrowRight size={15} /></a>
         <a className="lp-text-link" href="/features.md">
           Read features.md <ArrowRight size={15} />
         </a>
@@ -158,13 +152,8 @@ function Story() {
       <div className="lp-section-heading">
         <h2 id="story-title">Built by a family going through it.</h2>
         <p>
-          When Diana was diagnosed with triple-negative breast cancer, we built a knowledge base for her records, scans,
-          and research so everyone helping her could work from the same page. Oncobase is that site, made open source so
-          anyone can take control of their care. It was inspired by{" "}
-          <a href="https://osteosarc.com/" {...external}>
-            Sid Sijbrandij’s osteosarc.com
-          </a>
-          , where he openly shares the data from his own cancer journey.
+          When Diana was diagnosed with triple-negative breast cancer, we built a place for everyone helping us
+          to read her records and discuss the research. We opened the code so other families could do the same.
         </p>
         <a className="lp-text-link" href={dianaUrl("/")}>
           See Diana’s knowledge base <ArrowRight size={16} />

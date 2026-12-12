@@ -10,7 +10,6 @@ import {
   Users,
 } from "lucide-react";
 import { useResolvedWikiTheme } from "../PublicThemeControl";
-import { images } from "../assets/images";
 import type { ResponsiveImageSet } from "../assets/images/types";
 import { DianaMark } from "./LandingBrands";
 import { signInHref } from "./sign-in";
@@ -75,37 +74,6 @@ export function PrivateLink({
     <a className={className} href={signInHref(path)}>
       {children}
     </a>
-  );
-}
-
-export function ProductShots() {
-  return (
-    <div className="lp-product-shots">
-      <figure className="lp-browser">
-        <div className="lp-browser-bar" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <span>diana-tnbc.com</span>
-        </div>
-        {/* The landing page's LCP element at phone and desktop widths. */}
-        <ResponsiveImage
-          image={images["reader-desktop"]}
-          sizes="(max-width: 1080px) 88vw, 940px"
-          fetchPriority="high"
-          decoding="async"
-          alt="Diana’s knowledge base on a laptop, open to the Reading a tumor report guide with the page list beside it"
-        />
-      </figure>
-      <figure className="lp-phone">
-        <ResponsiveImage
-          image={images["reader-mobile"]}
-          sizes="(max-width: 700px) 28vw, 210px"
-          decoding="async"
-          alt="The same guide on a phone"
-        />
-      </figure>
-    </div>
   );
 }
 

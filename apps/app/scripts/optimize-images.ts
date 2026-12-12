@@ -47,10 +47,6 @@ const IMAGES: ImageSpec[] = [
   { name: "omics-layers", ...ILLUSTRATION },
   { name: "ctdna-mailroom", ...ILLUSTRATION },
   { name: "parp-synthetic-lethality", ...ILLUSTRATION },
-  // Landing hero laptop screenshot (1800×1197). Displayed at 313 px (phone), 677 px (tablet), 931 px (desktop).
-  { name: "reader-desktop", ...SCREENSHOT, themes: ["light", "dark"], widths: [640, 960, 1400, 1800] },
-  // Landing hero phone screenshot (600×1301). Displayed at 99 px (phone) and 198 px (desktop).
-  { name: "reader-mobile", ...SCREENSHOT, themes: ["light", "dark"], widths: [240, 420, 600] },
   // Features page cards (1192×640). Displayed at 356 px (phone) and 544 px (desktop).
   { name: "diagnostics-timeline", ...SCREENSHOT, themes: ["light", "dark"], widths: [600, 1192] },
   { name: "dicom-viewer", ...SCREENSHOT, themes: null, widths: [600, 1192] },

@@ -1,5 +1,5 @@
 import { ArrowRight, GitBranch, Menu } from "lucide-react";
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PublicThemeControl } from "../PublicThemeControl";
 import { DianaBrand, OncobaseBrand } from "./LandingBrands";
 import { REPO_URL } from "./site";
@@ -54,20 +54,15 @@ const primaryPages: { id: PublicPage; href: string; label: string }[] = [
  *   sections hide on narrow screens, where the page is short enough to scroll.
  */
 export function PublicHeader({
-  ref,
   brand = "oncobase",
   action = "github",
-  tone = "diana",
   current,
   navLabel,
   items,
 }: {
-  ref?: Ref<HTMLElement>;
   /** Diana's knowledge base (the landing page) or Oncobase (features and compare). */
   brand?: "diana" | "oncobase";
   action?: "github" | "sign-in";
-  /** The landing page tints the header while the Oncobase band is under it. */
-  tone?: "diana" | "oncobase";
   current?: PublicPage;
   navLabel: string;
   items: readonly (readonly [string, string])[];
@@ -104,7 +99,7 @@ export function PublicHeader({
   );
   if (brand === "diana") {
     return (
-      <header className="lp-header-shell ft-header" data-tone={tone} ref={ref}>
+      <header className="lp-header-shell ft-header">
         <div className="ft-primary ft-single lp-container">
           <a className="lp-brand" href="/" aria-label="Diana TNBC home">
             <DianaBrand />
@@ -159,7 +154,7 @@ export function PublicHeader({
     </>
   );
   return (
-    <header className="lp-header-shell ft-header" data-tone={tone} ref={ref}>
+    <header className="lp-header-shell ft-header">
       <div className="ft-primary lp-container">
         <a className="lp-brand" href="/" aria-label="Oncobase home">
           <OncobaseBrand />

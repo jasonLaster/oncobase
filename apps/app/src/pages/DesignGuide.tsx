@@ -39,14 +39,12 @@ export default function DesignGuide() {
       <main className="lp-container dg" id="guide">
         <h1>Design guide</h1>
         <p>
-          Two sites share a toolkit. Oncobase shows families how the software works. Diana’s site shares one
-          family’s experience and invites anyone to learn alongside them.
+          Oncobase explains the software. Diana’s site tells a family’s story.
         </p>
         <section id="identity">
           <h2>01 · Identity and color</h2>
           <p>
-            Use the theme switch above to check both palettes. Reserve indigo for links, emphasis and the
-            primary action. Use muted ink for supporting text.
+            Switch themes to compare palettes. Use indigo for actions and emphasis, muted ink for supporting text.
           </p>
           <div className="dg-pair">
             <article className="ob-home">
@@ -101,22 +99,10 @@ export default function DesignGuide() {
         <section>
           <h2>04 · Before shipping</h2>
           <ul>
-            <li>
-              Check 375, 393, 768 and 1440 pixels in both themes. Keep the home header to one row and actions
-              at least 44 pixels tall.
-            </li>
-            <li>
-              Use 16–20 pixel body text and short paragraphs. Check that the example is readable on a phone
-              without zooming.
-            </li>
-            <li>
-              Tab through every action. Verify visible focus, menu dismissal and the source disclosure with a
-              keyboard.
-            </li>
-            <li>
-              Open public links signed out. Confirm private links lead to sign-in and examples contain no
-              personal records.
-            </li>
+            <li>Test both themes at 375, 393, 768 and 1440 pixels. Keep home headers to one row and actions at least 44 pixels tall.</li>
+            <li>Use 16–20 pixel body text. Check phone legibility without zoom.</li>
+            <li>Check keyboard focus, menu dismissal and source disclosure.</li>
+            <li>Test links signed out. Keep personal records out of examples.</li>
           </ul>
           <p>When a pattern changes, update its shared component and the example here in the same change.</p>
           <a

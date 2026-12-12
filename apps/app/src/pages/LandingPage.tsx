@@ -2,7 +2,7 @@ import { LANDING_TITLE } from "../special-route-metadata";
 import { useEffect } from "react";
 import { ArrowRight, Heart, LockKeyhole } from "lucide-react";
 import { GuideFigure, KnowledgeBaseContents, PrivateLink, ResponsiveImage } from "./LandingShowcase";
-import { DianaBrand, EducationTexture } from "./LandingBrands";
+import { DianaBrand } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
 import { oncobaseUrl } from "../site-links";
 import { images } from "../assets/images";
@@ -167,7 +167,6 @@ const educationGuides = [
 function Education() {
   return (
     <section className="lp-education" id="education" aria-labelledby="education-title">
-      <EducationTexture />
       <div className="lp-section lp-section-end lp-container">
         <div className="lp-section-heading">
           <h2 id="education-title">
