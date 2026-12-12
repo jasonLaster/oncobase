@@ -12,6 +12,7 @@ import {
 } from "./lib/serviceFunctions";
 import { requireSite, rowBelongsToSite, type SiteCtx } from "./lib/site";
 import { invalidateManifest } from "./lib/manifestRevision";
+import { retirementKey } from "./lib/publishRetirement";
 import { assertPublishRun, recordPublishChange } from "./lib/publishRun";
 import { assetPathToSiblingSlug, hasCompleteAssetVisibility } from "./lib/assetVisibility";
 import {
@@ -857,6 +858,73 @@ export const bulkSetContentHash = mutation({
     }
     if (patched && !ownedRun) await recordPublishChange(ctx, site.site, false);
     return { patched, alreadyMatching, missing };
+  },
+});
+
+// Project the post-publish owner set during planning. At write time documents
+// have already been retired, so check every owner against live rows again.
+async function retirementState(ctx: AnyCtx, site: SiteCtx, path: string, selected: Set<string>, retiring: Set<string>, referenced: Set<string>) {
+  const { slug, asset } = retirementKey(path);
+  if (slug !== undefined) {
+    const doc = await findDocumentMetadata(ctx, site, slug);
+    return doc && !doc.deletedAt ? "remove" : "absent";
+  }
+  const row = await findAssetByPath(ctx, asset!.startsWith("pdf:") ? "pdfAssets" : "fileAssets", site, path);
+  if (!row || row.deletedAt) return "absent";
+  if (!row.ownerSlugs) return "unknown";
+  if (referenced.has(path)) return "owned";
+  const owners = new Set([assetPathToSiblingSlug(path), ...row.ownerSlugs]);
+  for (const owner of owners) {
+    if (selected.has(owner)) return "owned";
+    if (retiring.has(owner)) continue;
+    const doc = await findDocumentMetadata(ctx, site, owner);
+    if (doc && !doc.deletedAt) return "owned";
+  }
+  return "remove";
+}
+
+export const retirementPlan = query({
+  args: {
+    siteSlug: v.string(), paths: v.array(v.string()), selected: v.array(v.string()),
+    retiring: v.array(v.string()), referenced: v.array(v.string()),
+  },
+  handler: async (ctx, { siteSlug, paths, selected, retiring, referenced }) => {
+    if (paths.length > 16 || selected.length > 1000 || retiring.length > 2048 || referenced.length > 16) {
+      throw new Error("Retirement plan batch exceeds limit");
+    }
+    const site = await requireSite(ctx, siteSlug);
+    if (!site.site) throw new Error("Retirement requires a registered site");
+    const uploads = new Set(selected), removals = new Set(retiring), protectedAssets = new Set(referenced);
+    return Promise.all(paths.map(path => retirementState(ctx, site, path, uploads, removals, protectedAssets)));
+  },
+});
+
+export const retireBatch = mutation({
+  args: { siteSlug: v.string(), runId: v.string(), paths: v.array(v.string()) },
+  handler: async (ctx, { siteSlug, runId, paths }) => {
+    const site = await requireSite(ctx, siteSlug);
+    const scope = site.site?.publishScope;
+    if (!assertPublishRun(site.site, runId) || !scope?.retire || !paths.length || paths.length > 8 ||
+        paths.some(path => !scope.retire!.paths.includes(path))) {
+      throw new Error("Publish conflict: retirement outside the declared scope");
+    }
+    const selected = new Set(scope.documents), referenced = new Set(scope.retire.referenced);
+    for (const path of paths) {
+      const { slug, asset } = retirementKey(path);
+      if (slug !== undefined) {
+        const doc = await findDocBySlug(ctx, site, slug);
+        if (!doc || doc.deletedAt) throw new Error("Publish conflict: retirement document changed");
+        await patchDocument(ctx, doc, { deletedAt: Date.now(), embedding: undefined, embeddingHash: undefined });
+      } else {
+        if (await retirementState(ctx, site, path, selected, new Set(), referenced) !== "remove") {
+          throw new Error("Publish conflict: retirement asset changed or still owned");
+        }
+        const row = await findAssetByPath(ctx, asset!.startsWith("pdf:") ? "pdfAssets" : "fileAssets", site, path);
+        await ctx.db.patch(row!._id, { deletedAt: Date.now() });
+      }
+      await recordPublishChange(ctx, site.site, true, slug, asset);
+    }
+    return paths.length;
   },
 });
 

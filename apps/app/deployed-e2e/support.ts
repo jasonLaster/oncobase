@@ -14,7 +14,7 @@ import { expect, request as playwrightRequest, test, type Page } from "@playwrig
 //   WIKI_VITE_SMOKE_SESSION_COOKIE       full Cookie header of a signed-in session minted before this deploy
 
 export const SMOKE_PATH = process.env.WIKI_VITE_SMOKE_PATH ?? "/wiki/logistics/insurance";
-export const START_PATH = process.env.WIKI_VITE_SMOKE_START_PATH ?? "/wiki/research/reviews/breast-conservation-survival";
+export const START_PATH = process.env.WIKI_VITE_SMOKE_START_PATH ?? "/wiki/research/reviews/surgery/2026-09-breast-conservation-survival";
 /** The slug the palette must find; derived from the smoke page. */
 export const SMOKE_SLUG = SMOKE_PATH.replace(/^\//, "");
 

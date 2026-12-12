@@ -1,3 +1,4 @@
+import { publishScope, validRetirement } from "./lib/publishRetirement";
 import { v } from "convex/values";
 import { mutation, query } from "./lib/serviceFunctions";
 import { DEFAULT_SITE_SLUG, SITE_SLUG_RE, assertSiteSlug } from "./lib/site";
@@ -292,10 +293,11 @@ export const addPublishToken = internalMutation({
 });
 
 export const beginPublish = mutation({
-  args: { slug: v.string(), runId: v.optional(v.string()), scope: v.optional(v.object({ documents: v.array(v.string()), assets: v.array(v.string()) })) },
+  args: { slug: v.string(), runId: v.optional(v.string()), scope: v.optional(publishScope) },
   handler: async (ctx, { slug, runId, scope }) => {
     if ((runId !== undefined) !== (scope !== undefined) || (runId && !runId.startsWith(OWNED_RUN_PREFIX))) throw new Error("Publish conflict: invalid run identity/scope");
-    if (scope && (scope.documents.length > 1000 || scope.assets.length > 1024 || JSON.stringify(scope).length > 200_000)) throw new Error("Publish conflict: scope exceeds limit");
+    if (scope && (scope.documents.length > 1000 || scope.assets.length > 1024 || JSON.stringify({ documents: scope.documents, assets: scope.assets }).length > 200_000 ||
+        (scope.retire && !validRetirement(scope.retire, scope.documents, scope.assets)))) throw new Error("Publish conflict: scope exceeds limit");
     assertSiteSlug(slug);
     const site = await ctx.db
       .query("sites")

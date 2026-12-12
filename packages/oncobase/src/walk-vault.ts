@@ -432,6 +432,37 @@ function referencedAssetPaths(
   return resolved;
 }
 
+// An absent asset cannot participate in the normal upload inventory. Resolve
+// references from incoming pages as if the named paths were still available.
+export function retirementReferences(vault: string, selected: ReadonlySet<string>, paths: string[]) {
+  const candidates = new Set(paths.filter(p => !/\.mdx?$/.test(p)));
+  if (!selected.size || !candidates.size) return [];
+  const entries = vaultFiles(vault);
+  const inventory = new Set(candidates);
+  for (const { relativePath } of entries) {
+    const ext = path.extname(relativePath).toLowerCase();
+    if (PDF_EXTENSIONS.has(ext) || FILE_ASSET_EXTENSIONS.has(ext) || (ext === ".html" && isExecutableHtmlAsset(relativePath))) {
+      inventory.add(relativePath);
+    }
+  }
+  const byName = new Map<string, string[]>();
+  for (const name of inventory) {
+    const base = path.posix.basename(name);
+    const matches = byName.get(base) ?? [];
+    matches.push(name);
+    byName.set(base, matches);
+  }
+  const referenced = new Set<string>();
+  for (const { relativePath, filePath } of entries) {
+    if (!/\.mdx?$/.test(relativePath) || !selected.has(relativePath.replace(/\.mdx?$/, ""))) continue;
+    const references = extractReferences(fs.readFileSync(filePath, "utf8"));
+    for (const name of referencedAssetPaths(references, relativePath, inventory, byName)) {
+      if (candidates.has(name)) referenced.add(name);
+    }
+  }
+  return [...referenced];
+}
+
 export function readVaultAssets(vaultPath: string, options: { referencedBy?: ReadonlySet<string> } = {}): PublishAsset[] {
   const entries = publishProfile.sync("assets.inventory", () => vaultFiles(vaultPath));
   const documents = publishProfile.sync("assets.documents", () => entries

@@ -59,6 +59,7 @@ const MUTATIONS: Record<string, Effect> = {
   // during which `publishing` refuses every token) or the snapshot hash.
   "documents:upsert": "manifest",
   "documents:bulkSetContentHash": "manifest",
+  "documents:retireBatch": "manifest",
   "documents:deleteBySlug": "manifest",
   "documents:upsertPdfAsset": "manifest",
   "documents:backfillAssetHashes": "manifest",
@@ -238,6 +239,11 @@ const SCENARIOS: Record<string, (s: Setup) => Promise<unknown>> = {
   },
   "documents:upsert": s => upsertDoc(s, "care/a", { tags: ["care"], sensitive: true }),
   "documents:bulkSetContentHash": s => s.t.mutation(api.documents.bulkSetContentHash, { siteSlug: SITE, entries: [{ slug: "care/a", contentHash: "changed" }] }),
+  "documents:retireBatch": async s => {
+    await s.t.mutation(api.sites.beginPublish, { slug: SITE, runId, scope: { documents: [], assets: [], retire: { paths: ["care/a.md"], referenced: [] } } });
+    await s.t.mutation(api.documents.retireBatch, { siteSlug: SITE, runId, paths: ["care/a.md"] });
+    await s.t.mutation(api.sites.finishPublish, { slug: SITE, runId });
+  },
   "documents:deleteBySlug": s => s.t.mutation(api.documents.deleteBySlug, { siteSlug: SITE, slug: "care/a" }),
   "documents:upsertPdfAsset": s => s.t.mutation(api.documents.upsertPdfAsset, { siteSlug: SITE, path: "care/a.pdf", blobUrl: "https://blob.invalid/x", sizeBytes: 1, sensitive: true, ownerSlugs: ["path/c"] }),
   "documents:backfillAssetHashes": s => s.t.mutation(api.documents.backfillAssetHashes, { siteSlug: SITE, entries: [
