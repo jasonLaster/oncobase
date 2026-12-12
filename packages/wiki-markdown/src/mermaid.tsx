@@ -163,6 +163,28 @@ function fixNodeLabelContrast(svg: SVGSVGElement): void {
   }
 }
 
+function fitGanttLabels(svg: SVGSVGElement) {
+  // Thin dates at a regular interval without changing marker coordinates.
+  const dates = Array.from(svg.querySelectorAll<SVGTextElement>("g.grid .tick text"));
+  if (dates.length > 1) {
+    const boxes = dates.map(date => date.getBoundingClientRect());
+    const spacing = boxes[1].left + boxes[1].width / 2 - boxes[0].left - boxes[0].width / 2;
+    const stride = Math.ceil((Math.max(...boxes.map(box => box.width)) + 8) / spacing);
+    if (stride > 1 && Number.isFinite(stride)) {
+      dates.forEach((date, index) => {
+        if (index % stride) date.style.visibility = "hidden";
+      });
+    }
+  }
+
+  // Include trailing milestone labels, ignoring the off-chart "today" line.
+  const view = svg.viewBox.baseVal;
+  for (const label of svg.querySelectorAll<SVGTextElement>("text.taskTextOutsideRight")) {
+    const bounds = label.getBBox();
+    view.width = Math.max(view.width, bounds.x + bounds.width - view.x + 12);
+  }
+}
+
 function injectGanttMarkers(
   svg: SVGSVGElement,
   markers: WikiMermaidGanttMarker[],
@@ -252,24 +274,24 @@ function injectGanttMarkers(
 function flowchartTheme(scheme: Scheme) {
   return scheme === "dark"
     ? {
-        fontSize: "13.5px",
+        fontSize: "15px",
         fontFamily: FONT_STACK,
-        primaryColor: "#1e293b",
+        primaryColor: "#202e3d",
         primaryTextColor: "#e2e8f0",
-        primaryBorderColor: "#334155",
-        lineColor: "#64748b",
+        primaryBorderColor: "#506478",
+        lineColor: "#98adbd",
         edgeLabelBackground: "#0f172a",
         tertiaryColor: "#0f172a",
         tertiaryBorderColor: "#334155",
         tertiaryTextColor: "#cbd5e1",
       }
     : {
-        fontSize: "13.5px",
+        fontSize: "15px",
         fontFamily: FONT_STACK,
-        primaryColor: "#f0f4ff",
-        primaryTextColor: "#1a1a2e",
-        primaryBorderColor: "#c7d2fe",
-        lineColor: "#9ca3af",
+        primaryColor: "#f6f9fc",
+        primaryTextColor: "#182f43",
+        primaryBorderColor: "#a8bacb",
+        lineColor: "#536e82",
         edgeLabelBackground: "#ffffff",
         tertiaryColor: "#f8fafc",
         tertiaryBorderColor: "#e2e8f0",
@@ -292,8 +314,8 @@ function ganttTheme(scheme: Scheme) {
         taskTextDarkColor: "#0f172a",
         taskBorderColor: "#475569",
         taskBkgColor: "#334155",
-        activeTaskBkgColor: "#4338ca",
-        activeTaskBorderColor: "#818cf8",
+        activeTaskBkgColor: "#096c68",
+        activeTaskBorderColor: "#39b9ad",
         doneTaskBkgColor: "#166534",
         doneTaskBorderColor: "#22c55e",
         critBkgColor: "#991b1b",
@@ -314,8 +336,8 @@ function ganttTheme(scheme: Scheme) {
         taskTextDarkColor: "#ffffff",
         taskBorderColor: "#cbd5e1",
         taskBkgColor: "#e0e7ff",
-        activeTaskBkgColor: "#a5b4fc",
-        activeTaskBorderColor: "#4f46e5",
+        activeTaskBkgColor: "#096c68",
+        activeTaskBorderColor: "#096c68",
         doneTaskBkgColor: "#bbf7d0",
         doneTaskBorderColor: "#16a34a",
         critBkgColor: "#fecaca",
@@ -380,7 +402,8 @@ export function WikiMermaidRenderer({
 
         let graph: string;
         try {
-          graph = normalisePalette(base64ToUtf8(encoded));
+          graph = base64ToUtf8(encoded);
+          if (scheme === "light") graph = normalisePalette(graph);
         } catch {
           continue;
         }
@@ -389,14 +412,27 @@ export function WikiMermaidRenderer({
         mermaid.initialize({
           startOnLoad: false,
           theme: "base",
+          themeCSS: `
+            .nodeLabel { font-weight: 500; }
+            .flowchart-link:not([style*="stroke-width"]) { stroke-width: 1.5px; }
+            .node.default > polygon.label-container:not([style*="fill:"]):not([style*="stroke:"]) {
+              fill: ${scheme === "dark" ? "#153f40" : "#def5f0"};
+              stroke: ${scheme === "dark" ? "#5ebbb0" : "#4b9b92"};
+            }
+          `,
           fontFamily: FONT_STACK,
           flowchart: {
             curve: "basis",
-            padding: 20,
+            padding: 10,
+            nodeSpacing: 26,
+            rankSpacing: 36,
+            wrappingWidth: 230,
+            subGraphTitleMargin: { top: 6, bottom: 12 },
             htmlLabels: true,
             useMaxWidth: false,
           },
           gantt: {
+            useWidth: Math.max(1000, host.clientWidth - 34),
             fontSize: 13,
             barHeight: 22,
             barGap: 6,
@@ -415,6 +451,8 @@ export function WikiMermaidRenderer({
           const { svg } = await mermaid.render(id, graph);
           if (cancelled) return;
           host.innerHTML = svg;
+          host.classList.remove("mermaid-fallback");
+          host.tabIndex = 0;
           host.setAttribute("data-kind", gantt ? "gantt" : "flow");
           host.setAttribute("data-scheme", scheme);
           if (!gantt) {
@@ -429,6 +467,7 @@ export function WikiMermaidRenderer({
               if (ganttMarkers.length > 0) {
                 injectGanttMarkers(rendered, ganttMarkers, referenceYear);
               }
+              fitGanttLabels(rendered);
               const vb = rendered.getAttribute("viewBox")?.split(/\s+/);
               if (vb && vb.length === 4) {
                 const w = Number(vb[2]);

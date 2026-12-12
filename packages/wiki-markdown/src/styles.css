@@ -1242,3 +1242,34 @@
     page-break-before: always;
   }
 }
+
+.wiki-markdown .mermaid-diagram[data-kind="flow"] .node > rect:not([rx]),
+.wiki-markdown .mermaid-diagram[data-kind="flow"] .cluster > rect {
+  rx: 8px;
+  ry: 8px;
+}
+
+/* Match the line height Mermaid uses when measuring foreignObject labels. */
+.wiki-markdown .mermaid-diagram foreignObject p {
+  line-height: inherit;
+  margin: 0;
+}
+
+.wiki-markdown .mermaid-diagram[data-kind="gantt"] .grid .tick line {
+  stroke: var(--border, #94a3b8) !important;
+  stroke-opacity: 0.65 !important;
+}
+
+.wiki-markdown .mermaid-diagram[data-kind="gantt"] .grid .tick text {
+  fill: #475569 !important;
+  font-size: 12px !important;
+}
+
+.wiki-markdown .mermaid-diagram[data-scheme="dark"] .grid .tick text {
+  fill: #bdcede !important;
+}
+
+.wiki-markdown .mermaid-diagram foreignObject {
+  overflow-wrap: normal;
+  word-break: normal;
+}
