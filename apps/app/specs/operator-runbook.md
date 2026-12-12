@@ -219,3 +219,22 @@ this on purpose — operator attention is the safety mechanism.
    (`e2e/multi-site-isolation.spec.ts`) is the structural-leak
    regression net. If a leak happens in the wild, add a
    regression case to that suite.
+
+## Daily Diana journal email
+
+Convex runs `journalDigest:send` daily at 16:00 UTC (8 AM Pacific standard time, 9 AM daylight time).
+It sends yesterday’s Pacific calendar entry from the published `about/Journal` reader copy.
+Empty days are skipped. Use ISO dates or include the year in future headings to avoid ambiguity
+when a weekday and date recur in later years.
+
+Configure these variables in the production Convex dashboard, keeping credentials out of Vite and Git.
+
+- `RESEND_API_KEY` should have sending access only for the verified domain.
+- `JOURNAL_DIGEST_FROM` is the verified sender address.
+- `JOURNAL_DIGEST_TO` must be one verified Diana account with journal access.
+- Set `JOURNAL_DIGEST_ENABLED` to `true` last. Set it to `false` to pause.
+
+The email contains journal text. Revoking wiki access cannot recall previously sent messages.
+Check the Convex job log and Resend delivery status before retrying. Running the internal
+action manually sends immediately. Retries use the same per-day Resend idempotency key
+for 24 hours. A changed payload with the same key may be rejected.
