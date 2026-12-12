@@ -7,6 +7,7 @@ import { embed } from "./embeddings";
 import { withSiteSlug } from "./reader-access.js";
 import { siteBlobKey } from "./blob";
 import { traceBackendPhase, traceBackendAttributes, backendClientTraceId } from "./backend-tracing";
+import { retirementKey, validRetirement, validRetirementPaths, type Retirement } from "../convex/lib/publishRetirement";
 import { assertPublishRun, OWNED_RUN_PREFIX, PUBLISH_LEASE_RENEW_INTERVAL_MS } from "../convex/lib/publishRun";
 
 const MIN_SUPPORTED_PUBLISHER_PROTOCOL_VERSION = 1;
@@ -402,7 +403,48 @@ function logRouteError(step: string, error: unknown) {
   console.error(`[publish] ${step} failed: ${message}`, stack ?? "");
 }
 
+async function planRetirement(client: ConvexHttpClient, siteSlug: string, selected: string[], retire: Retirement) {
+  const retiring = retire.paths.flatMap(path => retirementKey(path).slug ?? []);
+  const protectedAssets = new Set(retire.referenced);
+  const results: string[] = [];
+  for (let offset = 0; offset < retire.paths.length; offset += 16) {
+    const paths = retire.paths.slice(offset, offset + 16);
+    const batch = await client.query(api.documents.retirementPlan, {
+      siteSlug, paths, selected, retiring, referenced: paths.filter(path => protectedAssets.has(path)),
+    });
+    if (batch.length !== paths.length) throw new Error("Incomplete retirement plan");
+    results.push(...batch);
+  }
+  return results;
+}
+
+async function applyRetirement(
+  client: ConvexHttpClient, siteSlug: string, runId: string, selected: string[], retire: Retirement,
+  confirmation: { paths?: unknown; count?: unknown } | undefined,
+) {
+  const plan = await planRetirement(client, siteSlug, selected, retire);
+  const paths = retire.paths.filter((_, i) => plan[i] === "remove");
+  const confirmed = confirmation?.paths;
+  if (confirmation?.count !== paths.length || !isStringArray(confirmed) ||
+      paths.some((path, i) => path !== confirmed[i]) || paths.length !== confirmed.length) {
+    throw new Response("Retirement plan or count changed; review a fresh dry run", { status: 409 });
+  }
+  // Documents first. Even a partial failure must never strand a live owner.
+  const documents = paths.filter(path => retirementKey(path).slug !== undefined);
+  const assets = paths.filter(path => retirementKey(path).asset !== undefined);
+  if (paths.length) await renewPublishLease(client, siteSlug, runId);
+  for (const group of [documents, assets]) {
+    for (let i = 0; i < group.length; i += 8) {
+      const batch = group.slice(i, i + 8);
+      const changed = await client.mutation(api.documents.retireBatch, { siteSlug, runId, paths: batch });
+      if (changed !== batch.length) throw new Error("Incomplete retirement batch");
+    }
+  }
+  return paths.length;
+}
+
 type ReadinessScope = {
+  retired?: string[];
   minimumRevision: number;
   documents: Array<{ slug: string; hash: string; sensitive: boolean }>;
   assets: Array<{ path: string; kind: "pdf" | "file"; hash: string; sensitive: boolean }>;
@@ -424,12 +466,17 @@ async function checkReader(client: ConvexHttpClient, siteSlug: string, body: Rea
     if (manifest.siteSlug !== siteSlug || manifest.scope !== "public" || manifest.manifestHash !== status.snapshot.hash || hash !== manifest.manifestHash) throw new Error("Reader manifest integrity check failed");
     const pages = new Map(manifest.pages.map(doc => [doc.slug, doc]));
     const assets = new Map(manifest.assets.map(asset => [assetKey(asset), asset]));
-    const documentMismatches = body.documents.filter((doc: { slug: string; hash: string; sensitive: boolean }) => doc.sensitive ? pages.has(doc.slug) : pages.get(doc.slug)?.contentHash !== doc.hash).length;
+    let documentMismatches = body.documents.filter((doc: { slug: string; hash: string; sensitive: boolean }) => doc.sensitive ? pages.has(doc.slug) : pages.get(doc.slug)?.contentHash !== doc.hash).length;
     // Reader manifests list PDFs and images (with their stored hashes, P11)
     // and omit other files. Verify membership and any listed hash there, then
     // use the same indexed public-access queries as the reader to check
     // visibility and hashes for both kinds.
     let assetMismatches = 0;
+    for (const path of body.retired ?? []) {
+      const { slug, asset } = retirementKey(path);
+      if (slug !== undefined && pages.has(slug)) documentMismatches++;
+      if (asset && assets.has(asset)) assetMismatches++;
+    }
     for (let offset = 0; offset < body.assets.length; offset += 16) {
       const matches = await Promise.all(body.assets.slice(offset, offset + 16).map(async (asset: { path: string; kind: "pdf" | "file"; hash: string; sensitive: boolean }) => {
         const listed = assets.get(assetKey(asset));
@@ -814,7 +861,8 @@ export async function handlePublishRequest({
     const piiPatterns = sitePiiPatterns(site);
 
     if (step === "status") {
-      if (!Number.isInteger(body.minimumRevision) || body.minimumRevision < 0 ||
+      if ((body.retired !== undefined && !validRetirementPaths(body.retired)) ||
+          !Number.isInteger(body.minimumRevision) || body.minimumRevision < 0 ||
           !Array.isArray(body.documents) || body.documents.length > 1000 ||
           body.documents.some((doc: any) => !doc || typeof doc.slug !== "string" || typeof doc.hash !== "string" || typeof doc.sensitive !== "boolean") ||
           !Array.isArray(body.assets) || body.assets.length > 1024 ||
@@ -953,6 +1001,11 @@ export async function handlePublishRequest({
       if (scoped && (typeof runId !== "string" || !/^scoped:[0-9a-f-]{36}$/.test(runId))) return new Response("Invalid scoped runId", { status: 400 });
       const runScope = scoped ? { documents: manifest.documents!.map(doc => doc.slug), assets: manifest.assets!.map(assetKey) } : undefined;
       if (runScope && JSON.stringify(runScope).length > 200_000) return new Response("Scoped publish manifest is too large", { status: 400 });
+      if (body.retire !== undefined && (!runScope || body.force ||
+          !validRetirement(body.retire, runScope.documents, runScope.assets))) {
+        return new Response("Invalid or overlapping scoped retirement", { status: 400 });
+      }
+      const retire: Retirement | undefined = body.retire;
       const force = Boolean(body.force);
       const dryRun = Boolean(body.dryRun);
       const manifestHashFunctionVersion =
@@ -960,7 +1013,7 @@ export async function handlePublishRequest({
           ? body.hashFunctionVersion
           : undefined;
       if (!dryRun) {
-        await traceBackendPhase("publish.lock", () => client.mutation(api.sites.beginPublish, { slug: siteSlug, runId: scoped ? runId : undefined, scope: runScope }));
+        await traceBackendPhase("publish.lock", () => client.mutation(api.sites.beginPublish, { slug: siteSlug, runId: scoped ? runId : undefined, scope: runScope && retire ? { ...runScope, retire } : runScope }));
         beginningSite = { slug: siteSlug, runId: scoped ? runId : undefined };
       }
       const selectedStates: Awaited<ReturnType<typeof client.query<typeof api.documents.publisherState>>>[] = [];
@@ -1060,6 +1113,7 @@ export async function handlePublishRequest({
       return Response.json({
         scoped,
         capabilities: scoped ? { complete: 1 } : undefined,
+        retirement: retire ? await planRetirement(client, siteSlug, runScope!.documents, retire) : undefined,
         runId,
         missingDocumentSlugs,
         rawContentBackfillSlugs,
@@ -1154,6 +1208,9 @@ export async function handlePublishRequest({
         return new Response("Invalid completion scope or verification policy", { status: 400 });
       }
       assertPublishRun(site, body.runId);
+      if (site.publishScope?.retire || body.retire !== undefined) {
+        return new Response("Retirement requires scoped/finish after verification", { status: 409 });
+      }
       const sameScope = (expected: string[], actual: string[]) => {
         const selected = new Set(actual);
         return expected.length === actual.length && selected.size === actual.length && expected.every(value => selected.has(value));
@@ -1184,7 +1241,14 @@ export async function handlePublishRequest({
         return new Response("deletedDocSlugs and deletedAssetPaths must be arrays of strings", { status: 400 });
       }
       assertPublishRun(site, runId, { deletion: deletedDocSlugs.length > 0 || deletedAssetPaths.length > 0 });
+      const retire = site.publishScope?.retire;
+      if ((retire || body.retire !== undefined) && (step !== "scoped/finish" || !retire || !body.retire)) {
+        return new Response("Retirement requires a declared scope and explicit confirmation", { status: 409 });
+      }
       try {
+        const retiredCount = retire
+          ? await applyRetirement(client, siteSlug, runId!, site.publishScope!.documents, retire, body.retire)
+          : undefined;
         for (const slug of deletedDocSlugs) {
           await client.mutation(
             api.documents.deleteBySlug,
@@ -1202,7 +1266,7 @@ export async function handlePublishRequest({
           );
         }
         const finished = await client.mutation(api.sites.finishPublish, { slug: siteSlug, runId, clientTraceId: backendClientTraceId() });
-        return Response.json({ ok: true, revision: finished.revision, postPublishRunId: null });
+        return Response.json({ ok: true, revision: finished.revision, postPublishRunId: null, retiredCount });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         await client

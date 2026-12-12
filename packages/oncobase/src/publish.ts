@@ -8,6 +8,7 @@ import { sitePut } from "./blob";
 import { countEmbeddingTokens, embedBatch } from "./embeddings";
 import { parseArgs } from "node:util";
 import { readGitPublishScope, readPublishScope, readPublishAssetScope, readPublishSelection, type AssetMode } from "./publish-scope";
+import { readRetirement, requireAbsent, retirementCount, reviewRetirement } from "./publish-retirement";
 import { readPublishedState, comparePublishedState } from "./publish-state";
 import { loadConfig, loadPublishToken } from "./config";
 import {
@@ -197,7 +198,8 @@ async function embedInChunks(
 
 const { values } = parseArgs({ args: process.argv.slice(2), options: {
   site: { type: "string" }, vault: { type: "string" }, profile: { type: "string" }, "no-profile": { type: "boolean" }, "files-from": { type: "string" }, "asset-files-from": { type: "string" }, "changed-since": { type: "string" },
-  "doc-concurrency": { type: "string" }, "asset-concurrency": { type: "string" }, "request-timeout-ms": { type: "string", default: "20000" },
+  "retire-from": { type: "string" }, "confirm-retire": { type: "string" },
+  "doc-concurrency": { type: "string" }, "asset-concurrency": { type: "string" }, "request-timeout-ms": { type: "string" },
   assets: { type: "string" }, embeddings: { type: "string", default: "auto" }, verify: { type: "string" },
   "cache": { type: "string", default: "content" }, "coordination": { type: "string", default: "auto" },
   "dry-run": { type: "boolean" }, force: { type: "boolean" }, "confirm-full-republish": { type: "boolean" },
@@ -212,7 +214,7 @@ function positiveOption(value: string | undefined, fallback: number, maximum: nu
 }
 const DOC_CONCURRENCY = positiveOption(values["doc-concurrency"], readPositiveIntEnv("PUBLISH_DOC_CONCURRENCY", 16), 32, "--doc-concurrency");
 const ASSET_CONCURRENCY = positiveOption(values["asset-concurrency"], readPositiveIntEnv("PUBLISH_ASSET_CONCURRENCY", 6), 16, "--asset-concurrency");
-const requestTimeoutMs = positiveOption(values["request-timeout-ms"], 20_000, 300_000, "--request-timeout-ms");
+const requestTimeoutMs = positiveOption(values["request-timeout-ms"], values["retire-from"] ? 120_000 : 20_000, 300_000, "--request-timeout-ms");
 if (values.profile && values["no-profile"]) throw new Error("--profile conflicts with --no-profile");
 let profilePath = values["no-profile"] ? undefined : values.profile ?? process.env.PUBLISH_PROFILE;
 if (!values["no-profile"] && !profilePath && values.site && !values.help) {
@@ -234,8 +236,9 @@ const syncFirst = values["sync-first"];
 const noSyncPreflight = values["no-sync-preflight"];
 const allowDirty = values["allow-dirty"];
 const allowBehind = values["allow-behind"];
+const retireFile = values["retire-from"];
 const assetScope = values["asset-files-from"] ? readPublishAssetScope(values["asset-files-from"]) : undefined;
-let scope = values["files-from"] ? readPublishScope(values["files-from"]) : assetScope ? new Set<string>() : undefined;
+let scope = values["files-from"] ? readPublishScope(values["files-from"]) : assetScope || retireFile !== undefined ? new Set<string>() : undefined;
 const scoped = Boolean(scope || values["changed-since"]);
 const assetMode = values.assets ?? (assetScope ? "all" : scoped ? "referenced" : "all");
 const verification = values.verify ?? (scoped ? "content" : "legacy");
@@ -243,6 +246,8 @@ if (!site || values.help) {
   console.log(`Usage: oncobase publish --site <slug> [options]
   --vault <path>                Publish a release worktree without changing saved site config
   --files-from <scope.json>       Selected vault-relative Markdown paths; never infer deletions
+  --retire-from <paths.json>     Retire only listed missing .md/.mdx or asset paths, alone or with --files-from
+  --confirm-retire <n>           Required outside --dry-run; exact live rows eligible for retirement (including 0)
   --asset-files-from <scope.json> Selected asset paths, including asset-only releases; retains all outside owners
   --changed-since <git-ref>      Scope committed Markdown additions/edits since an explicit ref; clean vault required
   --assets none|referenced|all   Scoped default: referenced; whole-vault default: all
@@ -255,7 +260,7 @@ if (!site || values.help) {
   --no-profile                  Explicitly disable local profiling
   --doc-concurrency <1..32>      Document workers (default 16, or PUBLISH_DOC_CONCURRENCY)
   --asset-concurrency <1..16>    Asset workers (default 6, or PUBLISH_ASSET_CONCURRENCY)
-  --request-timeout-ms <ms>      Per API request timeout (default 20000); writes are not blindly retried
+  --request-timeout-ms <ms>      Per API request timeout (default 20000, 120000 with retirement); writes are not blindly retried
   --sync-first                  Pull remote changes before a real publish
   --no-sync-preflight            Skip the whole-vault default sync (scoped publishes skip it by default)
   --allow-dirty                 Allow an uncommitted local vault
@@ -273,6 +278,13 @@ if (!["auto", "steps"].includes(values.coordination)) throw new Error("--coordin
 if (syncFirst && noSyncPreflight) throw new Error("--sync-first conflicts with --no-sync-preflight");
 if (dryRun && syncFirst) throw new Error("--dry-run cannot pull files; run sync separately");
 if (scoped && values["confirm-tombstone"]) throw new Error("Scoped publishes never infer tombstones");
+
+const confirmRetire = retirementCount(values["confirm-retire"], retireFile !== undefined, dryRun);
+if (retireFile !== undefined && (force || syncFirst || values["changed-since"] !== undefined || assetScope ||
+    (!values["files-from"] && assetMode === "all"))) {
+  throw new Error("--retire-from conflicts with --force, --sync-first, --changed-since, --asset-files-from and standalone --assets all");
+}
+const retirementPaths = retireFile !== undefined ? readRetirement(retireFile) : undefined;
 
 if (force && !dryRun && !confirmFullRepublish) {
   console.error(
@@ -320,14 +332,18 @@ if (shouldRunSyncPreflight) {
 
 if (values.embeddings === "required" && !process.env.OPENAI_API_KEY) throw new Error("--embeddings required needs OPENAI_API_KEY");
 console.log(`Publish policy: scope=${scope ? "selected" : "whole-vault"}, assets=${assetMode}, sync=${shouldRunSyncPreflight ? "pull" : "none"}, embeddings=${values.embeddings}, verify=${verification}, cache=${scope ? values.cache : "off"}, coordination=${values.coordination}.`);
-const { documents, assets } = scope
-  ? readPublishSelection(config.vaultPath, scope, assetMode as AssetMode, values.cache as DependencyCacheMode, undefined, assetScope)
+if (retirementPaths) requireAbsent(config.vaultPath, retirementPaths);
+const { documents, assets, referenced } = retirementPaths && !scope?.size ? { documents: [], assets: [], referenced: [] } : scope
+  ? readPublishSelection(config.vaultPath, scope, assetMode as AssetMode, values.cache as DependencyCacheMode, undefined, assetScope, retirementPaths)
   : readVaultSelection(config.vaultPath, { assetMode: assetMode as AssetMode });
 
 if (scope && (documents.length > 1000 || assets.length > 1024)) throw new Error("Scoped publish supports at most 1000 documents and 1024 assets; narrow the scope");
 const requestedRunId = scope ? `scoped:${randomUUID()}` : undefined;
 const begin = (await post(`${config.publishUrl}/${scope ? "scoped/begin" : "begin"}`, token, {
   runId: requestedRunId,
+  retire: retirementPaths ? {
+    paths: retirementPaths, referenced: referenced ?? [],
+  } : undefined,
   siteSlug: config.site,
   hashFunctionVersion: HASH_FUNCTION_VERSION,
   manifest: {
@@ -361,6 +377,7 @@ const begin = (await post(`${config.publishUrl}/${scope ? "scoped/begin" : "begi
 })) as {
   runId: string;
   scoped?: boolean;
+  retirement?: unknown;
   capabilities?: { complete?: number };
   missingDocumentSlugs: string[];
   missingAssetPaths: string[];
@@ -403,6 +420,17 @@ async function abortIfHolding(reason: string) {
 if (scope && (begin.scoped !== true || begin.runId !== requestedRunId || begin.staleDocumentSlugs?.length || begin.staleAssetPaths?.length)) {
   await abortIfHolding("Server did not acknowledge scoped publish");
   throw new Error("Server did not acknowledge a safe scoped publish; update the server before retrying");
+}
+
+let retire: { paths: string[]; count: number } | undefined;
+if (retirementPaths) {
+  try {
+    const paths = reviewRetirement(retirementPaths, begin.retirement, confirmRetire, dryRun);
+    retire = { paths, count: paths.length };
+  } catch (error) {
+    await abortIfHolding("Retirement plan refused");
+    throw error;
+  }
 }
 
 function abortOnSignal(signal: NodeJS.Signals) {
@@ -621,7 +649,8 @@ if (skipped.length > 0) {
   throw new Error(`${skipped.length} assets were not published; refusing to report success`);
 }
 
-const combinedCompletion = scope && begin.capabilities?.complete === 1 && values.coordination !== "steps";
+// Verify all uploads before permitting retirement through the explicit finish step.
+const combinedCompletion = scope && !retire && begin.capabilities?.complete === 1 && values.coordination !== "steps";
 if (!combinedCompletion && verification !== "legacy") {
   await publishProfile.span("verify.documents", async () => {
     const state = await readPublishedState({ ...config, token, slugs: documents.map(doc => doc.slug),
@@ -640,36 +669,41 @@ const completion = combinedCompletion ? await post<{ committed: boolean; revisio
   assets: assets.map(({ relativePath, kind, hash, sensitive, visibilityHash, sizeBytes }) => ({ path: relativePath, kind, hash, sensitive, visibilityHash, sizeBytes })),
 }) : undefined;
 if (completion && completion.committed !== true) throw new Error("Server did not confirm completion");
-const finished = completion ?? await post<{ ok: boolean; revision?: number }>(`${config.publishUrl}/${scope ? "scoped/finish" : "finish"}`, token, {
+if (retirementPaths) requireAbsent(config.vaultPath, retirementPaths);
+const finished = completion ?? await post<{ ok: boolean; revision?: number; retiredCount?: number }>(`${config.publishUrl}/${scope ? "scoped/finish" : "finish"}`, token, {
   runId: begin.runId,
   siteSlug: config.site,
+  retire,
   changedDocumentSlugs: changedDocs.map((doc) => doc.slug),
   deletedDocSlugs: begin.staleDocumentSlugs ?? [],
   deletedAssetPaths: begin.staleAssetPaths ?? [],
 });
 lockHeld = false; // /finish releases the lock; don't double-abort.
+if (retire && (!("retiredCount" in finished) || finished.retiredCount !== retire.count)) {
+  throw new Error("Server did not confirm the exact retirement count; publication is not verified");
+}
 if (scope) {
   if (!Number.isInteger(finished.revision)) throw new Error("Data committed, but server did not return a reader revision");
   await publishProfile.span("verify.reader", async () => {
-    const deadline = Date.now() + 15_000;
+    const deadline = Date.now() + (retire ? 120_000 : 15_000);
     let first = completion;
     for (;;) {
       const readiness = first ?? await post<{ ready: boolean; documentMismatches?: number; assetMismatches?: number }>(`${config.publishUrl}/status`, token, {
-        siteSlug: config.site, minimumRevision: finished.revision,
+        siteSlug: config.site, minimumRevision: finished.revision, retired: retire?.paths,
         documents: documents.map(({ slug, hash, sensitive }) => ({ slug, hash, sensitive })),
         assets: assets.map(({ relativePath, kind, hash, sensitive }) => ({ path: relativePath, kind, hash, sensitive })),
       }, Math.max(1, Math.min(requestTimeoutMs, deadline - Date.now())));
       first = undefined;
       if (readiness.ready) return;
       if (readiness.documentMismatches || readiness.assetMismatches) throw new Error("Data committed, but the reader manifest differs from the selected publish scope");
-      if (Date.now() >= deadline) throw new Error("Data committed, but reader readiness was not confirmed within 15 seconds");
+      if (Date.now() >= deadline) throw new Error("Data committed, but reader readiness was not confirmed before the deadline");
       await new Promise(resolve => setTimeout(resolve, 250));
     }
   }).catch(() => { throw new Error("Data committed, but reader readiness could not be confirmed; publication is not verified"); });
 }
 
-const tombstonedDocSlugs = begin.staleDocumentSlugs ?? [];
-const tombstonedAssetPaths = begin.staleAssetPaths ?? [];
+const tombstonedDocSlugs = retire ? retire.paths.filter(p => /\.mdx?$/.test(p)).map(p => p.replace(/\.mdx?$/, "")) : begin.staleDocumentSlugs ?? [];
+const tombstonedAssetPaths = retire ? retire.paths.filter(p => !/\.mdx?$/.test(p)) : begin.staleAssetPaths ?? [];
 console.log(
   `Published ${changedDocs.length} documents, uploaded ${uploaded} assets, backfilled ${metadataBackfillAssets.length} asset rows, tombstoned ${
     tombstonedDocSlugs.length

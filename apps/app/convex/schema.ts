@@ -1,3 +1,4 @@
+import { publishScope } from "./lib/publishRetirement";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { pathologySlideFields, pathologyRegionValidator } from "./lib/pathologyModel";
@@ -93,7 +94,7 @@ export default defineSchema({
     // Missing means an older run: conservatively invalidate at completion.
     publishRunChanged: v.optional(v.boolean()),
     publishJournalVersion: v.optional(v.literal(1)),
-    publishScope: v.optional(v.object({ documents: v.array(v.string()), assets: v.array(v.string()) })),
+    publishScope: v.optional(publishScope),
     archivedAt: v.optional(v.number()),
     // Set by documentMeta:backfillBatch once every document of this site has a
     // documentMeta row. Until then metadata readers use `documents` directly.
