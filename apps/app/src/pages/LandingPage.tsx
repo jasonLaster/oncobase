@@ -1,7 +1,8 @@
 import { LANDING_TITLE } from "../special-route-metadata";
 import { useEffect } from "react";
 import { ArrowRight, Heart, LockKeyhole } from "lucide-react";
-import { GuideFigure, KnowledgeBaseContents, PrivateLink, ResponsiveImage } from "./LandingShowcase";
+import { GuideFigure, KnowledgeBaseContents, PrivateLink } from "./LandingShowcase";
+import { Thread, VillageScene } from "./VillageScene";
 import { DianaBrand } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
 import { oncobaseUrl } from "../site-links";
@@ -20,7 +21,11 @@ function Hero() {
       <div className="lp-container village-intro">
         <div>
           <h1 className="village-display" id="landing-title">
-            It takes <span>a village.</span>
+            It takes{" "}
+            <span>
+              a village.
+              <Thread />
+            </span>
           </h1>
           <p className="lp-hero-description">
             When my wife Diana was diagnosed with triple-negative breast cancer, we had a lot to learn. We
@@ -36,12 +41,7 @@ function Hero() {
             </a>
           </div>
         </div>
-        <ResponsiveImage
-          image={images["sign-in-cartoon"]}
-          sizes="(max-width: 760px) 260px, 480px"
-          fetchPriority="high"
-          alt="Illustrated cells working together to read, take notes and ask questions"
-        />
+        <VillageScene />
       </div>
     </section>
   );
@@ -125,39 +125,34 @@ function Platform() {
   );
 }
 
-/** Cartoons from the public guides. The first two lead; the rest follow. Each links to the page it comes from. */
+/** Felt covers for the public guides. The first two lead; the rest follow. Each links to the page it comes from. */
 const educationGuides = [
   {
-    image: images["immune-recognition"],
-    alt: "Cartoon of protein fragments displayed on HLA and recognized by a T cell",
+    image: images["village-lookout"],
     title: "How the immune system sees a cell",
     path: "/education/oncology-101/index",
     description: "Cells show T cells what they’re making. From Oncology 101.",
   },
   {
-    image: images["cell-therapy-family"],
-    alt: "Cartoon comparing peptide-HLA, surface-antigen, and innate-like cell therapy families",
+    image: images["village-team"],
     title: "Cellular therapies",
     path: "/education/cellular-therapies/index",
     description: "Meet the families of immune cell therapy.",
   },
   {
-    image: images["omics-layers"],
-    alt: "Cartoon comparing DNA to a blueprint, RNA to the pages being read, protein to the building, and metabolites to fuel and waste",
+    image: images["village-blueprint"],
     title: "A tumor, read like a blueprint",
     path: "/education/reading-a-tumor/omics-and-multi-omics",
     description: "DNA is the plan, RNA the page being read, protein the building.",
   },
   {
-    image: images["ctdna-mailroom"],
-    alt: "Cartoon comparing a mailroom full of letters to a blood sample where tumor DNA is a tiny fraction of the DNA",
+    image: images["village-mailroom"],
     title: "Finding tumor DNA in the blood",
     path: "/education/molecular-profiling/06-ctdna-and-mrd",
     description: "A mailroom analogy for a signal as small as one in 10,000.",
   },
   {
-    image: images["parp-synthetic-lethality"],
-    alt: "Cartoon in four panels showing how blocking PARP kills a cell only when its other DNA repair route is broken",
+    image: images["village-repair"],
     title: "Synthetic lethality, in four steps",
     path: "/education/molecular-profiling/hrd-parp-and-dianas-biology",
     description: "Why a PARP inhibitor hits cells with broken DNA repair.",
@@ -170,19 +165,16 @@ function Education() {
       <div className="lp-section lp-section-end lp-container">
         <div className="lp-section-heading">
           <h2 id="education-title">
-            What does that term mean? <span>Start with a cartoon.</span>
+            What does that term mean? <span>Start with a picture.</span>
           </h2>
-          <p>
-            A few of the cartoons we’ve been learning from. Open one to read the guide behind it, or browse
-            the rest. Anyone can read them, no password needed.
-          </p>
+          <p>These are the guides we made to help us understand the science. Anyone can read them.</p>
           <a className="lp-text-link" href="/education">
             Browse educational content <ArrowRight size={16} />
           </a>
         </div>
-        <div className="lp-guides" role="group" aria-label="Educational cartoons">
-          {educationGuides.map((guide, index) => (
-            <GuideFigure key={guide.path} lead={index < 2} {...guide} />
+        <div className="lp-guides" role="group" aria-label="Illustrated guides">
+          {educationGuides.map((guide) => (
+            <GuideFigure key={guide.path} {...guide} />
           ))}
         </div>
       </div>

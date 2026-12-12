@@ -296,22 +296,13 @@ export function RoleDemo() {
 }
 
 /** Phones scroll one card at 82% of the width; wider screens show two lead cards, then three. */
-const GUIDE_SIZES = {
-  lead: "(max-width: 700px) 82vw, (max-width: 1200px) 47vw, 546px",
-  rest: "(max-width: 700px) 82vw, (max-width: 1200px) 31vw, 355px",
-};
-
 export function GuideFigure({
   image,
-  lead,
-  alt,
   title,
   path,
   description,
 }: {
   image: ResponsiveImageSet;
-  lead: boolean;
-  alt: string;
   title: string;
   path: string;
   description: string;
@@ -320,10 +311,10 @@ export function GuideFigure({
     <figure className="lp-guide">
       <ResponsiveImage
         image={image}
-        sizes={lead ? GUIDE_SIZES.lead : GUIDE_SIZES.rest}
+        sizes="(max-width:700px) 82vw, 50vw"
         loading="lazy"
         decoding="async"
-        alt={alt}
+        alt=""
       />
       <figcaption>
         <a href={path}>

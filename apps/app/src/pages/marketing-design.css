@@ -31,13 +31,13 @@
 }
 .landing-page.village .lp-hero {
   background: var(--lp-page);
-  padding: clamp(36px, 5vw, 80px) 0;
+  padding: 28px 0;
 }
 .village-intro {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: 0.9fr 1.1fr;
   align-items: center;
-  gap: 5%;
+  gap: 2%;
 }
 .village .lp-hero h1.village-display {
   font-size: clamp(68px, 7.4vw, 108px);
@@ -46,15 +46,92 @@
 }
 .village-intro h1 span {
   display: block;
+  width: fit-content;
 }
-.village-intro source {
-  display: none;
+.village-intro :is(h1, h2) span {
+  position: relative;
+  white-space: nowrap;
 }
-.village-intro img {
+.village-intro span svg {
+  position: absolute;
+  width: 106%;
+  left: -2%;
+  top: 94%;
+}
+.village-intro .lp-hero-description {
+  padding-top: 12px;
+}
+.village-scene {
+  position: relative;
+}
+.village-scene img {
+  display: block;
   width: 100%;
   height: auto;
-  max-width: 480px;
-  justify-self: center;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(transparent, #000 14%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+.dg-scene {
+  background: var(--lp-page);
+  color: var(--lp-ink);
+  padding: 4%;
+}
+.dg-scene button {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-scene button {
+    display: none;
+  }
+}
+.dg-scene h2 {
+  font-size: clamp(32px, 4vw, 48px);
+}
+.lp-guide {
+  position: relative;
+}
+.lp-guide a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .village-intro span path {
+    stroke-dasharray: 1;
+    animation: sew 1.45s ease-in-out;
+  }
+  .village-scene::after {
+    content: "";
+    position: absolute;
+    width: 12%;
+    aspect-ratio: 1;
+    left: 63%;
+    top: 10%;
+    background: #fff8cf;
+    clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%);
+    animation: glint 1s 1.3s both;
+  }
+  @keyframes sew {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes glint {
+    0%,
+    100% {
+      opacity: 0;
+      transform: scale(0.2) rotate(-30deg);
+    }
+    45% {
+      opacity: 1;
+      transform: scale(1) rotate(8deg);
+    }
+  }
 }
 .village-intro .lp-hero-actions {
   align-items: flex-start;
@@ -294,9 +371,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
-  .village-intro img {
-    max-width: 260px;
-  }
+
   .village .lp-hero h1.village-display {
     font-size: clamp(54px, 14vw, 74px);
   }

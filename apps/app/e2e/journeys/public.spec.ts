@@ -97,7 +97,7 @@ test.describe("signed-out landing and sign-in", () => {
     await expect(page).toHaveURL(/\/sign-in$/);
   });
 
-  test("the education cartoons lead with two, follow with three, and swipe on phones", async ({
+  test("the illustrated guides lead with two, follow with three, and swipe on phones", async ({
     page,
   }) => {
     for (const width of [1440, 393]) {
@@ -121,7 +121,7 @@ test.describe("signed-out landing and sign-in", () => {
         expect(boxes[1]!.x).toBeLessThan(width);
         expect(boxes[0]!.height).toBeLessThan(520);
       }
-      // Every cartoon opens a public guide.
+      // Every cover opens a public guide.
       for (const href of await guides.locator("a").evaluateAll((links) => links.map((link) => link.getAttribute("href")))) {
         expect(href).toMatch(/^\/education\//);
       }
@@ -245,7 +245,7 @@ test.describe("signed-out landing and sign-in", () => {
     expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();
     // Generated variants are named <image>-<theme>-<width>[-<hash>].<ext>.
     const themed = page.locator("#landing-main img[src*='-light-'], #landing-main img[src*='-dark-']");
-    await expect(themed).toHaveCount(6);
+    await expect(themed).toHaveCount(1);
     expect(
       await themed.evaluateAll((images) =>
         images.every((image) => image.getAttribute("src")!.includes("-dark-")),

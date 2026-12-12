@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, LockKeyhole } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { designGuideMetadata } from "../special-route-metadata";
 import { dianaUrl } from "../site-links";
+import { Thread, VillageScene } from "./VillageScene";
 import { ExampleAnswer } from "./ExampleAnswer";
 import { PublicHeader } from "./PublicChrome";
 import "./marketing-styles";
@@ -27,6 +28,7 @@ function Palette() {
 }
 
 export default function DesignGuide() {
+  const [replay, setReplay] = useState(0);
   useEffect(() => {
     updateClientRouteMetadata(designGuideMetadata());
   }, []);
@@ -38,13 +40,12 @@ export default function DesignGuide() {
       <PublicHeader items={sections} navLabel="Guide sections" />
       <main className="lp-container dg" id="guide">
         <h1>Design guide</h1>
-        <p>
-          Oncobase explains the software. Diana’s site tells a family’s story.
-        </p>
+        <p>Oncobase explains the software. Diana’s site tells a family’s story.</p>
         <section id="identity">
           <h2>01 · Identity and color</h2>
           <p>
-            Switch themes to compare palettes. Use indigo for actions and emphasis, muted ink for supporting text.
+            Switch themes to compare palettes. Use indigo for actions and emphasis, muted ink for supporting
+            text.
           </p>
           <div className="dg-pair">
             <article className="ob-home">
@@ -75,6 +76,29 @@ export default function DesignGuide() {
             </article>
           </div>
         </section>
+        <section id="village" className="village village-intro dg-scene">
+          <div>
+            <h2>
+              Diana’s handmade{" "}
+              <span>
+                village
+                <Thread key={replay} />
+              </span>
+            </h2>
+            <p>
+              Use felt, stitched seams, folded paper and warm light. Let a scene fill the width when it tells
+              a story. Give each guide one visual metaphor and keep detailed diagrams inside.
+            </p>
+            <p>
+              Draw the golden thread once, then let the star glint. Keep motion under three seconds, respect
+              reduced motion and keep clinical pages still.
+            </p>
+            <button type="button" className="lp-text-link" onClick={() => setReplay((n) => n + 1)}>
+              Replay motion ↻
+            </button>
+          </div>
+          <VillageScene key={replay} />
+        </section>
         <section id="patterns">
           <h2>02 · Actions and access</h2>
           <p>
@@ -99,7 +123,10 @@ export default function DesignGuide() {
         <section>
           <h2>04 · Before shipping</h2>
           <ul>
-            <li>Test both themes at 375, 393, 768 and 1440 pixels. Keep home headers to one row and actions at least 44 pixels tall.</li>
+            <li>
+              Test both themes at 375, 393, 768 and 1440 pixels. Keep home headers to one row and actions at
+              least 44 pixels tall.
+            </li>
             <li>Use 16–20 pixel body text. Check phone legibility without zoom.</li>
             <li>Check keyboard focus, menu dismissal and source disclosure.</li>
             <li>Test links signed out. Keep personal records out of examples.</li>

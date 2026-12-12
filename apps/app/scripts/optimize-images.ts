@@ -37,16 +37,12 @@ type ImageSpec = {
   webpQuality: number;
 };
 
-const ILLUSTRATION = { source: "webp", themes: ["light", "dark"], widths: [480, 768, 1152], avifQuality: 65, webpQuality: 82 } as const;
+const FELT = { source: "png", themes: null, widths: [864], avifQuality: 53, webpQuality: 74 } as const;
 const SCREENSHOT = { source: "jpg", avifQuality: 62, webpQuality: 80 } as const;
 
 const IMAGES: ImageSpec[] = [
-  // Landing education cartoons (1536×1024 originals). Displayed at 292 px (phone), 221–546 px (tablet and desktop).
-  { name: "immune-recognition", ...ILLUSTRATION },
-  { name: "cell-therapy-family", ...ILLUSTRATION },
-  { name: "omics-layers", ...ILLUSTRATION },
-  { name: "ctdna-mailroom", ...ILLUSTRATION },
-  { name: "parp-synthetic-lethality", ...ILLUSTRATION },
+  { ...FELT, name: "village", themes: ["light", "dark"], widths: [480, 960] },
+  ...["lookout", "team", "blueprint", "mailroom", "repair"].map(name => ({ ...FELT, name: `village-${name}` })),
   // Features page cards (1192×640). Displayed at 356 px (phone) and 544 px (desktop).
   { name: "diagnostics-timeline", ...SCREENSHOT, themes: ["light", "dark"], widths: [600, 1192] },
   { name: "dicom-viewer", ...SCREENSHOT, themes: null, widths: [600, 1192] },

@@ -1,10 +1,10 @@
 # Public landing page
 
-Signed-out visitors see Diana’s story at `/` and `/login`. The page uses a warm paper background, serif headings and the original sign-in illustration. Keep the text beside the illustration on desktop and above it on phones. The one-row header links to Our story, Education and What’s inside on desktop. Theme and Sign in remain available at all widths.
+Signed-out visitors see Diana’s story at `/` and `/login`. The page uses a warm paper background, serif headings and a handmade felt village in daylight or at night. Keep the text beside the illustration on desktop and above it on phones. The one-row header links to Our story, Education and What’s inside on desktop. Theme and Sign in remain available at all widths.
 
 1. “It takes a village.” leads to public education. The lock and explicit sign-in label identify the private knowledge base.
 2. Jason’s first-person account explains why the family built it.
-3. Five cartoons open public guides, with two lead illustrations on desktop and a swipeable row on phones.
+3. Five illustrated covers open public guides, with two lead illustrations on desktop and a swipeable row on phones.
 4. The contents index distinguishes private links from public education.
 5. A short closing credit links to Oncobase. The product tour lives on oncobase.io.
 
@@ -46,11 +46,9 @@ The originals in this table live in `image-sources/` (never shipped). `bun run i
 
 | Asset | Source | Treatment |
 | --- | --- | --- |
-| `immune-recognition-{light,dark}.webp` | `wiki/education/oncology-101/images/immune-system-peptide-recognition-{light,dark}.png` in the Diana vault | Lossless WebP; same dimensions and pixels |
-| `cell-therapy-family-{light,dark}.webp` | `wiki/education/cellular-therapies/images/cell-therapy-family-tree-{light,dark}.png` | Lossless WebP; same dimensions and pixels |
-| `omics-layers-{light,dark}.webp` | `wiki/education/reading-a-tumor/images/omics-blueprint-analogy-{light,dark}.png` | Lossless WebP; same dimensions and pixels |
-| `ctdna-mailroom-{light,dark}.webp` | `wiki/education/molecular-profiling/images/cfdna-vs-ctdna-{light,dark}.png` | Lossless WebP; same dimensions and pixels |
-| `parp-synthetic-lethality-{light,dark}.webp` | `wiki/education/molecular-profiling/images/parp-synthetic-lethality-{light,dark}.png` | Lossless WebP; same dimensions and pixels |
+| `village-{light,dark}.png` | Original felt village concept and its night variation | Responsive hero shared with [the design guide](https://oncobase.io/design-guide#village). The thread and star move once unless reduced motion is enabled. |
+| `village-{lookout,team,blueprint,mailroom,repair}.png` | Five cover illustrations generated from the village concept | Theme-independent covers. Preserve the scientific diagrams in the linked guides. |
+| `immune-recognition-{light,dark}.webp` | Original educational diagram | Retained for the Features page theme comparison. |
 | `diagnostics-timeline-dark.jpg` | Published `/diagnostics` at 1272×846 with the sidebar collapsed, October 1 capture | Cropped to the populated timeline, 1192×640 |
 | `diagnostics-timeline-light.jpg` | The committed `diagnostic-timeline-seed` fixture rendered through the e2e API mocks (`installWikiApiMocks`) in light theme at 1450×900, 2×; Diana's real data is gated, so this shows fixture results | Cropped to the content area, 1192×640. `dicom-viewer.jpg` has no light variant: the viewer canvas is black in both themes |
 | `dicom-viewer.jpg` | Published `/tools/dicom-viewer?id=diagnostic-2026-08-24-breast-mri` at 1272×846, October 1 capture, with the viewer's image replaced | Cropped to 1192×640 without the toolbar filename. The image area shows a de-identified research MRI, not Diana's scan; see the credit below. |
@@ -67,4 +65,4 @@ The redaction switch and role picker demonstrations moved to the features page, 
 
 ## Verification
 
-`e2e/journeys/public.spec.ts` covers the landing page's section order and navigation (including the Education and sign-in links), the five education cartoons (two lead and three below on desktop, one swipeable row on phones, each linking to a public guide), no reader or clinical data requests, sign-in retry errors, private links continuing after sign-in, themed images and the theme toggle, and that `/login` and `/sign-in` load without the reader session or database. `e2e/visual/visual.spec.ts` sweeps the public routes for horizontal overflow and keeps the macOS hero baseline. `server/app-shell.test.ts` covers `/sign-in` outside the gate, the signed-out landing page at `/` without wiki data, and redirects of private pages to `/sign-in`; `src/root-route.test.ts` covers rendering the landing page for the marker; `src/pages/sign-in.test.ts` covers redirect targets. `server/share-preview.test.ts` and `server/app-shell.test.ts` cover the link-preview card; The deployed-server link-preview tests in `e2e/journeys/public.spec.ts` check it against a deployed server.
+`e2e/journeys/public.spec.ts` covers the landing page's section order and navigation (including the Education and sign-in links), the five education covers (two lead and three below on desktop, one swipeable row on phones, each linking to a public guide), no reader or clinical data requests, sign-in retry errors, private links continuing after sign-in, themed images and the theme toggle, and that `/login` and `/sign-in` load without the reader session or database. `e2e/visual/visual.spec.ts` sweeps the public routes for horizontal overflow and keeps the macOS hero baseline. `server/app-shell.test.ts` covers `/sign-in` outside the gate, the signed-out landing page at `/` without wiki data, and redirects of private pages to `/sign-in`; `src/root-route.test.ts` covers rendering the landing page for the marker; `src/pages/sign-in.test.ts` covers redirect targets. `server/share-preview.test.ts` and `server/app-shell.test.ts` cover the link-preview card; The deployed-server link-preview tests in `e2e/journeys/public.spec.ts` check it against a deployed server.
