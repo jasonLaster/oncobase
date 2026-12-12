@@ -195,22 +195,17 @@ function injectGanttMarkers(
 
   const points: { x: number; t: number }[] = [];
   ticks.forEach((tick) => {
-    const transform = tick.getAttribute("transform") ?? "";
-    const match = transform.match(/translate\(([-\d.]+)/);
-    const x = match ? Number(match[1]) : NaN;
+    const x = tick.transform.baseVal.consolidate()?.matrix.e;
     const t = parseAxisTick(tick.querySelector("text")?.textContent, referenceYear);
-    if (Number.isFinite(x) && t != null) points.push({ x, t });
+    if (x != null && t != null) points.push({ x, t });
   });
   if (points.length < 2) return;
 
   const grid = svg.querySelector<SVGGElement>("g.grid");
   if (!grid) return;
-  const gridTransform = grid.getAttribute("transform") ?? "";
-  const gridMatch = gridTransform.match(/translate\(([-\d.]+)\s*,\s*([-\d.]+)/);
-  const gridOffsetX = gridMatch ? Number(gridMatch[1]) : 0;
-  const gridBaselineY = gridMatch ? Number(gridMatch[2]) : 0;
-
-  const viewBox = svg.getAttribute("viewBox")?.split(/\s+/).map(Number);
+  const offset = grid.transform.baseVal.consolidate()?.matrix;
+  const gridOffsetX = offset?.e ?? 0;
+  const gridBaselineY = offset?.f ?? 0;
 
   const title = svg.querySelector<SVGTextElement>("text.titleText");
   const titleY = title ? Number(title.getAttribute("y") || "0") : 0;
@@ -259,15 +254,10 @@ function injectGanttMarkers(
 
   svg.appendChild(markerGroup);
 
-  if (viewBox && viewBox.length === 4) {
-    const neededTop = Math.min(0, chartTopY - 24);
-    if (neededTop < viewBox[1]) {
-      const delta = viewBox[1] - neededTop;
-      viewBox[1] = neededTop;
-      viewBox[3] += delta;
-      svg.setAttribute("viewBox", viewBox.join(" "));
-      svg.setAttribute("height", String(viewBox[3]));
-    }
+  const view = svg.viewBox.baseVal;
+  if (view.y > 0) {
+    view.height += view.y;
+    view.y = 0;
   }
 }
 
@@ -455,30 +445,21 @@ export function WikiMermaidRenderer({
           host.tabIndex = 0;
           host.setAttribute("data-kind", gantt ? "gantt" : "flow");
           host.setAttribute("data-scheme", scheme);
+          const rendered = host.querySelector("svg");
+          if (!rendered) continue;
           if (!gantt) {
-            const rendered = host.querySelector("svg") as SVGSVGElement | null;
-            if (rendered) fixNodeLabelContrast(rendered);
+            fixNodeLabelContrast(rendered);
+            continue;
           }
-          if (gantt) {
-            const rendered = host.querySelector("svg") as SVGSVGElement | null;
-            rendered?.removeAttribute("style");
-            if (rendered) {
-              fixGanttTextColors(rendered, scheme);
-              if (ganttMarkers.length > 0) {
-                injectGanttMarkers(rendered, ganttMarkers, referenceYear);
-              }
-              fitGanttLabels(rendered);
-              const vb = rendered.getAttribute("viewBox")?.split(/\s+/);
-              if (vb && vb.length === 4) {
-                const w = Number(vb[2]);
-                const h = Number(vb[3]);
-                if (Number.isFinite(w) && Number.isFinite(h)) {
-                  rendered.setAttribute("width", String(w));
-                  rendered.setAttribute("height", String(h));
-                }
-              }
-            }
+          rendered.removeAttribute("style");
+          fixGanttTextColors(rendered, scheme);
+          if (ganttMarkers.length > 0) {
+            injectGanttMarkers(rendered, ganttMarkers, referenceYear);
           }
+          fitGanttLabels(rendered);
+          const { width, height } = rendered.viewBox.baseVal;
+          rendered.setAttribute("width", String(width));
+          rendered.setAttribute("height", String(height));
         } catch (error) {
           console.warn("Mermaid render error:", error);
           host.innerHTML = "";
