@@ -6,20 +6,24 @@ import { requireSite } from "./lib/site";
 
 const slug = "about/Journal";
 
+const pacificDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles", year: "numeric", month: "numeric", day: "numeric",
+});
+
+const journalHeading = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC", weekday: "long", month: "long", day: "numeric",
+});
+
 // Work from the local calendar date, even on 23- and 25-hour days.
 export function yesterday(now: Date) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Los_Angeles", year: "numeric", month: "numeric", day: "numeric",
-  }).formatToParts(now);
+  const parts = pacificDate.formatToParts(now);
   const part = (name: string) => Number(parts.find(p => p.type === name)?.value);
   return new Date(Date.UTC(part("year"), part("month") - 1, part("day") - 1)).toISOString().slice(0, 10);
 }
 
 export function journalText(content: string, day: string) {
   const date = new Date(day + "T00:00:00Z");
-  const label = new Intl.DateTimeFormat("en-US", {
-    timeZone: "UTC", weekday: "long", month: "long", day: "numeric",
-  }).format(date);
+  const label = journalHeading.format(date);
   const entries: string[] = [];
   for (const section of content.replace(/\r\n/g, "\n").split(/^##[ \t]+/m).slice(1)) {
     const [heading, ...lines] = section.split("\n");
