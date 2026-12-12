@@ -33,9 +33,10 @@ describe("rootRouteFor", () => {
     expect(rootRouteFor("/wiki/some/page", false, true)).toBe("reader");
   });
 
-  test("oncobase.io has three pages and never reaches the reader", () => {
+  test("oncobase.io never reaches the reader", () => {
     expect(rootRouteFor("/", false, false, "oncobase")).toBe("oncobase-home");
     expect(rootRouteFor("/features", false, false, "oncobase")).toBe("features");
+    expect(rootRouteFor("/design-guide", false, false, "oncobase")).toBe("design-guide");
     expect(rootRouteFor("/compare", false, false, "oncobase")).toBe("compare");
     for (const pathname of ["/wiki/index", "/sign-in", "/login", "/education", "/search", "/tools/dicom-viewer", "/nope"]) {
       expect(rootRouteFor(pathname, false, false, "oncobase"), pathname).toBe("not-found");

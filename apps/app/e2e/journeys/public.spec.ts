@@ -34,23 +34,24 @@ test.describe("signed-out landing and sign-in", () => {
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "It takes a village.", level: 1 })).toBeVisible();
 
-    // Sections appear in order, and Oncobase's open-source band comes first of the features.
+    // Give the public guides priority over the private index and software credit.
     const order = await page.evaluate(() =>
-      ["story", "platform", "inside", "education"].map(
+      ["story", "education", "inside", "platform"].map(
         (id) => document.getElementById(id)!.getBoundingClientRect().top + scrollY,
       ),
     );
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    await expect(
-      page.locator("#platform").getByRole("link", { name: /View Oncobase on GitHub/ }),
-    ).toHaveAttribute("href", "https://github.com/jasonLaster/oncobase");
+    await expect(page.locator(".lp-hero .lp-button")).toHaveAttribute("href", "/education");
+    const art = (await page.locator(".lp-hero img").boundingBox())!;
+    const heading = (await page.locator("h1").boundingBox())!;
+    expect(art.x).toBeGreaterThanOrEqual(heading.x + heading.width);
+    expect(art.y).toBeLessThan(heading.y + heading.height);
 
     // Diana's header is one row: her brand, the page's sections (tracking the one in view), and Sign in.
     // It carries no Oncobase links up top; the platform has its own site.
     const sections = page.getByRole("navigation", { name: "Page sections" });
     for (const [link, heading] of [
       ["Our story", "#story-title"],
-      ["Oncobase", "#platform-title"],
       ["What’s inside", "#inside-title"],
       ["Education", "#education-title"],
     ]) {
@@ -63,9 +64,8 @@ test.describe("signed-out landing and sign-in", () => {
     }
     expect(await sections.getByRole("link").allTextContents()).toEqual([
       "Our story",
-      "Oncobase",
-      "What’s inside",
       "Education",
+      "What’s inside",
     ]);
     await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
     expect((await page.locator(".lp-header-shell").boundingBox())!.height).toBeLessThanOrEqual(73);
@@ -75,11 +75,6 @@ test.describe("signed-out landing and sign-in", () => {
     await expect(page.getByRole("link", { name: "Sign in", exact: true }).first()).toBeVisible();
     expect((await page.locator(".lp-header-shell").boundingBox())!.height).toBeLessThanOrEqual(73);
     await page.setViewportSize({ width: 1440, height: 1000 });
-    // Features and the comparison live on oncobase.io now.
-    await expect(page.locator("footer").getByRole("link", { name: "Compare" })).toHaveAttribute(
-      "href",
-      oncobaseUrl("/compare"),
-    );
     await expect(
       page.locator("#platform").getByRole("link", { name: /Learn about Oncobase/ }),
     ).toHaveAttribute("href", oncobaseHome);
@@ -98,7 +93,7 @@ test.describe("signed-out landing and sign-in", () => {
     await expect(page.getByLabel("Password", { exact: true })).toBeInViewport();
 
     await page.goto("/login");
-    await page.getByRole("link", { name: "View Diana’s knowledge base", exact: true }).click();
+    await page.getByRole("link", { name: "Sign in to Diana’s knowledge base", exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
   });
 
@@ -126,12 +121,9 @@ test.describe("signed-out landing and sign-in", () => {
         expect(boxes[1]!.x).toBeLessThan(width);
         expect(boxes[0]!.height).toBeLessThan(520);
       }
-      // Every cartoon opens a public guide, and the tour cards open the features page.
+      // Every cartoon opens a public guide.
       for (const href of await guides.locator("a").evaluateAll((links) => links.map((link) => link.getAttribute("href")))) {
         expect(href).toMatch(/^\/education\//);
-      }
-      for (const card of await page.locator(".lp-tour > a").all()) {
-        expect(await card.getAttribute("href")).toMatch(/^https?:\/\/oncobase\.(io|localhost)(:\d+)?\/features#/);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
@@ -147,7 +139,7 @@ test.describe("signed-out landing and sign-in", () => {
     });
     await page.goto("/login");
     // Images are lazy; visit each so every themed variant is requested.
-    await expect(page.locator("#landing-main img")).toHaveCount(7);
+    await expect(page.locator("#landing-main img")).toHaveCount(6);
     for (const image of await page.locator("#landing-main img").all()) {
       await image.scrollIntoViewIfNeeded();
       await expect
@@ -253,7 +245,7 @@ test.describe("signed-out landing and sign-in", () => {
     expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();
     // Generated variants are named <image>-<theme>-<width>[-<hash>].<ext>.
     const themed = page.locator("#landing-main img[src*='-light-'], #landing-main img[src*='-dark-']");
-    await expect(themed).toHaveCount(7);
+    await expect(themed).toHaveCount(6);
     expect(
       await themed.evaluateAll((images) =>
         images.every((image) => image.getAttribute("src")!.includes("-dark-")),

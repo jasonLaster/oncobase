@@ -18,6 +18,7 @@ export type RootRoute =
   | "sign-in"
   | "oncobase-home"
   | "features"
+  | "design-guide"
   | "compare"
   | "not-found"
   | "terms"
@@ -26,10 +27,11 @@ export type RootRoute =
   | "dicom"
   | "reader";
 
-/** The marketing site (oncobase.io) has three pages and no reader, wiki, or sign-in. */
+/** The marketing site (oncobase.io) has no reader, wiki, or sign-in. */
 export function marketingRouteFor(pathname: string): RootRoute {
   if (pathname === "/") return "oncobase-home";
   if (pathname === "/features") return "features";
+  if (pathname === "/design-guide") return "design-guide";
   if (pathname === "/compare") return "compare";
   return "not-found";
 }

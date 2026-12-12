@@ -1,28 +1,25 @@
 import { useEffect } from "react";
-import { Activity, ArrowRight, BookOpen, Bot, GitBranch, MessageSquare, ShieldCheck, Sparkles } from "lucide-react";
+import { Activity, ArrowRight, Bot, GitBranch, MessageSquare, ShieldCheck, Sparkles } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { dianaUrl } from "../site-links";
 import { oncobaseHomeRouteMetadata } from "../special-route-metadata";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
-import { PinnedScreenshot } from "./FeaturesShowcase";
+import { ExampleAnswer } from "./ExampleAnswer";
 import { PublicHeader } from "./PublicChrome";
 import { REPO_URL } from "./site";
 import "./marketing-styles";
 
 const nav = [
-  ["what", "What it does"],
-  ["paths", "Which path"],
+  ["story", "Our story"],
   ["agents", "For agents"],
-  ["story", "Why it exists"],
 ] as const;
 
 const external = { rel: "noopener noreferrer", target: "_blank" } as const;
 
 const tour = [
-  [BookOpen, "Read", "A palette, an outline, smart tables, and a reader made for phones.", "read"],
-  [MessageSquare, "Ask", "Chat with an agent and search by meaning, with sources.", "ask"],
-  [ShieldCheck, "Protect", "Roles, sensitive pages, and inline redaction you can try.", "protect"],
-  [Activity, "See the data", "Timelines, scans, and pathology slides beside the notes.", "data"],
+  [MessageSquare, "Check an answer", "Ask about a visit and follow the citation back to the original note.", "ask"],
+  [Activity, "Review a scan", "Open a scan or pathology slide alongside the report that describes it.", "data"],
+  [ShieldCheck, "Choose who sees what", "Share a page with family while keeping sensitive details hidden.", "protect"],
 ] as const;
 
 function Hero() {
@@ -33,13 +30,12 @@ function Hero() {
         <p className="ft-kicker">
           <Sparkles size={15} aria-hidden="true" /> Open source. MIT licensed.
         </p>
-        <h1 id="oncobase-title">
-          Take control <span>of your care.</span>
+        <h1 className="ob-display" id="oncobase-title">
+          A private knowledge base <span>for your cancer care.</span>
         </h1>
         <p className="ft-hero-lede">
-          Oncobase turns the notes, papers, scans, and results around a diagnosis into a private, searchable site that
-          your family and care team can read, ask questions of, and trust. It’s free, open source, and made to be run
-          by you or your agent.
+          Bring your records, research, scans, and conversations together.
+          Give your family and care team one place to find answers and check the sources.
         </p>
         <div className="ft-hero-actions">
           <a className="lp-button" href="/features">
@@ -50,17 +46,7 @@ function Hero() {
           </a>
         </div>
         <div className="ft-hero-shot">
-          <PinnedScreenshot
-            alt="Oncobase open to a treatment comparison page: the page tree on the left, a comparison table in the middle, and the outline on the right"
-            base="/feature-shots/reader"
-            height={1125}
-            width={1800}
-            pins={[
-              { x: 11, y: 46, title: "Page tree", text: "Every page, folders first. It remembers what you had open." },
-              { x: 47, y: 55, title: "Smart tables", text: "Columns sized to their content. Drag to resize, expand to fill the screen." },
-              { x: 93, y: 12, title: "Outline", text: "Jump between sections. The current one stays highlighted." },
-            ]}
-          />
+          <ExampleAnswer />
         </div>
       </div>
     </section>
@@ -71,11 +57,7 @@ function What() {
   return (
     <section className="ft-group lp-container" id="what" aria-labelledby="what-title">
       <div className="lp-section-heading">
-        <h2 id="what-title">Read it, ask it, protect it, see it.</h2>
-        <p>
-          Everything a family needs around a diagnosis in one place that only the right people can open: the notes and
-          papers, the questions, the privacy, and the scans.
-        </p>
+        <h2 id="what-title">From the first question to the original record.</h2>
       </div>
       <div className="lp-tour">
         {tour.map(([Icon, title, text, anchor]) => (
@@ -227,6 +209,7 @@ function Footer() {
             <a href="/compare">Compare</a>
             <a href={dianaUrl("/")}>Diana’s knowledge base</a>
             <a href="/features.md">For agents</a>
+            <a href="/design-guide">Design guide</a>
           </nav>
         </div>
         <p className="ft-footer-credit">
@@ -247,7 +230,7 @@ export function OncobaseHomePage() {
   }, []);
 
   return (
-    <div className="landing-page ft-page" data-test-id="oncobase-home-page">
+    <div className="landing-page ft-page ob-home" data-test-id="oncobase-home-page">
       <div className="ft-root">
         <a className="lp-skip-link" href="#oncobase-main">
           Skip to content
@@ -255,10 +238,10 @@ export function OncobaseHomePage() {
         <PublicHeader brand="oncobase" items={nav} navLabel="Page sections" />
         <main id="oncobase-main">
           <Hero />
+          <Story />
           <What />
           <Paths />
           <Agents />
-          <Story />
           <Cta />
         </main>
         <Footer />

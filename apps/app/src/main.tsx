@@ -92,6 +92,7 @@ const MarketingNotFound = lazy(() =>
 const FeaturesPage = lazy(() =>
   import("./pages/FeaturesPage").then((module) => ({ default: module.FeaturesPage })),
 );
+const DesignGuide = lazy(() => import("./pages/DesignGuide"));
 const ComparePage = lazy(() =>
   import("./pages/ComparePage").then((module) => ({ default: module.ComparePage })),
 );
@@ -126,6 +127,7 @@ function RootRouteBoundary() {
     case "sign-in": return <SignInPage />;
     case "oncobase-home": return <><OncobaseHomePage /><MarketingAgentTools /></>;
     case "features": return <><FeaturesPage /><MarketingAgentTools /></>;
+    case "design-guide": return <DesignGuide />;
     case "compare": return <><ComparePage /><MarketingAgentTools /></>;
     case "not-found": return <><MarketingNotFound /><MarketingAgentTools /></>;
     case "terms": return <TermsAndConditionsPage />;

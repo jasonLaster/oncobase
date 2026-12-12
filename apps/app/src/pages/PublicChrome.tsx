@@ -1,4 +1,4 @@
-import { ArrowRight, GitBranch } from "lucide-react";
+import { ArrowRight, GitBranch, Menu } from "lucide-react";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { PublicThemeControl } from "../PublicThemeControl";
 import { DianaBrand, OncobaseBrand } from "./LandingBrands";
@@ -45,7 +45,7 @@ const primaryPages: { id: PublicPage; href: string; label: string }[] = [
 /**
  * The header the public pages share, with one branding per site.
  *
- * - Oncobase (oncobase.io) has two rows. The primary row (brand, Features, Compare, theme, GitHub) is the
+ * - Features and Compare have two rows. Home and the guide use a single row. The primary row (brand, Features, Compare, theme, GitHub) is the
  *   same on every page; the sub header below it lists the sections of the current page and tracks the one
  *   in view. On phones the primary links join the sub header's single scrolling row, pinned at its left
  *   edge, so the header stays two rows tall.
@@ -72,6 +72,7 @@ export function PublicHeader({
   navLabel: string;
   items: readonly (readonly [string, string])[];
 }) {
+  const menu = useRef<HTMLDetailsElement>(null);
   const active = useActiveSection(items.map(([id]) => id));
   const strip = useRef<HTMLElement>(null);
   // On a phone the links scroll sideways; keep the current one in view.
@@ -81,7 +82,10 @@ export function PublicHeader({
     if (link && bar && bar.scrollWidth > bar.clientWidth) {
       // On phones the primary links are pinned at the left; center the section in what is left.
       const pinned = bar.querySelector<HTMLElement>(".ft-sub-pages")?.offsetWidth ?? 0;
-      bar.scrollTo({ left: link.offsetLeft - pinned - (bar.clientWidth - pinned - link.offsetWidth) / 2, behavior: "smooth" });
+      bar.scrollTo({
+        left: link.offsetLeft - pinned - (bar.clientWidth - pinned - link.offsetWidth) / 2,
+        behavior: "smooth",
+      });
     }
   }, [active]);
   const actions = (
@@ -117,6 +121,43 @@ export function PublicHeader({
       </header>
     );
   }
+  const compact = !current;
+  function closeMenu() {
+    if (menu.current) menu.current.open = false;
+  }
+  function escapeMenu(event: React.KeyboardEvent) {
+    if (event.key === "Escape" && menu.current?.open) {
+      closeMenu();
+      menu.current.querySelector("summary")?.focus();
+    }
+  }
+  const links = (
+    <>
+      {primaryPages.map(({ id, href, label }) => (
+        <a
+          onClick={closeMenu}
+          onKeyDown={escapeMenu}
+          aria-current={current === id ? "page" : undefined}
+          href={href}
+          key={id}
+        >
+          {label}
+        </a>
+      ))}
+      {compact &&
+        items.map(([id, label]) => (
+          <a
+            onClick={closeMenu}
+            onKeyDown={escapeMenu}
+            aria-current={active === id ? "location" : undefined}
+            href={`#${id}`}
+            key={id}
+          >
+            {label}
+          </a>
+        ))}
+    </>
+  );
   return (
     <header className="lp-header-shell ft-header" data-tone={tone} ref={ref}>
       <div className="ft-primary lp-container">
@@ -124,30 +165,42 @@ export function PublicHeader({
           <OncobaseBrand />
         </a>
         <nav aria-label="Main navigation" className="ft-primary-nav">
-          {primaryPages.map(({ id, href, label }) => (
-            <a aria-current={current === id ? "page" : undefined} href={href} key={id}>
-              {label}
-            </a>
-          ))}
+          {links}
         </nav>
         {actions}
+        {compact && (
+          <details
+            className="ob-menu"
+            ref={menu}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+            }}
+          >
+            <summary aria-label="Menu" onKeyDown={escapeMenu}>
+              <Menu size={20} />
+            </summary>
+            <nav aria-label="Mobile navigation">{links}</nav>
+          </details>
+        )}
       </div>
-      <div className="ft-subheader">
-        <nav aria-label={navLabel} className="lp-container" ref={strip}>
-          <span className="ft-sub-pages">
-            {primaryPages.map(({ id, href, label }) => (
-              <a aria-current={current === id ? "page" : undefined} href={href} key={id}>
+      {!compact && (
+        <div className="ft-subheader">
+          <nav aria-label={navLabel} className="lp-container" ref={strip}>
+            <span className="ft-sub-pages">
+              {primaryPages.map(({ id, href, label }) => (
+                <a aria-current={current === id ? "page" : undefined} href={href} key={id}>
+                  {label}
+                </a>
+              ))}
+            </span>
+            {items.map(([id, label]) => (
+              <a aria-current={active === id ? "location" : undefined} href={`#${id}`} key={id}>
                 {label}
               </a>
             ))}
-          </span>
-          {items.map(([id, label]) => (
-            <a aria-current={active === id ? "location" : undefined} href={`#${id}`} key={id}>
-              {label}
-            </a>
-          ))}
-        </nav>
-      </div>
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

@@ -46,6 +46,16 @@ export function oncobaseHomeRouteMetadata(): SpecialRouteMetadata {
   };
 }
 
+export function designGuideMetadata(): SpecialRouteMetadata {
+  const title = "Oncobase design guide";
+  const description = "Live examples of the typography, colors, writing and interactions shared by Oncobase and Diana TNBC.";
+  return {
+    title, description, openGraphTitle: title, openGraphDescription: description,
+    openGraphImage: "/oncobase-og.jpg", openGraphType: "website",
+    twitterTitle: title, twitterDescription: description,
+  };
+}
+
 const FEATURES_DESCRIPTION =
   "Everything Oncobase can do: a searchable reader with an outline and file palette, smart tables, an AI chat and semantic search over your own records, role-based privacy with inline redaction, clinical viewers, and an open-source publishing pipeline built for people and agents.";
 
