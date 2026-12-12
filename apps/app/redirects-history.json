@@ -351,17 +351,17 @@
   },
   {
     "source": "/wiki/research/reviews/2026-11-residual-risk-calibration/:path*",
-    "destination": "/wiki/research/reviews/2026-11-adjuvant-planning/:path*",
+    "destination": "/wiki/research/reviews/after-surgery/2026-11-adjuvant-planning/:path*",
     "permanent": true
   },
   {
     "source": "/analysis/824-trop2",
-    "destination": "/wiki/research/reviews/2026-08-trop2-analysis",
+    "destination": "/wiki/research/reviews/adc/2026-08-trop2-analysis",
     "permanent": true
   },
   {
     "source": "/analysis/825-pan-cancer-adc-atlas",
-    "destination": "/wiki/research/reviews/2026-08-pan-cancer-adc-atlas",
+    "destination": "/wiki/research/reviews/adc/2026-08-pan-cancer-adc-atlas",
     "permanent": true
   },
   {
@@ -381,42 +381,42 @@
   },
   {
     "source": "/Research/relevant-articles",
-    "destination": "/sources/research/research-articles",
+    "destination": "/sources/research/paper-catalog/research-articles",
     "permanent": true
   },
   {
     "source": "/sources/claudes-research/04-08-outpatient-biopsy-facilities",
-    "destination": "/sources/research/claude/04-08-outpatient-biopsy-facilities",
+    "destination": "/sources/research/syntheses/04-08-outpatient-biopsy-facilities",
     "permanent": true
   },
   {
     "source": "/sources/claudes-research/408-outpatient-biopsy-facilities",
-    "destination": "/sources/research/claude/04-08-outpatient-biopsy-facilities",
+    "destination": "/sources/research/syntheses/04-08-outpatient-biopsy-facilities",
     "permanent": true
   },
   {
     "source": "/sources/claudes-research/chemo-associated-risk",
-    "destination": "/sources/research/claude/chemo-associated-risk",
+    "destination": "/sources/research/syntheses/chemo-associated-risk",
     "permanent": true
   },
   {
     "source": "/sources/claudes-research/comprehensive-report",
-    "destination": "/sources/research/claude/comprehensive-report",
+    "destination": "/sources/research/syntheses/comprehensive-report",
     "permanent": true
   },
   {
     "source": "/sources/claudes-research/life-expectancy",
-    "destination": "/sources/research/claude/life-expectancy",
+    "destination": "/sources/research/syntheses/life-expectancy",
     "permanent": true
   },
   {
     "source": "/sources/claudes-research/life-expectancy-research",
-    "destination": "/sources/research/claude/life-expectancy-research",
+    "destination": "/sources/research/syntheses/life-expectancy-research",
     "permanent": true
   },
   {
     "source": "/sources/claudes-research/risk-assessment",
-    "destination": "/sources/research/claude/risk-assessment",
+    "destination": "/sources/research/syntheses/risk-assessment",
     "permanent": true
   },
   {
@@ -427,16 +427,6 @@
   {
     "source": "/sources/clinical-trials/topics/in-vivo-nac-vaccine-trials",
     "destination": "/sources/clinical-trials/topics/nac-abscopal-effect-local-icd-treatment-trials",
-    "permanent": true
-  },
-  {
-    "source": "/sources/companies/valius/10-05-patient-services-agreement/analysis",
-    "destination": "/sources/resources/companies/valius/10-05-patient-services-agreement/analysis",
-    "permanent": true
-  },
-  {
-    "source": "/sources/companies/valius/10-05-patient-services-agreement/index",
-    "destination": "/sources/resources/companies/valius/10-05-patient-services-agreement/index",
     "permanent": true
   },
   {
@@ -761,7 +751,7 @@
   },
   {
     "source": "/sources/people/providers/ucsf/lee-char",
-    "destination": "/wiki/people/providers/ucsf/lee-char-feedback",
+    "destination": "/wiki/people/providers/sutter/lee-char-feedback",
     "permanent": true
   },
   {
@@ -821,7 +811,7 @@
   },
   {
     "source": "/sources/people/providers/ucsf/nicole-prionas",
-    "destination": "/wiki/people/providers/ucsf/nicole-prionas-feedback",
+    "destination": "/wiki/people/providers/ucsf/nicolas-prionas-feedback",
     "permanent": true
   },
   {
@@ -851,7 +841,7 @@
   },
   {
     "source": "/sources/people/researchers/institutions/breast-cryo-radiation-institutions",
-    "destination": "/sources/research/codex/breast-cryo-radiation-institution-map",
+    "destination": "/sources/research/syntheses/breast-cryo-radiation-institution-map",
     "permanent": true
   },
   {
@@ -3161,17 +3151,17 @@
   },
   {
     "source": "/sources/resources/0411-james-treatment-addendum",
-    "destination": "/sources/resources/04-11-james-treatment-addendum",
+    "destination": "/sources/resources/guides/04-11-james-treatment-addendum",
     "permanent": true
   },
   {
     "source": "/sources/resources/0416-hyperbaric-oxygen-therapy-onesheet",
-    "destination": "/sources/resources/04-16-hyperbaric-oxygen-therapy-onesheet",
+    "destination": "/sources/resources/guides/04-16-hyperbaric-oxygen-therapy-onesheet",
     "permanent": true
   },
   {
     "source": "/sources/resources/0416-hyperbaric-oxygen-therapy-onesheet-analysis",
-    "destination": "/sources/resources/04-16-hyperbaric-oxygen-therapy-onesheet-analysis",
+    "destination": "/sources/resources/guides/04-16-hyperbaric-oxygen-therapy-onesheet-analysis",
     "permanent": true
   },
   {
@@ -3186,12 +3176,12 @@
   },
   {
     "source": "/sources/treatment-advances/0411-james-treatment-addendum",
-    "destination": "/sources/resources/04-11-james-treatment-addendum",
+    "destination": "/sources/resources/guides/04-11-james-treatment-addendum",
     "permanent": true
   },
   {
     "source": "/sources/treatment-advances/0416-hyperbaric-oxygen-therapy-onesheet",
-    "destination": "/sources/resources/04-16-hyperbaric-oxygen-therapy-onesheet",
+    "destination": "/sources/resources/guides/04-16-hyperbaric-oxygen-therapy-onesheet",
     "permanent": true
   },
   {
@@ -3256,17 +3246,17 @@
   },
   {
     "source": "/sources/treatment-advances/practical-tips-breast-cancer-treatment",
-    "destination": "/sources/resources/practical-tips-breast-cancer-treatment",
+    "destination": "/sources/resources/guides/practical-tips-breast-cancer-treatment",
     "permanent": true
   },
   {
     "source": "/sources/treatment-advances/valius/valius-sciences-intro-deck",
-    "destination": "/sources/resources/companies/valius/valius-sciences-intro-deck",
+    "destination": "/sources/companies/valius/valius-sciences-intro-deck",
     "permanent": true
   },
   {
     "source": "/sources/treatment-advances/valius/valius-sciences-intro-deck-analysis",
-    "destination": "/sources/resources/companies/valius/valius-sciences-intro-deck-analysis",
+    "destination": "/sources/companies/valius/valius-sciences-intro-deck-analysis",
     "permanent": true
   },
   {
@@ -3801,7 +3791,7 @@
   },
   {
     "source": "/wiki/prognosis/survival-statistics",
-    "destination": "/wiki/research/reviews/2026-10-postoperative-pathology",
+    "destination": "/wiki/research/reviews/after-surgery/2026-10-postoperative-pathology",
     "permanent": true
   },
   {
@@ -3811,52 +3801,52 @@
   },
   {
     "source": "/wiki/research/10x-atera-analysis",
-    "destination": "/sources/research/10x-atera-analysis",
+    "destination": "/sources/research/syntheses/10x-atera-analysis",
     "permanent": true
   },
   {
     "source": "/wiki/research/ai-fm-escalation-questions",
-    "destination": "/sources/research/ai-fm-escalation-questions",
+    "destination": "/sources/research/syntheses/ai-fm-escalation-questions",
     "permanent": true
   },
   {
     "source": "/wiki/research/biopsy-timing-papers",
-    "destination": "/sources/research/biopsy-timing-papers",
+    "destination": "/sources/research/syntheses/biopsy-timing-papers",
     "permanent": true
   },
   {
     "source": "/wiki/research/biorxiv-top100",
-    "destination": "/sources/research/biorxiv-top100",
+    "destination": "/sources/research/paper-catalog/biorxiv-top100",
     "permanent": true
   },
   {
     "source": "/wiki/research/biorxiv-top100-ml",
-    "destination": "/sources/research/biorxiv-top100-ml",
+    "destination": "/sources/research/paper-catalog/biorxiv-top100-ml",
     "permanent": true
   },
   {
     "source": "/wiki/research/century-of-bio-tnbc-review",
-    "destination": "/sources/research/century-of-bio-tnbc-review",
+    "destination": "/sources/research/syntheses/century-of-bio-tnbc-review",
     "permanent": true
   },
   {
     "source": "/wiki/research/genomics-catalog-ctdna",
-    "destination": "/sources/research/genomics-catalog-ctdna",
+    "destination": "/sources/research/paper-catalog/genomics-catalog-ctdna",
     "permanent": true
   },
   {
     "source": "/wiki/research/genomics-catalog-key-trials",
-    "destination": "/sources/research/genomics-catalog-key-trials",
+    "destination": "/sources/research/paper-catalog/genomics-catalog-key-trials",
     "permanent": true
   },
   {
     "source": "/wiki/research/genomics-catalog-pcr-biomarkers",
-    "destination": "/sources/research/genomics-catalog-pcr-biomarkers",
+    "destination": "/sources/research/paper-catalog/genomics-catalog-pcr-biomarkers",
     "permanent": true
   },
   {
     "source": "/wiki/research/genomics-scoring",
-    "destination": "/sources/research/genomics-scoring",
+    "destination": "/sources/research/paper-catalog/genomics-scoring",
     "permanent": true
   },
   {
@@ -3866,7 +3856,7 @@
   },
   {
     "source": "/wiki/research/missing-papers",
-    "destination": "/sources/research/missing-papers",
+    "destination": "/sources/research/paper-catalog/missing-papers",
     "permanent": true
   },
   {
@@ -3876,17 +3866,17 @@
   },
   {
     "source": "/wiki/research/pcr-biomarker-deep-dive",
-    "destination": "/sources/research/pcr-biomarker-deep-dive",
+    "destination": "/sources/research/syntheses/pcr-biomarker-deep-dive",
     "permanent": true
   },
   {
     "source": "/wiki/research/pcr-ctdna-and-trials-deep-dive",
-    "destination": "/sources/research/pcr-ctdna-and-trials-deep-dive",
+    "destination": "/sources/research/syntheses/pcr-ctdna-and-trials-deep-dive",
     "permanent": true
   },
   {
     "source": "/wiki/research/research-articles",
-    "destination": "/sources/research/research-articles",
+    "destination": "/sources/research/paper-catalog/research-articles",
     "permanent": true
   },
   {
@@ -3896,17 +3886,17 @@
   },
   {
     "source": "/wiki/research/reviews/2026-11-next-gen-adc-payloads",
-    "destination": "/wiki/research/reviews/2026-11-further-payload-opportunities",
+    "destination": "/wiki/research/reviews/adc/2026-11-further-payload-opportunities",
     "permanent": true
   },
   {
     "source": "/wiki/research/reviews/2026-11-payload-landscape-deeper-diligence",
-    "destination": "/wiki/research/reviews/2026-11-further-payload-opportunities",
+    "destination": "/wiki/research/reviews/adc/2026-11-further-payload-opportunities",
     "permanent": true
   },
   {
     "source": "/wiki/research/reviews/2026-11-residual-risk-calibration",
-    "destination": "/wiki/research/reviews/2026-11-adjuvant-planning",
+    "destination": "/wiki/research/reviews/after-surgery/2026-11-adjuvant-planning",
     "permanent": true
   },
   {
@@ -3926,12 +3916,12 @@
   },
   {
     "source": "/wiki/strategy/noetik-virtual-cells",
-    "destination": "/wiki/companies/noetik-virtual-cells",
+    "destination": "/wiki/companies/noetik",
     "permanent": true
   },
   {
     "source": "/wiki/strategy/patient-first-policy",
-    "destination": "/sources/companies/even-one-ventures/patient-first-policy",
+    "destination": "/sources/resources/essays-and-podcasts/even-one-ventures-patient-first-policy",
     "permanent": true
   },
   {
@@ -3971,7 +3961,7 @@
   },
   {
     "source": "/wiki/treatment/plan/breast-conservation-efs-os",
-    "destination": "/wiki/research/reviews/breast-conservation-survival",
+    "destination": "/wiki/research/reviews/surgery/2026-09-breast-conservation-survival",
     "permanent": true
   },
   {
@@ -3981,27 +3971,27 @@
   },
   {
     "source": "/wiki/treatment/plan/index",
-    "destination": "/wiki/treatment/plan/history-through-2026-09-07",
+    "destination": "/wiki/treatment/archived/treatment-plan-history-through-2026-09-07",
     "permanent": true
   },
   {
     "source": "/wiki/treatment/plan/lumpectomy-deescalation-review",
-    "destination": "/wiki/research/reviews/2026-09-lumpectomy-deescalation",
+    "destination": "/wiki/research/reviews/surgery/2026-09-lumpectomy-deescalation",
     "permanent": true
   },
   {
     "source": "/wiki/treatment/plan/lumpectomy-vs-mastectomy",
-    "destination": "/wiki/research/reviews/surgery-planning-through-2026-09-07",
+    "destination": "/wiki/research/reviews/surgery/2026-09-surgery-planning",
     "permanent": true
   },
   {
     "source": "/wiki/treatment/plan/single-port-robotic-nipple-sparing-mastectomy",
-    "destination": "/wiki/research/reviews/robotic-nipple-sparing-mastectomy",
+    "destination": "/wiki/research/reviews/surgery/2026-09-robotic-nipple-sparing-mastectomy",
     "permanent": true
   },
   {
     "source": "/wiki/treatment/pneumonitis-biomarkers-and-rechallenge-review",
-    "destination": "/wiki/research/reviews/2026-09-pneumonitis-biomarkers-rechallenge",
+    "destination": "/wiki/research/reviews/pembrolizumab-and-lung/2026-09-pneumonitis-biomarkers-rechallenge",
     "permanent": true
   },
   {
@@ -4046,7 +4036,1002 @@
   },
   {
     "source": "/wiki/virtual-cells",
-    "destination": "/wiki/companies/noetik-virtual-cells",
+    "destination": "/wiki/companies/noetik",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/trop2-parp-2026-09-17/trials/:path*",
+    "destination": "/sources/clinical-trials/searches/2026-09-17-trop2-parp/trials/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/companies/valius/:path*",
+    "destination": "/sources/companies/valius/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-adjuvant-planning/:path*",
+    "destination": "/wiki/research/reviews/after-surgery/2026-11-adjuvant-planning/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-cellgemma-tnbc-hillclimb/:path*",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-cellgemma-tnbc-hillclimb/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-evee-evo2-report-v4/:path*",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-evee-evo2-report-v4/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-evee-evo2-report-v4-1/:path*",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-evee-evo2-report-v4-1/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/clinical-trials/registry-2026-05/:path*",
+    "destination": "/sources/clinical-trials/catalog/:path*",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/2026-11-29-wimer-diet-citations/index",
+    "destination": "/sources/clinical-trials/searches/2026-11-29-wimer-diet-citations/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/car-t-2026-09-23/index",
+    "destination": "/sources/clinical-trials/searches/2026-09-23-car-t/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/car-t-2026-09-23/selected-records",
+    "destination": "/sources/clinical-trials/searches/2026-09-23-car-t/selected-records",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/postoperative-protocols-2026-09-17/README",
+    "destination": "/sources/clinical-trials/searches/2026-09-17-postoperative-protocols/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/postoperative-shortlist-2026-10-07/README",
+    "destination": "/sources/clinical-trials/searches/2026-10-07-postoperative-shortlist/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/treatment-schedules-2026-10-05/README",
+    "destination": "/sources/clinical-trials/searches/2026-10-05-treatment-schedules/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/trials/folate-receptor-alpha-vaccine-nct04674306",
+    "destination": "/sources/clinical-trials/trials/alpha-lactalbumin-vaccine-nct04674306",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/trials/zest-nct05306330",
+    "destination": "/sources/clinical-trials/trials/zest-nct04915755",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/trop2-bay-area-2026-10-16/README",
+    "destination": "/sources/clinical-trials/searches/2026-10-16-trop2-bay-area/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/clinical-trials/trop2-parp-2026-09-17/README",
+    "destination": "/sources/clinical-trials/searches/2026-09-17-trop2-parp/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/companies/echo-immune/fay-2020-amt101-il10-colitis",
+    "destination": "/sources/research/papers/fay-2020-amt101-il10-colitis/fay-2020-amt101-il10-colitis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/companies/echo-immune/grippin-2025-covid-mrna-tumor-sensitization",
+    "destination": "/sources/research/papers/grippin-2025-covid-mrna-tumor-sensitization/grippin-2025-covid-mrna-tumor-sensitization",
+    "permanent": true
+  },
+  {
+    "source": "/sources/companies/echo-immune/grippin-2025-covid-mrna-tumor-sensitization-analysis",
+    "destination": "/sources/research/papers/grippin-2025-covid-mrna-tumor-sensitization/grippin-2025-covid-mrna-tumor-sensitization-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/companies/echo-immune/weber-2024-keynote-942-melanoma",
+    "destination": "/sources/research/papers/weber-2024-keynote-942-melanoma/weber-2024-keynote-942-melanoma",
+    "permanent": true
+  },
+  {
+    "source": "/sources/companies/echo-immune/weber-2024-keynote-942-melanoma-analysis",
+    "destination": "/sources/research/papers/weber-2024-keynote-942-melanoma/weber-2024-keynote-942-melanoma-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/companies/even-one-ventures/patient-first-policy",
+    "destination": "/sources/resources/essays-and-podcasts/even-one-ventures-patient-first-policy",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/10x-atera-analysis",
+    "destination": "/sources/research/syntheses/10x-atera-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/ai-fm-escalation-questions",
+    "destination": "/sources/research/syntheses/ai-fm-escalation-questions",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/analyses/glp1-breast-cancer-literature-review",
+    "destination": "/sources/research/syntheses/2026-05-29-glp1-breast-cancer-literature-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/analyses/index",
+    "destination": "/sources/research/syntheses/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/biopsy-timing-papers",
+    "destination": "/sources/research/syntheses/biopsy-timing-papers",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/biorxiv-top100",
+    "destination": "/sources/research/paper-catalog/biorxiv-top100",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/biorxiv-top100-ml",
+    "destination": "/sources/research/paper-catalog/biorxiv-top100-ml",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/century-of-bio-tnbc-review",
+    "destination": "/sources/research/syntheses/century-of-bio-tnbc-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/claude/04-08-outpatient-biopsy-facilities",
+    "destination": "/sources/research/syntheses/04-08-outpatient-biopsy-facilities",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/claude/10-05-serova-independent-review/index",
+    "destination": "/sources/companies/serova/10-05-independent-review/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/claude/chemo-associated-risk",
+    "destination": "/sources/research/syntheses/chemo-associated-risk",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/claude/comprehensive-report",
+    "destination": "/sources/research/syntheses/comprehensive-report",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/claude/index",
+    "destination": "/sources/research/syntheses/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/claude/jeremy-10x-atera-valius-lab",
+    "destination": "/sources/research/syntheses/jeremy-10x-atera-valius-lab",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/claude/life-expectancy",
+    "destination": "/sources/research/syntheses/life-expectancy",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/claude/life-expectancy-research",
+    "destination": "/sources/research/syntheses/life-expectancy-research",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/claude/risk-assessment",
+    "destination": "/sources/research/syntheses/risk-assessment",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/09-04-evee-open-recomputation/09-04-evee-open-recomputation",
+    "destination": "/sources/research/syntheses/2026-09-04-evee-open-recomputation/09-04-evee-open-recomputation",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/asco-aacr-cryoablation-tnbc-poster-trail",
+    "destination": "/sources/research/syntheses/asco-aacr-cryoablation-tnbc-poster-trail",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/breast-cryo-radiation-institution-map",
+    "destination": "/sources/research/syntheses/breast-cryo-radiation-institution-map",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/ffpe-scrna-seq-alternatives",
+    "destination": "/sources/research/syntheses/ffpe-scrna-seq-alternatives",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/index",
+    "destination": "/sources/research/syntheses/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/intodna-sstride-replication-stress-assays",
+    "destination": "/sources/research/syntheses/intodna-sstride-replication-stress-assays",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/ispy-brca-parp-ac-rescue-strategy",
+    "destination": "/sources/research/syntheses/ispy-brca-parp-ac-rescue-strategy",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/naeimi-gamma-delta-tcells-tnbc-lit-review",
+    "destination": "/sources/research/syntheses/naeimi-gamma-delta-tcells-tnbc-lit-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/omapix-cosmx-spatial-single-cell-options",
+    "destination": "/sources/research/syntheses/omapix-cosmx-spatial-single-cell-options",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/personalis-inocras-wgs-same-tissue-question",
+    "destination": "/sources/research/syntheses/personalis-inocras-wgs-same-tissue-question",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/ptx102-future-childbearing-diligence",
+    "destination": "/sources/research/syntheses/ptx102-future-childbearing-diligence",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/solid-tumor-cell-therapy-approvals-satri-cel-afami-cel",
+    "destination": "/sources/research/syntheses/solid-tumor-cell-therapy-approvals-satri-cel-afami-cel",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/codex/spatial-single-cell-tissue-sparing-options",
+    "destination": "/sources/research/syntheses/spatial-single-cell-tissue-sparing-options",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/genomics-catalog-ctdna",
+    "destination": "/sources/research/paper-catalog/genomics-catalog-ctdna",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/genomics-catalog-institutions",
+    "destination": "/sources/research/paper-catalog/genomics-catalog-institutions",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/genomics-catalog-key-trials",
+    "destination": "/sources/research/paper-catalog/genomics-catalog-key-trials",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/genomics-catalog-pcr-biomarkers",
+    "destination": "/sources/research/paper-catalog/genomics-catalog-pcr-biomarkers",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/genomics-catalog-stanford",
+    "destination": "/sources/research/paper-catalog/genomics-catalog-stanford",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/genomics-catalog-vaccines",
+    "destination": "/sources/research/paper-catalog/genomics-catalog-vaccines",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/genomics-scoring",
+    "destination": "/sources/research/paper-catalog/genomics-scoring",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/missing-papers",
+    "destination": "/sources/research/paper-catalog/missing-papers",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/paper-access-queue",
+    "destination": "/sources/research/paper-catalog/paper-access-queue",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/pcr-biomarker-deep-dive",
+    "destination": "/sources/research/syntheses/pcr-biomarker-deep-dive",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/pcr-ctdna-and-trials-deep-dive",
+    "destination": "/sources/research/syntheses/pcr-ctdna-and-trials-deep-dive",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-articles",
+    "destination": "/sources/research/paper-catalog/research-articles",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/research-review",
+    "destination": "/sources/research/syntheses/research-review",
+    "permanent": true
+  },
+  {
+    "source": "/sources/research/wci-relevance-index",
+    "destination": "/sources/research/paper-catalog/wci-relevance-index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/04-11-james-treatment-addendum",
+    "destination": "/sources/resources/guides/04-11-james-treatment-addendum",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/04-16-hyperbaric-oxygen-therapy-onesheet",
+    "destination": "/sources/resources/guides/04-16-hyperbaric-oxygen-therapy-onesheet",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/04-16-hyperbaric-oxygen-therapy-onesheet-analysis",
+    "destination": "/sources/resources/guides/04-16-hyperbaric-oxygen-therapy-onesheet-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/2026-09-15-nonprofit-cost-reduction/index",
+    "destination": "/sources/resources/costs/2026-09-15-nonprofit-cost-reduction/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/2026-09-15-off-label-treatment-costs/index",
+    "destination": "/sources/resources/costs/2026-09-15-off-label-treatment-costs/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/2026-11-29-immunotherapy-pneumonitis-colitis/index",
+    "destination": "/sources/resources/guides/2026-11-29-immunotherapy-pneumonitis-colitis/index",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/patient-advocacy-orgs-1440",
+    "destination": "/sources/resources/guides/patient-advocacy-orgs-1440",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/practical-tips-breast-cancer-treatment",
+    "destination": "/sources/resources/guides/practical-tips-breast-cancer-treatment",
+    "permanent": true
+  },
+  {
+    "source": "/sources/resources/practical-tips-breast-cancer-treatment-analysis",
+    "destination": "/sources/resources/guides/practical-tips-breast-cancer-treatment-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/care/archives/2026-04-26-vaccine-pipeline-status",
+    "destination": "/wiki/care/archived/2026-04-26-vaccine-pipeline-status",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/care/archives/2026-10-08-immune-presence-report-qualification",
+    "destination": "/wiki/care/archived/2026-10-08-immune-presence-report-qualification",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/companies/echo-immune/archives/2026-10-08-tcr-tier-detail",
+    "destination": "/wiki/companies/echo-immune/archived/2026-10-08-tcr-tier-detail",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/companies/invocata/archives/2026-10-08-tcr-teacher-adjacent-detail",
+    "destination": "/wiki/companies/invocata/archived/2026-10-08-tcr-teacher-adjacent-detail",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/companies/noetik-virtual-cells",
+    "destination": "/wiki/companies/noetik",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/companies/pathfinder/archives/2026-10-08-tcr-teacher-adjacent-detail",
+    "destination": "/wiki/companies/pathfinder/archived/2026-10-08-tcr-teacher-adjacent-detail",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/companies/serova/archives/2026-10-08-education-pipeline-extensions",
+    "destination": "/wiki/companies/serova/archived/2026-10-08-education-pipeline-extensions",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/diagnostics/early-response-monitoring",
+    "destination": "/wiki/diagnostics/archived/early-response-monitoring",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/omics/partner-questions",
+    "destination": "/wiki/omics/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/providers/kaiser/sarah-sorice",
+    "destination": "/wiki/people/providers/stanford/sarah-sorice-virk",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/providers/other/martella",
+    "destination": "/wiki/people/providers/stanford/andrew-martella",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/providers/suggestions",
+    "destination": "/wiki/people/referrals",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/providers/ucsf/lee-char",
+    "destination": "/wiki/people/providers/sutter/lee-char",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/providers/ucsf/lee-char-feedback",
+    "destination": "/wiki/people/providers/sutter/lee-char-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/providers/ucsf/nicole-prionas",
+    "destination": "/wiki/people/providers/ucsf/nicolas-prionas",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/providers/ucsf/nicole-prionas-feedback",
+    "destination": "/wiki/people/providers/ucsf/nicolas-prionas-feedback",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/recommended-clinicians-and-clinics",
+    "destination": "/wiki/people/referrals",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/people/ucsf-faculty-research",
+    "destination": "/wiki/people/providers/ucsf/2026-04-faculty-survey",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/questions/raw-omics-analysis-workflows",
+    "destination": "/wiki/omics/analysis-workflows",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/questions/raw-omics-derived-findings",
+    "destination": "/wiki/omics/derived-findings",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/questions/raw-omics-findings-overview",
+    "destination": "/wiki/care/molecular-profile",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/questions/raw-omics-partner-questions",
+    "destination": "/wiki/omics/index",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/questions/targeted-therapy-proposal-history",
+    "destination": "/wiki/care/archived/targeted-therapy-proposal-history",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/archives/2026-10-04-multi-omics-comparison-audits",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-10-multi-omics-comparison-audits",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/cognition-guide-ascent05-deep-review-2026-09-17",
+    "destination": "/wiki/research/reviews/after-surgery/2026-09-cognition-guide-ascent05-protocols",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/parp-autophagy-pi3k-evidence",
+    "destination": "/wiki/research/reviews/parp/2026-09-parp-autophagy-pi3k",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/rag1-bcl2l1-variant-audit",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-10-rag1-bcl2l1-variant-audit",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-08-pan-cancer-adc-atlas",
+    "destination": "/wiki/research/reviews/adc/2026-08-pan-cancer-adc-atlas",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-08-trop2-analysis",
+    "destination": "/wiki/research/reviews/adc/2026-08-trop2-analysis",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-09-intratumoral-therapy-landscape",
+    "destination": "/wiki/research/reviews/other-approaches/2026-09-intratumoral-therapy-landscape",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-09-lumpectomy-deescalation",
+    "destination": "/wiki/research/reviews/surgery/2026-09-lumpectomy-deescalation",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-09-oncolytic-viruses-breast-cancer",
+    "destination": "/wiki/research/reviews/other-approaches/2026-09-oncolytic-viruses-breast-cancer",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-09-pneumonitis-biomarkers-rechallenge",
+    "destination": "/wiki/research/reviews/pembrolizumab-and-lung/2026-09-pneumonitis-biomarkers-rechallenge",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-09-tnbc-car-t",
+    "destination": "/wiki/research/reviews/other-approaches/2026-09-tnbc-car-t",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-completion-mastectomy-counterfactuals",
+    "destination": "/wiki/research/reviews/after-surgery/2026-10-completion-mastectomy-counterfactuals",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-onco-trop2-landscape",
+    "destination": "/wiki/research/reviews/adc/2026-10-onco-trop2-landscape",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-parp-adc-combinations",
+    "destination": "/wiki/research/reviews/parp/2026-10-parp-adc-combinations",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-parp-target-review",
+    "destination": "/wiki/research/reviews/parp/2026-10-parp-target-review",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-pet-targets-rna-protein",
+    "destination": "/wiki/research/reviews/adc/2026-10-pet-targets-rna-protein",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-postoperative-pathology",
+    "destination": "/wiki/research/reviews/after-surgery/2026-10-postoperative-pathology",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-postoperative-treatment-schedules",
+    "destination": "/wiki/research/reviews/after-surgery/2026-10-postoperative-treatment-schedules",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-prionas-radiation-evidence",
+    "destination": "/wiki/research/reviews/radiation/2026-10-prionas-radiation-evidence",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-roybal-programmable-car-t",
+    "destination": "/wiki/research/reviews/other-approaches/2026-10-roybal-programmable-car-t",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-sam-pathology-observations",
+    "destination": "/wiki/research/reviews/after-surgery/2026-10-sam-pathology-observations",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-stanford-himc-immune-monitoring",
+    "destination": "/wiki/research/reviews/tumor-microenvironment/2026-10-stanford-himc-immune-monitoring",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-trop2-deeper-registry-review",
+    "destination": "/wiki/research/reviews/adc/2026-10-trop2-deeper-registry-review",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-trop2-emerging-therapies-elicit",
+    "destination": "/wiki/research/reviews/adc/2026-10-trop2-emerging-therapies-elicit",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-trop2-onco-augmentation-audit",
+    "destination": "/wiki/research/reviews/adc/2026-10-trop2-onco-augmentation-audit",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-trop2-pet-early-metastases",
+    "destination": "/wiki/research/reviews/adc/2026-10-trop2-pet-early-metastases",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-10-valius-findings",
+    "destination": "/wiki/research/reviews/adc/2026-10-valius-findings",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-adjuvant-planning",
+    "destination": "/wiki/research/reviews/after-surgery/2026-11-adjuvant-planning",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-capecitabine-radiation",
+    "destination": "/wiki/research/reviews/radiation/2026-11-capecitabine-radiation",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-cd4-help-ox40-lymph-nodes",
+    "destination": "/wiki/research/reviews/tumor-microenvironment/2026-11-cd4-help-ox40-lymph-nodes",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-curefirst-drug-panel",
+    "destination": "/wiki/research/reviews/functional-testing/2026-11-curefirst-drug-panel",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-curefirst-panel-reasoning",
+    "destination": "/wiki/research/reviews/functional-testing/2026-11-curefirst-panel-reasoning",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-curefirst-panel-versions",
+    "destination": "/wiki/research/reviews/functional-testing/2026-11-curefirst-panel-versions",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-dato-dxd-after-residual-disease",
+    "destination": "/wiki/research/reviews/adc/2026-11-dato-dxd-after-residual-disease",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-elucidate-style-tme",
+    "destination": "/wiki/research/reviews/tumor-microenvironment/2026-11-elucidate-style-tme",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-fasting-and-ketogenic-diets",
+    "destination": "/wiki/research/reviews/other-approaches/2026-11-fasting-and-ketogenic-diets",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-fda-approvals-tnbc",
+    "destination": "/wiki/research/reviews/after-surgery/2026-11-fda-approvals-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-ffpe-single-nucleus-feasibility",
+    "destination": "/wiki/research/reviews/tumor-microenvironment/2026-11-ffpe-single-nucleus-feasibility",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-further-payload-opportunities",
+    "destination": "/wiki/research/reviews/adc/2026-11-further-payload-opportunities",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-il7-germline-irae",
+    "destination": "/wiki/research/reviews/pembrolizumab-and-lung/2026-11-il7-germline-irae",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-ild-risk-curefirst-top-drugs",
+    "destination": "/wiki/research/reviews/pembrolizumab-and-lung/2026-11-ild-risk-curefirst-top-drugs",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-miriam-cited-evidence",
+    "destination": "/wiki/research/reviews/other-approaches/2026-11-miriam-cited-evidence",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-new-adc-payloads-short-version",
+    "destination": "/wiki/research/reviews/adc/2026-11-new-adc-payloads-short-version",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-next-generation-tnbc-payloads",
+    "destination": "/wiki/research/reviews/adc/2026-11-next-generation-tnbc-payloads",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-pan-cancer-payload-investor-landscape",
+    "destination": "/wiki/research/reviews/adc/2026-11-pan-cancer-payload-investor-landscape",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-post-nac-rt-systemic-sequencing",
+    "destination": "/wiki/research/reviews/radiation/2026-11-post-nac-rt-systemic-sequencing",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-retroareolar-margin",
+    "destination": "/wiki/research/reviews/surgery/2026-11-retroareolar-margin",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-sabcs-2026-diana-screen",
+    "destination": "/wiki/research/reviews/after-surgery/2026-11-sabcs-2026-diana-screen",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-sg-pneumonitis-offlabel",
+    "destination": "/wiki/research/reviews/pembrolizumab-and-lung/2026-11-sg-pneumonitis-offlabel",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-spatial-proteomics-transcriptomics-landscape",
+    "destination": "/wiki/research/reviews/tumor-microenvironment/2026-11-spatial-proteomics-transcriptomics-landscape",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-strand-curefirst-alignment",
+    "destination": "/wiki/research/reviews/functional-testing/2026-11-strand-curefirst-alignment",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-strand-hypotheses-test-plan",
+    "destination": "/wiki/research/reviews/functional-testing/2026-11-strand-hypotheses-test-plan",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-tdxd-spatial-resistance",
+    "destination": "/wiki/research/reviews/adc/2026-11-tdxd-spatial-resistance",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-tme-resistance-axes-residual-tnbc",
+    "destination": "/wiki/research/reviews/tumor-microenvironment/2026-11-tme-resistance-axes-residual-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-trodelvy-vaccine-sequencing",
+    "destination": "/wiki/research/reviews/adc/2026-11-trodelvy-vaccine-sequencing",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-trop2-expression-and-response",
+    "destination": "/wiki/research/reviews/adc/2026-11-trop2-expression-and-response",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-trop2-nmr-biomarker",
+    "destination": "/wiki/research/reviews/adc/2026-11-trop2-nmr-biomarker",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-11-validated-spatial-indicators",
+    "destination": "/wiki/research/reviews/tumor-microenvironment/2026-11-validated-spatial-indicators",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-ai-ct-surveillance",
+    "destination": "/wiki/research/reviews/monitoring/2026-12-ai-ct-surveillance",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-b6-per-cell-h-score",
+    "destination": "/wiki/research/reviews/adc/2026-12-b6-per-cell-h-score",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-b6-trop2-her3-stains",
+    "destination": "/wiki/research/reviews/adc/2026-12-b6-trop2-her3-stains",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-breast-ai-recurrence-models",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-breast-ai-recurrence-models",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-capecitabine-who-benefits",
+    "destination": "/wiki/research/reviews/after-surgery/2026-12-capecitabine-who-benefits",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-cellgemma-organoid-plate-hypotheses",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-cellgemma-organoid-plate-hypotheses",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-cellgemma-tnbc-hillclimb",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-cellgemma-tnbc-hillclimb",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-concurrent-chemoradiation",
+    "destination": "/wiki/research/reviews/radiation/2026-12-concurrent-chemoradiation",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-ctdna-predictive-power",
+    "destination": "/wiki/research/reviews/monitoring/2026-12-ctdna-predictive-power",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-diana-next50-treatment-boundaries",
+    "destination": "/wiki/research/reviews/after-surgery/2026-12-diana-next50-treatment-boundaries",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-diana-top50-postoperative-evidence",
+    "destination": "/wiki/research/reviews/after-surgery/2026-12-diana-top50-postoperative-evidence",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-early-tnbc-ranked-sources",
+    "destination": "/wiki/research/reviews/after-surgery/2026-12-early-tnbc-ranked-sources",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-early-tnbc-reading-list",
+    "destination": "/wiki/research/reviews/after-surgery/2026-12-early-tnbc-reading-list",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-evee-evo2-report-v3",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-evee-evo2-report-v3",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-evee-evo2-report-v4",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-evee-evo2-report-v4",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-evee-evo2-report-v4-1",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-evee-evo2-report-v4-1",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-genomic-patient-similarity",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-genomic-patient-similarity",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-giredestrant-lidera-diana",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-giredestrant-lidera-diana",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-itgb8-tgfb-activation",
+    "destination": "/wiki/research/reviews/tumor-microenvironment/2026-12-itgb8-tgfb-activation",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-neotract-trial",
+    "destination": "/wiki/research/reviews/after-surgery/2026-12-neotract-trial",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-neratinib-capivasertib-diana",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-neratinib-capivasertib-diana",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-oncology-paper-model-followups",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-oncology-paper-model-followups",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-organoid-efficacy-history",
+    "destination": "/wiki/research/reviews/functional-testing/2026-12-organoid-efficacy-history",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-radiology-model-eval",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-radiology-model-eval",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-radiology-model-eval-answers",
+    "destination": "/wiki/research/reviews/genomic-and-ai-models/2026-12-radiology-model-eval-answers",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/2026-12-residual-tnbc-post-neoadjuvant",
+    "destination": "/wiki/research/reviews/after-surgery/2026-12-residual-tnbc-post-neoadjuvant",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/breast-conservation-survival",
+    "destination": "/wiki/research/reviews/surgery/2026-09-breast-conservation-survival",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/pembrolizumab-and-lung/2026-11-tme-resistance-axes-residual-tnbc",
+    "destination": "/wiki/research/reviews/tumor-microenvironment/2026-11-tme-resistance-axes-residual-tnbc",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/robotic-nipple-sparing-mastectomy",
+    "destination": "/wiki/research/reviews/surgery/2026-09-robotic-nipple-sparing-mastectomy",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/reviews/surgery-planning-through-2026-09-07",
+    "destination": "/wiki/research/reviews/surgery/2026-09-surgery-planning",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/research/trop2-parp-trials-2026-09-17",
+    "destination": "/wiki/research/reviews/parp/2026-09-trop2-parp-trials",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/chemo-day",
+    "destination": "/wiki/treatment/archived/chemo-day",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/clinical-trials/car-nk-cell-therapy",
+    "destination": "/sources/clinical-trials/topics/car-nk-cell-therapy",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/clinical-trials/car-t-cell-therapy",
+    "destination": "/sources/clinical-trials/topics/car-t-cell-therapy",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/clinical-trials/i-spy2",
+    "destination": "/sources/clinical-trials/topics/i-spy2",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/clinical-trials/immunotherapy-vaccine-trials",
+    "destination": "/sources/clinical-trials/topics/immunotherapy-vaccine-trials",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/clinical-trials/in-vivo-nac-vaccine-trials",
+    "destination": "/sources/clinical-trials/topics/nac-abscopal-effect-local-icd-treatment-trials",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/metabolic-therapy",
+    "destination": "/wiki/treatment/archived/metabolic-therapy",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/pcr-adjuncts-deep-dive",
+    "destination": "/wiki/treatment/archived/pcr-adjuncts-deep-dive",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/phm-addons-summary",
+    "destination": "/wiki/treatment/archived/phm-addons-summary",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/plan/history-through-2026-09-07",
+    "destination": "/wiki/treatment/archived/treatment-plan-history-through-2026-09-07",
+    "permanent": true
+  },
+  {
+    "source": "/wiki/treatment/scalp-cooling",
+    "destination": "/wiki/treatment/archived/scalp-cooling",
     "permanent": true
   }
 ]
