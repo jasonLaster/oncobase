@@ -136,3 +136,10 @@ test("page summaries omit frontmatter, headings, tables, code and hidden HTML", 
   expect(pageDescription({ title: "Example", content: "---\nsecret: value\n---\n# Heading\n\n<!-- hidden -->\n<script>bad()</script>\n| Table |\n| --- |\n\nReadable [[wiki/page|page text]] and `terms`." }, "Wiki"))
     .toBe("Readable page text and terms.");
 });
+
+test("page summaries omit MDX imports and callout markers", () => {
+  expect(pageDescription({ title: "Example", content: "import { ScenarioWalkthrough } from \"@oncobase/wiki-markdown\"\n\n> [!summary]\n> The default plan is radiation.\n\n<ScenarioWalkthrough />" }, "Wiki"))
+    .toBe("The default plan is radiation.");
+  expect(pageDescription({ title: "Example", content: "> [!note]- Key point\n> Details here." }, "Wiki"))
+    .toBe("Key point Details here.");
+});

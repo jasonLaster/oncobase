@@ -9,6 +9,9 @@ export function pageDescription(page: { description?: string | null; content?: s
     .replace(/<!--[^]*?-->/g, "")
     .replace(/^(?:`{3,}|~{3,})[^\n]*\n[\s\S]*?^(?:`{3,}|~{3,})[^\n]*$/gm, "")
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    // MDX module statements and Obsidian callout markers are syntax, not prose.
+    .replace(/^\s*(?:import|export)\s[^\n]*$/gm, "")
+    .replace(/^(\s*(?:>\s*)*)\[![\w-]+\][+-]?[ \t]*/gm, "$1")
     .replace(/!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/^\s*(?:#{1,6}\s.*|\|.*|\[[^\]]+\]:.*|[-*_]{3,})$/gm, "")
     .replace(/<[^>]*>/g, "")
