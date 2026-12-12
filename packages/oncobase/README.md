@@ -175,6 +175,47 @@ verification there. Failed/skipped assets and incomplete metadata backfills now
 fail publication rather than reporting success. Active workers drain before an
 error triggers abort.
 
+## Retiring moved or deleted paths
+
+After a move, a redirect can send readers to the new URL while the old page
+still appears in search and navigation. Use a reviewed JSON array of exact
+vault-relative paths. Include an asset only when you want its registration
+retired. A page never implicitly retires its attachments.
+
+```sh
+printf '%s\n' '["wiki/old.md","sources/old.pdf"]' > /tmp/retire.json
+oncobase publish --site acme --vault /path/to/release --retire-from /tmp/retire.json --dry-run
+
+# Only if the plan shows two rows to retire
+oncobase publish --site acme --vault /path/to/release --retire-from /tmp/retire.json --confirm-retire 2
+```
+
+To publish replacements in the same run, add `--files-from /tmp/release.json`
+to both commands. Uploads are verified before retirement using separate
+verification, finish and status requests. Deploy the Convex schema and functions
+first, then the publish API, before using this flag. Existing clients continue
+to use their usual protocol. The new CLI refuses retirement on an older server.
+
+- Every listed path must be absent, including ignored files and both Markdown
+  extensions of a slug. The CLI checks before planning and again before finish.
+  Do not edit the vault during a run. Use a complete checkout of the intended site.
+- The plan prints paths only. Already absent rows and kept assets count as zero.
+  Confirm the exact total shown, including `--confirm-retire 0` for a no-op.
+  The server replans under the lease and checks the list again at finish.
+- A live stored owner, same-stem page, or reference from an incoming page keeps
+  an asset. Missing owner metadata also keeps it. Checks use published ownership
+  metadata and the selected sources. They cannot recover links omitted from that
+  metadata in other published pages.
+- Retiring a page sets its deletion timestamp and clears its embedding. Asset
+  retirement marks the registration deleted and leaves the Blob bytes in storage.
+  Neither operation erases historical content or creates redirects.
+- Use at most 2,048 paths, 2,048 characters per path and 200,000 serialized
+  characters for the retirement scope including incoming references. Split larger
+  lists into reviewed runs, pages first. Each request and reader readiness check
+  defaults to a 120-second client deadline for retirement. As with uploads,
+  batches commit independently. After an interruption, run a new dry run and
+  confirm only the remaining count.
+
 ## Dependency-aware publishing (0.2.2)
 
 The dependency index and combined completion require CLI 0.2.2 or newer. Indexes live under

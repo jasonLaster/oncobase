@@ -83,6 +83,8 @@ test("reader readiness checks actual snapshot bytes and refuses a public sensiti
     const ready = await f.request("status", body);
     expect(ready.status).toBe(200);
     expect((await ready.json()).ready).toBe(true);
+    const stale = await f.request("status", { ...body, documents: [], retired: ["public.mdx"] });
+    expect(await stale.json()).toMatchObject({ ready: false, documentMismatches: 1 });
     core.pages.push({ slug: "private", title: "Private", tags: [], description: null, sensitive: true, size: 10, contentHash: "private-hash" });
     f.setStatus({ revision: 2, snapshot: { url: `http://127.0.0.1:${server.port}/snapshot`, hash: manifest().manifestHash } });
     const leaked = await (await f.request("status", body)).json();
@@ -152,6 +154,8 @@ test("reader readiness verifies listed PDFs and images, their manifest hashes, a
   f.visibleAssets.set("table.csv", { contentHash: "csv-hash", blobUrl: "https://fixture/table" });
   try {
     expect((await (await f.request("status", body)).json()).ready).toBe(true);
+    const stale = await f.request("status", { ...body, assets: [], retired: ["paper.pdf", "image.svg"] });
+    expect(await stale.json()).toMatchObject({ ready: false, assetMismatches: 2 });
     // The manifest still names the previous image bytes: a versioned URL would cache them.
     publishSnapshot(snapshotWith([listed[0], { ...listed[1], contentHash: "old-image-hash" }]));
     expect((await (await f.request("status", body)).json()).assetMismatches).toBe(1);

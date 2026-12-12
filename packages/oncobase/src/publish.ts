@@ -19,7 +19,7 @@ import {
 } from "./rate-limit";
 import {
   HASH_FUNCTION_VERSION,
-  readVaultSelection, retirementReferences,
+  readVaultSelection,
   type PublishAsset,
   type PublishDocument,
 } from "./walk-vault";
@@ -333,8 +333,8 @@ if (shouldRunSyncPreflight) {
 if (values.embeddings === "required" && !process.env.OPENAI_API_KEY) throw new Error("--embeddings required needs OPENAI_API_KEY");
 console.log(`Publish policy: scope=${scope ? "selected" : "whole-vault"}, assets=${assetMode}, sync=${shouldRunSyncPreflight ? "pull" : "none"}, embeddings=${values.embeddings}, verify=${verification}, cache=${scope ? values.cache : "off"}, coordination=${values.coordination}.`);
 if (retirementPaths) requireAbsent(config.vaultPath, retirementPaths);
-const { documents, assets } = retirementPaths && !scope?.size ? { documents: [], assets: [] } : scope
-  ? readPublishSelection(config.vaultPath, scope, assetMode as AssetMode, values.cache as DependencyCacheMode, undefined, assetScope)
+const { documents, assets, referenced } = retirementPaths && !scope?.size ? { documents: [], assets: [], referenced: [] } : scope
+  ? readPublishSelection(config.vaultPath, scope, assetMode as AssetMode, values.cache as DependencyCacheMode, undefined, assetScope, retirementPaths)
   : readVaultSelection(config.vaultPath, { assetMode: assetMode as AssetMode });
 
 if (scope && (documents.length > 1000 || assets.length > 1024)) throw new Error("Scoped publish supports at most 1000 documents and 1024 assets; narrow the scope");
@@ -342,7 +342,7 @@ const requestedRunId = scope ? `scoped:${randomUUID()}` : undefined;
 const begin = (await post(`${config.publishUrl}/${scope ? "scoped/begin" : "begin"}`, token, {
   runId: requestedRunId,
   retire: retirementPaths ? {
-    paths: retirementPaths, referenced: retirementReferences(config.vaultPath, scope!, retirementPaths),
+    paths: retirementPaths, referenced: referenced ?? [],
   } : undefined,
   siteSlug: config.site,
   hashFunctionVersion: HASH_FUNCTION_VERSION,

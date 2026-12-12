@@ -31,6 +31,7 @@ import type * as lib_manifestInstall from "../lib/manifestInstall.js";
 import type * as lib_manifestRevision from "../lib/manifestRevision.js";
 import type * as lib_pathologyModel from "../lib/pathologyModel.js";
 import type * as lib_prefetchPriority from "../lib/prefetchPriority.js";
+import type * as lib_publishRetirement from "../lib/publishRetirement.js";
 import type * as lib_publishRun from "../lib/publishRun.js";
 import type * as lib_serviceAuth from "../lib/serviceAuth.js";
 import type * as lib_serviceFunctions from "../lib/serviceFunctions.js";
@@ -78,6 +79,7 @@ declare const fullApi: ApiFromModules<{
   "lib/manifestRevision": typeof lib_manifestRevision;
   "lib/pathologyModel": typeof lib_pathologyModel;
   "lib/prefetchPriority": typeof lib_prefetchPriority;
+  "lib/publishRetirement": typeof lib_publishRetirement;
   "lib/publishRun": typeof lib_publishRun;
   "lib/serviceAuth": typeof lib_serviceAuth;
   "lib/serviceFunctions": typeof lib_serviceFunctions;

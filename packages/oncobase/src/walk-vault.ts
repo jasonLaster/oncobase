@@ -432,31 +432,36 @@ function referencedAssetPaths(
   return resolved;
 }
 
-// An absent asset cannot participate in the normal upload inventory. Resolve
-// references from incoming pages as if the named paths were still available.
-export function retirementReferences(vault: string, selected: ReadonlySet<string>, paths: string[]) {
-  const candidates = new Set(paths.filter(p => !/\.mdx?$/.test(p)));
-  if (!selected.size || !candidates.size) return [];
-  const entries = vaultFiles(vault);
-  const inventory = new Set(candidates);
-  for (const { relativePath } of entries) {
-    const ext = path.extname(relativePath).toLowerCase();
-    if (PDF_EXTENSIONS.has(ext) || FILE_ASSET_EXTENSIONS.has(ext) || (ext === ".html" && isExecutableHtmlAsset(relativePath))) {
-      inventory.add(relativePath);
-    }
-  }
+function isVaultAsset(relativePath: string) {
+  const ext = path.extname(relativePath).toLowerCase();
+  return PDF_EXTENSIONS.has(ext) || FILE_ASSET_EXTENSIONS.has(ext) ||
+    (ext === ".html" && isExecutableHtmlAsset(relativePath));
+}
+
+function indexAssetNames(paths: Set<string>) {
   const byName = new Map<string, string[]>();
-  for (const name of inventory) {
+  for (const name of paths) {
     const base = path.posix.basename(name);
     const matches = byName.get(base) ?? [];
     matches.push(name);
     byName.set(base, matches);
   }
+  return byName;
+}
+
+// Missing assets cannot participate in the upload inventory. Resolve references
+// against the exact source bytes selected for upload, even with --assets none.
+function retirementReferences(entries: Entry[], selected: DocumentEntry[], paths: string[]) {
+  const candidates = new Set(paths.filter(p => !/\.mdx?$/.test(p)));
+  if (!candidates.size) return [];
+  const inventory = new Set(candidates);
+  for (const { relativePath } of entries) {
+    if (isVaultAsset(relativePath)) inventory.add(relativePath);
+  }
+  const byName = indexAssetNames(inventory);
   const referenced = new Set<string>();
-  for (const { relativePath, filePath } of entries) {
-    if (!/\.mdx?$/.test(relativePath) || !selected.has(relativePath.replace(/\.mdx?$/, ""))) continue;
-    const references = extractReferences(fs.readFileSync(filePath, "utf8"));
-    for (const name of referencedAssetPaths(references, relativePath, inventory, byName)) {
+  for (const { relativePath, raw } of selected) {
+    for (const name of referencedAssetPaths(extractReferences(raw), relativePath, inventory, byName)) {
       if (candidates.has(name)) referenced.add(name);
     }
   }
@@ -475,7 +480,7 @@ export function readVaultAssets(vaultPath: string, options: { referencedBy?: Rea
  * Persistence contains metadata only; selected bodies and asset bytes stay fresh. */
 export function readVaultSelection(vaultPath: string, options: {
   slugs?: ReadonlySet<string>; assetMode: "none" | "referenced" | "all";
-  assetPaths?: ReadonlySet<string>;
+  assetPaths?: ReadonlySet<string>; retirementPaths?: string[];
   cache?: DependencyCacheMode; cacheDirectory?: string;
 }) {
   const snapshot = publishProfile.sync("scan.documents", () => {
@@ -494,15 +499,15 @@ export function readVaultSelection(vaultPath: string, options: {
       publishProfile.metric("items", selected.length);
       publishProfile.metric("parsedDocuments", indexed.parsedDocuments + selected.length);
       publishProfile.metric("reusedDocuments", indexed.reusedDocuments);
-      return { entries, parsed: indexed.dependencies, documents: selected.map(entry => entry.document) };
+      return { entries, parsed: indexed.dependencies, selected };
     }
     const parsed = documentEntries(vaultPath, entries);
-    const documents = parsed.map(entry => entry.document).filter(doc => !options.slugs || options.slugs.has(doc.slug));
-    publishProfile.metric("items", documents.length);
+    const selected = parsed.filter(entry => !options.slugs || options.slugs.has(entry.document.slug));
+    publishProfile.metric("items", selected.length);
     publishProfile.metric("parsedDocuments", parsed.length);
-    return { entries, parsed, documents };
+    return { entries, parsed, selected };
   });
-  if (options.slugs && snapshot.documents.length !== options.slugs.size) throw new Error("Publish scope contains missing, excluded, or ambiguous documents");
+  if (options.slugs && snapshot.selected.length !== options.slugs.size) throw new Error("Publish scope contains missing, excluded, or ambiguous documents");
   const assets = publishProfile.sync("scan.assets", () => {
     const assets = options.assetMode === "none" ? [] : assetsFromEntries(snapshot.entries, snapshot.parsed,
       { ...(options.assetMode === "referenced" ? { referencedBy: options.slugs } : {}), assetPaths: options.assetPaths });
@@ -512,7 +517,10 @@ export function readVaultSelection(vaultPath: string, options: {
     publishProfile.metric("reusedDocuments", options.assetMode === "none" ? 0 : snapshot.parsed.length);
     return assets;
   });
-  return { documents: snapshot.documents, assets };
+  return {
+    documents: snapshot.selected.map(entry => entry.document), assets,
+    ...(options.retirementPaths ? { referenced: retirementReferences(snapshot.entries, snapshot.selected, options.retirementPaths) } : {}),
+  };
 }
 
 function assetsFromEntries(entries: Entry[], documents: Array<DocumentEntry | DocumentDependency>, options: { referencedBy?: ReadonlySet<string>; assetPaths?: ReadonlySet<string> }) {
@@ -521,10 +529,7 @@ function assetsFromEntries(entries: Entry[], documents: Array<DocumentEntry | Do
     for (const { filePath, relativePath } of entries) {
       const ext = path.extname(filePath).toLowerCase();
       const isPdf = PDF_EXTENSIONS.has(ext);
-      // Executable HTML is a curriculum or MDX component asset, not a general vault upload type.
-      const isFile = FILE_ASSET_EXTENSIONS.has(ext) ||
-        (ext === ".html" && isExecutableHtmlAsset(relativePath));
-      if (!isPdf && !isFile) continue;
+      if (!isVaultAsset(relativePath)) continue;
       assets.push({
         filePath,
         relativePath,
@@ -544,13 +549,7 @@ function assetsFromEntries(entries: Entry[], documents: Array<DocumentEntry | Do
 
   const withOwnership = publishProfile.sync("assets.ownership", () => {
     const assetPaths = new Set(assets.map((asset) => asset.relativePath));
-    const assetsByBasename = new Map<string, string[]>();
-    for (const asset of assets) {
-      const basename = path.posix.basename(asset.relativePath);
-      const matches = assetsByBasename.get(basename) ?? [];
-      matches.push(asset.relativePath);
-      assetsByBasename.set(basename, matches);
-    }
+    const assetsByBasename = indexAssetNames(assetPaths);
     const ownersByAssetPath = new Map<string, Set<string>>();
     const documentBySlug = new Map(
       documents.map(({ document }) => [document.slug, document]),

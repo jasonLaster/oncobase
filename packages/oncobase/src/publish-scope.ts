@@ -26,8 +26,8 @@ export function readPublishScope(file: string): Set<string> {
   return new Set(paths.map(p => p.replace(/\.mdx?$/, "")));
 }
 
-export function readPublishSelection(vault: string, slugs: ReadonlySet<string>, assetMode: AssetMode, cache?: DependencyCacheMode, cacheDirectory?: string, assetPaths?: ReadonlySet<string>) {
-  const selected = readVaultSelection(vault, { slugs, assetMode, cache, cacheDirectory, assetPaths });
+export function readPublishSelection(vault: string, slugs: ReadonlySet<string>, assetMode: AssetMode, cache?: DependencyCacheMode, cacheDirectory?: string, assetPaths?: ReadonlySet<string>, retirementPaths?: string[]) {
+  const selected = readVaultSelection(vault, { slugs, assetMode, cache, cacheDirectory, assetPaths, retirementPaths });
   if (selected.documents.length !== slugs.size) throw new Error("Publish scope contains missing, excluded, or ambiguous documents");
   return selected;
 }
