@@ -20,56 +20,74 @@ adoptStyles("claims", styles);
 const landingNav = [["graph", "Evidence graph"], ["scope", "Applicability"], ["checks", "Checks"]] as const;
 const guideNav = [["model", "Data model"], ["validate", "Validation"], ["impact", "Impact"]] as const;
 
-function ScopeExample({ example }: { example: ExampleId }) {
+function scopeFor(example: ExampleId) {
   const data = cases[examples[example].key];
-  const { carbo, brca } = data;
-  const [prior, setPrior] = useState("not-given");
-  const population = data.trials[0].fields.binding.population;
-  const matches = "neoadjuvantImmunotherapy" in population
-    ? population.neoadjuvantImmunotherapy.includes(prior)
-    : prior === "not-given";
-  const choices = carbo ? ["Add carboplatin", "Add carboplatin and veliparib"]
-    : ["Chemotherapy alone", "Chemotherapy with pembrolizumab"];
+  if (data.carbo) {
+    return {
+      title: "Which drug changed?",
+      intro: "Two comparisons in BrighTNess used the same paclitaxel control arm. Choose what the researchers added to see which question each comparison answers.",
+      link: "Read the comparison in OnCo",
+      legend: "Compared with paclitaxel",
+      choices: [data.trials[1], data.trials[0]].map(({ fields }) => {
+        const single = fields.binding.intervention.length === 1;
+        return {
+          label: single ? "Add carboplatin" : "Add carboplatin and veliparib",
+          matches: single,
+          verdict: single ? "One drug changed" : "Two drugs changed",
+          detail: single
+            ? "This isolates the addition of carboplatin. The comparison was post hoc."
+            : "This comparison measures the combination. It cannot tell us how much each drug contributed.",
+        };
+      }),
+    };
+  }
+  const { population } = data.trials[0].fields.binding;
+  return {
+    title: "Does the claim still apply?",
+    intro: `${data.brca ? "OlympiA studied olaparib" : "CREATE-X studied capecitabine"} after surgery. What if the patient also had pembrolizumab before surgery? Compare the trial population with the question you’re asking.`,
+    link: "Read the assumption in OnCo",
+    legend: "Treatment before surgery",
+    choices: ["not-given", "given"].map(value => {
+      const matches = "neoadjuvantImmunotherapy" in population && population.neoadjuvantImmunotherapy.includes(value);
+      return {
+        label: value === "given" ? "Chemotherapy with pembrolizumab" : "Chemotherapy alone",
+        matches,
+        verdict: matches ? "Prior treatment matches" : "An assumption is required",
+        detail: matches
+          ? "The trial and the question agree on prior immunotherapy. The subgroup and stage limitations still apply."
+          : "The trial didn’t measure the effect after pembrolizumab. Carrying the estimate over assumes the relative effect stays the same.",
+      };
+    }),
+  };
+}
+
+function ScopeExample({ example }: { example: ExampleId }) {
+  const { title, intro, link, legend, choices } = scopeFor(example);
+  const [index, choose] = useState(0);
+  const { matches, verdict, detail } = choices[index];
   return (
     <section className="lp-container ft-block ce-section" id="scope" aria-labelledby="scope-title">
       <div>
         <span className="ft-kicker"><ScanSearch size={16} /> Applicability</span>
-        <h2 id="scope-title">{carbo ? "Which drug changed?" : "Does the claim still apply?"}</h2>
-        <p>
-          {carbo
-            ? "Two comparisons in BrighTNess used the same paclitaxel control arm. Choose what the researchers added to see which question each comparison answers."
-            : `${brca ? "OlympiA studied olaparib" : "CREATE-X studied capecitabine"} after surgery. What if the patient also had pembrolizumab before surgery? Compare the trial population with the question you’re asking.`}
-        </p>
-        <a className="lp-text-link" href={data.outputs[0].href} target="_blank" rel="noopener noreferrer">
-          {carbo ? "Read the comparison in OnCo" : "Read the assumption in OnCo"} <ArrowUpRight size={16} />
+        <h2 id="scope-title">{title}</h2>
+        <p>{intro}</p>
+        <a className="lp-text-link" href={cases[examples[example].key].outputs[0].href} target="_blank" rel="noopener noreferrer">
+          {link} <ArrowUpRight size={16} />
         </a>
       </div>
       <div className="ce-scope ft-block-shot">
         <fieldset>
-          <legend>{carbo ? "Compared with paclitaxel" : "Treatment before surgery"}</legend>
-          {[
-            ["not-given", choices[0]],
-            ["given", choices[1]],
-          ].map(([value, label]) => (
-            <label key={value}>
-              <input type="radio" name="prior" value={value} checked={prior === value} onChange={() => setPrior(value)} />
+          <legend>{legend}</legend>
+          {choices.map(({ label }, i) => (
+            <label key={label}>
+              <input type="radio" name="prior" checked={index === i} onChange={() => choose(i)} />
               {label}
             </label>
           ))}
         </fieldset>
         <div className="ce-verdict" data-gap={!matches} aria-live="polite">
-          <strong>
-            {matches ? <Check size={19} /> : <CircleAlert size={18} />}
-            {carbo ? (matches ? "One drug changed" : "Two drugs changed") : matches ? "Prior treatment matches" : "An assumption is required"}
-          </strong>
-          <p>
-            {carbo ? (matches
-              ? "This isolates the addition of carboplatin. The comparison was post hoc."
-              : "This comparison measures the combination. It cannot tell us how much each drug contributed.")
-              : matches
-              ? "The trial and the question agree on prior immunotherapy. The subgroup and stage limitations still apply."
-              : "The trial didn’t measure the effect after pembrolizumab. Carrying the estimate over assumes the relative effect stays the same."}
-          </p>
+          <strong>{matches ? <Check size={19} /> : <CircleAlert size={18} />} {verdict}</strong>
+          <p>{detail}</p>
         </div>
       </div>
     </section>

@@ -515,9 +515,13 @@ function Hero() {
             </a>
           </div>
           <ol className="ft-flow" style={{ ["--steps" as string]: 3 }}>
-            <li><b>RESULT</b><strong>What changed?</strong><span>The outcome and the group the trial measured.</span></li>
-            <li><b>CLAIM</b><strong>What follows?</strong><span>The argument and the evidence for and against it.</span></li>
-            <li><b>ASSUMPTION</b><strong>Does it apply?</strong><span>What must hold to extend the claim to another group.</span></li>
+            {[
+              ["RESULT", "What changed?", "The outcome and the group the trial measured."],
+              ["CLAIM", "What follows?", "The argument and the evidence for and against it."],
+              ["ASSUMPTION", "Does it apply?", "What must hold to extend the claim to another group."],
+            ].map(([step, title, detail]) => (
+              <li key={step}><b>{step}</b><strong>{title}</strong><span>{detail}</span></li>
+            ))}
           </ol>
         </div>
 

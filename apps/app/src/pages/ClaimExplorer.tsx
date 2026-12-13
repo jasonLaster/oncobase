@@ -120,6 +120,50 @@ function Certainty({ data }: { data: Example }) {
   );
 }
 
+type Selection = { data: Example; selected: DiagramNode };
+
+function Records({ data, selected, all, select }: Selection & { all: DiagramNode[]; select: (id: string) => void }) {
+  return (
+    <div className="ce-records">
+      <div className="ce-record-menu" role="group" aria-label="Record">
+        {all.map(item => (
+          <button key={item.id} type="button" aria-pressed={selected.id === item.id} onClick={() => select(item.id)}>
+            {(data.brca || data.carbo) && "result" in item ? item.title : item.label}{item.id === "geicam-ciboma-neoadjuvant" && " · Subgroup"}
+          </button>
+        ))}
+      </div>
+      <div className="ce-code">
+        <span>Selected fields · {selected.label}</span>
+        <textarea aria-label="Selected JSON fields" key={selected.id + data.endpoint} readOnly spellCheck={false}
+          value={JSON.stringify(selected.fields, null, 2)} />
+      </div>
+    </div>
+  );
+}
+
+function NodeNotes({ data, selected, grading, example }: Selection & { grading: boolean; example: ExampleId }) {
+  const href = grading ? gradeSource : selected.href;
+  const isTrial = "result" in selected;
+  const tier = data.grade.tier.replace("-", " ");
+  return (
+    <div id="node-notes" className="ce-notes" aria-live="polite" aria-atomic="true">
+      {grading
+        ? <p><strong>{tier[0].toUpperCase() + tier.slice(1)} certainty.</strong> This is OnCo’s rule-based assessment of the {data.endpoint.toLowerCase()} claim. Each step records a reason for review. It isn’t a clinical guideline or an estimate of individual benefit.</p>
+        : <p><strong>{selected.label}.</strong> {selected.detail}</p>}
+      <div className="ce-links">
+        <a href={href} className="lp-text-link" rel="noopener noreferrer" target="_blank">
+          {grading ? "Grading rules" : isTrial ? <><BookOpen size={16} /> Read paper</> : "View record"} <ArrowUpRight size={15} />
+        </a>
+        {isTrial && !grading && (
+          <a className="lp-text-link" href={`/claims/how-it-works?example=${example}&result=${selected.result.id}#impact`}>
+            Trace impact <ArrowRight size={15} />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ClaimExplorer({ example }: { example: ExampleId }) {
   const [endpoint, setEndpoint] = useState<Endpoint>("os");
   const [current, select] = useState("claim");
@@ -131,7 +175,6 @@ export function ClaimExplorer({ example }: { example: ExampleId }) {
     ?? (view === "Estimates" ? trials[0] : effect);
   const isTrial = "result" in selected;
   const grading = view === "Certainty";
-  const href = grading ? gradeSource : selected.href;
 
   function node(item: DiagramNode) {
     const trial = "result" in item;
@@ -185,20 +228,7 @@ export function ClaimExplorer({ example }: { example: ExampleId }) {
         </div>
       </div>
       {view === "JSON" ? (
-        <div className="ce-records">
-          <div className="ce-record-menu" role="group" aria-label="Record">
-            {all.map(item => (
-              <button key={item.id} type="button" aria-pressed={selected.id === item.id} onClick={() => select(item.id)}>
-                {example !== "capecitabine" && "result" in item ? item.title : item.label}{item.id === "geicam-ciboma-neoadjuvant" && " · Subgroup"}
-              </button>
-            ))}
-          </div>
-          <div className="ce-code">
-            <span>Selected fields · {selected.label}</span>
-            <textarea aria-label="Selected JSON fields" key={selected.id + endpoint} readOnly spellCheck={false}
-              value={JSON.stringify(selected.fields, null, 2)} />
-          </div>
-        </div>
+        <Records all={all} selected={selected} select={select} data={data} />
       ) : view === "Estimates" ? (
         <Estimates trials={trials} active={selected.id} select={select} />
       ) : grading ? <Certainty data={data} /> : (
@@ -210,21 +240,7 @@ export function ClaimExplorer({ example }: { example: ExampleId }) {
           <div className="ce-pair">{outputs.map(node)}</div>
         </div>
       )}
-      <div id="node-notes" className="ce-notes" aria-live="polite" aria-atomic="true">
-        {grading
-          ? <p><strong>{data.grade.tier === "very-low" ? "Very low" : "Low"} certainty.</strong> This is OnCo’s rule-based assessment of the {data.endpoint.toLowerCase()} claim. Each step records a reason for review. It isn’t a clinical guideline or an estimate of individual benefit.</p>
-          : <p><strong>{selected.label}.</strong> {selected.detail}</p>}
-        <div className="ce-links">
-          <a href={href} className="lp-text-link" rel="noopener noreferrer" target="_blank">
-            {grading ? "Grading rules" : isTrial ? <><BookOpen size={16} /> Read paper</> : "View record"} <ArrowUpRight size={15} />
-          </a>
-          {isTrial && !grading && (
-            <a className="lp-text-link" href={`/claims/how-it-works?example=${example}&result=${selected.result.id}#impact`}>
-              Trace impact <ArrowRight size={15} />
-            </a>
-          )}
-        </div>
-      </div>
+      <NodeNotes data={data} selected={selected} grading={grading} example={example} />
     </section>
   );
 }
