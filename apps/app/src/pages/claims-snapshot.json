@@ -1,0 +1,1030 @@
+{
+  "os": {
+    "claim": {
+      "id": "capecitabine-os-residual-tnbc-without-io",
+      "kind": "effect",
+      "outcome": {
+        "endpoint": "overall-survival"
+      },
+      "intervention": [
+        "capecitabine"
+      ],
+      "evidence": [
+        {
+          "result": "create-x-os-hr-tnbc",
+          "direction": "supports",
+          "inference": "randomized-subgroup"
+        },
+        {
+          "result": "sysucc-001-os-hr-fas-10y",
+          "direction": "supports",
+          "inference": "randomized-comparison"
+        },
+        {
+          "result": "geicam-ciboma-os-hr-itt",
+          "direction": "disputes",
+          "inference": "randomized-comparison"
+        }
+      ]
+    },
+    "grade": {
+      "start": "high",
+      "tier": "very-low",
+      "ledger": [
+        {
+          "domain": "design",
+          "steps": 0,
+          "basis": [
+            "create-x-os-hr-tnbc",
+            "sysucc-001-os-hr-fas-10y"
+          ]
+        },
+        {
+          "domain": "risk-of-bias",
+          "steps": 1,
+          "basis": [
+            "create-x-os-hr-tnbc",
+            "sysucc-001-os-hr-fas-10y"
+          ]
+        },
+        {
+          "domain": "indirectness",
+          "steps": 1,
+          "basis": [
+            "create-x-os-hr-tnbc",
+            "sysucc-001-os-hr-fas-10y"
+          ]
+        },
+        {
+          "domain": "inconsistency",
+          "steps": 1,
+          "basis": [
+            "geicam-ciboma-os-hr-itt"
+          ]
+        }
+      ]
+    },
+    "lines": [
+      {
+        "result": {
+          "id": "create-x-os-hr-tnbc",
+          "cohort": "create-x-tnbc",
+          "measure": "hazard-ratio",
+          "endpoint": "Overall survival",
+          "group": "Capecitabine",
+          "referenceGroup": "Control (standard postsurgical treatment without capecitabine)",
+          "estimate": 0.52,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.3,
+            "upper": 0.9
+          },
+          "timeOrigin": "not-stated"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative"
+            ],
+            "phase": [
+              "post-neoadjuvant"
+            ],
+            "pathologicResponse": [
+              "rcb-i",
+              "rcb-ii",
+              "rcb-iii",
+              "residual-class-not-stated"
+            ],
+            "neoadjuvantImmunotherapy": [
+              "not-given"
+            ]
+          },
+          "endpoint": "overall-survival",
+          "intervention": [
+            "capecitabine"
+          ],
+          "comparatorKind": "observation"
+        },
+        "impact": {
+          "direct": [
+            "capecitabine-os-residual-tnbc-without-io"
+          ],
+          "transitive": [
+            "capecitabine-effect-carries-over-after-io"
+          ],
+          "defeaters": [],
+          "cards": [
+            "tnbc-after-chemotherapy#capecitabine"
+          ],
+          "inputs": [
+            "tnbc-card-capecitabine-os"
+          ],
+          "trials": [
+            "create-x"
+          ]
+        }
+      },
+      {
+        "result": {
+          "id": "sysucc-001-os-hr-fas-10y",
+          "cohort": "sysucc-001-fas",
+          "measure": "hazard-ratio",
+          "endpoint": "Overall survival",
+          "group": "Metronomic capecitabine",
+          "referenceGroup": "Observation",
+          "estimate": 0.67,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.45,
+            "upper": 1.01
+          },
+          "timeOrigin": "not-stated",
+          "supersedes": "sysucc-001-os-hr-fas-2021"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative"
+            ],
+            "phase": [
+              "post-neoadjuvant",
+              "adjuvant-after-primary-surgery"
+            ],
+            "neoadjuvantImmunotherapy": [
+              "not-given"
+            ]
+          },
+          "endpoint": "overall-survival",
+          "intervention": [
+            "capecitabine"
+          ],
+          "comparatorKind": "observation"
+        },
+        "impact": {
+          "direct": [
+            "capecitabine-os-residual-tnbc-without-io",
+            "capecitabine-os-early-tnbc"
+          ],
+          "transitive": [
+            "capecitabine-effect-carries-over-after-io"
+          ],
+          "defeaters": [],
+          "cards": [
+            "tnbc-after-chemotherapy#capecitabine"
+          ],
+          "inputs": [
+            "tnbc-card-capecitabine-os"
+          ],
+          "trials": [
+            "sysucc-001"
+          ]
+        }
+      },
+      {
+        "result": {
+          "id": "geicam-ciboma-os-hr-itt",
+          "cohort": "geicam-ciboma-itt",
+          "measure": "hazard-ratio",
+          "endpoint": "Overall survival",
+          "group": "Capecitabine",
+          "referenceGroup": "Observation",
+          "estimate": 0.92,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.66,
+            "upper": 1.28
+          },
+          "timeOrigin": "randomization"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative"
+            ],
+            "phase": [
+              "post-neoadjuvant",
+              "adjuvant-after-primary-surgery"
+            ],
+            "neoadjuvantImmunotherapy": [
+              "not-given"
+            ]
+          },
+          "endpoint": "overall-survival",
+          "intervention": [
+            "capecitabine"
+          ],
+          "comparatorKind": "observation"
+        },
+        "impact": {
+          "direct": [
+            "capecitabine-os-residual-tnbc-without-io"
+          ],
+          "transitive": [
+            "capecitabine-effect-carries-over-after-io"
+          ],
+          "defeaters": [],
+          "cards": [
+            "tnbc-after-chemotherapy#capecitabine"
+          ],
+          "inputs": [
+            "tnbc-card-capecitabine-os"
+          ],
+          "trials": [
+            "geicam-ciboma"
+          ]
+        }
+      }
+    ]
+  },
+  "dfs": {
+    "claim": {
+      "id": "capecitabine-dfs-residual-tnbc-without-io",
+      "kind": "effect",
+      "outcome": {
+        "endpoint": "disease-free-survival"
+      },
+      "intervention": [
+        "capecitabine"
+      ],
+      "evidence": [
+        {
+          "result": "create-x-dfs-hr-tnbc",
+          "direction": "supports",
+          "inference": "randomized-subgroup"
+        },
+        {
+          "result": "sysucc-001-dfs-hr-fas-10y",
+          "direction": "supports",
+          "inference": "randomized-comparison"
+        },
+        {
+          "result": "geicam-ciboma-dfs-hr-neoadjuvant",
+          "direction": "disputes",
+          "inference": "randomized-subgroup"
+        },
+        {
+          "result": "geicam-ciboma-dfs-hr-itt",
+          "direction": "disputes",
+          "inference": "randomized-comparison"
+        }
+      ]
+    },
+    "grade": {
+      "start": "high",
+      "tier": "very-low",
+      "ledger": [
+        {
+          "domain": "design",
+          "steps": 0,
+          "basis": [
+            "create-x-dfs-hr-tnbc",
+            "sysucc-001-dfs-hr-fas-10y"
+          ]
+        },
+        {
+          "domain": "risk-of-bias",
+          "steps": 1,
+          "basis": [
+            "create-x-dfs-hr-tnbc",
+            "sysucc-001-dfs-hr-fas-10y"
+          ]
+        },
+        {
+          "domain": "indirectness",
+          "steps": 1,
+          "basis": [
+            "create-x-dfs-hr-tnbc",
+            "sysucc-001-dfs-hr-fas-10y"
+          ]
+        },
+        {
+          "domain": "inconsistency",
+          "steps": 1,
+          "basis": [
+            "geicam-ciboma-dfs-hr-neoadjuvant",
+            "geicam-ciboma-dfs-hr-itt"
+          ]
+        }
+      ]
+    },
+    "lines": [
+      {
+        "result": {
+          "id": "create-x-dfs-hr-tnbc",
+          "cohort": "create-x-tnbc",
+          "measure": "hazard-ratio",
+          "endpoint": "Disease-free survival",
+          "group": "Capecitabine",
+          "referenceGroup": "Control (standard postsurgical treatment without capecitabine)",
+          "estimate": 0.58,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.39,
+            "upper": 0.87
+          },
+          "timeOrigin": "not-stated"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative"
+            ],
+            "phase": [
+              "post-neoadjuvant"
+            ],
+            "pathologicResponse": [
+              "rcb-i",
+              "rcb-ii",
+              "rcb-iii",
+              "residual-class-not-stated"
+            ],
+            "neoadjuvantImmunotherapy": [
+              "not-given"
+            ]
+          },
+          "endpoint": "disease-free-survival",
+          "intervention": [
+            "capecitabine"
+          ],
+          "comparatorKind": "observation"
+        },
+        "impact": {
+          "direct": [
+            "capecitabine-dfs-residual-tnbc-without-io"
+          ],
+          "transitive": [
+            "capecitabine-effect-carries-over-after-io"
+          ],
+          "defeaters": [],
+          "cards": [
+            "tnbc-after-chemotherapy#capecitabine"
+          ],
+          "inputs": [
+            "tnbc-card-capecitabine-dfs"
+          ],
+          "trials": [
+            "create-x"
+          ]
+        }
+      },
+      {
+        "result": {
+          "id": "sysucc-001-dfs-hr-fas-10y",
+          "cohort": "sysucc-001-fas",
+          "measure": "hazard-ratio",
+          "endpoint": "Disease-free survival",
+          "group": "Metronomic capecitabine",
+          "referenceGroup": "Observation",
+          "estimate": 0.61,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.43,
+            "upper": 0.88
+          },
+          "timeOrigin": "not-stated",
+          "supersedes": "sysucc-001-dfs-hr-fas-2021"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative"
+            ],
+            "phase": [
+              "post-neoadjuvant",
+              "adjuvant-after-primary-surgery"
+            ],
+            "neoadjuvantImmunotherapy": [
+              "not-given"
+            ]
+          },
+          "endpoint": "disease-free-survival",
+          "intervention": [
+            "capecitabine"
+          ],
+          "comparatorKind": "observation"
+        },
+        "impact": {
+          "direct": [
+            "capecitabine-dfs-residual-tnbc-without-io",
+            "capecitabine-dfs-early-tnbc",
+            "wave10h-sysucc-maintenance-dfs"
+          ],
+          "transitive": [
+            "capecitabine-effect-carries-over-after-io"
+          ],
+          "defeaters": [
+            "wave10h-sysucc-maintenance-dfs-limitation"
+          ],
+          "cards": [
+            "tnbc-after-chemotherapy#capecitabine"
+          ],
+          "inputs": [
+            "tnbc-card-capecitabine-dfs"
+          ],
+          "trials": [
+            "sysucc-001"
+          ]
+        }
+      },
+      {
+        "result": {
+          "id": "geicam-ciboma-dfs-hr-neoadjuvant",
+          "cohort": "geicam-ciboma-neoadjuvant",
+          "measure": "hazard-ratio",
+          "endpoint": "Disease-free survival",
+          "group": "Capecitabine",
+          "referenceGroup": "Observation",
+          "estimate": 1.006,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.586,
+            "upper": 1.727
+          },
+          "timeOrigin": "randomization"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative"
+            ],
+            "phase": [
+              "post-neoadjuvant"
+            ],
+            "neoadjuvantImmunotherapy": [
+              "not-given"
+            ]
+          },
+          "endpoint": "disease-free-survival",
+          "intervention": [
+            "capecitabine"
+          ],
+          "comparatorKind": "observation"
+        },
+        "impact": {
+          "direct": [
+            "capecitabine-dfs-residual-tnbc-without-io"
+          ],
+          "transitive": [
+            "capecitabine-effect-carries-over-after-io"
+          ],
+          "defeaters": [],
+          "cards": [
+            "tnbc-after-chemotherapy#capecitabine"
+          ],
+          "inputs": [
+            "tnbc-card-capecitabine-dfs"
+          ],
+          "trials": [
+            "geicam-ciboma"
+          ]
+        }
+      },
+      {
+        "result": {
+          "id": "geicam-ciboma-dfs-hr-itt",
+          "cohort": "geicam-ciboma-itt",
+          "measure": "hazard-ratio",
+          "endpoint": "Disease-free survival",
+          "group": "Capecitabine",
+          "referenceGroup": "Observation",
+          "estimate": 0.82,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.63,
+            "upper": 1.06
+          },
+          "timeOrigin": "randomization"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative"
+            ],
+            "phase": [
+              "post-neoadjuvant",
+              "adjuvant-after-primary-surgery"
+            ],
+            "neoadjuvantImmunotherapy": [
+              "not-given"
+            ]
+          },
+          "endpoint": "disease-free-survival",
+          "intervention": [
+            "capecitabine"
+          ],
+          "comparatorKind": "observation"
+        },
+        "impact": {
+          "direct": [
+            "capecitabine-dfs-residual-tnbc-without-io",
+            "capecitabine-dfs-early-tnbc"
+          ],
+          "transitive": [
+            "capecitabine-effect-carries-over-after-io"
+          ],
+          "defeaters": [],
+          "cards": [
+            "tnbc-after-chemotherapy#capecitabine"
+          ],
+          "inputs": [
+            "tnbc-card-capecitabine-dfs"
+          ],
+          "trials": [
+            "geicam-ciboma"
+          ]
+        }
+      }
+    ]
+  },
+  "olaparib": {
+    "claim": {
+      "id": "olaparib-os-gbrca-residual-without-io",
+      "kind": "effect",
+      "outcome": {
+        "endpoint": "overall-survival"
+      },
+      "intervention": [
+        "olaparib"
+      ],
+      "evidence": [
+        {
+          "result": "olympia-os-hr-itt-2026",
+          "direction": "supports",
+          "inference": "randomized-comparison"
+        },
+        {
+          "result": "olympia-os-hr-tnbc-2026",
+          "direction": "supports",
+          "inference": "randomized-subgroup"
+        },
+        {
+          "result": "olympia-os-hr-neoadjuvant-2026",
+          "direction": "supports",
+          "inference": "randomized-subgroup"
+        }
+      ]
+    },
+    "grade": {
+      "start": "high",
+      "tier": "very-low",
+      "ledger": [
+        {
+          "domain": "design",
+          "steps": 0,
+          "basis": [
+            "olympia-os-hr-itt-2026",
+            "olympia-os-hr-tnbc-2026",
+            "olympia-os-hr-neoadjuvant-2026"
+          ]
+        },
+        {
+          "domain": "risk-of-bias",
+          "steps": 1,
+          "basis": [
+            "olympia-os-hr-tnbc-2026",
+            "olympia-os-hr-neoadjuvant-2026"
+          ]
+        },
+        {
+          "domain": "imprecision",
+          "steps": 1,
+          "basis": [
+            "olympia-os-hr-itt-2026",
+            "olympia-os-hr-tnbc-2026",
+            "olympia-os-hr-neoadjuvant-2026"
+          ]
+        },
+        {
+          "domain": "indirectness",
+          "steps": 1,
+          "basis": [
+            "olympia-os-hr-itt-2026",
+            "olympia-os-hr-tnbc-2026",
+            "olympia-os-hr-neoadjuvant-2026"
+          ]
+        },
+        {
+          "domain": "note",
+          "steps": 0,
+          "basis": [
+            "olympia-os-hr-itt-2026",
+            "olympia-os-hr-tnbc-2026",
+            "olympia-os-hr-neoadjuvant-2026"
+          ]
+        }
+      ]
+    },
+    "lines": [
+      {
+        "result": {
+          "id": "olympia-os-hr-itt-2026",
+          "cohort": "olympia-itt",
+          "measure": "hazard-ratio",
+          "endpoint": "Overall survival",
+          "group": "Olaparib",
+          "referenceGroup": "Placebo",
+          "estimate": 0.72,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.56,
+            "upper": 0.93
+          },
+          "timeOrigin": "randomization",
+          "supersedes": "olympia-os-hr-itt-2022"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative",
+              "hr-positive-her2-negative"
+            ],
+            "phase": [
+              "post-neoadjuvant",
+              "adjuvant-after-primary-surgery"
+            ],
+            "neoadjuvantImmunotherapy": [
+              "not-given"
+            ],
+            "germlineBrca": [
+              "pathogenic-variant"
+            ]
+          },
+          "endpoint": "overall-survival",
+          "intervention": [
+            "olaparib"
+          ],
+          "comparatorKind": "placebo"
+        },
+        "impact": {
+          "direct": [
+            "olaparib-os-gbrca-residual-without-io",
+            "followup-olympia-os-hr-itt-2026"
+          ],
+          "transitive": [
+            "olaparib-effect-carries-over-after-io"
+          ],
+          "defeaters": [
+            "olympia-os-note-is-the-2022-cut",
+            "followup-olympia-os-hr-itt-2026-limit"
+          ],
+          "cards": [
+            "tnbc-after-chemotherapy#olaparib"
+          ],
+          "inputs": [
+            "tnbc-card-olaparib-os-4y"
+          ],
+          "trials": [
+            "olympia"
+          ]
+        }
+      },
+      {
+        "result": {
+          "id": "olympia-os-hr-tnbc-2026",
+          "cohort": "olympia-tnbc",
+          "measure": "hazard-ratio",
+          "endpoint": "Overall survival",
+          "group": "Olaparib",
+          "referenceGroup": "Placebo",
+          "estimate": 0.713,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.536,
+            "upper": 0.944
+          },
+          "timeOrigin": "randomization",
+          "supersedes": "olympia-os-hr-tnbc-2022"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative"
+            ],
+            "phase": [
+              "post-neoadjuvant",
+              "adjuvant-after-primary-surgery"
+            ],
+            "neoadjuvantImmunotherapy": [
+              "not-given"
+            ],
+            "germlineBrca": [
+              "pathogenic-variant"
+            ]
+          },
+          "endpoint": "overall-survival",
+          "intervention": [
+            "olaparib"
+          ],
+          "comparatorKind": "placebo"
+        },
+        "impact": {
+          "direct": [
+            "olaparib-os-gbrca-residual-without-io"
+          ],
+          "transitive": [
+            "olaparib-effect-carries-over-after-io"
+          ],
+          "defeaters": [],
+          "cards": [
+            "tnbc-after-chemotherapy#olaparib"
+          ],
+          "inputs": [
+            "tnbc-card-olaparib-os-4y"
+          ],
+          "trials": [
+            "olympia"
+          ]
+        }
+      },
+      {
+        "result": {
+          "id": "olympia-os-hr-neoadjuvant-2026",
+          "cohort": "olympia-neoadjuvant",
+          "measure": "hazard-ratio",
+          "endpoint": "Overall survival",
+          "group": "Olaparib",
+          "referenceGroup": "Placebo",
+          "estimate": 0.774,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.571,
+            "upper": 1.045
+          },
+          "timeOrigin": "randomization",
+          "supersedes": "olympia-os-hr-neoadjuvant-2022"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative",
+              "hr-positive-her2-negative"
+            ],
+            "phase": [
+              "post-neoadjuvant"
+            ],
+            "pathologicResponse": [
+              "rcb-i",
+              "rcb-ii",
+              "rcb-iii",
+              "residual-class-not-stated"
+            ],
+            "neoadjuvantImmunotherapy": [
+              "not-given"
+            ],
+            "germlineBrca": [
+              "pathogenic-variant"
+            ]
+          },
+          "endpoint": "overall-survival",
+          "intervention": [
+            "olaparib"
+          ],
+          "comparatorKind": "placebo"
+        },
+        "impact": {
+          "direct": [
+            "olaparib-os-gbrca-residual-without-io"
+          ],
+          "transitive": [
+            "olaparib-effect-carries-over-after-io"
+          ],
+          "defeaters": [],
+          "cards": [
+            "tnbc-after-chemotherapy#olaparib"
+          ],
+          "inputs": [
+            "tnbc-card-olaparib-os-4y"
+          ],
+          "trials": [
+            "olympia"
+          ]
+        }
+      }
+    ]
+  },
+  "carboplatin": {
+    "claim": {
+      "id": "carboplatin-efs-brightness",
+      "kind": "effect",
+      "outcome": {
+        "endpoint": "event-free-survival"
+      },
+      "intervention": [
+        "carboplatin"
+      ],
+      "evidence": [
+        {
+          "result": "brightness-efs-hr-carbo-veliparib-vs-paclitaxel",
+          "direction": "supports",
+          "inference": "randomized-comparison"
+        },
+        {
+          "result": "brightness-efs-hr-carboplatin-vs-paclitaxel-posthoc",
+          "direction": "supports",
+          "inference": "randomized-comparison"
+        },
+        {
+          "result": "brightness-efs-hr-carbo-veliparib-vs-carboplatin",
+          "direction": "disputes",
+          "inference": "randomized-comparison"
+        }
+      ]
+    },
+    "grade": {
+      "start": "high",
+      "tier": "low",
+      "ledger": [
+        {
+          "domain": "design",
+          "steps": 0,
+          "basis": [
+            "brightness-efs-hr-carbo-veliparib-vs-paclitaxel",
+            "brightness-efs-hr-carboplatin-vs-paclitaxel-posthoc"
+          ]
+        },
+        {
+          "domain": "risk-of-bias",
+          "steps": 1,
+          "basis": [
+            "brightness-efs-hr-carboplatin-vs-paclitaxel-posthoc"
+          ]
+        },
+        {
+          "domain": "inconsistency",
+          "steps": 1,
+          "basis": [
+            "brightness-efs-hr-carbo-veliparib-vs-carboplatin"
+          ]
+        },
+        {
+          "domain": "note",
+          "steps": 0,
+          "basis": [
+            "brightness-efs-hr-carbo-veliparib-vs-paclitaxel",
+            "brightness-efs-hr-carboplatin-vs-paclitaxel-posthoc"
+          ]
+        }
+      ]
+    },
+    "lines": [
+      {
+        "result": {
+          "id": "brightness-efs-hr-carbo-veliparib-vs-paclitaxel",
+          "cohort": "brightness-itt",
+          "measure": "hazard-ratio",
+          "endpoint": "Event-free survival",
+          "group": "Carboplatin plus veliparib with paclitaxel",
+          "referenceGroup": "Paclitaxel",
+          "estimate": 0.63,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.43,
+            "upper": 0.92
+          },
+          "timeOrigin": "not-stated"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative"
+            ],
+            "clinicalStage": [
+              "II",
+              "III"
+            ],
+            "phase": [
+              "neoadjuvant"
+            ]
+          },
+          "endpoint": "event-free-survival",
+          "intervention": [
+            "carboplatin",
+            "veliparib"
+          ],
+          "comparatorKind": "placebo"
+        },
+        "impact": {
+          "direct": [
+            "carboplatin-efs-brightness"
+          ],
+          "transitive": [],
+          "defeaters": [],
+          "cards": [],
+          "inputs": [],
+          "trials": [
+            "brightness"
+          ]
+        }
+      },
+      {
+        "result": {
+          "id": "brightness-efs-hr-carboplatin-vs-paclitaxel-posthoc",
+          "cohort": "brightness-itt",
+          "measure": "hazard-ratio",
+          "endpoint": "Event-free survival",
+          "group": "Carboplatin with paclitaxel",
+          "referenceGroup": "Paclitaxel",
+          "estimate": 0.57,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.36,
+            "upper": 0.91
+          },
+          "timeOrigin": "not-stated"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative"
+            ],
+            "clinicalStage": [
+              "II",
+              "III"
+            ],
+            "phase": [
+              "neoadjuvant"
+            ]
+          },
+          "endpoint": "event-free-survival",
+          "intervention": [
+            "carboplatin"
+          ],
+          "comparatorKind": "placebo"
+        },
+        "impact": {
+          "direct": [
+            "carboplatin-efs-brightness"
+          ],
+          "transitive": [],
+          "defeaters": [],
+          "cards": [],
+          "inputs": [],
+          "trials": [
+            "brightness"
+          ]
+        }
+      },
+      {
+        "result": {
+          "id": "brightness-efs-hr-carbo-veliparib-vs-carboplatin",
+          "cohort": "brightness-itt",
+          "measure": "hazard-ratio",
+          "endpoint": "Event-free survival",
+          "group": "Carboplatin plus veliparib with paclitaxel",
+          "referenceGroup": "Carboplatin with paclitaxel",
+          "estimate": 1.12,
+          "confidenceInterval": {
+            "levelPercent": 95,
+            "lower": 0.72,
+            "upper": 1.72
+          },
+          "timeOrigin": "not-stated"
+        },
+        "binding": {
+          "population": {
+            "cancer": "breast-cancer",
+            "receptorStatus": [
+              "triple-negative"
+            ],
+            "clinicalStage": [
+              "II",
+              "III"
+            ],
+            "phase": [
+              "neoadjuvant"
+            ]
+          },
+          "endpoint": "event-free-survival",
+          "intervention": [
+            "veliparib"
+          ],
+          "comparatorKind": "placebo"
+        },
+        "impact": {
+          "direct": [
+            "carboplatin-efs-brightness"
+          ],
+          "transitive": [],
+          "defeaters": [],
+          "cards": [],
+          "inputs": [],
+          "trials": [
+            "brightness"
+          ]
+        }
+      }
+    ]
+  }
+}

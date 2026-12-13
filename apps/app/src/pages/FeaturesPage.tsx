@@ -503,6 +503,24 @@ function Hero() {
           </div>
         </div>
 
+        <div className="ft-block" id="claims-engine">
+          <div>
+            <h3>Trace the reasoning behind a claim.</h3>
+            <p>
+              A citation tells you where a result came from. What if the trial studied
+              a different group? Explore a working example from OnCo’s Claims engine.
+            </p>
+            <a className="lp-button" href="/claims">
+              Explore the Claims engine <ArrowRight size={16} />
+            </a>
+          </div>
+          <ol className="ft-flow" style={{ ["--steps" as string]: 3 }}>
+            <li><b>RESULT</b><strong>What changed?</strong><span>The outcome and the group the trial measured.</span></li>
+            <li><b>CLAIM</b><strong>What follows?</strong><span>The argument and the evidence for and against it.</span></li>
+            <li><b>ASSUMPTION</b><strong>Does it apply?</strong><span>What must hold to extend the claim to another group.</span></li>
+          </ol>
+        </div>
+
         <div className="ft-table-wrap" style={{ marginTop: 72 }}>
           <table className="ft-table">
             <caption>Which one to reach for</caption>

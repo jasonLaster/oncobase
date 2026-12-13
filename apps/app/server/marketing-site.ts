@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isOncobaseHost, siteOrigin } from "../src/site-host";
 import {
+  claimsRouteMetadata,
   compareRouteMetadata,
   designGuideMetadata,
   featuresRouteMetadata,
@@ -13,13 +14,15 @@ import { injectHeadMetadata } from "./html-head";
 import { safeStaticPath, staticHeaders } from "./static-files";
 
 /**
- * oncobase.io is the Oncobase marketing site: a home page, features, compare, and the design guide, with no wiki, no
+ * oncobase.io is the Oncobase marketing site: home, features, claims, compare and design guides, with no wiki, no
  * sign-in, and no API. It shares a deployment with Diana's knowledge base and answers by host, so
  * this handler runs before the password gate, the reader session, and the database are involved.
  */
 const PAGES: Record<string, () => SpecialRouteMetadata> = {
   "/": oncobaseHomeRouteMetadata,
   "/features": featuresRouteMetadata,
+  "/claims": () => claimsRouteMetadata(),
+  "/claims/how-it-works": () => claimsRouteMetadata(true),
   "/design-guide": designGuideMetadata,
   "/compare": compareRouteMetadata,
 };

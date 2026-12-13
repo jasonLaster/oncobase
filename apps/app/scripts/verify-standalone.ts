@@ -73,16 +73,16 @@ try {
   }
 
   // The agent-readable files are public on both sites.
-  for (const publicPath of ["/features.md", "/compare.md", "/llms.txt"]) {
+  for (const publicPath of ["/features.md", "/compare.md", "/claims.md", "/llms.txt"]) {
     const publicResponse = await fetch(`${origin}${publicPath}`, { redirect: "manual", headers: { Host: "oncobase.io" } });
     if (publicResponse.status !== 200) {
       throw new Error(`Standalone ${publicPath} should be public, got ${publicResponse.status}`);
     }
   }
 
-  // oncobase.io is a separate public site on the same deployment: its three pages need no password, and
+  // oncobase.io is a separate public site on the same deployment: its marketing pages need no password, and
   // there is no wiki or API there. On Diana's host the old Oncobase pages redirect to it.
-  for (const marketingPath of ["/", "/features", "/compare"]) {
+  for (const marketingPath of ["/", "/features", "/claims", "/claims/how-it-works", "/compare"]) {
     const marketingResponse = await fetch(`${origin}${marketingPath}`, { redirect: "manual", headers: { Host: "oncobase.io" } });
     if (marketingResponse.status !== 200) {
       throw new Error(`oncobase.io${marketingPath} should be public, got ${marketingResponse.status}`);

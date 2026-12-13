@@ -18,6 +18,8 @@ export type RootRoute =
   | "sign-in"
   | "oncobase-home"
   | "features"
+  | "claims"
+  | "claims-guide"
   | "design-guide"
   | "compare"
   | "not-found"
@@ -31,6 +33,8 @@ export type RootRoute =
 export function marketingRouteFor(pathname: string): RootRoute {
   if (pathname === "/") return "oncobase-home";
   if (pathname === "/features") return "features";
+  if (pathname === "/claims") return "claims";
+  if (pathname === "/claims/how-it-works") return "claims-guide";
   if (pathname === "/design-guide") return "design-guide";
   if (pathname === "/compare") return "compare";
   return "not-found";

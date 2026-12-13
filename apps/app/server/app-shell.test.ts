@@ -539,6 +539,8 @@ describe("wiki Vite app-shell password gate", () => {
     for (const [pathname, title, ogTitle] of [
       ["/", "Oncobase — an open-source knowledge base", "Oncobase: take control of your care"],
       ["/features", "Oncobase features", "Everything Oncobase can do"],
+      ["/claims", "Claims engine | Oncobase", "Claims engine | Oncobase"],
+      ["/claims/how-it-works", "Inside the Claims engine | Oncobase", "Inside the Claims engine | Oncobase"],
       ["/design-guide", "Oncobase design guide", "Oncobase design guide"],
       ["/compare", "How Oncobase compares", "How Oncobase compares"],
     ] as const) {
@@ -598,7 +600,7 @@ describe("wiki Vite app-shell password gate", () => {
         "User-agent: *\nAllow: /\nSitemap: https://oncobase.io/sitemap.xml\n",
       );
       const sitemap = await (await handler(marketingRequest("/sitemap.xml"))).text();
-      for (const page of ["https://oncobase.io/", "https://oncobase.io/features", "https://oncobase.io/compare", "https://oncobase.io/design-guide"]) {
+      for (const page of ["https://oncobase.io/", "https://oncobase.io/features", "https://oncobase.io/claims", "https://oncobase.io/claims/how-it-works", "https://oncobase.io/compare", "https://oncobase.io/design-guide"]) {
         expect(sitemap).toContain(`<loc>${page}</loc>`);
       }
     });

@@ -14,7 +14,7 @@ import { observeReaderVitals, recordReaderPhase, setReaderTelemetryRoute } from 
 import { webMcpAvailable } from "./webmcp/webmcp-flag";
 import { installScrollMemory } from "./shell/scroll-memory";
 import { usePrintExpandsDetails } from "./pages/print-expand-details";
-// oncobase.io is the marketing site: three pages, no reader, no sign-in, no telemetry endpoint.
+// oncobase.io is the marketing site: no reader, no sign-in, no telemetry endpoint.
 const site = siteResponse();
 const initialRoute = rootRouteFor(location.pathname, educationOnlyResponse(), landingResponse(), site);
 // Specialist viewers do not need the reader's schema or database imports.
@@ -92,6 +92,7 @@ const MarketingNotFound = lazy(() =>
 const FeaturesPage = lazy(() =>
   import("./pages/FeaturesPage").then((module) => ({ default: module.FeaturesPage })),
 );
+const ClaimsPage = lazy(() => import("./pages/ClaimsPage"));
 const DesignGuide = lazy(() => import("./pages/DesignGuide"));
 const ComparePage = lazy(() =>
   import("./pages/ComparePage").then((module) => ({ default: module.ComparePage })),
@@ -127,6 +128,8 @@ function RootRouteBoundary() {
     case "sign-in": return <SignInPage />;
     case "oncobase-home": return <><OncobaseHomePage /><MarketingAgentTools /></>;
     case "features": return <><FeaturesPage /><MarketingAgentTools /></>;
+    case "claims":
+    case "claims-guide": return <><ClaimsPage guide={route === "claims-guide"} /><MarketingAgentTools /></>;
     case "design-guide": return <DesignGuide />;
     case "compare": return <><ComparePage /><MarketingAgentTools /></>;
     case "not-found": return <><MarketingNotFound /><MarketingAgentTools /></>;

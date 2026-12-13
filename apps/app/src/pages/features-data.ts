@@ -51,6 +51,7 @@ export const features: Feature[] = [
   { group: "ask", name: "AI search", summary: "Semantic search that returns the most relevant pages, each scored out of 10 with a one-line reason.", where: "/search (AI Mode)", surface: "POST /api/ai-search" },
   { group: "ask", name: "Text search", summary: "Exact matches with line numbers and highlighted snippets, grouped by page, with an interim answer while the full scan finishes.", where: "/search (Text Search)", surface: "GET /api/search" },
   { group: "ask", name: "Agent tools", summary: "The same search and read tools the chat agent uses, as a JSON endpoint: search_wiki, read_page, get_pages_by_tag, list_tags, list_pages.", where: "API only", surface: "POST /api/tools" },
+  { group: "ask", name: "Claims engine preview", summary: "Explore how OnCo links a published result to a claim and records the assumptions behind it.", where: "/claims" },
   { group: "ask", name: "In-browser agent tools", summary: "Every page registers WebMCP tools, so an AI agent in the browser can search, read, browse and follow links, and show the reader what it found: open a page at a section, highlight the quoted sentence, or start a chat. Agents see only what the reader can, and private pages stay withheld until the reader allows it on that device.", where: "Every reader, education and Oncobase page", surface: "document.modelContext (WebMCP)" },
   // Protect
   { group: "protect", name: "Password gate", summary: "A shared password in front of the whole site, with a signed cookie and no-store responses.", where: "Sign-in page", surface: "POST /api/login" },
@@ -179,6 +180,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 
 - [Oncobase](${SITE_URL}/): what it is and who it is for.
 - [Everything Oncobase can do](${SITE_URL}/features.md): every feature, where it lives, and how to call it, in markdown. The same content as the [features page](${SITE_URL}/features).
+- [Claims engine](${SITE_URL}/claims.md): a [worked example](${SITE_URL}/claims) and [technical walkthrough](${SITE_URL}/claims/how-it-works) of the OnCo argument graph.
 - [How Oncobase compares](${SITE_URL}/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison page](${SITE_URL}/compare).
 - [Source code and README](${REPO_URL}): MIT licensed.
 - [Diana's knowledge base](${DIANA_URL}/): the first site built on Oncobase.
@@ -191,7 +193,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 ## Notes for agents
 
 - The reader is a client-rendered web app; most content needs a signed-in session or the site password.
-- The public guides at ${DIANA_URL}/education need no password, and neither do this site's pages (the home page, features, and compare).
+- The public guides at ${DIANA_URL}/education need no password, and neither do this site's pages (the home page, features, claims, and compare).
 - In browsers with WebMCP, every page registers tools (\`document.modelContext\`): search_wiki, read_page, browse, open_page, show_passage and more on the reader; search_education and read_section on education pages; read_docs here.
 `;
 }

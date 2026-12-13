@@ -41,13 +41,13 @@ test("the home page says what Oncobase is and sends people on to the details", a
 test("the primary links appear on every page of the site, and the logo goes home", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const seen: string[][] = [];
-  for (const path of ["/", "/features", "/compare", "/design-guide"]) {
+  for (const path of ["/", "/features", "/claims", "/claims/how-it-works", "/compare", "/design-guide"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
     seen.push(await page.getByRole("navigation", { name: "Main navigation" }).locator("a:not([href^='#'])").allTextContents());
     await expect(page.locator("header").getByRole("link", { name: "Oncobase home" })).toHaveAttribute("href", "/");
   }
-  expect(seen).toEqual(Array(4).fill(["Features", "Compare"]));
+  expect(seen).toEqual(Array(6).fill(["Features", "Compare"]));
   await page.getByRole("link", { name: "Oncobase home" }).first().click();
   await expect(page).toHaveURL(/\/$/);
 });
@@ -58,7 +58,7 @@ test("the marketing site never opens the reader, the wiki API, or the database",
     const url = new URL(request.url());
     if (url.pathname.startsWith("/api/") || /WikiViteRoot|StoreHost|vendor-livestore/.test(url.pathname)) requests.push(url.pathname);
   });
-  for (const path of ["/", "/features", "/compare", "/design-guide"]) {
+  for (const path of ["/", "/features", "/claims", "/claims/how-it-works", "/compare", "/design-guide"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
   }
@@ -89,7 +89,7 @@ for (const width of [360, 390, 768, 1280, 1440]) {
   test(`the marketing pages have no horizontal scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const overflowing: string[] = [];
-    for (const path of ["/", "/features", "/compare", "/design-guide"]) {
+    for (const path of ["/", "/features", "/claims", "/claims/how-it-works", "/compare", "/design-guide"]) {
       await page.goto(path);
       await expect(page.locator("h1").first()).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

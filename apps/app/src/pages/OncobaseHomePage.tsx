@@ -195,6 +195,7 @@ function Footer() {
               GitHub
             </a>
             <a href="/features">Features</a>
+            <a href="/claims">Claims engine</a>
             <a href="/compare">Compare</a>
             <a href={dianaUrl("/")}>Diana’s knowledge base</a>
             <a href="/features.md">For agents</a>

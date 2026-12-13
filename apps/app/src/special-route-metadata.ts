@@ -56,6 +56,18 @@ export function designGuideMetadata(): SpecialRouteMetadata {
   };
 }
 
+export function claimsRouteMetadata(guide = false): SpecialRouteMetadata {
+  const title = guide ? "Inside the Claims engine | Oncobase" : "Claims engine | Oncobase";
+  const description = guide
+    ? "Explore the data model, validation rules and impact analysis behind a clinical claim in OnCo’s argument graph."
+    : "Explore capecitabine, olaparib and carboplatin in OnCo’s argument graph. Inspect the sources, uncertainty and assumptions behind each claim.";
+  return {
+    title, description, openGraphTitle: title, openGraphDescription: description,
+    openGraphImage: "/oncobase-og.jpg", openGraphType: "website",
+    twitterTitle: title, twitterDescription: description,
+  };
+}
+
 const FEATURES_DESCRIPTION =
   "Everything Oncobase can do: a searchable reader with an outline and file palette, smart tables, an AI chat and semantic search over your own records, role-based privacy with inline redaction, clinical viewers, and an open-source publishing pipeline built for people and agents.";
 

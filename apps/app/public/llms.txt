@@ -8,6 +8,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 
 - [Oncobase](https://oncobase.io/): what it is and who it is for.
 - [Everything Oncobase can do](https://oncobase.io/features.md): every feature, where it lives, and how to call it, in markdown. The same content as the [features page](https://oncobase.io/features).
+- [Claims engine](https://oncobase.io/claims.md): a [worked example](https://oncobase.io/claims) and [technical walkthrough](https://oncobase.io/claims/how-it-works) of the OnCo argument graph.
 - [How Oncobase compares](https://oncobase.io/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison page](https://oncobase.io/compare).
 - [Source code and README](https://github.com/jasonLaster/oncobase): MIT licensed.
 - [Diana's knowledge base](https://diana-tnbc.com/): the first site built on Oncobase.
@@ -20,5 +21,5 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 ## Notes for agents
 
 - The reader is a client-rendered web app; most content needs a signed-in session or the site password.
-- The public guides at https://diana-tnbc.com/education need no password, and neither do this site's pages (the home page, features, and compare).
+- The public guides at https://diana-tnbc.com/education need no password, and neither do this site's pages (the home page, features, claims, and compare).
 - In browsers with WebMCP, every page registers tools (`document.modelContext`): search_wiki, read_page, browse, open_page, show_passage and more on the reader; search_education and read_section on education pages; read_docs here.
