@@ -22,6 +22,8 @@
 @source "../../../packages/diagnostics/src";
 @source "../../../packages/wiki-markdown/src";
 @source "../../../packages/wiki-shell/src";
+/* Self-contained HTML served by the server (password-gated trial preview): never part of the app stylesheet. */
+@source not "../server/healthier-trial-assets";
 
 @custom-variant dark (&:is(.dark *));
 
