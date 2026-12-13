@@ -1,4 +1,4 @@
-import { rm, unlink } from "node:fs/promises";
+import { cp, rm, unlink } from "node:fs/promises";
 import { assertBuildAssets, assertPublicAssets } from "./public-assets";
 import { assertReaderServerBudget, READER_SSR_DIR } from "./reader-server-budget";
 import { buildReaderSsr } from "./build-reader-ssr";
@@ -47,6 +47,12 @@ for (const name of ["index", "root-app-shell"]) {
 
 // The reader's SSR renderer: a lazy module of its own, not yet used by any response.
 await buildReaderSsr(`${outdir}/${READER_SSR_DIR}`);
+
+// Copy password-gated Healthier trial preview assets into the function bundle so
+// they are never exposed as anonymous public static files in dist/.
+await cp(`${appDir}/server/healthier-trial-assets`, `${outdir}/healthier-trial-assets`, {
+  recursive: true,
+});
 
 assertReaderServerBudget(outdir);
 
