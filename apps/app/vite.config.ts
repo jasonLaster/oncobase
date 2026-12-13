@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { livestoreDevtoolsPlugin } from "@livestore/devtools-vite";
 import {
@@ -192,6 +193,27 @@ export default defineConfig({
   worker: { format: "es" },
   plugins: [
     pdfAssetsPlugin(),
+    {
+      // Mermaid (including the Features demo) uses Langium to parse diagrams.
+      // Its document builder needs just two exports from a CommonJS barrel
+      // that also pulls in the language-server transport (~18 KiB gzip).
+      // Keep the package's own codes and ResponseError class. If the import
+      // changes, leave the upstream module intact.
+      name: "mermaid-document-errors",
+      apply: "build",
+      enforce: "pre",
+      transform(code, id) {
+        if (!id.endsWith("/langium/lib/workspace/document-builder.js")) return;
+        const statement = "import { LSPErrorCodes, ResponseError } from 'vscode-languageserver-protocol';";
+        if (!code.includes(statement)) return;
+        const requireFromBuilder = createRequire(id);
+        const protocol = requireFromBuilder.resolve("vscode-languageserver-protocol");
+        const { LSPErrorCodes } = requireFromBuilder(protocol);
+        const messages = createRequire(protocol).resolve("vscode-jsonrpc/lib/common/messages.js");
+        return code.replace(statement, `import { ResponseError } from ${JSON.stringify(messages)};
+          const LSPErrorCodes = ${JSON.stringify(LSPErrorCodes)};`);
+      },
+    },
     {
       // remark-gfm also registers its markdown serializer (mdast-util-to-markdown,
       // markdown-table: ~10 KiB gzip). Every consumer here only parses: the
