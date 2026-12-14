@@ -3,6 +3,7 @@ import { internalAction, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { createDocumentAccessCheck } from "./access";
 import { requireSite } from "./lib/site";
+import { headingAnchors, journalEmail, journalEntries, type JournalEntry } from "./lib/journalEmail";
 
 const slug = "about/Journal";
 
@@ -21,21 +22,46 @@ export function yesterday(now: Date) {
   return new Date(Date.UTC(part("year"), part("month") - 1, part("day") - 1)).toISOString().slice(0, 10);
 }
 
+export const dayLabel = (day: string) => journalHeading.format(new Date(day + "T00:00:00Z"));
+
+const matchesDay = (heading: string, day: string) => {
+  const label = dayLabel(day);
+  const title = heading.trim().replace(/(\d)(st|nd|rd|th)\b/i, "$1");
+  return [day, label, label + ", " + day.slice(0, 4)].includes(title);
+};
+
+/** The day's `##` sections: their markdown and their `###` reader anchors. */
+function sections(content: string, day: string) {
+  content = content.replace(/\r\n/g, "\n");
+  const headings = headingAnchors(content);
+  const days = headings.filter(h => h.level === 2);
+  return days.flatMap((heading, index) => {
+    if (!matchesDay(heading.text, day)) return [];
+    const end = days[index + 1]?.offset ?? content.length;
+    const body = content.slice(heading.offset, end).split("\n").slice(1).join("\n")
+      .replace(/^---\s*$/gm, "").trim();
+    const anchors = headings.filter(h => h.level === 3 && h.offset > heading.offset && h.offset < end);
+    return body ? [{ body, anchors }] : [];
+  });
+}
+
+export const daySections = (content: string, day: string) => sections(content, day).map(s => s.body);
+
 export function journalText(content: string, day: string) {
-  const date = new Date(day + "T00:00:00Z");
-  const label = journalHeading.format(date);
-  const entries: string[] = [];
-  for (const section of content.replace(/\r\n/g, "\n").split(/^##[ \t]+/m).slice(1)) {
-    const [heading, ...lines] = section.split("\n");
-    const title = heading.trim().replace(/(\d)(st|nd|rd|th)\b/i, "$1");
-    if (![day, label, label + ", " + day.slice(0, 4)].includes(title)) continue;
-    const text = lines.join("\n").replace(/^---\s*$/gm, "")
-      .replace(/^#{3,6}\s+/gm, "")
-      .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, name) => name ?? target)
-      .trim();
-    if (text) entries.push(text);
-  }
-  return entries.join("\n\n");
+  return daySections(content, day).map(body => body
+    .replace(/^#{3,6}\s+/gm, "")
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, name) => name ?? target))
+    .join("\n\n");
+}
+
+export function dayEntries(content: string, day: string): JournalEntry[] {
+  return sections(content, day).flatMap(({ body, anchors }) => {
+    const queue = [...anchors];
+    return journalEntries(body, title => {
+      const i = queue.findIndex(a => a.text === title);
+      return i < 0 ? undefined : queue.splice(i, 1)[0].id;
+    });
+  });
 }
 
 export const read = internalQuery({
@@ -55,9 +81,10 @@ export const read = internalQuery({
       throw new Error("Journal unavailable to digest recipient");
     }
     // Use only the published, redacted reader copy.
-    const text = journalText(doc.content, day);
-    if (/<\/?redact\b/i.test(text)) throw new Error("Unresolved journal redactions");
-    return text;
+    if (/<\/?redact\b/i.test(daySections(doc.content, day).join("\n"))) {
+      throw new Error("Unresolved journal redactions");
+    }
+    return dayEntries(doc.content, day);
   },
 });
 
@@ -72,8 +99,9 @@ export const send = internalAction({
       throw new Error("Incomplete journal digest settings");
     }
     const day = yesterday(new Date());
-    const text = await ctx.runQuery(internal.journalDigest.read, { day, email: to });
-    if (!text) return "no entry";
+    const entries: JournalEntry[] = await ctx.runQuery(internal.journalDigest.read, { day, email: to });
+    if (!entries.length) return "no entry";
+    const email = journalEmail(entries, dayLabel(day), slug);
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -82,8 +110,7 @@ export const send = internalAction({
         "Idempotency-Key": "diana-journal/" + day,
       },
       body: JSON.stringify({
-        from, to: [to], subject: "Journal · " + day,
-        text: text + "\n\nRead the journal https://diana-tnbc.com/" + slug,
+        from, to: [to], subject: email.subject, html: email.html, text: email.text,
       }),
     });
     if (!response.ok) throw new Error("Resend rejected journal digest (" + response.status + ")");

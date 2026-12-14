@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "../schema";
 import { internal } from "../_generated/api";
-import { journalText, yesterday } from "../journalDigest";
+import { dayEntries, journalText, yesterday } from "../journalDigest";
+import { journalEmail, sentences } from "./journalEmail";
 
 const modules = {
   "../journalDigest.ts": () => import("../journalDigest"),
@@ -54,7 +55,7 @@ test("only verified readers with access get published text", async () => {
   const read = () => t.query(internal.journalDigest.read, { day, email });
   await expect(read()).rejects.toThrow("verified");
   await t.run(ctx => ctx.db.patch(user, { emailVerifiedAt: 1 }));
-  expect(await read()).toBe("Reader copy");
+  expect(await read()).toEqual([{ title: "", summary: "Reader copy", truncated: false, links: [] }]);
   await t.run(ctx => ctx.db.patch(doc, { sensitive: true }));
   await expect(read()).rejects.toThrow("unavailable");
   await t.run(ctx => ctx.db.patch(doc, { sensitive: false, deletedAt: 2 }));
@@ -111,4 +112,47 @@ test("delivery is opt-in, skips empty days and retries with the same Resend key"
       else process.env[key] = value;
     }
   }
+});
+
+test("entries keep the headline, two sentences, anchors and related links", () => {
+  const journal = `## Tuesday, December 8th
+
+### Dr. Munster backs the plan
+
+On the day radiation began, Dr. Pamela Munster endorsed the plan. Radiation goes ahead at 2.5 Gy. She would not use **Trodelvy**.
+
+→ [[wiki/questions/adjuvant-treatment|Postoperative treatment]] · [[sources/x/index|Consult]]
+
+---
+
+## Monday, December 7th
+
+### Dr. Munster backs the plan
+
+Short.`;
+  const [entry] = dayEntries(journal, "2026-12-08");
+  expect(entry).toEqual({
+    title: "Dr. Munster backs the plan",
+    anchor: "dr-munster-backs-the-plan",
+    summary: "On the day radiation began, Dr. Pamela Munster endorsed the plan. Radiation goes ahead at 2.5 Gy.",
+    truncated: true,
+    links: [
+      { label: "Postoperative treatment", href: "https://diana-tnbc.com/wiki/questions/adjuvant-treatment" },
+      { label: "Consult", href: "https://diana-tnbc.com/sources/x/index" },
+    ],
+  });
+  expect(dayEntries(journal, "2026-12-07")[0]).toMatchObject({ anchor: "dr-munster-backs-the-plan-1", truncated: false });
+
+  const email = journalEmail([entry, { ...entry, title: "<b>Second</b>" }], "Tuesday, December 8", "about/Journal");
+  expect(email.subject).toBe("Dr. Munster backs the plan · +1 more");
+  expect(email.html).toContain("https://diana-tnbc.com/about/Journal#dr-munster-backs-the-plan");
+  expect(email.html).toContain("&lt;b&gt;Second&lt;/b&gt;");
+  expect(email.html).not.toContain("<b>Second");
+  expect(email.text).toContain("Continue reading: https://diana-tnbc.com/about/Journal#dr-munster-backs-the-plan");
+});
+
+test("sentence split keeps abbreviations, initials and decimals together", () => {
+  expect(sentences("Dr. Gupta (vs. Lee et al. 2026) saw 0.66. Then J. Smith agreed! Done")).toEqual([
+    "Dr. Gupta (vs. Lee et al. 2026) saw 0.66.", "Then J. Smith agreed!", "Done",
+  ]);
 });
