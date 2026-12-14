@@ -7,8 +7,9 @@ import {
 import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
 import { claimsRouteMetadata } from "../special-route-metadata";
-import { ClaimExplorer, ExamplePicker } from "./ClaimExplorer";
-import { cases, examples, exampleQuery, onco, schema, type ExampleId, type ExampleProps } from "./claims-example";
+import { Certainty, ClaimExplorer, Estimates, ExamplePicker, Outcome } from "./ClaimExplorer";
+import { cases, examples, exampleQuery, onco, resolveTrace, schema, stepsQuery, type ExampleId, type TraceProps } from "./claims-example";
+import { TrialInfo } from "./TrialInfo";
 import { ClaimsGuide } from "./ClaimsGuide";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
@@ -17,7 +18,8 @@ import styles from "./claims.css?inline";
 
 adoptStyles("claims", styles);
 
-const landingNav = [["graph", "Evidence graph"], ["scope", "Applicability"], ["checks", "Checks"]] as const;
+const landingNav = [["graph", "Graph"], ["estimates", "Estimates"], ["certainty", "Certainty"], ["scope", "Applicability"], ["checks", "Checks"]] as const;
+const stepsNav = [["question", "Question"], ["result", "Result"], ["compare", "Estimates"], ["grade", "Certainty"], ["scope", "Fit"], ["argument", "Graph"]] as const;
 const guideNav = [["model", "Data model"], ["validate", "Validation"], ["impact", "Impact"]] as const;
 
 function scopeFor(example: ExampleId) {
@@ -25,26 +27,26 @@ function scopeFor(example: ExampleId) {
   if (data.carbo) {
     return {
       title: "Which drug changed?",
-      intro: "Two comparisons in BrighTNess used the same paclitaxel control arm. Choose what the researchers added to see which question each comparison answers.",
+      intro: "Both comparisons share a paclitaxel control group. Change what the trial added.",
       link: "Read the comparison in OnCo",
       legend: "Compared with paclitaxel",
-      choices: [data.trials[1], data.trials[0]].map(({ fields }) => {
-        const single = fields.binding.intervention.length === 1;
+      choices: [data.trials[1], data.trials[0]].map(({ binding }) => {
+        const single = binding.intervention.length === 1;
         return {
           label: single ? "Add carboplatin" : "Add carboplatin and veliparib",
           matches: single,
           verdict: single ? "One drug changed" : "Two drugs changed",
           detail: single
-            ? "This isolates the addition of carboplatin. The comparison was post hoc."
-            : "This comparison measures the combination. It cannot tell us how much each drug contributed.",
+            ? "This post-hoc comparison isolates carboplatin."
+            : "Only the combined effect can be measured.",
         };
       }),
     };
   }
-  const { population } = data.trials[0].fields.binding;
+  const { population } = data.trials[0].binding;
   return {
     title: "Does the claim still apply?",
-    intro: `${data.brca ? "OlympiA studied olaparib" : "CREATE-X studied capecitabine"} after surgery. What if the patient also had pembrolizumab before surgery? Compare the trial population with the question you’re asking.`,
+    intro: "What if the patient also had pembrolizumab before surgery? Try changing the prior treatment.",
     link: "Read the assumption in OnCo",
     legend: "Treatment before surgery",
     choices: ["not-given", "given"].map(value => {
@@ -54,8 +56,8 @@ function scopeFor(example: ExampleId) {
         matches,
         verdict: matches ? "Prior treatment matches" : "An assumption is required",
         detail: matches
-          ? "The trial and the question agree on prior immunotherapy. The subgroup and stage limitations still apply."
-          : "The trial didn’t measure the effect after pembrolizumab. Carrying the estimate over assumes the relative effect stays the same.",
+          ? "Prior treatment matches, but subgroup and stage limitations remain."
+          : "The trial didn’t test this sequence. Using its estimate assumes the relative effect stays the same.",
       };
     }),
   };
@@ -94,60 +96,119 @@ function ScopeExample({ example }: { example: ExampleId }) {
   );
 }
 
-function Landing({ example, onChange }: ExampleProps) {
-  const guidePath = "/claims/how-it-works" + exampleQuery(example);
+function ClaimSteps(props: TraceProps) {
+  const { example, data } = props;
+  const source = props.trial ?? data.firstResult;
+  return (
+    <ol className="lp-container ce-steps">
+      <li id="question">
+        <h2>Start with one patient’s question.</h2>
+        <p>{examples[example].background}</p>
+        <div className="ce-toolbar ft-block-shot">
+          <strong aria-live="polite">{data.question}</strong>
+          <Outcome {...props} />
+        </div>
+      </li>
+      <li id="result">
+        <h2>Connect a result to a claim.</h2>
+        <p>A claim is a possible answer. Does the result support it?</p>
+        <div className="ce-evidence ce-canvas ft-block-shot" data-tone={source.evidence.direction}>
+          <div className="ce-node">
+            <span className="ce-label">
+              <a className="ce-hit" href={source.href} target="_blank" rel="noopener noreferrer">{source.label}</a>
+              <TrialInfo name={source.label} /> · {source.title} <ArrowUpRight size={15} />
+            </span>
+            <strong>Hazard ratio {source.result.estimate}</strong>
+            <span className="ce-subtitle">95% confidence interval {source.interval} · {data.endpoint}</span>
+          </div>
+          <b>{source.evidence.direction} <ArrowRight size={17} /></b>
+          <a className="ce-node" data-node="claim" href={data.effect.href} target="_blank" rel="noopener noreferrer">
+            <span className="ce-label">Effect claim <ArrowUpRight size={15} /></span>
+            <strong>{data.effect.title}</strong>
+          </a>
+        </div>
+        <p>{source.detail}</p>
+      </li>
+      <li id="compare">
+        <h2>Compare the estimates.</h2>
+        <p>{data.effect.detail}</p>
+        <Estimates {...props} />
+      </li>
+      <li id="grade">
+        <h2>How certain is the claim?</h2>
+        <p>Follow each change in OnCo’s grade back to the evidence.</p>
+        <Certainty data={data} />
+      </li>
+      <li><ScopeExample key={example} example={example} /></li>
+      <li id="argument">
+        <h2>Bring it back to the decision.</h2>
+        <p>Select the decision option to see how this claim fits alongside possible harms and open questions.</p>
+        <ClaimExplorer key={example} {...props} />
+        <p><strong>Ask your care team</strong> “How much might each option help me? What are the downsides, and which assumptions could change our choice?”</p>
+      </li>
+    </ol>
+  );
+}
+
+function Landing(props: TraceProps) {
+  const { example, onChange, query, steps } = props;
+  const guidePath = "/claims/how-it-works" + query;
   return (
     <>
       <section className="ft-hero-band" aria-labelledby="claims-title">
         <VillageTexture />
         <div className="ft-hero lp-container">
           <div className="ft-kicker ce-kicker"><Network size={17} /> Claims engine <span aria-hidden="true">·</span> <ExamplePicker example={example} onChange={onChange} /></div>
-          <h1 id="claims-title">Trace a claim <span>to its source.</span></h1>
-          <p className="ft-hero-lede" aria-live="polite">{examples[example].intro}</p>
-          <div className="ft-hero-actions">
-            <a className="lp-button" href="#graph">Explore the graph <ArrowDown size={16} /></a>
-            <a className="lp-text-link" href={guidePath}>
-              <CodeXml size={18} /> Technical walkthrough <ArrowRight size={16} />
-            </a>
-          </div>
-          <ClaimExplorer key={example} example={example} />
-          <p className="ft-caption">
-            “Supports” and “disputes” show OnCo’s interpretation. Select a study for its source or open Certainty to see how the claim was graded.
-          </p>
+          <h1 id="claims-title">{steps ? <>Which treatment <span>fits you?</span></> : <>Trace a claim <span>to its source.</span></>}</h1>
+          {steps ? <>
+            <p className="ft-hero-lede">You need to decide what to do next. A large randomized controlled trial may tell you how one treatment worked for people like you. What if the other option was only studied in a different group?</p>
+            <p className="ft-hero-lede">To compare possible benefits and harms, you have to draw on several studies. OnCo helps you build a model that separates what researchers measured from what you need to assume.</p>
+          </> : <p className="ft-hero-lede" aria-live="polite">{examples[example].intro}</p>}
+          {!steps && <>
+            <div className="ft-hero-actions">
+              <a className="lp-button" href="#graph">Explore the graph <ArrowDown size={16} /></a>
+              <a className="lp-text-link" href={guidePath}>
+                <CodeXml size={18} /> Technical walkthrough <ArrowRight size={16} />
+              </a>
+            </div>
+            <ClaimExplorer key={example} {...props} />
+            <p className="ft-caption">OnCo’s authors interpret each result. Select one to read the paper.</p>
+            <Estimates {...props} />
+            <Certainty data={props.data} />
+          </>}
         </div>
       </section>
-      <ScopeExample key={example} example={example} />
+      {steps ? <ClaimSteps {...props} /> : <ScopeExample key={example} example={example} />}
       <section className="lp-container ce-section" id="checks" aria-labelledby="checks-title">
         <div className="lp-section-heading">
           <span className="ft-kicker"><ShieldCheck size={16} /> Graph checks</span>
           <h2 id="checks-title">What can the engine check?</h2>
           <p>
-            People interpret the research. OnCo checks the links they write down,
-            so a reviewer can find a missing source or an unsupported leap.
+            OnCo checks the links between results, claims and decisions.
           </p>
         </div>
         <div className="ft-grid">
           <article className="ft-card">
             <Braces size={22} />
             <h3>Where did the number come from?</h3>
-            <p>Trace a figure to a cited result, quotation, search or premise. A matching number still needs the right context.</p>
+            <p>Trace a number to a result, quotation, search or premise.</p>
           </article>
           <article className="ft-card">
             <GitFork size={22} />
             <h3>Is the reasoning circular?</h3>
-            <p>Claims can depend on other claims. The engine follows those dependencies and flags any path back to the original claim.</p>
+            <p>Flag any claim that depends on itself, even indirectly.</p>
           </article>
           <article className="ft-card">
             <GitBranch size={22} />
             <h3>Did a newer result replace this one?</h3>
-            <p>Link a new estimate to the one it replaces. Find claims that still rely entirely on older results and the decision cards that cite them.</p>
+            <p>Find claims that rely only on superseded results and the decision cards that cite them.</p>
           </article>
         </div>
       </section>
       <section className="ft-cta" aria-labelledby="guide-title">
         <div className="lp-container">
           <h2 id="guide-title">Inside the Claims engine.</h2>
-          <p>See the types behind the graph, try the checks, and trace a changed result through the model.</p>
+          <p>Try the checks and trace the impact of a changed result.</p>
           <div className="ft-hero-actions">
             <a className="lp-button" href={guidePath}>Technical walkthrough <ArrowRight size={16} /></a>
             <a className="lp-text-link" href={schema} target="_blank" rel="noopener noreferrer">
@@ -164,7 +225,12 @@ export default function ClaimsPage({ guide }: { guide: boolean }) {
   const [params, setParams] = useSearchParams();
   const requested = params.get("example");
   const example = requested === "olaparib" || requested === "carboplatin" ? requested : "capecitabine";
-  const onChange = (id: ExampleId) => setParams(exampleQuery(id));
+  const steps = params.get("view") === "steps";
+  const version = (query: string) => steps ? stepsQuery(query) : query;
+  const onChange = (id: ExampleId) => setParams(version(exampleQuery(id)));
+  const trace = resolveTrace(example, params.get("result"), params.get("outcome"));
+  const chooseResult = (id?: string, data = trace.data) => setParams(version(exampleQuery(example, id, data)), { replace: true });
+  const props: TraceProps = { example, onChange, ...trace, steps, query: version(trace.query), chooseResult };
   useEffect(() => {
     updateClientRouteMetadata(claimsRouteMetadata(guide));
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
@@ -174,9 +240,9 @@ export default function ClaimsPage({ guide }: { guide: boolean }) {
     <div className="landing-page ft-page ce-page">
       <div className="ft-root">
         <a className="lp-skip-link" href="#claims-main">Skip to content</a>
-        <PublicHeader items={guide ? guideNav : landingNav} navLabel="Claims engine sections" />
+        <PublicHeader items={guide ? guideNav : steps ? stepsNav : landingNav} navLabel="Claims engine sections" />
         <main id="claims-main">
-          {guide ? <ClaimsGuide example={example} onChange={onChange} /> : <Landing example={example} onChange={onChange} />}
+          {guide ? <ClaimsGuide {...props} /> : <Landing {...props} />}
         </main>
         <footer className="lp-footer-shell">
           <div className="ft-footer lp-container">
@@ -184,15 +250,16 @@ export default function ClaimsPage({ guide }: { guide: boolean }) {
               <a className="lp-brand" href="/" aria-label="Oncobase home"><OncobaseBrand /></a>
               <nav aria-label="Footer">
                 <a href="/features">Features</a>
+                {!guide && <a href={"/claims" + (steps ? trace.query : stepsQuery(trace.query))}>{steps ? "Graph first" : "Step by step"}</a>}
                 {guide
-                  ? <a href={"/claims" + exampleQuery(example)}><ArrowLeft size={15} /> Claims engine</a>
-                  : <a href={"/claims/how-it-works" + exampleQuery(example)}>Technical walkthrough</a>}
+                  ? <a href={"/claims" + props.query}><ArrowLeft size={15} /> Claims engine</a>
+                  : <a href={"/claims/how-it-works" + props.query}>Technical walkthrough</a>}
                 <a href="/claims.md">For agents</a>
                 <a href={`${onco}/docs/REASONING.md`} target="_blank" rel="noopener noreferrer"><BookOpen size={15} /> OnCo documentation</a>
               </nav>
             </div>
             <p className="ft-footer-credit">
-              This interactive example uses selected public records from OnCo. It illustrates the reasoning model. For treatment decisions, talk with your care team.
+              These examples use selected public OnCo records. Discuss treatment decisions with your care team.
             </p>
           </div>
         </footer>

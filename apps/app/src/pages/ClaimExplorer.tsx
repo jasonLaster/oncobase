@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  ArrowRight, ArrowUpRight, BookOpen, Braces, ChartNoAxesCombined, ChevronDown, CircleHelp,
-  FileText, GitFork, ListTree, Network, ShieldCheck,
+  ArrowRight, ArrowUpRight, BookOpen, ChartNoAxesCombined, ChevronDown, CircleHelp,
+  FileText, GitFork, ListTree, ShieldCheck,
 } from "lucide-react";
-import { cases, endpoints, examples, gradeSource, type Endpoint, type Example, type ExampleId, type ExampleProps } from "./claims-example";
+import { TrialInfo } from "./TrialInfo";
+import { cases, endpoints, examples, gradeSource, type Endpoint, type Example, type ExampleId, type ExampleProps, type TraceProps, type Trial } from "./claims-example";
 
 export function ExamplePicker({ example, onChange }: ExampleProps) {
   return (
@@ -17,9 +18,6 @@ export function ExamplePicker({ example, onChange }: ExampleProps) {
   );
 }
 
-const views = { Graph: Network, Estimates: ChartNoAxesCombined, Certainty: ShieldCheck, JSON: Braces };
-type View = keyof typeof views;
-type Trial = Example["trials"][number];
 type DiagramNode = Trial | Example["effect"] | Example["outputs"][number];
 
 function Branch({ items, active, outgoing = false }: {
@@ -49,38 +47,64 @@ function x(value: number) {
   return `${(Math.log2(value) + 2) * 100 / 3}%`;
 }
 
-function Estimates({ trials, active, select }: { trials: Trial[]; active: string; select: (id: string) => void }) {
+export function Estimates({ data, trial, chooseResult, steps }: TraceProps) {
+  const interval = trial?.result.confidenceInterval;
   return (
-    <div className="ce-estimates" role="group" aria-label="Trial estimates">
-      <div className="ce-axis" aria-hidden="true">
-        <span>Population or comparison</span>
-        <span>{[0.25, 0.5, 1, 2].map(value => <b key={value} style={{ left: x(value) }}>{value}</b>)}</span>
-        <span>HR (95% CI)</span>
+    <section id="estimates" className="ce-explorer lp-browser" aria-labelledby="estimates-title">
+      <div className="ce-toolbar">
+        <h2 id="estimates-title"><ChartNoAxesCombined size={19} /> Trial estimates</h2>
+        <span className="ce-fixed-outcome">{data.endpoint}</span>
       </div>
-      {trials.map(t => {
-        const { lower, upper } = t.result.confidenceInterval;
-        return (
-          <button key={t.id} type="button" aria-pressed={active === t.id} data-tone={t.evidence.direction}
-            aria-controls="node-notes" onClick={() => select(t.id)}>
-            <span><strong>{t.label}</strong>{t.title}<span className="ce-direction">{t.evidence.direction}</span></span>
-            <span className="ce-track" aria-hidden="true">
-              <i style={{ left: x(lower), right: `calc(100% - ${x(upper)})` }} />
-              <b style={{ left: x(t.result.estimate) }} />
-            </span>
-            <span><strong>{t.result.estimate}</strong> ({t.interval})</span>
-          </button>
-        );
-      })}
-      <p>Each point is a hazard ratio. The line shows its 95% confidence interval. A ratio of 1 means equal hazards. Each estimate belongs to its own population and comparison.</p>
-    </div>
+      <div className="ce-estimates">
+        <div className="ce-axis" aria-hidden="true">
+          <span>Population or comparison</span>
+          <span>{[0.25, 0.5, 1, 2].map(value => <b key={value} style={{ left: x(value) }}>{value}</b>)}</span>
+          <span>HR (95% CI)</span>
+        </div>
+        {data.trials.map(t => {
+          const { lower, upper } = t.result.confidenceInterval;
+          return (
+            <div key={t.id} className="ce-row" data-tone={t.evidence.direction}>
+              <span>
+                <strong>
+                  <button type="button" className="ce-hit" aria-pressed={trial === t} aria-controls="estimate-notes"
+                    aria-label={`${t.label} · ${t.title} · HR ${t.result.estimate}`} onClick={() => chooseResult(t.result.id)}>{t.label}</button>
+                  <TrialInfo name={t.label} />
+                </strong>
+                {t.title}<span className="ce-direction">{t.evidence.direction}</span>
+              </span>
+              <span className="ce-track" aria-hidden="true">
+                <i style={{ left: x(lower), right: `calc(100% - ${x(upper)})` }} />
+                <b style={{ left: x(t.result.estimate) }} />
+              </span>
+              <span><strong>{t.result.estimate}</strong> ({t.interval})</span>
+            </div>
+          );
+        })}
+      </div>
+      <div id="estimate-notes" className="ce-notes">
+        {trial && interval ? (
+          <>
+            <p><strong>{trial.label} · {trial.title}.</strong> {trial.result.group} versus {trial.result.referenceGroup}.{" "}
+              {interval.lower <= 1 && interval.upper >= 1
+                ? "The interval includes 1, consistent with no difference."
+                : "The interval falls below 1, favoring treatment."}</p>
+            <div className="ce-links">
+              <a href={trial.href} className="lp-text-link" target="_blank" rel="noopener noreferrer">Study source <ArrowUpRight size={15} /></a>
+              {steps && <a className="lp-text-link" href="#result">See step 2 ↑</a>}
+            </div>
+          </>
+        ) : <p>Each dot shows a hazard ratio (HR) with its 95% confidence interval (CI). At 1, hazards are equal. Select a row for details.</p>}
+      </div>
+    </section>
   );
 }
 
 const reasons: Record<string, [string, string]> = {
-  design: ["Randomization", "OnCo starts with the design of the supporting evidence."],
-  imprecision: ["Imprecision", "The analysis is interim. The interval for the preoperative subgroup includes 1."],
-  note: ["One trial", "These results overlap. Agreement across independent trials cannot be assessed."],
-  "risk-of-bias": ["Risk of bias", "The CREATE-X abstract leaves subgroup planning unclear. The SYSUCC-001 follow-up was post hoc."],
+  design: ["Randomization", "Randomized trials start at high certainty."],
+  imprecision: ["Imprecision", "The interval for the preoperative subgroup includes 1."],
+  note: ["One trial", "Overlapping results cannot show agreement across trials."],
+  "risk-of-bias": ["Risk of bias", "Subgroup planning is unclear in the CREATE-X abstract. The SYSUCC-001 follow-up was post hoc."],
   indirectness: ["Indirectness", "Neither study isolates stage II–III residual disease exactly as the claim defines it."],
   inconsistency: ["Inconsistency", "OnCo marks GEICAM/CIBOMA as disputing this claim. Its interval includes no difference."],
 };
@@ -89,73 +113,65 @@ function explanation(data: Example, domain: string) {
   if (domain === "risk-of-bias" && data.brca) return "Both subgroups come from exploratory analyses within the same trial.";
   if (domain === "indirectness" && data.brca) return "None of the estimates isolates the exact residual disease population.";
   if (domain === "risk-of-bias" && data.carbo) return "The comparison that isolates carboplatin was post hoc.";
-  if (domain === "inconsistency" && data.carbo) return "One line tests adding veliparib. It cannot establish the effect of adding carboplatin.";
+  if (domain === "inconsistency" && data.carbo) return "One comparison tests adding veliparib alone.";
   return reasons[domain][1];
 }
 
-function Certainty({ data }: { data: Example }) {
-  const levels = ["High", "Moderate", "Low", "Very low"];
+const levels = ["High", "Moderate", "Low", "Very low"];
+
+function Tier({ step, claim }: { step: number; claim?: boolean }) {
+  return <span className="ce-tier"><span aria-hidden="true">{levels.map((level, i) =>
+    <i key={level} data-filled={i < levels.length - step} />)}</span>{levels[step]}{claim && " certainty"}</span>;
+}
+
+export function Certainty({ data }: { data: Example }) {
+  const tier = data.grade.tier.replace("-", " ");
   const start = levels.findIndex(level => level.toLowerCase() === data.grade.start);
   return (
-    <div className="ce-ledger">
-      <h3>How OnCo graded this claim</h3>
-      <ol>
-        {data.grade.ledger.map((entry, index) => {
-          const step = data.grade.ledger.slice(0, index + 1).reduce((sum, item) => sum + item.steps, start);
-          if (entry.domain === "note") return null;
-          const [title] = reasons[entry.domain];
-          return (
-            <li key={entry.domain}>
-              <span className="ce-tier"><span aria-hidden="true">{levels.map((level, i) =>
-                <i key={level} data-filled={i < levels.length - step} />)}</span>{levels[step]}</span>
-              <strong>{title}</strong>
-              <p>{explanation(data, entry.domain)}</p>
-              <small>{[...new Set(data.trials.filter(t => entry.basis.includes(t.result.id)).map(t => t.label))].join(" · ")}</small>
-            </li>
-          );
-        })}
-      </ol>
-      {data.grade.ledger.some(entry => entry.domain === "note") && <p className="ce-overlap">{reasons.note[1]}</p>}
-    </div>
+    <section id="certainty" className="ce-explorer lp-browser" aria-labelledby="certainty-title">
+      <div className="ce-toolbar">
+        <h2 id="certainty-title"><ShieldCheck size={19} /> Certainty</h2>
+        <a href={gradeSource} className="lp-text-link" target="_blank" rel="noopener noreferrer">Grading rules <ArrowUpRight size={15} /></a>
+      </div>
+      <div className="ce-ledger">
+        <ol>
+          {data.grade.ledger.map((entry, index) => {
+            const step = data.grade.ledger.slice(0, index + 1).reduce((sum, item) => sum + item.steps, start);
+            if (entry.domain === "note") return null;
+            const [title] = reasons[entry.domain];
+            return (
+              <li key={entry.domain}>
+                <Tier step={step} />
+                <strong>{title}</strong>
+                <p>{explanation(data, entry.domain)}</p>
+                <small>{[...new Set(data.trials.filter(t => entry.basis.includes(t.result.id)).map(t => t.label))]
+                  .map(name => <span key={name}>{name}<TrialInfo name={name} /></span>)}</small>
+              </li>
+            );
+          })}
+        </ol>
+        {data.grade.ledger.some(entry => entry.domain === "note") && <p className="ce-overlap">{reasons.note[1]}</p>}
+      </div>
+      <div className="ce-notes">
+        <p><strong>{tier[0].toUpperCase() + tier.slice(1)} certainty.</strong> This grade concerns {data.endpoint.toLowerCase()} for the group. Individual benefit remains uncertain.</p>
+      </div>
+    </section>
   );
 }
 
-type Selection = { data: Example; selected: DiagramNode };
-
-function Records({ data, selected, all, select }: Selection & { all: DiagramNode[]; select: (id: string) => void }) {
-  return (
-    <div className="ce-records">
-      <div className="ce-record-menu" role="group" aria-label="Record">
-        {all.map(item => (
-          <button key={item.id} type="button" aria-pressed={selected.id === item.id} onClick={() => select(item.id)}>
-            {(data.brca || data.carbo) && "result" in item ? item.title : item.label}{item.id === "geicam-ciboma-neoadjuvant" && " · Subgroup"}
-          </button>
-        ))}
-      </div>
-      <div className="ce-code">
-        <span>Selected fields · {selected.label}</span>
-        <textarea aria-label="Selected JSON fields" key={selected.id + data.endpoint} readOnly spellCheck={false}
-          value={JSON.stringify(selected.fields, null, 2)} />
-      </div>
-    </div>
-  );
-}
-
-function NodeNotes({ data, selected, grading, example }: Selection & { grading: boolean; example: ExampleId }) {
-  const href = grading ? gradeSource : selected.href;
+function NodeNotes({ selected, guide, query }: { selected: DiagramNode; guide: boolean; query: string }) {
   const isTrial = "result" in selected;
-  const tier = data.grade.tier.replace("-", " ");
+  const walkthrough = isTrial && !guide ? "/claims/how-it-works" + query : "";
   return (
     <div id="node-notes" className="ce-notes" aria-live="polite" aria-atomic="true">
-      {grading
-        ? <p><strong>{tier[0].toUpperCase() + tier.slice(1)} certainty.</strong> This is OnCo’s rule-based assessment of the {data.endpoint.toLowerCase()} claim. Each step records a reason for review. It isn’t a clinical guideline or an estimate of individual benefit.</p>
-        : <p><strong>{selected.label}.</strong> {selected.detail}</p>}
+      <p><strong>{selected.label}.</strong> {selected.detail}</p>
       <div className="ce-links">
-        <a href={href} className="lp-text-link" rel="noopener noreferrer" target="_blank">
-          {grading ? "Grading rules" : isTrial ? <><BookOpen size={16} /> Read paper</> : "View record"} <ArrowUpRight size={15} />
+        <a href={selected.href} className="lp-text-link" rel="noopener noreferrer" target="_blank">
+          {isTrial ? <><BookOpen size={16} /> Read paper</> : "View record"} <ArrowUpRight size={15} />
         </a>
-        {isTrial && !grading && (
-          <a className="lp-text-link" href={`/claims/how-it-works?example=${example}&result=${selected.result.id}#impact`}>
+        {walkthrough && <a className="lp-text-link" href={walkthrough + "#graph"}>Evidence line <ArrowRight size={15} /></a>}
+        {isTrial && (
+          <a className="lp-text-link" href={walkthrough + "#impact"}>
             Trace impact <ArrowRight size={15} />
           </a>
         )}
@@ -164,83 +180,86 @@ function NodeNotes({ data, selected, grading, example }: Selection & { grading: 
   );
 }
 
-export function ClaimExplorer({ example }: { example: ExampleId }) {
-  const [endpoint, setEndpoint] = useState<Endpoint>("os");
-  const [current, select] = useState("claim");
-  const [view, setView] = useState<View>("Graph");
-  const data = cases[example === "capecitabine" ? endpoint : example];
+export function Outcome({ example, data, trial, chooseResult }: TraceProps) {
+  function changeOutcome(endpoint: Endpoint) {
+    const next = cases[endpoint];
+    // The preoperative subgroup only has a disease-free survival estimate.
+    const cohort = trial?.id === "geicam-ciboma-neoadjuvant" ? "geicam-ciboma-itt" : trial?.id;
+    chooseResult(next.trials.find(t => t.id === cohort)?.result.id, next);
+  }
+
+  return example === "capecitabine" ? <div className="ce-picker">
+    <select aria-label="Outcome" value={data === cases.dfs ? "dfs" : "os"}
+      onChange={e => changeOutcome(e.target.value as Endpoint)}>
+      {Object.entries(endpoints).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+    </select>
+    <ChevronDown size={15} aria-hidden="true" />
+  </div> : <span className="ce-fixed-outcome">{data.endpoint}</span>;
+}
+
+export function ClaimExplorer(props: TraceProps & { children?: ReactNode }) {
+  const { example, data, trial, chooseResult, children, steps, query } = props;
+  const [current, setCurrent] = useState("claim");
   const { trials, effect, outputs } = data;
-  const all = [...trials, effect, ...outputs];
-  const selected = (view === "Estimates" ? trials : all).find(item => item.id === current)
-    ?? (view === "Estimates" ? trials[0] : effect);
-  const isTrial = "result" in selected;
-  const grading = view === "Certainty";
+  const guide = Boolean(children);
+  const selected = trial ?? (guide ? trials[0] : outputs.find(item => item.id === current) ?? effect);
+
+  function select(item: DiagramNode) {
+    if (!("result" in item)) setCurrent(item.id);
+    chooseResult("result" in item ? item.result.id : undefined);
+  }
 
   function node(item: DiagramNode) {
-    const trial = "result" in item;
+    const action = {
+      "aria-controls": "node-notes", "aria-pressed": selected.id === item.id, onClick: () => select(item),
+    };
+    if ("result" in item) return (
+      <div key={item.id} className="ce-node" data-tone={item.evidence.direction}>
+        <span className="ce-trial">
+          <strong>
+            <button type="button" data-node="result" className="ce-hit" {...action}
+              aria-label={`${item.label} · ${item.title} · HR ${item.result.estimate}`}>{item.label}</button>
+            <TrialInfo name={item.label} />
+          </strong>
+          <span>{item.evidence.direction}</span>
+        </span>
+        <span className="ce-subtitle">{item.title}</span>
+        <span className="ce-ratio">HR {item.result.estimate} <span>95% CI {item.interval}</span></span>
+      </div>
+    );
     const Icon = item.id === "claim" ? FileText : item.id === "option" ? ListTree : CircleHelp;
     return (
-      <button type="button" key={item.id} className="ce-node"
-        data-node={trial ? "result" : item.id} data-tone={trial ? item.evidence.direction : item.id}
-        aria-controls="node-notes" aria-pressed={selected.id === item.id} onClick={() => select(item.id)}>
-        {trial ? (
-          <>
-            <span className="ce-trial"><strong>{item.label}</strong><span>{item.evidence.direction}</span></span>
-            <span className="ce-subtitle">{item.title}</span>
-            <span className="ce-ratio">HR {item.result.estimate} <span>95% CI {item.interval}</span></span>
-          </>
-        ) : (
-          <>
-            <span className="ce-label"><Icon size={17} aria-hidden="true" /> {item.label}</span>
-            <strong>{item.title}</strong>
-            <span className="ce-subtitle">{item.subtitle}</span>
-          </>
-        )}
+      <button type="button" key={item.id} className="ce-node" data-node={item.id} {...action}>
+        <span className="ce-label"><Icon size={17} aria-hidden="true" /> {item.label}</span>
+        <strong>{item.title}</strong>
+        <span className="ce-subtitle">{item.subtitle}</span>
+        {item === effect && <Tier claim step={levels.findIndex(level => level.toLowerCase() === data.grade.tier.replace("-", " "))} />}
       </button>
     );
   }
 
   return (
     <section id="graph" className="ce-explorer lp-browser" aria-labelledby="graph-title">
+      {!guide && !steps && <div className="ce-scenario" aria-live="polite">
+        <div><span className="ce-label"><FileText size={16} /> Example patient</span>{examples[example].background}</div>
+        <div><span className="ce-label"><CircleHelp size={16} /> Clinical question</span><strong>{data.question}</strong></div>
+      </div>}
       <div className="ce-toolbar">
-        <h2 id="graph-title"><GitFork size={19} aria-hidden="true" /> Evidence graph</h2>
-        {example === "capecitabine" ? <div className="ce-picker">
-          <select aria-label="Outcome" value={endpoint} onChange={e => {
-            setEndpoint(e.target.value as Endpoint);
-            if (current === "geicam-ciboma-neoadjuvant") select("geicam-ciboma-itt");
-          }}>
-            {Object.entries(endpoints).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
-          <ChevronDown size={15} aria-hidden="true" />
-        </div> : <span className="ce-fixed-outcome">{data.endpoint}</span>}
-        <div className="ce-switch" role="group" aria-label="Evidence view">
-          {(Object.keys(views) as View[]).map(name => {
-            const Icon = views[name];
-            return (
-              <button type="button" key={name} aria-pressed={view === name} onClick={() => {
-                if (name === "Estimates" && !isTrial) select(trials[0].id);
-                setView(name);
-              }}>
-                <Icon size={15} aria-hidden="true" /> {name}
-              </button>
-            );
-          })}
-        </div>
+        <h2 id="graph-title"><GitFork size={19} aria-hidden="true" /> {guide ? "Evidence line" : "Evidence graph"}</h2>
+        {(!steps || guide) && <Outcome {...props} />}
       </div>
-      {view === "JSON" ? (
-        <Records all={all} selected={selected} select={select} data={data} />
-      ) : view === "Estimates" ? (
-        <Estimates trials={trials} active={selected.id} select={select} />
-      ) : grading ? <Certainty data={data} /> : (
-        <div className="ce-canvas" role="group" aria-label="Select a node to inspect its evidence">
-          <div className="ce-pair ce-sources">{trials.map(node)}</div>
-          <Branch items={trials} active={selected.id} />
-          {node(effect)}
-          <Branch items={outputs} active={selected.id} outgoing />
-          <div className="ce-pair">{outputs.map(node)}</div>
-        </div>
-      )}
-      <NodeNotes data={data} selected={selected} grading={grading} example={example} />
+      <div className={guide ? "ce-canvas ce-model" : "ce-canvas"} role="group" aria-label="Select a node to inspect its evidence">
+        <div className="ce-pair ce-sources">{trials.map(node)}</div>
+        <Branch items={trials} active={selected.id} />
+        {children ?? (
+          <>
+            {node(effect)}
+            <Branch items={outputs} active={selected.id} outgoing />
+            <div className="ce-pair">{outputs.map(node)}</div>
+          </>
+        )}
+      </div>
+      <NodeNotes selected={selected} guide={guide} query={query} />
     </section>
   );
 }
