@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { livestoreDevtoolsPlugin } from "@livestore/devtools-vite";
@@ -208,10 +209,20 @@ export default defineConfig({
         if (!code.includes(statement)) return;
         const requireFromBuilder = createRequire(id);
         const protocol = requireFromBuilder.resolve("vscode-languageserver-protocol");
-        const { LSPErrorCodes } = requireFromBuilder(protocol);
-        const messages = createRequire(protocol).resolve("vscode-jsonrpc/lib/common/messages.js");
-        return code.replace(statement, `import { ResponseError } from ${JSON.stringify(messages)};
-          const LSPErrorCodes = ${JSON.stringify(LSPErrorCodes)};`);
+        const { LSPErrorCodes, ErrorCodes } = requireFromBuilder(protocol);
+        const rpc = createRequire(protocol);
+        const messages = rpc.resolve("vscode-jsonrpc/lib/common/messages.js");
+        // Even messages.js is CommonJS and retains every request and notification
+        // constructor. Inline only the installed class and its two dependencies
+        // for this importer. Other consumers still get the full module.
+        const source = readFileSync(messages, "utf8");
+        const error = source.match(/class ResponseError extends Error \{[\s\S]*?\n\}(?=\nexports\.ResponseError = ResponseError;)/);
+        if (!error || !source.includes('const is = require("./is");')) return;
+        const predicates = createRequire(messages).resolve("./is");
+        return code.replace(statement, () => `import * as is from ${JSON.stringify(predicates)};
+          const LSPErrorCodes = ${JSON.stringify(LSPErrorCodes)};
+          const ErrorCodes = ${JSON.stringify({ UnknownErrorCode: ErrorCodes.UnknownErrorCode })};
+          ${error[0]}`);
       },
     },
     {
