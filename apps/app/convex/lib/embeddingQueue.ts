@@ -19,8 +19,10 @@
  * - A worker writes a vector only if the job and the document still carry the
  *   hash it embedded; anything else is dropped as stale.
  * - Exactly one worker chain is scheduled at a time (`embeddingQueueState`);
- *   each run handles one bounded batch and schedules the next itself. A cron
- *   restarts the chain if a run dies.
+ *   each run handles one bounded batch and schedules the next itself. A
+ *   one-minute cron starts the chain when work is waiting (and restarts it if
+ *   a run died), so search lags a publish by up to about a minute plus the
+ *   embedding time.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
@@ -32,9 +34,11 @@ export const EMBEDDING_CONCURRENCY = 8;
 /** A claimed job returns to the queue if its worker has not settled it by then.
  * Node actions run at most 10 minutes. */
 export const EMBEDDING_LEASE_MS = 8 * 60_000;
-/** Lets a publish's documents gather into one batch, and lets an old CLI's
- * inline `upsertEmbedding` land before the worker looks. */
-export const EMBEDDING_KICK_DELAY_MS = 2_000;
+/** How often the cron looks for queued work (crons.ts). Document writes do
+ * not schedule the worker themselves: that would make every upsert read and
+ * write one shared row, and an old CLI's inline `upsertEmbedding` gets this
+ * long to land before the worker looks. */
+export const EMBEDDING_POLL_INTERVAL_MINUTES = 1;
 export const EMBEDDING_MAX_ATTEMPTS = 6;
 /** Back-off for queue-wide conditions that retrying sooner cannot fix. */
 export const EMBEDDING_NO_KEY_RETRY_MS = 15 * 60_000;
@@ -58,7 +62,7 @@ export async function embeddingWorkerState(ctx: QueryCtx | MutationCtx) {
 }
 
 /** Schedule the worker unless a run is already scheduled or running. */
-export async function wakeEmbeddingWorker(ctx: MutationCtx, delayMs = EMBEDDING_KICK_DELAY_MS, force = false) {
+export async function wakeEmbeddingWorker(ctx: MutationCtx, delayMs = 0, force = false) {
   const now = Date.now();
   const state = await embeddingWorkerState(ctx);
   if (!force && state?.scheduledFor !== undefined && state.scheduledFor + EMBEDDING_LEASE_MS > now) return false;
@@ -99,7 +103,6 @@ export async function enqueueEmbedding(
   const job = { documentId: doc._id, siteId: doc.siteId, contentHash: doc.contentHash, state: "pending" as JobState, attempts: 0, enqueuedAt: now, runAt: now };
   if (existing) await ctx.db.replace(existing._id, job);
   else await ctx.db.insert("embeddingJobs", job);
-  await wakeEmbeddingWorker(ctx);
   return true;
 }
 

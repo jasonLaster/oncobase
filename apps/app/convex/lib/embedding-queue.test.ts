@@ -68,9 +68,10 @@ test("a changed document is enqueued in its upsert transaction; unchanged or alr
   await publish(t, "page", "one");
   let queued = await jobs(t);
   expect(queued).toMatchObject([{ contentHash: "h:one", state: "pending", attempts: 0 }]);
-  // The upsert woke the worker once.
-  const state = await t.run(ctx => ctx.db.query("embeddingQueueState").first());
-  expect(state?.scheduledFor).toBeGreaterThan(0);
+  // Writes never touch the shared worker row; the minute cron starts the worker, once.
+  expect(await t.run(ctx => ctx.db.query("embeddingQueueState").first())).toBeNull();
+  expect(await t.mutation(internal.embeddingQueue.ensureWorker, {})).toEqual({ scheduled: true });
+  expect(await t.mutation(internal.embeddingQueue.ensureWorker, {})).toEqual({ scheduled: false });
 
   await publish(t, "page", "one");
   expect(await jobs(t)).toHaveLength(1);
@@ -207,8 +208,9 @@ test("without OPENAI_API_KEY the queue stays pending, warns once per run and bac
     expect((await events(t)).map(event => event.outcome)).toEqual(["no-key", "no-key"]);
     const state = await t.run(ctx => ctx.db.query("embeddingQueueState").first());
     expect(state?.scheduledFor).toBeGreaterThanOrEqual(before + EMBEDDING_NO_KEY_RETRY_MS);
-    // An enqueue while the hold is scheduled does not start another run.
+    // The cron does not cut the hold short.
     await publish(t, "page", "body two");
+    expect(await t.mutation(internal.embeddingQueue.ensureWorker, {})).toEqual({ scheduled: false });
     expect((await t.run(ctx => ctx.db.query("embeddingQueueState").first()))?.scheduledFor).toBe(state?.scheduledFor);
   } finally { console.warn = warn; }
   await quiesce(t);

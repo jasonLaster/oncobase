@@ -158,7 +158,7 @@ export const finishRun = internalMutation({
   },
 });
 
-/** Cron safety net: reclaim jobs whose worker died and restart the chain if
+/** Cron, every minute: reclaim jobs whose worker died and start the chain if
  * work is waiting and nothing is scheduled. Reads two rows when idle. */
 export const ensureWorker = internalMutation({
   args: {},

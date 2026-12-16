@@ -17,6 +17,8 @@ function fixture() {
     documentMeta: [],
     documentVersions: [],
     documentVersionBodies: [],
+    embeddingJobs: [],
+    embeddingQueueState: [],
   };
   const jobs: any[] = [], deleted: string[] = [], delays: number[] = [];
   const ctx: any = {
@@ -38,7 +40,8 @@ function fixture() {
         return builder;
       },
     },
-    scheduler: { runAfter: async (delay: number, _ref: unknown, args: any) => { delays.push(delay); jobs.push(args); } },
+    // runAt: the embedding queue's worker kick, not a manifest build.
+    scheduler: { runAfter: async (delay: number, _ref: unknown, args: any) => { delays.push(delay); jobs.push(args); }, runAt: async () => {} },
     storage: { getUrl: async (id: string) => deleted.includes(id) ? null : `https://storage.invalid/${id}`, delete: async (id: string) => deleted.push(id) },
   };
   return { ctx, rows, jobs, deleted, delays };
