@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { hasActiveScopedWriter, MANIFEST_SNAPSHOT_VERSION } from "./manifestRevision";
+import { currentRootPointer, manifestFormat } from "./manifestRoot";
 
 /**
  * Version of the code that decides who may read what (access.ts rule
@@ -31,7 +32,8 @@ export type ManifestFence = {
   manifestRevision: number;
   accessRevision: number;
   policyVersion: number;
-  /** Hash of the installed public snapshot for the current revision, if any. */
+  /** Hash of the installed public snapshot for the current revision, if any.
+   * On format-3 sites, the hash of the installed root for that revision. */
   snapshotHash: string | null;
   /** A publisher holds (or held and has not released) the site. Content may
    * change without a revision bump until it finishes, so no token is valid. */
@@ -42,11 +44,13 @@ export function manifestFence(site: Doc<"sites">, now = Date.now()): ManifestFen
   const manifestRevision = site.manifestRevision ?? 0;
   const snapshot = site.manifestSnapshot;
   const current = snapshot && snapshot.revision === manifestRevision && snapshot.formatVersion === MANIFEST_SNAPSHOT_VERSION;
+  // Format 3 (W1): the installed root's hash plays the snapshot's part.
+  const root = manifestFormat(site) === 3 ? currentRootPointer(site) : undefined;
   return {
     manifestRevision,
     accessRevision: site.accessRevision ?? 0,
     policyVersion: ACCESS_POLICY_VERSION,
-    snapshotHash: current ? snapshot.hash : null,
+    snapshotHash: root !== undefined ? root?.rootHash ?? null : current ? snapshot.hash : null,
     // Any run id counts, including an expired lease whose expiry job has not
     // run yet: its writes are visible but have not bumped the revision.
     publishing: Boolean(site.publishRunId) || (site.publishLockUntil ?? 0) > now || hasActiveScopedWriter(site, now),

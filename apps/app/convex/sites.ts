@@ -3,7 +3,8 @@ import { v } from "convex/values";
 import { mutation, query } from "./lib/serviceFunctions";
 import { DEFAULT_SITE_SLUG, SITE_SLUG_RE, assertSiteSlug } from "./lib/site";
 import { assertPublishRun, OWNED_RUN_PREFIX, PUBLISH_LEASE_MS, PUBLISH_LEASE_RENEW_SKIP_MS } from "./lib/publishRun";
-import { invalidateManifest, queueManifestBuild, MANIFEST_DELTA_LIMIT, MANIFEST_SNAPSHOT_VERSION, type ManifestDelta } from "./lib/manifestRevision";
+import { invalidateManifest, queueSnapshotBuild, MANIFEST_DELTA_LIMIT, MANIFEST_SNAPSHOT_VERSION, type ManifestDelta } from "./lib/manifestRevision";
+import { currentRootPointer, MANIFEST_ROOT_DELTA_LIMIT, manifestFormat, queueManifestRootBuild } from "./lib/manifestRoot";
 import { bumpAccessRevision } from "./lib/accessRevision";
 import { internalMutation, type MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
@@ -357,15 +358,19 @@ export const renewPublish = mutation({
  * keys are slugs (a page that became sensitive is removed by the delta); asset
  * keys are `kind:path`; a "*" entry (a pre-key writer) needs a full build. */
 async function publishRunDelta(ctx: MutationCtx, site: Doc<"sites">, runId: string | undefined): Promise<ManifestDelta | undefined> {
+  // v2 patches at most MANIFEST_DELTA_LIMIT keys per kind; v3 (shadow or 3)
+  // patches a scoped publish's whole selection. A v2 build handed a larger
+  // delta falls back to its full build.
+  const limit = manifestFormat(site) === 2 ? MANIFEST_DELTA_LIMIT : MANIFEST_ROOT_DELTA_LIMIT;
   let slugs = site.publishScope?.documents;
   let assets: string[] | undefined = site.publishScope?.assets.length === 0 ? [] : undefined;
   if (site.publishJournalVersion === 1 && runId) {
-    const entries = await ctx.db.query("publishChanges").withIndex("by_run_kind_key", q => q.eq("siteId", site._id).eq("runId", runId).eq("kind", "document")).take(MANIFEST_DELTA_LIMIT + 1);
+    const entries = await ctx.db.query("publishChanges").withIndex("by_run_kind_key", q => q.eq("siteId", site._id).eq("runId", runId).eq("kind", "document")).take(limit + 1);
     slugs = entries.map(entry => entry.key);
-    const assetEntries = await ctx.db.query("publishChanges").withIndex("by_run_kind_key", q => q.eq("siteId", site._id).eq("runId", runId).eq("kind", "asset")).take(MANIFEST_DELTA_LIMIT + 1);
+    const assetEntries = await ctx.db.query("publishChanges").withIndex("by_run_kind_key", q => q.eq("siteId", site._id).eq("runId", runId).eq("kind", "asset")).take(limit + 1);
     assets = assetEntries.some(entry => entry.key === "*") ? undefined : assetEntries.map(entry => entry.key);
   }
-  return slugs && assets && slugs.length + assets.length > 0 && slugs.length <= MANIFEST_DELTA_LIMIT && assets.length <= MANIFEST_DELTA_LIMIT
+  return slugs && assets && slugs.length + assets.length > 0 && slugs.length <= limit && assets.length <= limit
     ? { baseRevision: site.manifestRevision ?? 0, slugs, ...(assets.length ? { assets } : {}) } : undefined;
 }
 
@@ -405,9 +410,12 @@ export const finishPublish = mutation({
     // Missing/stale snapshots still need repair and reader verification.
     if (owned && site.publishRunChanged === false) {
       const snapshot = site.manifestSnapshot;
+      const format = manifestFormat(site);
       const reusable = snapshot && snapshot.revision === (site.manifestRevision ?? 0) &&
         snapshot.formatVersion === MANIFEST_SNAPSHOT_VERSION && await ctx.storage.getUrl(snapshot.storageId);
-      if (!reusable) await queueManifestBuild(ctx, site._id, 0, undefined, clientTraceId);
+      // W1: queue only what the site's format needs and lacks.
+      if (format !== 3 && !reusable) await queueSnapshotBuild(ctx, site._id, 0, undefined, clientTraceId);
+      if (format !== 2 && !currentRootPointer(site)) await queueManifestRootBuild(ctx, site._id, 0, undefined, clientTraceId);
     }
     const revision = (site.manifestRevision ?? 0) + (owned && site.publishRunChanged !== false ? 1 : 0);
     if (owned && runId) await requestReadinessReceipt(ctx, site, runId, revision);

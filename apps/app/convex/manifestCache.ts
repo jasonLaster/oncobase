@@ -2,7 +2,8 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { serviceOrSecretMutation, serviceOrSecretQuery } from "./lib/serviceFunctions";
 import { requireSite } from "./lib/site";
-import { hasActiveScopedWriter, MANIFEST_SNAPSHOT_VERSION, manifestDeltaValidator, queueManifestBuild } from "./lib/manifestRevision";
+import { hasActiveScopedWriter, MANIFEST_SNAPSHOT_VERSION, manifestDeltaValidator, queueSnapshotBuild } from "./lib/manifestRevision";
+import { currentRootPointer, manifestFormat, queueManifestRootBuild } from "./lib/manifestRoot";
 import { manifestFence } from "./lib/accessRevision";
 import { query } from "./lib/serviceFunctions";
 
@@ -73,9 +74,13 @@ export const requestBuild = serviceOrSecretMutation({
     // `active-writer`, so defer: the writer's finish/fail/expiry queues one.
     // A reader that saw `current` null just before a build installed must not
     // queue a full rebuild of the revision that is now current.
-    const snapshot = site?.manifestSnapshot;
-    if (snapshot && snapshot.revision === (site?.manifestRevision ?? 0) && snapshot.formatVersion === MANIFEST_SNAPSHOT_VERSION) return null;
-    if (site && siteId && !hasActiveScopedWriter(site)) await queueManifestBuild(ctx, siteId);
+    if (!site || !siteId || hasActiveScopedWriter(site)) return null;
+    // Queue only the builds the site's format needs and lacks (W1).
+    const format = manifestFormat(site);
+    const snapshot = site.manifestSnapshot;
+    const snapshotCurrent = snapshot && snapshot.revision === (site.manifestRevision ?? 0) && snapshot.formatVersion === MANIFEST_SNAPSHOT_VERSION;
+    if (format !== 3 && !snapshotCurrent) await queueSnapshotBuild(ctx, siteId);
+    if (format !== 2 && !currentRootPointer(site)) await queueManifestRootBuild(ctx, siteId);
     return null;
   },
 });
@@ -134,7 +139,7 @@ export const install = internalMutation({
     if ((site.manifestRevision ?? 0) !== args.revision || args.formatVersion !== MANIFEST_SNAPSHOT_VERSION) {
       await ctx.storage.delete(args.storageId);
       await ctx.db.patch(siteId, { manifestBuildQueuedAt: undefined });
-      await queueManifestBuild(ctx, siteId);
+      await queueSnapshotBuild(ctx, siteId);
       return "stale-revision";
     }
     await ctx.db.patch(siteId, {
@@ -166,7 +171,7 @@ export const failed = internalMutation({
     // prevents an unavailable dependency from creating an unbounded job loop.
     // A live writer's finish owns scheduling after its mutations are complete.
     if (attempt < 2 && !hasActiveScopedWriter(site)) {
-      await queueManifestBuild(ctx, siteId, attempt === 0 ? 250 : 1000, delta, clientTraceId, attempt + 1);
+      await queueSnapshotBuild(ctx, siteId, attempt === 0 ? 250 : 1000, delta, clientTraceId, attempt + 1);
     }
     return null;
   },

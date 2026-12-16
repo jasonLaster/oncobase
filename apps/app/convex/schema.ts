@@ -28,6 +28,9 @@ export default defineSchema({
     siteSlug: v.string(), startedAt: v.number(), queuedAt: v.optional(v.number()), revision: v.number(), clientTraceId: v.optional(v.string()),
     durationMs: v.number(), incremental: v.boolean(), attempt: v.optional(v.number()), changedDocuments: v.optional(v.number()), changedAssets: v.optional(v.number()),
     strategyReason: v.optional(v.string()), outcome: v.string(), failureStage: v.string(), phases: v.record(v.string(), v.number()),
+    // W1: format v3 builds and the shadow comparison. Counts and enums only.
+    format: v.optional(v.number()), strategy: v.optional(v.string()), counts: v.optional(v.record(v.string(), v.number())),
+    shadowMatch: v.optional(v.boolean()), shadowSection: v.optional(v.string()),
   }).index("by_started", ["startedAt"]),
   publishChanges: defineTable({ siteId: v.id("sites"), runId: v.string(), kind: v.union(v.literal("document"), v.literal("asset")), key: v.string() })
     .index("by_run_kind_key", ["siteId", "runId", "kind", "key"]),
@@ -64,6 +67,9 @@ export default defineSchema({
       piiPatterns: v.optional(v.array(v.string())),
       previewSeedSlugs: v.optional(v.array(v.string())),
       exclusions: v.optional(v.array(v.string())),
+      // W1 chunked manifest rollout: 2 (default, absent), "shadow" (build v2
+      // and v3, compare, serve v2) or 3 (v3 only). See convex/lib/manifestRoot.ts.
+      manifestFormat: v.optional(v.union(v.literal(2), v.literal("shadow"), v.literal(3))),
     }),
     liveblocksWorkspaceId: v.optional(v.string()),
     liveblocksSecretKey: v.optional(v.string()),
@@ -86,6 +92,11 @@ export default defineSchema({
       hash: v.string(),
       storageId: v.id("_storage"),
     })),
+    // W1 (format v3): the installed manifest root. The root body stays in
+    // `manifestRoots`, off this hot row. A separate build lease from v2's.
+    manifestRoot: v.optional(v.object({ revision: v.number(), rootVersion: v.number(), rootHash: v.string(), rootId: v.id("manifestRoots") })),
+    manifestRootBuildQueuedAt: v.optional(v.number()),
+    manifestRootBuildGeneration: v.optional(v.number()),
     lastPublishedAt: v.optional(v.number()),
     lastPublishStatus: v.optional(v.string()),
     lastPublishError: v.optional(v.string()),
@@ -683,4 +694,28 @@ export default defineSchema({
   pageAssetVersions: defineTable({ siteId: v.id("sites"), slug: v.string(), version: v.string(), updatedAt: v.number() })
     .index("by_site_slug", ["siteId", "slug"]),
   // --- end W2 ---
+  // --- W1 (format v3): content-addressed manifest chunks and roots. ---
+  // A chunk is an immutable JSON array of one section's rows, keyed per site
+  // by sha256(body). Hashes are scoped by site: a reader can never fetch
+  // another site's chunk by guessing a hash. `unreferencedAt` marks a chunk
+  // that left the current root (or was staged and never installed); the
+  // sweeper deletes it 24 hours later unless the current root holds it again.
+  manifestChunks: defineTable({
+    siteId: v.id("sites"),
+    section: v.union(v.literal("pages"), v.literal("assets"), v.literal("dirs"), v.literal("index")),
+    hash: v.string(),
+    body: v.string(),
+    count: v.number(),
+    bytes: v.number(),
+    unreferencedAt: v.optional(v.number()),
+  }).index("by_site_hash", ["siteId", "hash"])
+    .index("by_site_unreferenced", ["siteId", "unreferencedAt"]),
+  // One row per installed root; the last three per site are kept.
+  // `sections` is the JSON of Record<Section, {depth, entries}> (a string
+  // stays clear of Convex's array-length limit).
+  manifestRoots: defineTable({
+    siteId: v.id("sites"), revision: v.number(), rootVersion: v.number(), ruleId: v.number(), schemaVersion: v.number(),
+    rootHash: v.string(), sections: v.string(), generatedAt: v.number(),
+  }).index("by_site_revision", ["siteId", "revision"]),
+  // --- end W1 ---
 });

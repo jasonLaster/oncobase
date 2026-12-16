@@ -6,6 +6,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { canAccessWithoutProtectedRule } from "./lib/accessPolicy";
 import { findDocumentMetadata, paginateDocumentMetadata, type DocumentMetadata } from "./lib/documentMeta";
 import { bumpAccessRevision, manifestFence } from "./lib/accessRevision";
+import { manifestFormat } from "./lib/manifestRoot";
 import { assetPathToSiblingSlug, hasCompleteAssetVisibility } from "./lib/assetVisibility";
 
 function pathAllowed(path: string, patterns: string[]) {
@@ -1046,7 +1047,10 @@ export const sessionManifestOverlay = query({
       return { page, hashes, isDone: last === null, continueCursor: last ? JSON.stringify([last.path, last._creationTime]) : null };
     };
     const none: OverlayAssetPage = { page: [], hashes: [], isDone: true, continueCursor: null };
-    const snapshotFile = includeSnapshotUrl && fence.snapshotHash ? site.site.manifestSnapshot : undefined;
+    // Format 3 (W1): `snapshotUrl` carries the installed root's hash (the
+    // fence's snapshotHash); the server loads the root and chunks itself.
+    const rootFormat = manifestFormat(site.site) === 3;
+    const snapshotFile = !rootFormat && includeSnapshotUrl && fence.snapshotHash ? site.site.manifestSnapshot : undefined;
     // The lists are independent reads (they share only the lookup memo), so
     // their round trips overlap instead of queueing.
     const [, assetResult, fileResult, snapshot] = await Promise.all([
@@ -1057,7 +1061,7 @@ export const sessionManifestOverlay = query({
     ]);
     return {
       fence,
-      snapshotUrl: snapshot,
+      snapshotUrl: rootFormat ? (includeSnapshotUrl ? fence.snapshotHash : null) : snapshot,
       // Additive: older app servers ignore it.
       scan: { ...scan, pages: pageScan },
       pages: pageResult.page,

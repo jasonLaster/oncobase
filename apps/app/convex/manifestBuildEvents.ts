@@ -13,6 +13,9 @@ export const manifestBuildEventValidator = v.object({
   version: v.literal(1), startedAt: v.number(), queuedAt: v.optional(v.number()), revision: v.number(), clientTraceId: v.optional(v.string()),
   durationMs: v.number(), incremental: v.boolean(), attempt: v.optional(v.number()), changedDocuments: v.optional(v.number()), changedAssets: v.optional(v.number()),
   strategyReason: v.optional(v.string()), outcome: v.string(), failureStage: v.string(), phases: v.record(v.string(), v.number()),
+  // W1 format v3 builds and shadow comparisons (counts and enums only).
+  format: v.optional(v.number()), strategy: v.optional(v.string()), counts: v.optional(v.record(v.string(), v.number())),
+  shadowMatch: v.optional(v.boolean()), shadowSection: v.optional(v.string()),
 });
 
 export const record = internalMutation({
