@@ -164,3 +164,59 @@ test("assets verify by put ETag and register in batches when the server supports
     expect(calls).not.toContain("assets");
   } finally { void server.stop(true); fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("with the server embedding queue, auto publishes upload immediately with no OpenAI calls; older servers still get local vectors", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "publish-embedding-queue-"));
+  const documents: any[] = [];
+  let queue = true;
+  const server = Bun.serve({ port: 0, hostname: "127.0.0.1", async fetch(request) {
+    const step = new URL(request.url).pathname.split("/publish/")[1];
+    const body = await request.json();
+    if (step === "scoped/begin") return Response.json({ scoped: true, runId: body.runId, capabilities: { complete: 1, ...(queue ? { embeddingQueue: 1 } : {}) },
+      missingDocumentSlugs: ["home"], missingAssetPaths: [], staleDocumentSlugs: [], staleAssetPaths: [], assetChanges: [] });
+    if (step === "document") { documents.push(body); return Response.json({ ok: true }); }
+    if (step === "scoped/complete") return Response.json({ committed: true, revision: 2, ready: true });
+    if (step === "scoped/abort") return Response.json({ ok: true });
+    throw new Error(`Unexpected endpoint ${step}`);
+  } });
+  const embedLog = path.join(dir, "embed-calls.log");
+  try {
+    fs.writeFileSync(path.join(dir, "home.md"), "# Home\nBody");
+    const scope = path.join(dir, "scope.json");
+    fs.writeFileSync(scope, '["home.md"]');
+    const run = async (embeddings: string) => {
+      const script = `import {mock} from "bun:test"; import {appendFileSync} from "node:fs";
+        mock.module(${JSON.stringify(path.join(import.meta.dir, "config.ts"))}, () => ({ loadConfig: () => (${JSON.stringify({ site: "fixture", vaultPath: dir, publishUrl: `http://127.0.0.1:${server.port}/api/publish` })}), loadPublishToken: () => "fixture" }));
+        mock.module(${JSON.stringify(path.join(import.meta.dir, "embeddings.ts"))}, () => ({
+          countEmbeddingTokens: () => 1, reportedEmbeddingTokenLimit: () => undefined,
+          embedBatch: async (texts) => { appendFileSync(${JSON.stringify(embedLog)}, "call\\n"); return texts.map(() => [0.25, 0.5]); },
+        }));
+        process.argv = ["bun", "publish", ...${JSON.stringify(["--site", "fixture", "--files-from", scope, "--assets", "none", "--allow-dirty", "--no-profile", "--embeddings"])}, ${JSON.stringify(embeddings)}];
+        await import(${JSON.stringify(path.join(import.meta.dir, "publish.ts"))});`;
+      const child = Bun.spawn([process.execPath, "--eval", script], { cwd: dir, stdout: "pipe", stderr: "pipe", env: { ...process.env, OPENAI_API_KEY: "sk-synthetic-test-key" } });
+      const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+      return { output: out + err, code };
+    };
+    const embedCalls = () => fs.existsSync(embedLog) ? fs.readFileSync(embedLog, "utf8").split("\n").filter(Boolean).length : 0;
+
+    const queued = await run("auto");
+    expect(queued.code, queued.output).toBe(0);
+    expect(queued.output).toContain("the server will embed 1 changed documents after publish");
+    expect(embedCalls()).toBe(0);
+    expect(documents).toHaveLength(1);
+    expect(documents[0].embedding).toBeUndefined();
+
+    // required keeps the synchronous path even when the server could embed.
+    const required = await run("required");
+    expect(required.code, required.output).toBe(0);
+    expect(embedCalls()).toBe(1);
+    expect(documents[1].embedding).toEqual([0.25, 0.5]);
+
+    // An older server (no capability) keeps today's path.
+    queue = false;
+    const legacy = await run("auto");
+    expect(legacy.code, legacy.output).toBe(0);
+    expect(embedCalls()).toBe(2);
+    expect(documents[2].embedding).toEqual([0.25, 0.5]);
+  } finally { void server.stop(true); fs.rmSync(dir, { recursive: true, force: true }); }
+});

@@ -264,7 +264,7 @@ if (!site || values.help) {
   --asset-files-from <scope.json> Selected asset paths, including asset-only releases; retains all outside owners
   --changed-since <git-ref>      Scope committed Markdown additions/edits since an explicit ref; clean vault required
   --assets none|referenced|all   Scoped default: referenced; whole-vault default: all
-  --embeddings auto|skip|required  Auto requires OPENAI_API_KEY; skip leaves search vectors unchanged
+  --embeddings auto|skip|required  Auto: the server embeds after publish when it can, else local with OPENAI_API_KEY; skip: never embed locally; required: embed locally before upload
   --verify content|metadata      Scoped default: content; metadata trusts stored content hashes
   --cache incremental|content|metadata|off|refresh  Scoped-scan vault index (default incremental: re-read only what
                                 git status/diff or file stats report changed); content re-reads and verifies
@@ -393,7 +393,7 @@ const begin = (await post(`${config.publishUrl}/${scope ? "scoped/begin" : "begi
   runId: string;
   scoped?: boolean;
   retirement?: unknown;
-  capabilities?: { complete?: number; assetBatch?: number };
+  capabilities?: { complete?: number; assetBatch?: number; embeddingQueue?: number };
   missingDocumentSlugs: string[];
   missingAssetPaths: string[];
   staleDocumentSlugs?: string[];
@@ -593,8 +593,19 @@ if (metadataBackfillAssets.length > 0) {
 const docsToEmbed = changedDocs.filter(
   (doc) => !rawContentBackfillSlugSet.has(doc.slug),
 );
-const doEmbed = values.embeddings !== "skip" && Boolean(process.env.OPENAI_API_KEY) && docsToEmbed.length > 0;
-if (docsToEmbed.length && !doEmbed) console.log(`  embeddings skipped (${values.embeddings === "skip" ? "explicit policy" : "OPENAI_API_KEY unavailable"}); existing search vectors may be stale.`);
+// Servers with a Convex embedding queue embed changed documents after the
+// publish, so uploads no longer wait on OpenAI. `auto` embeds locally only for
+// servers without it; `required` always embeds locally before upload (vectors
+// are fresh when publish reports success); `skip` never embeds locally (a
+// queue server still refreshes vectors afterwards).
+const serverEmbeds = (begin.capabilities?.embeddingQueue ?? 0) >= 1;
+const doEmbed = docsToEmbed.length > 0 && Boolean(process.env.OPENAI_API_KEY) &&
+  (values.embeddings === "required" || (values.embeddings === "auto" && !serverEmbeds));
+if (docsToEmbed.length && !doEmbed) {
+  console.log(serverEmbeds
+    ? `  embeddings: the server will embed ${docsToEmbed.length} changed documents after publish; search catches up within a minute or so.`
+    : `  embeddings skipped (${values.embeddings === "skip" ? "explicit policy" : "OPENAI_API_KEY unavailable"}); existing search vectors may be stale.`);
+}
 // Upload each document as soon as its embedding lands instead of waiting for
 // the slowest embedding: wall time becomes max(embed + upload) per document,
 // not max(embed) + max(upload). Documents that need no embedding go first.

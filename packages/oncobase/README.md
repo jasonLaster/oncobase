@@ -137,9 +137,9 @@ first. A dry-run performs no sync, embeddings, uploads or lock acquisition.
 | `--assets none` | Skips asset discovery and hashing for known document-only changes | Skips attachment and ownership/visibility changes; use `referenced` when links or sensitivity change |
 | `--assets referenced` (scoped default) | Hashes only assets owned by selected documents | Revalidates outside-owner dependencies; asset bytes still require upload bandwidth |
 | `--assets all` | Includes the entire asset inventory | Reads/hashes all asset bytes; a bulk operation may exceed 20 seconds |
-| `--embeddings auto` (default) | Generates embeddings when the API key exists | Token waits, retries, and inference add latency; missing key is reported |
-| `--embeddings skip` | Removes inference from the critical path | Existing search vectors can be stale; this does not schedule a later refresh |
-| `--embeddings required` | Fails when the key is missing | Publishing waits for embedding generation |
+| `--embeddings auto` (default) | Servers that advertise the embedding queue embed changed pages after the publish, so uploads never wait on OpenAI; older servers embed locally when the API key exists | With the queue, search results for a changed page lag the publish by seconds to a few minutes (longer for bulk publishes, bounded by the OpenAI tokens-per-minute limit) |
+| `--embeddings skip` | Never embeds locally | On a queue server vectors still refresh afterwards; on an older server existing vectors stay stale |
+| `--embeddings required` | Embeds locally before upload and fails when the key is missing, so vectors are fresh when the publish reports success | Publishing waits for embedding generation |
 | `--verify content` (scoped default) | Compares a digest computed from stored raw content and metadata | Large documents without stored raw content cannot pass this check |
 | `--verify metadata` | Supports documents without stored raw copies | Trusts the stored source hash instead of independently hashing the content |
 | `--doc-concurrency 4` / `--asset-concurrency 3` | Allows tuning load and memory explicitly | Rarely needed: document and asset uploads retry transient failures (TooManyWrites, 5xx, timeouts) with a backoff shared by all workers, so keep the defaults of 16 and 12. Document bytes are also paced (`PUBLISH_DOC_BYTES_PER_SECOND`, default 2 MiB/s after a 2 MiB burst) to stay under the Convex write limit. Each upload is verified against the Blob ETag (its MD5) and registered 50 per request (`PUBLISH_ASSET_BATCH`) when the server supports it |
