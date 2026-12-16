@@ -7,7 +7,15 @@ import { parse } from "dotenv";
 import { ConvexHttpClient } from "convex/browser";
 import type { FunctionArgs, FunctionReference, FunctionReturnType } from "convex/server";
 import { parseWikiManifest, wikiManifestCore, type WikiManifestPage } from "@oncobase/wiki-content";
-import { createWikiManifestResponse, type WikiApiDocumentsGateway } from "@oncobase/wiki-content/server";
+import { createManifestSnapshotCache, createWikiManifestResponse, manifestChunksFromManifest, type WikiApiDocumentsGateway, type WikiManifestChunkRecord } from "@oncobase/wiki-content/server";
+import { makeFunctionReference } from "convex/server";
+import type { WikiManifestRootRecord } from "@oncobase/wiki-content/server";
+
+// W1 slice A's queries, named by string (the generated API may predate them).
+const manifestChunkFunctions = {
+  currentRoot: makeFunctionReference<"query", { siteSlug: string }, { format: 2 | "shadow" | 3; root: WikiManifestRootRecord | null }>("manifestChunks:currentRoot"),
+  chunks: makeFunctionReference<"query", { siteSlug: string; hashes: string[] }, Array<WikiManifestChunkRecord | null>>("manifestChunks:chunks"),
+};
 import { api, internal } from "../convex/_generated/api";
 import { patchManifestPages } from "../convex/lib/manifestDelta";
 
@@ -19,14 +27,14 @@ const { values } = parseArgs({ options: {
   "export-axiom": { type: "boolean", default: false }, revision: { type: "string" }, help: { type: "boolean" },
 } });
 if (values.help) {
-  console.log("bun scripts/benchmark-manifest.ts --env-file PATH --backend URL --site SLUG --output PATH [--repeats 3] [--batch-sizes 500,1000,2000] [--variants full,update-1,update-16,add-1,add-16] [--export-axiom] [--revision GIT_SHA]\nRead-only shadow benchmark: blocks backend mutations/actions; checks manifest hash equivalence and stable revisions. Output and Axiom contain aggregate measurements only. No publish/write/install timings are measured. Optional session-full,session-overlay variants compare an existing account with the most roles, using live permissions; account data never enters output.");
+  console.log("bun scripts/benchmark-manifest.ts --env-file PATH --backend URL --site SLUG --output PATH [--repeats 3] [--batch-sizes 500,1000,2000] [--variants full,update-1,update-16,add-1,add-16] [--export-axiom] [--revision GIT_SHA]\nRead-only shadow benchmark: blocks backend mutations/actions; checks manifest hash equivalence and stable revisions. Output and Axiom contain aggregate measurements only. No publish/write/install timings are measured. Optional session-full,session-overlay variants compare an existing account with the most roles, using live permissions; account data never enters output. Optional v3-root (W1, a format-3 site) reads the installed root and every chunk, times assembling the legacy manifest from them, and checks the root hash and the assembled manifest hash against the full v2 builder run over live metadata (not timed).");
   process.exit(0);
 }
 if (!values["env-file"] || !values.backend || !values.site || !values.output || existsSync(values.output)) throw Error("Provide env-file, backend, site and a new output path");
 const config = { ...parse(readFileSync(values["env-file"])), ...process.env };
 const repeats = Number(values.repeats), batches = values["batch-sizes"]!.split(",").map(Number);
 const variants = values.variants!.split(",");
-if (!Number.isInteger(repeats) || repeats < 1 || repeats > 5 || !batches.length || batches.length > 4 || batches.some(n => !Number.isInteger(n) || n < 128 || n > 2000) || variants.some(v => !["full", "update-1", "update-16", "add-1", "add-16", "session-full", "session-overlay"].includes(v))) throw Error("Invalid bounded experiment options");
+if (!Number.isInteger(repeats) || repeats < 1 || repeats > 5 || !batches.length || batches.length > 4 || batches.some(n => !Number.isInteger(n) || n < 128 || n > 2000) || variants.some(v => !["full", "update-1", "update-16", "add-1", "add-16", "session-full", "session-overlay", "v3-root"].includes(v))) throw Error("Invalid bounded experiment options");
 if (!config.CONVEX_DEPLOY_KEY || (values["export-axiom"] && !config.AXIOM_API_KEY)) throw Error("Missing operator/export credentials");
 const backend = new URL(values.backend);
 if (backend.protocol !== "https:" || !backend.hostname.endsWith(".convex.cloud") || backend.pathname !== "/") throw Error("Use an explicit Convex cloud URL");
@@ -116,7 +124,8 @@ let setupStage = "status";
 try {
   const initial = await status();
   setupStage = "snapshot";
-  const seed = await snapshot(initial);
+  // A format-3 site has no current v2 snapshot; v3-root alone needs none.
+  const seed = variants.every(v => v === "v3-root") ? null : await snapshot(initial);
   let sessionHash: string | undefined;
   if (variants.some(variant => variant.startsWith("session-"))) {
     setupStage = "session-baseline";
@@ -132,13 +141,51 @@ try {
     // Rotate order to avoid always giving one variant the warmest caches.
     const order = [...cases.slice((iteration - 1) % cases.length), ...cases.slice(0, (iteration - 1) % cases.length)];
     for (const variant of order) {
-      const sample: Sample = { variant, iteration, startedAt: Date.now(), durationMs: 0, requests: 0, phases: {}, equivalent: false, stable: false, outcome: "failed", pages: seed.pages.length, assets: seed.assets.length };
+      const sample: Sample = { variant, iteration, startedAt: Date.now(), durationMs: 0, requests: 0, phases: {}, equivalent: false, stable: false, outcome: "failed", pages: seed?.pages.length ?? 0, assets: seed?.assets.length ?? 0 };
       const started = performance.now();
       try {
         const before = await status();
         sample.requests++;
         let result: any, expected: string;
-        if (variant.startsWith("session-")) {
+        if (variant === "v3-root") {
+          // W1: root + chunks read through the same queries the app server uses.
+          const rootStart = performance.now();
+          const current = await client.query(manifestChunkFunctions.currentRoot, { siteSlug }); sample.requests++;
+          sample.phases.root = performance.now() - rootStart;
+          if (!current?.root) throw Error("No installed root");
+          const chunkStart = performance.now();
+          let chunkBytes = 0;
+          const response = await createWikiManifestResponse(new Request("https://benchmark.invalid/api/wiki/manifest?scope=public"), {
+            siteSlug, documents: gateways([], []), getSessionUser: async () => null, manifestSnapshotCache: createManifestSnapshotCache(),
+            getManifestRoot: async () => current.root,
+            getManifestChunks: async (hashes) => {
+              sample.requests++;
+              const records = await client.query(manifestChunkFunctions.chunks, { siteSlug, hashes }) as Array<WikiManifestChunkRecord | null>;
+              for (const record of records) chunkBytes += record?.body.length ?? 0;
+              return records;
+            },
+            onManifestSpan: (name, ms) => { sample.phases[`span.${name}`] = ms; },
+          });
+          sample.phases.assemble = performance.now() - chunkStart;
+          sample.phases.chunkBytes = chunkBytes;
+          if (!/^chunks/.test(response.headers.get("X-Wiki-Manifest-Source") ?? "")) throw Error("Legacy manifest was not assembled from chunks");
+          const assembled = await response.json();
+          // Oracle, outside the measured operation: the full v2 builder over
+          // live metadata. The root must hold exactly that content, and the
+          // assembled legacy manifest must hash like it.
+          sample.durationMs = performance.now() - started;
+          const oracle = await build({ ...gateways([], []),
+            listManifestPage: args => { sample.requests++; return client.query(internal.documents.internal_listManifestPage, { ...args, siteSlug }); },
+            listPdfAssetVisibilityPage: args => { sample.requests++; return client.query(internal.documents.internal_listPdfAssetVisibilityPage, { ...args, siteSlug }); },
+            listPageAssetVersionsPage: args => { sample.requests++; return client.query(internal.documents.internal_listPageAssetVersionsPage, { ...args, siteSlug }); },
+          }, {});
+          const expectedRoot = manifestChunksFromManifest(oracle).root.rootHash;
+          result = current.root.rootHash === expectedRoot ? assembled : { ...assembled, manifestHash: "root-mismatch" };
+          expected = oracle.manifestHash;
+          if (current.root.revision !== (await client.query(manifestChunkFunctions.currentRoot, { siteSlug }))?.root?.revision) throw Error("Root moved during the experiment");
+          sample.pages = assembled.pages.length;
+          sample.assets = assembled.assets.length;
+        } else if (variant.startsWith("session-")) {
           result = await buildSession(variant === "session-overlay", sample);
           expected = sessionHash!;
           sample.pages = result.pages.length;
