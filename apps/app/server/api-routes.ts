@@ -97,6 +97,11 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/wiki/session", gate: "default-site", educationRead: always, load: () => import("./api/reader").then(m => m.handleWikiSession) },
   { path: "/api/wiki/convex-token", gate: "required", load: () => import("./api/convex-token").then(m => m.handleConvexTokenRequest) },
   { path: "/api/wiki/manifest", gate: "required", educationRead: always, load: () => import("./api/reader").then(m => m.handleWikiManifest) },
+  // W1 chunks: the manifest's own gate, no education fallback (education
+  // readers get a legacy subset manifest), and P11's versioned-read caching.
+  // Listed before the /api/wiki/ prefix so it matches first.
+  { prefix: "/api/wiki/manifest/chunk/", gate: "required", load: () => import("./api/manifest-chunks").then(m => m.handleManifestChunk) },
+  { path: "/api/wiki/manifest/chunks", gate: "required", load: () => import("./api/manifest-chunks").then(m => m.handleManifestChunks) },
   {
     path: "/api/wiki/pages", gate: "required",
     educationRead: (url) => {

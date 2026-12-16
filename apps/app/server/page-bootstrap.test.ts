@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { expandCompactFileTree } from "@oncobase/wiki-content";
-import { injectNavigationBootstrap, injectPageBootstrap, injectSessionPageBootstrap, navigationSlice } from "./page-bootstrap";
+import { dirRowsFor } from "@oncobase/wiki-content/manifest-chunks";
+import { injectNavigationBootstrap, injectPageBootstrap, injectSessionPageBootstrap, navigationSlice, navigationSliceDirs, navigationSliceFromDirs } from "./page-bootstrap";
 import { MAX_BOOTSTRAP_BYTES, parsePageBootstrap, parseSessionPageBootstrap } from "../src/bootstrap/page-payload";
 const template = '<html><head></head><body><div id="root"></div></body></html>';
 const url = new URL("https://example.test/wiki/page");
@@ -56,6 +57,20 @@ test("the navigation slice is the top level plus the current page's ancestors", 
   expect(names(tree).sort()).toEqual(["about", "index", "sources", "wiki", "wiki/a", "wiki/b", "wiki/deep", "wiki/deep/c", "wiki/deep/d"].sort());
   // A page missing from the listing (an allowed sensitive page) still appears.
   expect(names(expandCompactFileTree(navigationSlice(["index"], "private/plan"))).sort()).toEqual(["index", "private", "private/plan"]);
+});
+
+test("the navigation slice from v3 dir rows equals the slug-based slice, reading one row per path segment", () => {
+  const slugs = ["index", "about/index", "wiki/a", "wiki/b", "wiki/deep/c", "wiki/deep/d/e", "wiki/deep/d/f", "sources/x/y", "diagnostics/hidden",
+    "wiki/updates/week-2", "wiki/updates/week-10", "wiki/deep/c/child", "Wiki/Upper"];
+  const rows = new Map(dirRowsFor(slugs, []).map(row => [row[0], row]));
+  for (const current of ["wiki/deep/c", "wiki/deep/d/e", "index", "wiki/updates/week-10", "private/plan", "sources/x/y", "wiki/deep/c/child"]) {
+    const dirs = navigationSliceDirs(current);
+    const read = new Map(dirs.filter(dir => rows.has(dir)).map(dir => [dir, rows.get(dir)!]));
+    expect(read.size).toBeLessThanOrEqual(current.split("/").length);
+    expect(navigationSliceFromDirs(read, current)).toEqual(navigationSlice(slugs, current));
+  }
+  expect(navigationSliceDirs("a/b/c")).toEqual(["", "a", "a/b"]);
+  expect(navigationSliceDirs("index")).toEqual([""]);
 });
 
 test("navigation is bound to its scope, and a session slice to its identity", () => {

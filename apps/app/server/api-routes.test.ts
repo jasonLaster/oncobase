@@ -42,7 +42,7 @@ test("the table claims exactly the previously handled paths", () => {
 });
 
 test("gate rules match the previous exemption list", () => {
-  const samples = [...CLAIMED_EXACT, "/api/wiki/session", "/api/wiki/manifest", "/api/wiki/pages", "/api/wiki/prefetch",
+  const samples = [...CLAIMED_EXACT, "/api/wiki/session", "/api/wiki/manifest", "/api/wiki/manifest/chunks", "/api/wiki/pages", "/api/wiki/prefetch",
     "/api/wiki/convex-token", "/api/wiki/unknown", "/api/admin/session", "/api/admin/pii/x", "/api/publish/begin", "/api/pathology/slides", "/api/dicom/comparisons/a"];
   for (const path of samples) {
     const route = matchApiRoute(path)!;
@@ -72,6 +72,20 @@ test("education fallback covers only the public reader reads", () => {
   for (const target of Object.values(EDUCATION_API_ALIASES)) expect(matchApiRoute(target)?.educationRead).toBeDefined();
 });
 
+test("W1 chunk routes are gated, never education reads, and win over the /api/wiki/ prefix", () => {
+  const hash = "0123456789abcdef01234567";
+  const chunk = matchApiRoute(`/api/wiki/manifest/chunk/${hash}`);
+  expect(chunk?.prefix).toBe("/api/wiki/manifest/chunk/");
+  expect(matchApiRoute("/api/wiki/manifest/chunks")?.path).toBe("/api/wiki/manifest/chunks");
+  for (const route of [chunk!, matchApiRoute("/api/wiki/manifest/chunks")!]) {
+    expect(route.gate).toBe("required");
+    expect(route.educationRead).toBeUndefined();
+    expect(route.load).toBeDefined();
+  }
+  // A path naming a hash is never a traced route name.
+  expect([...TRACED_API_ROUTES].some(name => name.includes(hash) || name.startsWith("/api/wiki/manifest/chunk/"))).toBe(false);
+});
+
 test("privatized responses are the four previously wrapped routes plus page history", () => {
   expect(API_ROUTES.filter(route => route.privatize).map(route => route.path).sort()).toEqual(["/api/download", "/api/file", "/api/page-copy", "/api/page-versions", "/api/search"]);
 });
@@ -81,7 +95,7 @@ test("tracing names only fixed route strings", () => {
     "/api/admin/access", "/api/admin/roles", "/api/admin/session", "/api/admin/stats", "/api/admin/users", "/api/admin/users/role",
     "/api/chat/wiki-edits/approve", "/api/chat/wiki-edits/reject",
     "/api/page-shares/read", "/api/page-shares/asset",
-    ...CLAIMED_EXACT, "/api/wiki/manifest", "/api/wiki/pages", "/api/wiki/palette-pick", "/api/wiki/palette-recommend", "/api/wiki/prefetch", "/api/wiki/session", "/api/wiki/talk", "/api/wiki/convex-token", "/api/wiki/dictation",
+    ...CLAIMED_EXACT, "/api/wiki/manifest", "/api/wiki/manifest/chunks", "/api/wiki/pages", "/api/wiki/palette-pick", "/api/wiki/palette-recommend", "/api/wiki/prefetch", "/api/wiki/session", "/api/wiki/talk", "/api/wiki/convex-token", "/api/wiki/dictation",
     ...RAW_API_ROUTES.map(route => route.path), ...PUBLISH_API_ROUTES,
   ].sort());
   for (const name of TRACED_API_ROUTES) expect(name).toMatch(/^\/api\/[a-z0-9/-]+$/);

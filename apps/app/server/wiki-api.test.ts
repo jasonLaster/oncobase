@@ -1,9 +1,11 @@
 import { describe, expect, mock, test } from "bun:test";
 import { getFunctionName, makeFunctionReference, type FunctionReference } from "convex/server";
 import JSZip from "jszip";
+import { manifestChunksFromManifest } from "@oncobase/wiki-content/server";
 import {
   createWikiApiHandler,
   isPasswordGateEnabled,
+  type ManifestChunksBackend,
 } from "./wiki-api";
 import { traceBackendHandler, type BackendProfile } from "./backend-tracing";
 import { GATE_CACHE_TTL_MS, redactText } from "./reader-access";
@@ -2167,7 +2169,7 @@ test("a public corpus refresh re-reads only ranges whose fingerprint changed", a
   }
 });
 
-test("manifest validation uses two backend queries and reads no document pages", async () => {
+test("manifest validation uses two backend queries (three on a v2 site's first request) and reads no document pages", async () => {
   const saved = process.env.WIKI_PREFETCH_SECRET;
   process.env.WIKI_PREFETCH_SECRET = "synthetic-manifest-http-key-00000000000000";
   const calls: string[] = [];
@@ -2177,13 +2179,20 @@ test("manifest validation uses two backend queries and reads no document pages",
       const name = getFunctionName(ref);
       calls.push(name);
       if (name === "manifestCache:current") return { hash: "current-manifest", url: "https://must-not-fetch.invalid/snapshot" };
+      if (name === "manifestChunks:currentRoot") return { format: 2, root: null };
       return base.query(ref, args);
     } };
     const handler = createWikiApiHandler(client as never);
-    const response = await handler(request("/api/wiki/manifest", { headers: { "if-none-match": '\"current-manifest\"' } }));
+    const validate = () => handler(request("/api/wiki/manifest", { headers: { "if-none-match": '\"current-manifest\"' } }));
+    const response = await validate();
     expect(response?.status).toBe(304);
     expect(response?.headers.get("x-wiki-manifest-source")).toBe("snapshot");
-    expect(calls).toEqual(["sites:gate", "manifestCache:current"]);
+    expect(calls).toEqual(["sites:gate", "manifestChunks:currentRoot", "manifestCache:current"]);
+    // A format-2 answer is remembered: the next validation skips the v3 check
+    // (and the gate configuration is cached).
+    calls.length = 0;
+    expect((await validate())?.status).toBe(304);
+    expect(calls).toEqual(["manifestCache:current"]);
   } finally {
     if (saved === undefined) delete process.env.WIKI_PREFETCH_SECRET;
     else process.env.WIKI_PREFETCH_SECRET = saved;
@@ -2476,4 +2485,93 @@ describe("P11 content-addressed private reads", () => {
     expect(response!.headers.get("cache-control")).toBe("private, no-store");
     expect(response!.headers.get("set-cookie")).toContain("Max-Age=0");
   });
+});
+
+describe("W1 chunked manifest routes", () => {
+  async function v3Handler(options: Parameters<typeof createFakeConvexClient>[0] = {}) {
+    const base = createFakeConvexClient(options);
+    const live = await createWikiApiHandler(base as never)(request("/api/wiki/manifest", options.passwordGate
+      ? { headers: { Cookie: await gateCookie(createWikiApiHandler(base as never)) } } : {}));
+    const liveJson = await live!.text();
+    const diana = manifestChunksFromManifest(JSON.parse(liveJson));
+    const other = manifestChunksFromManifest({ ...JSON.parse(liveJson), siteSlug: "other", pages: [{ slug: "other/only", title: "Other", tags: [],
+      description: null, contentHash: "other-hash", sensitive: false, size: 1 }] });
+    const calls: Array<{ fn: string; siteSlug: string; hashes?: number }> = [];
+    const backend: ManifestChunksBackend = {
+      currentRoot: async (siteSlug) => { calls.push({ fn: "currentRoot", siteSlug }); return { format: 3, root: siteSlug === "diana" ? diana.record : null }; },
+      // Hashes are scoped per site, as the Convex query scopes them.
+      chunks: async (siteSlug, hashes) => {
+        calls.push({ fn: "chunks", siteSlug, hashes: hashes.length });
+        const store = siteSlug === "diana" ? diana.chunks : other.chunks;
+        return hashes.map(hash => store.get(hash) ?? null);
+      },
+    };
+    return { handler: createWikiApiHandler(base as never, { manifestChunks: backend }), diana, other, liveJson, calls };
+  }
+
+  async function withPrefetchSecret<T>(run: () => Promise<T>) {
+    const saved = process.env.WIKI_PREFETCH_SECRET;
+    process.env.WIKI_PREFETCH_SECRET = "synthetic-manifest-http-key-00000000000000";
+    try { return await run(); } finally {
+      if (saved === undefined) delete process.env.WIKI_PREFETCH_SECRET;
+      else process.env.WIKI_PREFETCH_SECRET = saved;
+    }
+  }
+
+  test("root=1 serves the root; a legacy client gets the manifest assembled from chunks", () => withPrefetchSecret(async () => {
+    const { handler, diana, liveJson } = await v3Handler();
+    const root = await handler(request("/api/wiki/manifest?scope=public&format=compact-v1&root=1"));
+    expect(root?.status).toBe(200);
+    expect(root?.headers.get("x-wiki-manifest-source")).toBe("root");
+    expect(root?.headers.get("vary")).toBe("Accept, Accept-Encoding, Host");
+    const body = await root!.json();
+    expect(body).toMatchObject({ wireFormat: "root-v1", manifestHash: diana.root.rootHash, sections: diana.root.sections });
+    const legacy = await handler(request("/api/wiki/manifest"));
+    expect(legacy?.headers.get("x-wiki-manifest-source")).toMatch(/^chunks/);
+    const strip = (json: string) => ({ ...JSON.parse(json), generatedAt: undefined });
+    expect(strip(await legacy!.text())).toEqual(strip(liveJson));
+  }));
+
+  test("a chunk needs the site's gate, is immutable and private, and 404s for unknown or another site's hashes", () => withPrefetchSecret(async () => {
+    const { handler, diana, other, calls } = await v3Handler({ passwordGate: true });
+    const [, hash] = diana.root.sections.pages.entries[0]!;
+    const path = `/api/wiki/manifest/chunk/${hash}`;
+    const denied = await handler(request(path));
+    expect(denied?.status).toBe(401);
+    expect(calls.filter(call => call.fn === "chunks")).toHaveLength(0);
+    const cookie = await gateCookie(handler);
+    const served = await handler(request(path, { headers: { Cookie: cookie } }));
+    expect(served?.status).toBe(200);
+    expect(await served!.text()).toBe(diana.chunks.get(hash)!.body);
+    expect(served?.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+    expect(served?.headers.get("x-wiki-version")).toBe("match");
+    expect(served?.headers.get("cdn-cache-control")).toBeNull();
+    // P11: content-addressed bytes do not vary on Cookie.
+    expect(served?.headers.get("vary")?.split(", ")).not.toContain("Cookie");
+    expect(served?.headers.get("vary")?.split(", ")).toContain("Host");
+    const [, otherHash] = other.root.sections.pages.entries[0]!;
+    for (const missing of [otherHash, "f".repeat(24), "not-a-hash"]) {
+      const response = await handler(request(`/api/wiki/manifest/chunk/${missing}`, { headers: { Cookie: cookie } }));
+      expect(response?.status).toBe(404);
+      expect(response?.headers.get("cache-control")).toBe("private, no-store");
+    }
+    expect(calls.every(call => call.siteSlug === "diana")).toBe(true);
+    const batch = await handler(request(`/api/wiki/manifest/chunks?ids=${hash},${otherHash}`, { headers: { Cookie: cookie } }));
+    expect(batch?.status).toBe(200);
+    expect(batch?.headers.get("cache-control")).toBe("private, no-store");
+    const lines = (await batch!.text()).trim().split("\n").map(line => JSON.parse(line));
+    expect(lines).toEqual([{ hash, section: "pages", body: diana.chunks.get(hash)!.body }, { hash: otherHash, missing: true }]);
+    // Not an education read: on the default site an anonymous reader stays denied.
+    expect((await handler(request(`/api/wiki/manifest/chunks?ids=${hash}`)))?.status).toBe(401);
+    expect((await handler(request(path, { method: "POST", headers: { Cookie: cookie } })))?.status).toBe(405);
+  }));
+
+  test("an ungated site serves chunks with the same versioned headers", () => withPrefetchSecret(async () => {
+    const { handler, diana } = await v3Handler();
+    const [, hash] = diana.root.sections.assets.entries[0] ?? diana.root.sections.pages.entries[0]!;
+    const served = await handler(request(`/api/wiki/manifest/chunk/${hash}`));
+    expect(served?.status).toBe(200);
+    expect(served?.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+    expect(served?.headers.get("etag")).toBe(`W/"${hash}"`);
+  }));
 });

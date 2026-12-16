@@ -25,7 +25,9 @@ import { requestFromIncoming, sendWebResponse } from "./http-adapter";
 import type { Plugin } from "vite";
 import { legacyRedirectResponse } from "./redirects.ts";
 import { createManifestBuildRequester } from "./manifest-build-requests";
-import { createManifestSnapshotCache, type WikiApiContext } from "@oncobase/wiki-content/server";
+import { createManifestSnapshotCache, type WikiApiContext, type WikiManifestChunkRecord, type WikiManifestRootRecord } from "@oncobase/wiki-content/server";
+import { makeFunctionReference } from "convex/server";
+import type { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api.js";
 import { makePublicWikiSessionIdentity, type WikiSessionIdentity } from "@oncobase/wiki-content";
 import { educationDocumentsGateway, educationManifestSubset } from "./education-access";
@@ -48,10 +50,59 @@ const MANIFEST_PRIORITY_SLUGS = [
 
 export { requestFromIncoming, sendWebResponse } from "./http-adapter";
 
-export function createWikiApiHandler(client = createClient()) {
+/** `manifestChunks.currentRoot` (W1 slice A). */
+export type ManifestCurrentRoot = { format: 2 | "shadow" | 3; root: WikiManifestRootRecord | null };
+
+/**
+ * The v3 manifest functions this server calls, behind one seam so tests can
+ * fake them. Named by string: they are slice A's, and the generated API may
+ * predate them. Both authenticate like `manifestCache.current` (service JWT).
+ */
+export type ManifestChunksBackend = {
+  /** Null when the deployment does not have the function yet. */
+  currentRoot(siteSlug: string): Promise<ManifestCurrentRoot | null>;
+  chunks(siteSlug: string, hashes: string[]): Promise<Array<WikiManifestChunkRecord | null>>;
+};
+
+export const manifestChunkFunctions = {
+  currentRoot: makeFunctionReference<"query", { siteSlug: string }, ManifestCurrentRoot>("manifestChunks:currentRoot"),
+  chunks: makeFunctionReference<"query", { siteSlug: string; hashes: string[] }, Array<WikiManifestChunkRecord | null>>("manifestChunks:chunks"),
+};
+
+const MISSING_FUNCTION = /Could not find (public )?function/i;
+
+export function convexManifestChunksBackend(client: ConvexHttpClient): ManifestChunksBackend {
+  // Convex deploys first (design §6.1), but a missing function must not cost
+  // every request a failed call: remember it for a minute, like api/documents.
+  let missingUntil = 0;
+  return {
+    async currentRoot(siteSlug) {
+      if (missingUntil > Date.now()) return null;
+      try {
+        return await client.query(manifestChunkFunctions.currentRoot, { siteSlug });
+      } catch (error) {
+        if (!MISSING_FUNCTION.test(error instanceof Error ? error.message : String(error))) throw error;
+        missingUntil = Date.now() + 60_000;
+        return null;
+      }
+    },
+    chunks: (siteSlug, hashes) => client.query(manifestChunkFunctions.chunks, { siteSlug, hashes }),
+  };
+}
+
+/** A site answered format 2 or "shadow": skip `currentRoot` for this long. The
+ * flip to 3 is an operator step taken after this deployment (§6.1 step 5). */
+const V2_FORMAT_MEMO_MS = 30_000;
+
+export function createWikiApiHandler(client = createClient(), options: { manifestChunks?: ManifestChunksBackend } = {}) {
   client = traceConvexClient(client);
+  const manifestChunks = options.manifestChunks ?? convexManifestChunksBackend(client);
+  const v2Until = new Map<string, number>();
   // Per-instance: snapshot bytes are content-addressed, build requests throttled.
-  const manifestSnapshotCache = createManifestSnapshotCache({ onLookup: (hit, kind) => traceBackendCache(kind === "derived" ? "manifest-derived" : "manifest-snapshot", hit) });
+  // Chunk lookups are many per request; they are counted on the manifest spans instead.
+  const manifestSnapshotCache = createManifestSnapshotCache({ onLookup: (hit, kind) => {
+    if (kind !== "chunk") traceBackendCache(kind === "derived" ? "manifest-derived" : "manifest-snapshot", hit);
+  } });
   const requestManifestBuild = createManifestBuildRequester();
   const manifestArtifacts = new Map<string, ReturnType<typeof createManifestArtifactStore>>();
   const artifactsFor = (siteSlug: string) => {
@@ -128,6 +179,20 @@ export function createWikiApiHandler(client = createClient()) {
           return await response.arrayBuffer();
         }) };
       } : undefined,
+      // v3 (W1). Same service-JWT gate as the snapshot above.
+      getManifestRoot: process.env.WIKI_PREFETCH_SECRET ? async () => {
+        if ((v2Until.get(siteSlug) ?? 0) > Date.now()) return null;
+        const current = await manifestChunks.currentRoot(siteSlug);
+        if (!current) return null;
+        traceBackendAttributes({ "manifest.format": String(current.format), "manifest.root_hit": Boolean(current.root) });
+        if (current.format !== 3) { v2Until.set(siteSlug, Date.now() + V2_FORMAT_MEMO_MS); return null; }
+        // Format 3 without a root: a publisher holds the site or the build is
+        // behind (D7). The v2 path answers, as it does today.
+        return current.root;
+      } : undefined,
+      getManifestChunks: process.env.WIKI_PREFETCH_SECRET ? (hashes: string[]) => manifestChunks.chunks(siteSlug, hashes) : undefined,
+      onManifestSpan: (name: Parameters<NonNullable<WikiApiContext["onManifestSpan"]>>[0], ms: number, attributes: Record<string, string | number | boolean>) =>
+        recordRemoteSpan(`manifest.${name}`, Date.now() - ms, ms, { ...attributes, "telemetry.source": "api" }),
       decorateHeaders: (headers: HeadersInit) =>
         passwordGateEnabled
           ? privatePasswordGateHeaders(headers)

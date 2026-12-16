@@ -1,4 +1,5 @@
 import { buildFileTreeFromManifest, compactFileTree, WIKI_READER_CACHE_VERSION, type CompactFileNode, type FileNode, type WikiSessionIdentity } from "@oncobase/wiki-content";
+import type { DirRow } from "@oncobase/wiki-content/manifest-chunks";
 import { MAX_BOOTSTRAP_BYTES, NAVIGATION_BOOTSTRAP_ID, PAGE_BOOTSTRAP_ID, serializePageBootstrap, type SessionPageBootstrap } from "../src/bootstrap/page-payload";
 
 type PublicPage = {
@@ -78,6 +79,40 @@ export function navigationSlice(slugs: Iterable<string>, currentSlug: string): C
     : { ...node, children: ancestors.has(node.slug) ? prune(node.children ?? []) : [] });
   const tree = buildFileTreeFromManifest([...new Set([...slugs, currentSlug])].map(slug => ({ slug })));
   return compactFileTree(prune(tree));
+}
+
+/** The directories `navigationSliceFromDirs` reads: the root and each ancestor of `currentSlug`. */
+export function navigationSliceDirs(currentSlug: string) {
+  const parts = currentSlug.split("/").filter(Boolean);
+  return ["", ...parts.slice(0, -1).map((_, index) => parts.slice(0, index + 1).join("/"))];
+}
+
+// Stands in for "this directory has children" and is always pruned away: the
+// slice lists directories off the current path without children.
+const OFF_PATH_CHILD = "\u0000";
+
+/**
+ * `navigationSlice` from v3 directory rows (design §1.4): one row per path
+ * segment (`navigationSliceDirs`) instead of every slug of the site. `rows`
+ * holds the rows that exist among those directories.
+ *
+ * Known difference: a directory off the current path is listed when it has
+ * any entry, so one that holds only PDFs or only hidden pages appears
+ * (collapsed) here and not in the slug-based slice. The full manifest
+ * replaces the slice after first paint either way.
+ */
+export function navigationSliceFromDirs(rows: ReadonlyMap<string, DirRow>, currentSlug: string): CompactFileNode[] {
+  const path = navigationSliceDirs(currentSlug);
+  const onPath = new Set(path);
+  const slugs: string[] = [];
+  for (const dir of path) {
+    const row = rows.get(dir);
+    if (!row) continue;
+    const prefix = dir ? `${dir}/` : "";
+    for (const file of row[2]) slugs.push(prefix + file);
+    for (const subdir of row[1]) if (!onPath.has(prefix + subdir)) slugs.push(`${prefix}${subdir}/${OFF_PATH_CHILD}`);
+  }
+  return navigationSlice(slugs.sort((a, b) => a < b ? -1 : a > b ? 1 : 0), currentSlug);
 }
 
 export function navigationBootstrapScripts(tree: CompactFileNode[], url: URL, siteSlug: string,

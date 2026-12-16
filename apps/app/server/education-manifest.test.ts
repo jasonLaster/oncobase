@@ -3,7 +3,7 @@
 // (educationDocumentsGateway over the backend), which stays the oracle and the
 // fallback. If either side's filter changes, the equivalence test fails.
 import { expect, test } from "bun:test";
-import { createManifestSnapshotCache, createWikiManifestResponse, type WikiApiContext, type WikiApiDocumentsGateway } from "@oncobase/wiki-content/server";
+import { createManifestSnapshotCache, createWikiManifestResponse, manifestChunksFromManifest, type WikiApiContext, type WikiApiDocumentsGateway } from "@oncobase/wiki-content/server";
 import { educationDocumentsGateway, educationManifestSubset, isEducationSlug } from "./education-access";
 
 type Row = { slug: string; title: string; sensitive: boolean };
@@ -186,4 +186,33 @@ test("known limit: asset ownership is not in the snapshot, so an education-path 
   expect(live.assets.map((asset: { path: string }) => asset.path)).not.toContain(orphan.path);
   expect(derived.assets.map((asset: { path: string }) => asset.path)).toContain(orphan.path);
   expect(derived.pages).toEqual(live.pages);
+});
+
+// W1 (format v3): the same subset, derived from a root's verified chunks.
+async function chunkEducation(snapshot: { json: string }, subset = educationManifestSubset, query = "") {
+  const chunked = manifestChunksFromManifest(JSON.parse(snapshot.json));
+  let chunkReads = 0;
+  const context: WikiApiContext = { siteSlug: "diana", documents: forbidden, getSessionUser: async () => null, publicSubset: subset,
+    manifestSnapshotCache: createManifestSnapshotCache(),
+    getManifestRoot: async () => chunked.record,
+    getManifestChunks: async (hashes) => { chunkReads += hashes.length; return hashes.map(hash => chunked.chunks.get(hash) ?? null); } };
+  return { response: await createWikiManifestResponse(new Request(url(query)), context), chunkReads: () => chunkReads };
+}
+
+test("the education manifest derived from v3 chunks is byte-identical to the live education path", async () => {
+  const snapshot = await publicSnapshot();
+  for (const query of ["", "?format=compact-v1"]) {
+    const live = await liveEducation(query);
+    const { response } = await chunkEducation(snapshot, educationManifestSubset, query);
+    expect(response.headers.get("x-wiki-manifest-source")).toBe("chunks-education");
+    expect(strip(await response.text())).toBe(strip(await live.text()));
+    expect(response.headers.get("etag")).toBe(live.headers.get("etag"));
+    for (const header of ["cache-control", "cdn-cache-control", "vary", "x-wiki-cache-scope", "content-type"]) {
+      expect(response.headers.get(header)).toBe(live.headers.get(header));
+    }
+  }
+  // The equivalence check still bites on the chunk path.
+  const live = strip(await (await liveEducation()).text());
+  const widened = await chunkEducation(snapshot, { ...educationManifestSubset, includePage: () => true });
+  expect(strip(await widened.response.text())).not.toBe(live);
 });
