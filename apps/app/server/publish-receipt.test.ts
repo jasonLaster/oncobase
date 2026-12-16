@@ -93,7 +93,8 @@ test("full and delta installs write the run's receipt, and readiness reads it in
 
     await t.action(internal.manifestBuilder.build, { siteSlug });
     const full = await t.run(ctx => ctx.db.query("manifestReceipts").first());
-    expect(full!.receipt).toMatchObject({ revision: 1, documents: ["h-pub", null, null], assets: ["h-pdf", "h-img", null] });
+    // Images are not in the global manifest (W2): the receipt lists them as absent, and readiness checks their rows.
+    expect(full!.receipt).toMatchObject({ revision: 1, documents: ["h-pub", null, null], assets: ["h-pdf", null, null] });
     const fromFull = await verdicts(status, first, revision, "h-pub");
     expect(downloads.count).toBe(0);
     expect(fromFull.ready).toMatchObject({ ready: true, readiness: "receipt", documentMismatches: 0, assetMismatches: 0 });
@@ -116,7 +117,7 @@ test("full and delta installs write the run's receipt, and readiness reads it in
     await t.action(internal.manifestDeltaBuilder.build, { siteSlug, delta: { baseRevision: 1, slugs: ["pub", "secret"], assets: scope.assets } });
     const event = await t.run(ctx => ctx.db.query("manifestBuildEvents").order("desc").first());
     expect(event).toMatchObject({ revision: 2, incremental: true, outcome: "installed" });
-    expect((await t.run(ctx => ctx.db.query("manifestReceipts").first()))!.receipt).toMatchObject({ revision: 2, documents: ["h-pub2", null, null], assets: ["h-pdf", "h-img", null] });
+    expect((await t.run(ctx => ctx.db.query("manifestReceipts").first()))!.receipt).toMatchObject({ revision: 2, documents: ["h-pub2", null, null], assets: ["h-pdf", null, null] });
     downloads.count = 0;
     const fromDelta = await verdicts(status, second, 2, "h-pub2");
     expect(downloads.count).toBe(0);
