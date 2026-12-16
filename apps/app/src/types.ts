@@ -33,6 +33,8 @@ export type PageIndexRow = {
   contentHash: string | null;
   sensitive: boolean;
   size: number;
+  /** W1: a public chunk row ('base') or the session overlay's ('overlay'). */
+  origin?: "base" | "overlay";
 };
 
 export type AssetIndexRow = {
@@ -40,6 +42,7 @@ export type AssetIndexRow = {
   kind: "pdf" | "file";
   contentHash: string | null;
   size: number | null;
+  origin?: "base" | "overlay";
 };
 
 export type PageContentStatus = "fresh" | "stale" | "missing" | "deleted" | "sensitive-unavailable";

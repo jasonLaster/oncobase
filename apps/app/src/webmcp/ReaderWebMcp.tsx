@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import type { Store } from "@livestore/livestore";
 import { expandCompactFileTree, type CompactFileNode, type FileNode } from "@oncobase/wiki-content";
 import { useWebMcpTools, type WebMcpCall } from "@oncobase/wiki-shell/webmcp";
-import { assets$, fileTree$, pageContentBySlug$, pageIndex$ } from "../livestore/queries";
+import { assets$, compactTree$, pageContentBySlug$, pageIndex$ } from "../livestore/queries";
 import type { AssetIndexRow, PageContentRow, PageIndexRow } from "../types";
 import { agentsMayReadPrivatePages } from "./agent-access";
 import { on } from "../reader-bus";
@@ -37,18 +37,18 @@ export function ReaderWebMcp({
   const navigate = useNavigate();
 
   const tools = useMemo(() => {
-    let treeSource = "";
+    let treeSource: CompactFileNode[] | null = null;
     let treeCache: FileNode[] = [];
     return createReaderTools({
       scope,
       signedIn,
       pages: () => store.query(pageIndex$) as PageIndexRow[],
       tree: () => {
-        const raw = store.query(fileTree$)?.treeJson ?? "[]";
-        if (raw !== treeSource) {
-          treeSource = raw;
+        const tree = store.query(compactTree$);
+        if (tree !== treeSource) {
+          treeSource = tree;
           try {
-            treeCache = expandCompactFileTree(JSON.parse(raw) as CompactFileNode[]);
+            treeCache = expandCompactFileTree(tree ?? []);
           } catch {
             treeCache = [];
           }

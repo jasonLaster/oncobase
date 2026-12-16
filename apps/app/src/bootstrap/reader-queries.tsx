@@ -33,7 +33,7 @@ export type ReaderQueryRef = { key: string; select: (queries: ReaderQueries) => 
 
 export const readerQuery = {
   pageIndex: { key: "pageIndex", select: q => q.pageIndex$ },
-  fileTree: { key: "fileTree", select: q => q.fileTree$ },
+  compactTree: { key: "compactTree", select: q => q.compactTree$ },
   sidebarTree: { key: "sidebarTree", select: q => q.sidebarTree$ },
   assets: { key: "assets", select: q => q.assets$ },
   siteState: { key: "siteState", select: q => q.siteState$ },

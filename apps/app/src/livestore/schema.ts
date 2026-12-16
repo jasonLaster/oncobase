@@ -15,6 +15,8 @@ export const tables = {
       lastSyncAt: State.SQLite.integer({ default: 0, nullable: false }),
       lastValidatedAt: State.SQLite.integer({ default: 0, nullable: false }),
       manifestSize: State.SQLite.integer({ default: 0, nullable: false }),
+      /** The session overlay this store holds (W1 roots), sent as `overlayHave`; "" for none. */
+      overlayHash: State.SQLite.text({ default: "", nullable: false }),
       schemaVersion: State.SQLite.integer({
         default: WIKI_CACHE_SCHEMA_VERSION,
         nullable: false,
@@ -39,6 +41,8 @@ export const tables = {
       contentHash: State.SQLite.text({ nullable: true }),
       sensitive: State.SQLite.boolean({ default: false, nullable: false }),
       size: State.SQLite.integer({ default: 0, nullable: false }),
+      /** W1: 'base' rows come from public chunks (or a legacy manifest), 'overlay' rows from the session overlay. */
+      origin: State.SQLite.text({ default: "base", nullable: false, schema: Schema.Literal("base", "overlay") }),
     },
     indexes: [{ name: "pageIndex_title", columns: ["title"] }],
   }),
@@ -74,6 +78,34 @@ export const tables = {
       kind: State.SQLite.text({ schema: Schema.Literal("pdf", "file") }),
       contentHash: State.SQLite.text({ nullable: true }),
       size: State.SQLite.integer({ nullable: true }),
+      origin: State.SQLite.text({ default: "base", nullable: false, schema: Schema.Literal("base", "overlay") }),
+    },
+  }),
+  /**
+   * W1: the chunk entries this store holds, per section, in key order. A
+   * sync diffs them against the next root. `hash` is "" for a range a sync
+   * left part-applied: it never matches, so the next sync rewrites it.
+   */
+  manifestChunk: State.SQLite.table({
+    name: "manifestChunk",
+    columns: {
+      id: State.SQLite.text({ primaryKey: true }),
+      section: State.SQLite.text({ schema: Schema.Literal("pages", "assets", "dirs") }),
+      ord: State.SQLite.integer({ default: 0, nullable: false }),
+      start: State.SQLite.text({ default: "", nullable: false }),
+      hash: State.SQLite.text({ default: "", nullable: false }),
+      count: State.SQLite.integer({ default: 0, nullable: false }),
+      bytes: State.SQLite.integer({ default: 0, nullable: false }),
+    },
+  }),
+  /** W1: the public tree as directory rows (names of sub-directories, page files and PDFs). The sidebar assembles from these plus overlay rows. */
+  treeDir: State.SQLite.table({
+    name: "treeDir",
+    columns: {
+      dir: State.SQLite.text({ primaryKey: true }),
+      subdirsJson: State.SQLite.text({ default: "[]", nullable: false }),
+      filesJson: State.SQLite.text({ default: "[]", nullable: false }),
+      pdfsJson: State.SQLite.text({ default: "[]", nullable: false }),
     },
   }),
 };
@@ -114,6 +146,37 @@ export const events = {
       compactTreeJson: Schema.String,
       pagesJson: Schema.String,
       assetsJson: Schema.String,
+    }),
+  }),
+  /**
+   * W1: one chunked-manifest sync step. `ranges` replace base rows key range
+   * by key range (`from` inclusive, `to` exclusive, null = open) with the rows
+   * of verified chunk bodies; overlay rows survive. `entriesJson` is every
+   * chunk entry the store holds afterwards. A sync that needs more than one
+   * batch commits the earlier ones with `manifestHash: ""` (provisional: no
+   * `have`, not validated); only the last names the manifest.
+   */
+  manifestChunksApplied: Events.clientOnly({
+    name: "v2.ManifestChunksApplied",
+    schema: Schema.Struct({
+      siteSlug: Schema.String,
+      scope: Schema.Literal("public", "session"),
+      manifestHash: Schema.String,
+      generatedAt: Schema.String,
+      receivedAt: Schema.Number,
+      manifestSize: Schema.Number,
+      overlayHash: Schema.String,
+      /** `[[section, start, hash, count, bytes], ...]`, sections in order, keys ascending. */
+      entriesJson: Schema.String,
+      ranges: Schema.Array(Schema.Struct({
+        section: Schema.Literal("pages", "assets", "dirs"),
+        from: Schema.NullOr(Schema.String),
+        to: Schema.NullOr(Schema.String),
+        /** A verified chunk body (a JSON array of compact rows), or "[]" for a pure deletion. */
+        rowsJson: Schema.String,
+      })),
+      /** The session overlay's rows when they changed (replace every overlay row); null = unchanged. */
+      overlay: Schema.NullOr(Schema.Struct({ pagesJson: Schema.String, assetsJson: Schema.String })),
     }),
   }),
   manifestValidated: Events.clientOnly({
@@ -173,6 +236,81 @@ function bulkIndexInserts(table: string, sql: string, rows: unknown[]) {
   return statements;
 }
 
+function statement(table: string, sql: string, bindValues: unknown[] = []) {
+  return { sql, bindValues, writeTables: new Set([table]) };
+}
+
+/**
+ * Reconcile cached bodies against the manifest in SQL, after pageIndex holds
+ * the new pages. The statements depend only on the event, never on rows read
+ * here: a materializer that read pageContent produced different statements
+ * when a body arrived before a replay, and LiveStore's dev check
+ * ("Materializer hash mismatch") shut the store down. Order matters: missing
+ * rows are settled before stale/fresh. Both manifest events run these
+ * unchanged.
+ */
+function reconcileContent(receivedAt: number, { complete = true } = {}) {
+  const content = (sql: string, bindValues: unknown[] = []) => statement("pageContent", sql, bindValues);
+  return [
+    // A page the server already answered as unavailable (missing, or
+    // sensitive to this reader) is never in this scope's manifest, so its
+    // absence is not a deletion. Relabeling it flashed "Page no longer
+    // available" before the restricted state with its sign-in action.
+    // An index still filling in (an earlier batch of a chunked sync) lacks
+    // pages that exist: absence is a deletion only once it is complete.
+    ...(complete ? [content(`UPDATE pageContent SET expectedContentHash = NULL, contentStatus = 'deleted', staleAt = NULL, deletedAt = ?, missingAt = NULL
+      WHERE slug NOT IN (SELECT slug FROM pageIndex)
+        AND missingAt IS NULL AND contentStatus NOT IN ('missing', 'sensitive-unavailable')`, [receivedAt])] : []),
+    content(`UPDATE pageContent SET title = p.title, tagsJson = p.tagsJson, expectedContentHash = p.contentHash, sensitive = p.sensitive,
+        size = p.size, contentStatus = 'missing', staleAt = NULL, deletedAt = NULL
+      FROM pageIndex AS p WHERE p.slug = pageContent.slug AND (pageContent.missingAt IS NOT NULL OR pageContent.contentStatus = 'missing')`),
+    content(`UPDATE pageContent SET title = p.title, tagsJson = p.tagsJson, expectedContentHash = p.contentHash, sensitive = p.sensitive,
+        contentStatus = 'stale', staleAt = ?, deletedAt = NULL, missingAt = NULL
+      FROM pageIndex AS p WHERE p.slug = pageContent.slug AND pageContent.missingAt IS NULL AND pageContent.contentStatus != 'missing'
+        AND pageContent.contentHash IS NOT p.contentHash`, [receivedAt]),
+    content(`UPDATE pageContent SET title = p.title, tagsJson = p.tagsJson, expectedContentHash = p.contentHash, sensitive = p.sensitive,
+        contentStatus = 'fresh', staleAt = NULL, deletedAt = NULL, missingAt = NULL
+      FROM pageIndex AS p WHERE p.slug = pageContent.slug AND pageContent.missingAt IS NULL AND pageContent.contentStatus != 'missing'
+        AND pageContent.contentHash IS p.contentHash`),
+  ];
+}
+
+// Compact rows (manifest-chunks.ts): page [slug, title, tags, description,
+// contentHash, sensitive, size, assetsVersion?], asset [kind, path,
+// contentHash, size], dir [dir, subdirs, files, pdfs]. A page's stored
+// contentHash is readerContentVersion(contentHash, assetsVersion), exactly
+// what the v1 event stores from `assetVersions` (W2), so body versions and
+// `?v=` URLs are the same whichever event delivered the row.
+const PAGE_ROW_VALUES = `json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'),
+  CASE WHEN json_extract(value, '$[4]') IS NOT NULL AND json_extract(value, '$[4]') != '' AND json_type(value, '$[7]') = 'text' AND json_extract(value, '$[7]') != ''
+    THEN json_extract(value, '$[4]') || '.' || json_extract(value, '$[7]') ELSE json_extract(value, '$[4]') END,
+  json_extract(value, '$[5]'), json_extract(value, '$[6]')`;
+const ASSET_ROW_VALUES = `json_extract(value, '$[1]'), json_extract(value, '$[0]'), json_extract(value, '$[2]'), json_extract(value, '$[3]')`;
+const IN_RANGE = (column: string) => `(?1 IS NULL OR ${column} >= ?1) AND (?2 IS NULL OR ${column} < ?2)`;
+
+/** Replace one key range of base rows with a chunk's rows. Overlay rows win a key collision both ways. */
+function rangeStatements({ section, from, to, rowsJson }: { section: "pages" | "assets" | "dirs"; from: string | null; to: string | null; rowsJson: string }) {
+  switch (section) {
+    case "pages":
+      return [
+        statement("pageIndex", `DELETE FROM pageIndex WHERE origin = 'base' AND ${IN_RANGE("slug")}`, [from, to]),
+        statement("pageIndex", `INSERT OR IGNORE INTO pageIndex (slug, title, tagsJson, description, contentHash, sensitive, size, origin)
+          SELECT ${PAGE_ROW_VALUES}, 'base' FROM json_each(?)`, [rowsJson]),
+      ];
+    case "assets":
+      return [
+        statement("assetIndex", `DELETE FROM assetIndex WHERE origin = 'base' AND ${IN_RANGE("path")}`, [from, to]),
+        statement("assetIndex", `INSERT OR IGNORE INTO assetIndex (path, kind, contentHash, size, origin) SELECT ${ASSET_ROW_VALUES}, 'base' FROM json_each(?)`, [rowsJson]),
+      ];
+    case "dirs":
+      return [
+        statement("treeDir", `DELETE FROM treeDir WHERE ${IN_RANGE("dir")}`, [from, to]),
+        statement("treeDir", `INSERT OR REPLACE INTO treeDir (dir, subdirsJson, filesJson, pdfsJson)
+          SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]') FROM json_each(?)`, [rowsJson]),
+      ];
+  }
+}
+
 const materializers = State.SQLite.materializers(events, {
   "v1.ManifestApplied": ({
     siteSlug,
@@ -187,34 +325,6 @@ const materializers = State.SQLite.materializers(events, {
   }) => {
     const pages = JSON.parse(pagesJson) as Array<typeof manifestPageSchema.Type>;
     const assets = JSON.parse(assetsJson) as unknown[];
-    // Reconcile cached bodies against the manifest in SQL, after pageIndex
-    // holds the new pages. The statements depend only on this event, never
-    // on rows read here: a materializer that read pageContent produced
-    // different statements when a body arrived before a replay, and
-    // LiveStore's dev check ("Materializer hash mismatch") shut the store
-    // down. Order matters: missing rows are settled before stale/fresh.
-    const content = (sql: string, bindValues: unknown[] = []) => ({ sql, bindValues, writeTables: new Set(["pageContent"]) });
-    const reconcileContent = [
-      // A page the server already answered as unavailable (missing, or
-      // sensitive to this reader) is never in this scope's manifest, so its
-      // absence is not a deletion. Relabeling it flashed "Page no longer
-      // available" before the restricted state with its sign-in action.
-      content(`UPDATE pageContent SET expectedContentHash = NULL, contentStatus = 'deleted', staleAt = NULL, deletedAt = ?, missingAt = NULL
-        WHERE slug NOT IN (SELECT slug FROM pageIndex)
-          AND missingAt IS NULL AND contentStatus NOT IN ('missing', 'sensitive-unavailable')`, [receivedAt]),
-      content(`UPDATE pageContent SET title = p.title, tagsJson = p.tagsJson, expectedContentHash = p.contentHash, sensitive = p.sensitive,
-          size = p.size, contentStatus = 'missing', staleAt = NULL, deletedAt = NULL
-        FROM pageIndex AS p WHERE p.slug = pageContent.slug AND (pageContent.missingAt IS NOT NULL OR pageContent.contentStatus = 'missing')`),
-      content(`UPDATE pageContent SET title = p.title, tagsJson = p.tagsJson, expectedContentHash = p.contentHash, sensitive = p.sensitive,
-          contentStatus = 'stale', staleAt = ?, deletedAt = NULL, missingAt = NULL
-        FROM pageIndex AS p WHERE p.slug = pageContent.slug AND pageContent.missingAt IS NULL AND pageContent.contentStatus != 'missing'
-          AND pageContent.contentHash IS NOT p.contentHash`, [receivedAt]),
-      content(`UPDATE pageContent SET title = p.title, tagsJson = p.tagsJson, expectedContentHash = p.contentHash, sensitive = p.sensitive,
-          contentStatus = 'fresh', staleAt = NULL, deletedAt = NULL, missingAt = NULL
-        FROM pageIndex AS p WHERE p.slug = pageContent.slug AND pageContent.missingAt IS NULL AND pageContent.contentStatus != 'missing'
-          AND pageContent.contentHash IS p.contentHash`),
-    ];
-
     return [
       tables.siteState.insert({
         id: "current",
@@ -225,8 +335,14 @@ const materializers = State.SQLite.materializers(events, {
         lastSyncAt: receivedAt,
         lastValidatedAt: receivedAt,
         manifestSize,
+        overlayHash: "",
         schemaVersion: WIKI_CACHE_SCHEMA_VERSION,
       }).onConflict("id", "replace"),
+      // A legacy manifest replaces everything, so the chunk entries and
+      // directory rows of a chunked sync no longer describe this store (the
+      // fallback and rollback path).
+      tables.manifestChunk.delete(),
+      tables.treeDir.delete(),
       tables.fileTree.insert({
         id: "current",
         treeJson: compactTreeJson,
@@ -243,9 +359,43 @@ const materializers = State.SQLite.materializers(events, {
       ...bulkIndexInserts("assetIndex", `INSERT OR REPLACE INTO assetIndex (path, kind, contentHash, size)
           SELECT json_extract(value, '$.path'), json_extract(value, '$.kind'),
             json_extract(value, '$.contentHash'), json_extract(value, '$.size') FROM json_each(?)`, assets),
-      ...reconcileContent,
+      ...reconcileContent(receivedAt),
     ];
   },
+  "v2.ManifestChunksApplied": ({
+    siteSlug, scope, manifestHash, generatedAt, receivedAt, manifestSize, overlayHash, entriesJson, ranges, overlay,
+  }) => [
+    tables.siteState.insert({
+      id: "current",
+      siteSlug,
+      scope,
+      manifestHash,
+      generatedAt,
+      lastSyncAt: receivedAt,
+      // An earlier batch of a multi-batch sync is provisional.
+      lastValidatedAt: manifestHash ? receivedAt : 0,
+      manifestSize,
+      overlayHash,
+      schemaVersion: WIKI_CACHE_SCHEMA_VERSION,
+    }).onConflict("id", "replace"),
+    // The tree now comes from treeDir (plus overlay rows), not a stored tree.
+    tables.fileTree.delete(),
+    ...(overlay ? [
+      statement("pageIndex", "DELETE FROM pageIndex WHERE origin = 'overlay'"),
+      statement("assetIndex", "DELETE FROM assetIndex WHERE origin = 'overlay'"),
+    ] : []),
+    ...ranges.flatMap(rangeStatements),
+    ...(overlay ? [
+      statement("pageIndex", `INSERT OR REPLACE INTO pageIndex (slug, title, tagsJson, description, contentHash, sensitive, size, origin)
+        SELECT ${PAGE_ROW_VALUES}, 'overlay' FROM json_each(?)`, [overlay.pagesJson]),
+      statement("assetIndex", `INSERT OR REPLACE INTO assetIndex (path, kind, contentHash, size, origin) SELECT ${ASSET_ROW_VALUES}, 'overlay' FROM json_each(?)`, [overlay.assetsJson]),
+    ] : []),
+    tables.manifestChunk.delete(),
+    statement("manifestChunk", `INSERT INTO manifestChunk (id, section, ord, start, hash, count, bytes)
+      SELECT json_extract(value, '$[0]') || ':' || key, json_extract(value, '$[0]'), key, json_extract(value, '$[1]'), json_extract(value, '$[2]'),
+        json_extract(value, '$[3]'), json_extract(value, '$[4]') FROM json_each(?)`, [entriesJson]),
+    ...reconcileContent(receivedAt, { complete: Boolean(manifestHash) }),
+  ],
   "v1.ManifestValidated": ({ manifestHash, validatedAt }) =>
     tables.siteState.update({
       lastValidatedAt: validatedAt,
@@ -337,6 +487,8 @@ const materializers = State.SQLite.materializers(events, {
   "v1.CacheResetRequested": () => [
     tables.siteState.delete(),
     tables.fileTree.delete(),
+    tables.manifestChunk.delete(),
+    tables.treeDir.delete(),
     tables.pageIndex.delete(),
     tables.pageContent.delete(),
     tables.assetIndex.delete(),

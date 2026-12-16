@@ -9,7 +9,7 @@ for (const directory of directories) {
     files.push(`./${directory}/${path}`);
   }
 }
-const storeSuites = ["./src/bootstrap/seed-page.test.ts", "./src/livestore/schema.test.ts"];
+const storeSuites = ["./src/bootstrap/seed-page.test.ts", "./src/livestore/schema.test.ts", "./src/livestore/schema-bulk.test.ts", "./src/sync/manifest-root-sync.test.ts", "./src/sync/manifest-root-sync-batches.test.ts", "./src/sync/sync-controller-root.test.ts"];
 const groups = [files.filter(file => !storeSuites.includes(file)).sort(), ...storeSuites.map(file => [file])];
 let failed = false;
 for (const group of groups) {

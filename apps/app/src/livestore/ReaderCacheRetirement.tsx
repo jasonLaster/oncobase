@@ -14,7 +14,7 @@ import {
   retirePreviousReaderStore,
 } from "./cache-retirement";
 import {
-  fileTree$,
+  compactTree$,
   pageContentBySlug$,
   pageIndexBySlug$,
   siteState$,
@@ -34,7 +34,7 @@ export function ReaderCacheRetirement({
   const state = store.useQuery(siteState$) as SiteStateRow | null;
   const page = store.useQuery(pageContentBySlug$(slug)) as PageContentRow | null;
   const index = store.useQuery(pageIndexBySlug$(slug)) as PageIndexRow | null;
-  const fileTree = store.useQuery(fileTree$) as { treeJson: string } | null;
+  const fileTree = store.useQuery(compactTree$);
   const retirementStarted = useRef(false);
 
   useEffect(() => {

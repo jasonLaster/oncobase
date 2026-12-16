@@ -129,7 +129,7 @@ export function CommandPalette({
   const store = kit?.store;
   const initial = useInitialReaderData();
   const pages = useReaderQuery(readerQuery.pageIndex, initial?.pages ?? EMPTY_READER_ROWS) as PageIndexRow[];
-  const manifestTree = useReaderQuery(readerQuery.fileTree, null);
+  const manifestTree = useReaderQuery(readerQuery.compactTree, null);
   // A validated public tree is usable before sync; even an empty authoritative
   // manifest supersedes it. The fallback is scoped to this exact store.
   const initialTree = manifestTree ? undefined : (store ? bootstrappedNavigation.get(store) : initial?.tree);
