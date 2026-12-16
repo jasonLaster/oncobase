@@ -22,16 +22,26 @@ export function manifestFormat(site: Pick<Doc<"sites">, "config"> | null | undef
 export const ROOT_BUILD_LEASE_MS = 120_000;
 /** A reader that fetched a root just before a publish can still fetch its chunks this long. */
 export const CHUNK_GC_GRACE_MS = 24 * 3600_000;
-/** Chunk rows deleted (or re-marked) per sweeper or settle transaction. */
-export const CHUNK_GC_BATCH = 128;
-/** Old chunk marks settled per transaction: each settle reads the row (body included, <= 256 KB). */
-export const SETTLE_BATCH = 16;
+/**
+ * Convex limits a deployment to 4 MiB written per second, shared with every
+ * publish. Chunk rows carry their body (mean ~40 KB, max 256 KB), and a patch
+ * or delete rewrites the whole row, so manifest maintenance writes are kept
+ * small and spaced: about 1 MiB per second at most (the first prod full build
+ * staged 4 MiB batches back to back and its install hit the limit).
+ */
+export const CHUNK_WRITE_SPACING_MS = 1_000;
+/** Chunk rows deleted (or re-marked) per sweeper transaction; chained CHUNK_WRITE_SPACING_MS apart. */
+export const CHUNK_GC_BATCH = 16;
+/** Chunk marks settled per transaction (each patch rewrites the row); batches are spaced CHUNK_WRITE_SPACING_MS apart. */
+export const SETTLE_BATCH = 8;
 /** Root rows kept per site, newest first. */
 export const ROOTS_KEPT = 3;
 /** The v3 delta has no 128-key limit; it is bounded by the scoped publish cap. */
 export const MANIFEST_ROOT_DELTA_LIMIT = 1024;
 /** Most chunk body bytes per `stageChunks` call. */
-export const STAGE_BATCH_BYTES = 4 * 1024 * 1024;
+export const STAGE_BATCH_BYTES = 1024 * 1024;
+/** Staging throughput cap (body bytes per second), well under the deployment's 4 MiB/s write limit. */
+export const STAGE_BYTES_PER_SECOND = 1024 * 1024;
 /** Most hashes per chunk read (`chunks`, `loadChunks`): 32 x 256 KB stays under the read limit. */
 export const CHUNK_READ_LIMIT = 32;
 
@@ -110,7 +120,9 @@ export class ChunkStager {
   inserted = 0;
   existing = 0;
   ms = 0;
-  constructor(private ctx: ActionCtx, private siteSlug: string) {}
+  private sent = 0;
+  private startedAt = 0;
+  constructor(private ctx: ActionCtx, private siteSlug: string, private bytesPerSecond = STAGE_BYTES_PER_SECOND) {}
   async add(section: Section, chunk: { hash: string; body: string; count: number; bytes: number }) {
     if (this.batch.length && this.bytes + chunk.body.length > STAGE_BATCH_BYTES) await this.flush();
     this.batch.push({ section, hash: chunk.hash, body: chunk.body, count: chunk.count, bytes: chunk.bytes });
@@ -119,7 +131,12 @@ export class ChunkStager {
   async flush() {
     if (!this.batch.length) return;
     const started = performance.now();
+    // Pace to bytesPerSecond: wait until the bytes already sent fit the budget.
+    if (!this.startedAt) this.startedAt = Date.now();
+    const due = this.startedAt + (this.sent / this.bytesPerSecond) * 1000 - Date.now();
+    if (due > 0) await new Promise(resolve => setTimeout(resolve, due));
     const batch = this.batch;
+    this.sent += this.bytes;
     this.batch = [];
     this.bytes = 0;
     const result = await this.ctx.runMutation(internal.manifestChunks.stageChunks, { siteSlug: this.siteSlug, chunks: batch });

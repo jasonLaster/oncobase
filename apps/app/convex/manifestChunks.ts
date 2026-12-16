@@ -9,7 +9,7 @@ import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from
 import { documentMetaReady, paginateDocumentMetadata } from "./lib/documentMeta";
 import { manifestFence } from "./lib/accessRevision";
 import {
-  CHUNK_GC_BATCH, CHUNK_GC_GRACE_MS, CHUNK_READ_LIMIT, currentRootPointer, installedRoot, isCurrentRootRow, manifestFormat, ownsRootBuild,
+  CHUNK_GC_BATCH, CHUNK_GC_GRACE_MS, CHUNK_WRITE_SPACING_MS, CHUNK_READ_LIMIT, currentRootPointer, installedRoot, isCurrentRootRow, manifestFormat, ownsRootBuild,
   parseRootSections, queueManifestRootBuild, rootHashes, ROOTS_KEPT, sectionValidator, SETTLE_BATCH,
 } from "./lib/manifestRoot";
 import { hasActiveScopedWriter, MANIFEST_SNAPSHOT_VERSION, queueSnapshotBuild } from "./lib/manifestRevision";
@@ -230,8 +230,8 @@ export const installRoot = internalMutation({
     const next = rootHashes(parseRootSections(args.sections));
     const before = previous ? rootHashes(parseRootSections(previous.sections)) : new Set<string>();
     const changed = [...[...before].filter(hash => !next.has(hash)), ...[...next].filter(hash => !before.has(hash))];
-    for (let at = 0; at < changed.length; at += SETTLE_BATCH) {
-      await ctx.scheduler.runAfter(0, internal.manifestChunks.settleMarks, { siteId, hashes: changed.slice(at, at + SETTLE_BATCH) });
+    for (let at = 0, n = 0; at < changed.length; at += SETTLE_BATCH, n++) {
+      await ctx.scheduler.runAfter(n * CHUNK_WRITE_SPACING_MS, internal.manifestChunks.settleMarks, { siteId, hashes: changed.slice(at, at + SETTLE_BATCH) });
     }
     await ctx.scheduler.runAfter(CHUNK_GC_GRACE_MS + 60_000, internal.manifestChunks.sweepChunks, { siteId });
     const format = manifestFormat(site);
@@ -301,7 +301,7 @@ export const sweepChunks = internalMutation({
       if (held.has(row.hash)) { await ctx.db.patch(row._id, { unreferencedAt: undefined }); cleared++; }
       else { await ctx.db.delete(row._id); deleted++; }
     }
-    if (due.length === CHUNK_GC_BATCH) await ctx.scheduler.runAfter(0, internal.manifestChunks.sweepChunks, { siteId });
+    if (due.length === CHUNK_GC_BATCH) await ctx.scheduler.runAfter(CHUNK_WRITE_SPACING_MS, internal.manifestChunks.sweepChunks, { siteId });
     return { deleted, cleared };
   },
 });

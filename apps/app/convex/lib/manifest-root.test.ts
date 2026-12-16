@@ -10,7 +10,7 @@ import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { SERVICE_ISSUER, SERVICE_SUBJECT } from "./serviceAuth";
 import { drainScheduled } from "./drain-scheduled.testutil";
-import { CHUNK_GC_GRACE_MS, sectionsJson, type RootSections } from "./manifestRoot";
+import { CHUNK_GC_GRACE_MS, ChunkStager, sectionsJson, STAGE_BATCH_BYTES, type RootSections } from "./manifestRoot";
 import { MANIFEST_SNAPSHOT_VERSION } from "./manifestRevision";
 
 const modules = {
@@ -390,3 +390,20 @@ test("root status reports counts, never keys", async () => {
 });
 
 export type { ChunkEntry };
+
+test("the chunk stager keeps writes under its byte rate (deployment write limit)", async () => {
+  const calls: Array<{ at: number; bytes: number }> = [];
+  const ctx = { runMutation: async (_fn: unknown, args: { chunks: Array<{ body: string }> }) => {
+    calls.push({ at: Date.now(), bytes: args.chunks.reduce((sum, chunk) => sum + chunk.body.length, 0) });
+    return { inserted: args.chunks.length, existing: 0 };
+  } };
+  const bytesPerSecond = 20 * STAGE_BATCH_BYTES; // three 1-batch flushes => waits of ~50 ms and ~100 ms
+  const stager = new ChunkStager(ctx as any, "s", bytesPerSecond);
+  const body = "x".repeat(STAGE_BATCH_BYTES);
+  for (let i = 0; i < 3; i++) await stager.add("pages", { hash: `h${i}`, body, count: 1, bytes: body.length });
+  await stager.flush();
+  expect(calls.length).toBe(3);
+  const span = calls[2].at - calls[0].at;
+  expect(span).toBeGreaterThanOrEqual(90);
+  expect(stager.inserted).toBe(3);
+});
