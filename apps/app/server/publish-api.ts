@@ -11,6 +11,10 @@ import { retirementKey, validRetirement, validRetirementPaths, type Retirement }
 import { assertPublishRun, MAX_ASSET_BATCH, OWNED_RUN_PREFIX, PUBLISH_LEASE_RENEW_INTERVAL_MS } from "../convex/lib/publishRun";
 
 const MIN_SUPPORTED_PUBLISHER_PROTOCOL_VERSION = 1;
+/** Convex embeds changed documents after the publish (convex/embeddingQueue.ts).
+ * PUBLISH_EMBEDDING_QUEUE=0 is the rollback lever: publishers embed before
+ * upload again and in-process publishes embed inline. */
+const embeddingQueueEnabled = () => process.env.PUBLISH_EMBEDDING_QUEUE !== "0";
 const PUBLISHER_VERSION_HEADER = "X-Publisher-Version";
 const MAX_DOCUMENT_CONTENT_STORAGE_BYTES = 950_000;
 const rawCopyFits = (content: string, redacted: string) =>
@@ -599,6 +603,8 @@ async function upsertPublishedDocument({
     // Allow independent documents through the HTTP client mutation queue.
     { skipQueue: owned },
   );
+  // Publishers that embed before upload (older CLIs, --embeddings required)
+  // still send a vector; writing it also completes the queued job.
   if (Array.isArray(embedding)) {
     await client.mutation(
       api.documents.upsertEmbedding,
@@ -744,7 +750,9 @@ export async function publishScopedDocumentsInProcess({
   try {
     for (const doc of documents) {
       let embedding = doc.embedding;
-      if (embedding === undefined) {
+      // With the queue, the document upsert enqueues it; only an explicit
+      // embedder (or the rollback lever) embeds inline.
+      if (embedding === undefined && (embedDocument || !embeddingQueueEnabled())) {
         try {
           embedding = embedDocument
             ? await embedDocument(doc)
@@ -752,7 +760,7 @@ export async function publishScopedDocumentsInProcess({
               ? await embed(doc.content)
               : undefined;
         } catch (error) {
-          // Missing embeddings self-heal on the next CLI publish; never fail a committed edit on OpenAI latency/errors.
+          // A missing embedding stays queued in Convex; never fail a committed edit on OpenAI latency/errors.
           console.warn(`[publish] optional embedding skipped for ${doc.slug}:`, error instanceof Error ? error.message : String(error));
         }
       }
@@ -1123,7 +1131,7 @@ export async function handlePublishRequest({
 
       return Response.json({
         scoped,
-        capabilities: scoped ? { complete: 1, assetBatch: MAX_ASSET_BATCH } : undefined,
+        capabilities: scoped ? { complete: 1, assetBatch: MAX_ASSET_BATCH, ...(embeddingQueueEnabled() ? { embeddingQueue: 1 } : {}) } : embeddingQueueEnabled() ? { embeddingQueue: 1 } : undefined,
         retirement: retire ? await planRetirement(client, siteSlug, runScope!.documents, retire) : undefined,
         runId,
         missingDocumentSlugs,

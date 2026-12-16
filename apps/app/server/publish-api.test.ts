@@ -284,3 +284,28 @@ test("history import validates versions and forwards them to Convex", async () =
   expect(await imported.json()).toEqual({ found: true, inserted: 1, skipped: 0 });
   expect(f.mutations).toEqual([{ name: "documents:importVersions", args: { siteSlug: "alpha", slug: "page", versions: [version] }, options: undefined }]);
 });
+
+test("begin advertises the Convex embedding queue unless rolled back; uploads without vectors only upsert", async () => {
+  const manifest = { documents: [{ slug: "valid", hash: "same" }], assets: [] };
+  const saved = process.env.PUBLISH_EMBEDDING_QUEUE;
+  try {
+    delete process.env.PUBLISH_EMBEDDING_QUEUE;
+    const scoped = await (await fixture().request("scoped/begin", { dryRun: true, manifest })).json();
+    expect(scoped.capabilities).toMatchObject({ complete: 1, embeddingQueue: 1 });
+    process.env.PUBLISH_EMBEDDING_QUEUE = "0";
+    const rolledBack = await (await fixture().request("scoped/begin", { dryRun: true, manifest })).json();
+    expect(rolledBack.capabilities.embeddingQueue).toBeUndefined();
+    expect(rolledBack.capabilities.complete).toBe(1);
+  } finally {
+    if (saved === undefined) delete process.env.PUBLISH_EMBEDDING_QUEUE; else process.env.PUBLISH_EMBEDDING_QUEUE = saved;
+  }
+
+  const f = fixture();
+  const body = { slug: "doc", title: "Title", content: "Source", tags: [], sensitive: false, sensitiveInclude: [], hash: "legacy" };
+  expect((await f.request("document", body)).status).toBe(200);
+  expect(f.mutations.map(m => m.name)).toEqual(["documents:upsert"]);
+  // A publisher that embedded locally still writes its vector (completing the queued job).
+  expect((await f.request("document", { ...body, embedding: [0.1, 0.2] })).status).toBe(200);
+  expect(f.mutations.map(m => m.name)).toEqual(["documents:upsert", "documents:upsert", "documents:upsertEmbedding"]);
+  expect(f.mutations[2].args).toMatchObject({ slug: "doc", embeddingHash: "legacy" });
+});
