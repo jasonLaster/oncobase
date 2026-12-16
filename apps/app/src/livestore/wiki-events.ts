@@ -1,4 +1,4 @@
-import type { WikiManifest, WikiPageRecord } from "@oncobase/wiki-content";
+import { readerContentVersion, type WikiManifest, type WikiPageRecord } from "@oncobase/wiki-content";
 import { byteSize } from "../wiki-utils";
 import { events } from "./schema";
 
@@ -14,9 +14,17 @@ export function manifestToEvent(manifest: WikiManifest, receivedAt: number) {
     receivedAt,
     manifestSize: byteSize(JSON.stringify(manifest)),
     compactTreeJson: JSON.stringify(manifest.compactTree),
-    pagesJson: JSON.stringify(manifest.pages),
+    // The reader keys bodies by content hash plus asset version (W2): an
+    // image-only change moves the page's version, so its body refreshes.
+    pagesJson: JSON.stringify(manifest.assetVersions?.length ? withAssetVersions(manifest) : manifest.pages),
     assetsJson: JSON.stringify(manifest.assets),
   });
+}
+
+function withAssetVersions(manifest: WikiManifest) {
+  const versions = new Map(manifest.assetVersions);
+  return manifest.pages.map(page => versions.has(page.slug)
+    ? { ...page, contentHash: readerContentVersion(page.contentHash, versions.get(page.slug)) } : page);
 }
 
 export function pageToEvent(page: WikiPageRecord) {
@@ -25,7 +33,8 @@ export function pageToEvent(page: WikiPageRecord) {
     title: page.title,
     content: page.content,
     tags: page.tags,
-    contentHash: page.contentHash,
+    contentHash: readerContentVersion(page.contentHash, page.assetsVersion),
+    ...(page.assetHashes ? { assetHashes: page.assetHashes } : {}),
     sensitive: page.sensitive,
     size: byteSize(page.content),
     fetchedAt: Date.now(),

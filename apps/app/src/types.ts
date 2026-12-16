@@ -57,6 +57,8 @@ export type PageContentRow = {
   missingAt: number | null;
   staleAt: number | null;
   deletedAt: number | null;
+  /** Public image hashes by stored path (W2); absent before the body carried them. */
+  assetHashesJson?: string | null;
   contentStatus: PageContentStatus;
 };
 

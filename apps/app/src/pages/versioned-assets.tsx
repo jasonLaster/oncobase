@@ -7,10 +7,11 @@ import { AssetVersionsContext } from "./asset-versions-context";
  * would remount images). Reads the hashes from context, so the image and its
  * theater view both request the content-addressed URL (P11).
  *
- * The URL is fixed for the life of the element: the article paints before
- * the manifest (and its asset hashes) arrives, and switching a painted image
- * to its versioned URL would download it twice. Later mounts (a revisit, the
- * theater view) use the versioned URL.
+ * The URL is fixed for the life of the element: switching a painted image to
+ * its versioned URL would download it twice. Public image hashes arrive with
+ * the page body, so the first paint is usually versioned already; a hash
+ * that arrives later (a signed-in manifest's restricted image) applies from
+ * the next mount (a revisit, the theater view).
  */
 export function VersionedWikiImage({ src, loading = "lazy", decoding = "async", ...props }: ComponentProps<"img">) {
   const hashes = useContext(AssetVersionsContext);

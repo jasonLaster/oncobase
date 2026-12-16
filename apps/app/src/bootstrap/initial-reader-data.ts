@@ -1,4 +1,4 @@
-import { expandCompactFileTree, parseWikiManifest, transformFileTreeForSidebar, WIKI_MANIFEST_SCHEMA_VERSION, WIKI_READER_CACHE_VERSION, type FileNode, type WikiSessionIdentity } from "@oncobase/wiki-content";
+import { expandCompactFileTree, parseWikiManifest, readerContentVersion, transformFileTreeForSidebar, WIKI_MANIFEST_SCHEMA_VERSION, WIKI_READER_CACHE_VERSION, type FileNode, type WikiSessionIdentity } from "@oncobase/wiki-content";
 import type { PageContentRow, PageIndexRow } from "../types";
 import { contentSlugFromRouteSlug, slugFromPath } from "../wiki-utils";
 import { BOOTSTRAP_MAX_AGE_MS, pageBootstrapFor, parseBootstrapJson } from "./page-payload";
@@ -52,10 +52,13 @@ export function initialReaderData(raw: string, receivedAt: number, request: Requ
   const page = identity ? pageBootstrapFor(raw, request, identity)
     : pageBootstrapFor(raw, request, { siteSlug: request.siteSlug, scope: "public", authenticated: false, cacheKey: "", cacheVersion: "", userHash: null });
   if (!page || page.slug !== contentSlugFromRouteSlug(slugFromPath(request.pathname))) return null;
+  // Keyed like the store keys it (wiki-events.ts pageToEvent).
+  const contentHash = readerContentVersion(page.contentHash, page.assetsVersion);
   const index: PageIndexRow = { slug: page.slug, title: page.title, tagsJson: JSON.stringify(page.tags),
-    contentHash: page.contentHash, description: null, sensitive: page.sensitive, size: page.size };
+    contentHash, description: null, sensitive: page.sensitive, size: page.size };
   return {
-    page: { ...index, content: page.content, expectedContentHash: page.contentHash,
+    page: { ...index, content: page.content, expectedContentHash: contentHash,
+      assetHashesJson: page.assetHashes ? JSON.stringify(page.assetHashes) : null,
       contentStatus: "fresh", fetchedAt: receivedAt, missingAt: null, staleAt: null, deletedAt: null },
     index, pages: [index], tree: navigation ? parseNavigationBootstrap(navigation, request, identity) ?? [] : [],
     expiresAt: receivedAt + BOOTSTRAP_MAX_AGE_MS,

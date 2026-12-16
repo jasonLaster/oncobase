@@ -34,9 +34,22 @@ export function relatedAssetsForSlug(slug: string, assets: AssetIndexRow[]) {
     });
 }
 
-/** Manifest asset hashes by stored path, for content-addressed file URLs (P11). */
-export function assetHashesByPath(assets: readonly Pick<AssetIndexRow, "path" | "contentHash">[]) {
+/**
+ * Asset hashes by stored path, for content-addressed file URLs (P11): the
+ * page body's image hashes (W2), then the manifest's rows, which win. The
+ * manifest lists PDFs, and in a signed-in manifest the reader's restricted
+ * images; an older manifest also lists public images, fresher than a cached
+ * body's.
+ */
+export function assetHashesByPath(assets: readonly Pick<AssetIndexRow, "path" | "contentHash">[], pageAssetHashesJson?: string | null) {
   const hashes = new Map<string, string>();
+  if (pageAssetHashesJson) {
+    try {
+      for (const [path, hash] of Object.entries(JSON.parse(pageAssetHashesJson) as Record<string, unknown>)) {
+        if (typeof hash === "string" && hash) hashes.set(path, hash);
+      }
+    } catch { /* A malformed cache row only loses versioned URLs. */ }
+  }
   for (const asset of assets) if (asset.contentHash) hashes.set(asset.path, asset.contentHash);
   return hashes;
 }

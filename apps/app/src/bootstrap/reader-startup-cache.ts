@@ -101,6 +101,7 @@ export function startupInitialData(snapshot: StartupSnapshot, pathname: string):
   if (!index) return null;
   const cachedBodies = Object.fromEntries(snapshot.bodies.map(body => [body.page.slug, {
     ...body.page, tagsJson: JSON.stringify(body.page.tags), expectedContentHash: body.page.contentHash,
+    assetHashesJson: body.page.assetHashes ? JSON.stringify(body.page.assetHashes) : null,
     contentStatus: "fresh" as const, fetchedAt: body.fetchedAt, missingAt: null, staleAt: null, deletedAt: null,
   }]));
   return { index, pages, tree: transformFileTreeForSidebar(expandCompactFileTree(snapshot.manifest.compactTree)), treeComplete: true,

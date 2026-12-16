@@ -58,7 +58,9 @@ export function ReaderStartupCacheWriter({ identity }: { identity: WikiSessionId
             (identity.scope === "session" || !allowed.get(body.page.slug)!.sensitive)) : [];
         if (allowed.has(slug) && page?.content && page.contentStatus === "fresh" && !page.deletedAt && !page.missingAt &&
             (identity.scope === "session" || !page.sensitive)) {
-          bodies.unshift({ pathname, fetchedAt: page.fetchedAt, page: { ...page, tags: JSON.parse(page.tagsJson) } });
+          const { assetHashesJson, ...row } = page;
+          bodies.unshift({ pathname, fetchedAt: page.fetchedAt, page: { ...row, tags: JSON.parse(row.tagsJson),
+            ...(assetHashesJson ? { assetHashes: JSON.parse(assetHashesJson) } : {}) } });
         }
         const snapshot: StartupSnapshot = { version: 1, partition, readerVersion: WIKI_READER_CACHE_VERSION, identity,
           accountTag: document.querySelector<HTMLMetaElement>('meta[name="wiki-reader-account"]')?.content,

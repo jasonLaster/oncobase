@@ -57,6 +57,8 @@ export const tables = {
       missingAt: State.SQLite.integer({ nullable: true }),
       staleAt: State.SQLite.integer({ nullable: true }),
       deletedAt: State.SQLite.integer({ nullable: true }),
+      // Public image hashes by stored path, from the body response (W2).
+      assetHashesJson: State.SQLite.text({ nullable: true }),
       contentStatus: State.SQLite.text({
         default: "fresh",
         nullable: false,
@@ -95,6 +97,8 @@ const pageContentSchema = Schema.Struct({
   sensitive: Schema.Boolean,
   size: Schema.Number,
   fetchedAt: Schema.Number,
+  /** Absent from events committed before W2. */
+  assetHashes: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.String })),
 });
 
 export const events = {
@@ -259,7 +263,8 @@ const materializers = State.SQLite.materializers(events, {
     sensitive,
     size,
     fetchedAt,
-  }) =>
+    assetHashes,
+  }) => [
     tables.pageContent.insert({
       slug,
       title,
@@ -273,8 +278,22 @@ const materializers = State.SQLite.materializers(events, {
       missingAt: null,
       staleAt: null,
       deletedAt: null,
+      assetHashesJson: assetHashes ? JSON.stringify(assetHashes) : null,
       contentStatus: "fresh",
     }).onConflict("slug", "replace"),
+    // A body answers the version its index row asked for whenever the content
+    // matches: the server serves current image hashes, at least as new as the
+    // index's asset version. Without this, an index that lacks an asset
+    // version (an older or live-built manifest) would never match the body.
+    // Reads only rows this event's SQL names, like the manifest's reconcile.
+    ...(contentHash ? [{
+      sql: `UPDATE pageContent SET contentHash = p.contentHash, expectedContentHash = p.contentHash
+        FROM pageIndex AS p WHERE pageContent.slug = ? AND p.slug = pageContent.slug AND p.contentHash IS NOT pageContent.contentHash
+          AND (p.contentHash = ? OR substr(p.contentHash, 1, ?) = ?)`,
+      bindValues: [slug, contentHash.split(".")[0]!, contentHash.split(".")[0]!.length + 1, `${contentHash.split(".")[0]!}.`],
+      writeTables: new Set(["pageContent"]),
+    }] : []),
+  ],
   "v1.PageContentMissing": ({ slug, contentHash, missingAt }) =>
     tables.pageContent.insert({
       slug,

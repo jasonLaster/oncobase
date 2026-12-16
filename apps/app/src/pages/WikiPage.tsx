@@ -283,7 +283,8 @@ export const WikiPage = memo(function WikiPage({
     };
   }
   const tags = parseJsonArray<string>(page?.tagsJson ?? index?.tagsJson ?? "[]");
-  const assetHashes = useMemo(() => assetHashesByPath(assets), [assets]);
+  const pageAssetHashesJson = page?.slug === displayedSlug ? page.assetHashesJson : null;
+  const assetHashes = useMemo(() => assetHashesByPath(assets, pageAssetHashesJson), [assets, pageAssetHashesJson]);
   const resolveAssetLink = useCallback((href: string | undefined) => versionedFileUrl(href, assetHashes), [assetHashes]);
   const relatedAssets = useMemo(
     () => relatedAssetsForSlug(displayedSlug, assets).slice(0, 6),

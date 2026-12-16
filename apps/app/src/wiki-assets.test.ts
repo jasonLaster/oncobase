@@ -25,3 +25,11 @@ test("related-asset links are versioned too", () => {
   expect(assetHref("wiki/paper.pdf", "h-pdf")).toBe("/api/file?path=wiki%2Fpaper.pdf&v=h-pdf");
   expect(assetHref("wiki/paper.pdf")).toBe("/api/file?path=wiki%2Fpaper.pdf");
 });
+
+test("page body image hashes version images; manifest rows (old manifests, restricted images) win", () => {
+  const merged = assetHashesByPath([{ path: "wiki/a.png", contentHash: "manifest-a" }, { path: "wiki/paper.pdf", contentHash: "h-pdf" }],
+    JSON.stringify({ "wiki/a.png": "body-a", "wiki/b.png": "body-b" }));
+  expect(Object.fromEntries(merged)).toEqual({ "wiki/a.png": "manifest-a", "wiki/b.png": "body-b", "wiki/paper.pdf": "h-pdf" });
+  expect(versionedFileUrl("/api/file?path=wiki%2Fb.png", merged)).toBe("/api/file?path=wiki%2Fb.png&v=body-b");
+  expect(assetHashesByPath([], "not json").size).toBe(0);
+});

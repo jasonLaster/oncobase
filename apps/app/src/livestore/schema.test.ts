@@ -307,3 +307,55 @@ test("bulk manifest import preserves a full site's metadata and replacement sema
   expect(store.query(assets$)).toEqual([]);
   expect(store.query(siteState$)?.manifestHash).toBe("bulk-1");
 }, 30_000); // 6,600 pages: ~0.3s locally, but 5-7s on a loaded CI runner during the parallel unit run.
+
+describe("page asset versions (W2)", () => {
+  const manifest = (contentHash: string) => ({
+    siteSlug: "diana", scope: "public" as const, manifestHash: `m-${contentHash}`, generatedAt: "now", receivedAt: 1, manifestSize: 1,
+    compactTreeJson: "[]", assetsJson: "[]",
+    pagesJson: JSON.stringify([{ slug: "a", title: "A", tags: [], description: null, contentHash, sensitive: false, size: 1 }]),
+  });
+  const body = (contentHash: string, assetHashes?: Record<string, string>) => events.pageContentFetched({
+    slug: "a", title: "A", content: "![x](x.png)", tags: [], contentHash, sensitive: false, size: 1, fetchedAt: 2, ...(assetHashes ? { assetHashes } : {}),
+  });
+
+  test("a body stores its image hashes; an image-only change marks it stale", async () => {
+    const store = await makeStore();
+    store.commit(events.manifestApplied(manifest("c.v1")), body("c.v1", { "x.png": "x1" }));
+    expect(store.query(pageContentBySlug$("a"))).toMatchObject({ contentStatus: "fresh", assetHashesJson: JSON.stringify({ "x.png": "x1" }) });
+    store.commit(events.manifestApplied(manifest("c.v2")));
+    expect(store.query(pageContentBySlug$("a"))?.contentStatus).toBe("stale");
+    store.commit(body("c.v2", { "x.png": "x2" }));
+    expect(store.query(pageContentBySlug$("a"))).toMatchObject({ contentStatus: "fresh", contentHash: "c.v2" });
+  });
+
+  test("a body answers its index row's version when the content matches, so versions never loop", async () => {
+    const store = await makeStore();
+    // An index without an asset version (older or live-built manifest), a body with one.
+    store.commit(events.manifestApplied(manifest("c")), body("c.v1"));
+    expect(store.query(pageContentBySlug$("a"))).toMatchObject({ contentHash: "c", expectedContentHash: "c", contentStatus: "fresh" });
+    // A body newer than its index answers the index's version; the next manifest refreshes it once.
+    store.commit(events.manifestApplied(manifest("c.v1")), body("c.v2"));
+    expect(store.query(pageContentBySlug$("a"))?.contentHash).toBe("c.v1");
+    // Different content never adopts.
+    store.commit(body("d.v2"));
+    expect(store.query(pageContentBySlug$("a"))?.contentHash).toBe("d.v2");
+    store.commit(events.manifestApplied(manifest("c.v1")));
+    expect(store.query(pageContentBySlug$("a"))?.contentStatus).toBe("stale");
+  });
+
+  test("events committed before W2 (no image hashes) still materialize", async () => {
+    const store = await makeStore();
+    store.commit(body("c"));
+    expect(store.query(pageContentBySlug$("a"))?.assetHashesJson).toBeNull();
+  });
+});
+
+test("manifest asset versions and body asset versions key rows the same way", async () => {
+  const { manifestToEvent, pageToEvent } = await import("./wiki-events");
+  const page = { slug: "a", title: "A", tags: [], description: null, contentHash: "c", sensitive: false, size: 1 };
+  const event = manifestToEvent({ schemaVersion: 1, siteSlug: "diana", scope: "public", manifestHash: "m", generatedAt: "now", compactTree: [],
+    pages: [page, { ...page, slug: "b" }], assets: [], assetVersions: [["a", "v1"]] }, 1);
+  expect(JSON.parse(event.args.pagesJson).map((row: { contentHash: string }) => row.contentHash)).toEqual(["c.v1", "c"]);
+  expect(pageToEvent({ ...page, content: "x", assetsVersion: "v1", assetHashes: { "x.png": "h" } }).args)
+    .toMatchObject({ contentHash: "c.v1", assetHashes: { "x.png": "h" } });
+});
