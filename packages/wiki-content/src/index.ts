@@ -118,13 +118,34 @@ export function isListedManifestAsset(asset: Pick<WikiManifestAsset, "kind" | "p
   return asset.kind === "pdf";
 }
 
+/**
+ * Which assets the global (public snapshot) manifest lists: listed assets
+ * only, so PDFs. Images used to be listed for their content hashes (P11);
+ * those now travel with each page body (`WikiPageRecord.assetHashes`), and an
+ * image-only publish no longer changes the manifest. The builder, the delta
+ * patcher and publish readiness all use this one predicate.
+ */
+export function isGlobalManifestAsset(asset: Pick<WikiManifestAsset, "kind" | "path">) {
+  return asset.kind === "pdf";
+}
+
+/**
+ * The version a reader keys a page body by: its content hash, plus the page's
+ * asset version when the page's images have changed since it was published
+ * (`WikiManifest.assetVersions`, `WikiPageRecord.assetsVersion`). A body URL
+ * names it (`?v=`), so an image change moves that URL as a content change does.
+ */
+export function readerContentVersion(contentHash: string | null | undefined, assetsVersion?: string | null) {
+  if (!contentHash) return contentHash ?? null;
+  return assetsVersion ? `${contentHash}.${assetsVersion}` : contentHash;
+}
+
 const VERSIONED_FILE_EXTENSION = /\.(?:avif|gif|jpe?g|png|svg|webp)$/i;
 
 /**
- * Which non-PDF assets a manifest lists: images, the files markdown renders
- * inline. A real vault holds ~18k file assets (about 330 KB gzipped as
- * manifest rows); images are most of them and the only ones whose repeat
- * downloads matter. Data files stay unlisted and their links unversioned.
+ * Which file assets get content-addressed URLs: images, the files markdown
+ * renders inline. Public images' hashes travel with page bodies; a signed-in
+ * manifest lists the reader's restricted images. Data files stay unversioned.
  */
 export { isPrivateAssetStorageUrl } from "./private-assets.ts";
 
@@ -150,6 +171,18 @@ export interface WikiManifest {
   compactTree: CompactFileNode[];
   pages: WikiManifestPage[];
   assets: WikiManifestAsset[];
+  /**
+   * `[slug, assetsVersion]` for listed pages whose images changed after the
+   * page itself was published, sorted by slug. Absent when empty, so a
+   * manifest without image changes hashes as it did before this field.
+   */
+  assetVersions?: Array<[string, string]>;
+}
+
+/** The hashed part of a manifest. `assetVersions` joins only when present. */
+export function wikiManifestCore(manifest: Pick<WikiManifest, "schemaVersion" | "siteSlug" | "scope" | "compactTree" | "pages" | "assets" | "assetVersions">) {
+  const { schemaVersion, siteSlug, scope, compactTree, pages, assets, assetVersions } = manifest;
+  return { schemaVersion, siteSlug, scope, compactTree, pages, assets, ...(assetVersions?.length ? { assetVersions } : {}) };
 }
 
 export type WikiManifestValidation =
@@ -188,6 +221,11 @@ export interface WikiPageRecord {
   contentHash: string | null;
   sensitive: boolean;
   size: number;
+  /** Content hashes of the public images this page references, by stored
+   * path, for content-addressed image URLs (P11). Absent from older servers. */
+  assetHashes?: Record<string, string>;
+  /** The page's current asset version (see `WikiManifest.assetVersions`). */
+  assetsVersion?: string | null;
 }
 
 export interface WikiUnavailablePage {
@@ -948,6 +986,12 @@ export function parseWikiManifest(value: unknown): WikiManifest {
   if (!Array.isArray(pages)) throw new Error("manifest.pages must be an array");
   if (!Array.isArray(assets)) throw new Error("manifest.assets must be an array");
 
+  const assetVersions = object.assetVersions;
+  if (assetVersions != null && !(Array.isArray(assetVersions) && assetVersions.every(entry =>
+    Array.isArray(entry) && entry.length === 2 && typeof entry[0] === "string" && typeof entry[1] === "string"))) {
+    throw new Error("manifest.assetVersions must be [slug, version] pairs");
+  }
+
   return {
     schemaVersion,
     siteSlug: asString(object.siteSlug, "manifest.siteSlug"),
@@ -957,6 +1001,7 @@ export function parseWikiManifest(value: unknown): WikiManifest {
     compactTree,
     pages: pages.map(page => parseManifestPage(object.wireFormat === "compact-v1" ? expandManifestRow(page, "page") : page)),
     assets: assets.map(asset => parseManifestAsset(object.wireFormat === "compact-v1" ? expandManifestRow(asset, "asset") : asset)),
+    ...(assetVersions?.length ? { assetVersions: assetVersions as Array<[string, string]> } : {}),
   };
 }
 
@@ -1003,7 +1048,15 @@ function parsePageRecord(value: unknown): WikiPageRecord {
     contentHash: asNullableString(object.contentHash, "page.contentHash"),
     sensitive: asBoolean(object.sensitive, "page.sensitive"),
     size: asNumber(object.size, "page.size"),
+    ...(object.assetHashes == null ? {} : { assetHashes: asStringRecord(object.assetHashes, "page.assetHashes") }),
+    ...(object.assetsVersion == null ? {} : { assetsVersion: asString(object.assetsVersion, "page.assetsVersion") }),
   };
+}
+
+function asStringRecord(value: unknown, label: string): Record<string, string> {
+  const object = assertObject(value, label);
+  for (const entry of Object.values(object)) if (typeof entry !== "string") throw new Error(`${label} values must be strings`);
+  return object as Record<string, string>;
 }
 
 function parseUnavailablePage(value: unknown): WikiUnavailablePage {

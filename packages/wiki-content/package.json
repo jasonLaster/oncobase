@@ -26,6 +26,11 @@
       "import": "./src/chat-route.ts",
       "default": "./src/chat-route.ts"
     },
+    "./page-assets": {
+      "types": "./src/page-assets.ts",
+      "import": "./src/page-assets.ts",
+      "default": "./src/page-assets.ts"
+    },
     "./pii": {
       "types": "./src/pii.ts",
       "import": "./src/pii.ts",
