@@ -1,0 +1,3 @@
+[test]
+# Keep test publishes (including spawned CLI children) out of ~/.cache/oncobase-publish.
+preload = ["./src/test-preload.ts"]
