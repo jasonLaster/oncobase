@@ -318,7 +318,9 @@ export const shadowState = internalQuery({
       revision: site.manifestRevision ?? 0,
       publishing: fence.publishing,
       snapshot: site.manifestSnapshot ? { revision: site.manifestSnapshot.revision, formatVersion: site.manifestSnapshot.formatVersion, storageId: site.manifestSnapshot.storageId, hash: site.manifestSnapshot.hash } : null,
-      root: isCurrentRootRow(row) ? { revision: row.revision, rootHash: row.rootHash, schemaVersion: row.schemaVersion, sections: row.sections } : null,
+      // The installed root whatever the format (shadow sites included), in
+      // `currentRoot`'s shape; compare `revision` with the site's to know if it is current.
+      root: isCurrentRootRow(row) ? { revision: row.revision, rootHash: row.rootHash, rootVersion: row.rootVersion, ruleId: row.ruleId, schemaVersion: row.schemaVersion, sections: row.sections, generatedAt: row.generatedAt } : null,
     };
   },
 });

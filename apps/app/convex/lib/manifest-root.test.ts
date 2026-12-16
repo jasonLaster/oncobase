@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- Test fixtures read tables directly; every read is keyed by the fixture site. */
 // Format v3 (W1): storage, builders, fences and GC against convex-test.
 import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
