@@ -72,6 +72,11 @@
       "default": "./src/gate-session.ts"
     },
     "./package.json": "./package.json",
+    "./manifest-chunks": {
+      "types": "./src/manifest-chunks.ts",
+      "import": "./src/manifest-chunks.ts",
+      "default": "./src/manifest-chunks.ts"
+    },
     "./manifest-tree": {
       "types": "./src/manifest-tree.ts",
       "import": "./src/manifest-tree.ts",
