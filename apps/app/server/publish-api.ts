@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api.js";
 import { applyPiiRedactions, parseSitePiiPatterns, type PiiPattern } from "@oncobase/wiki-content/pii";
-import { isManifestFileAssetPath, parseWikiManifest } from "@oncobase/wiki-content";
+import { isGlobalManifestAsset, parseWikiManifest } from "@oncobase/wiki-content";
 import { embed } from "./embeddings";
 import { withSiteSlug } from "./reader-access.js";
 import { siteBlobKey } from "./blob";
@@ -466,49 +466,105 @@ type ReadinessScope = {
   documents: Array<{ slug: string; hash: string; sensitive: boolean }>;
   assets: Array<{ path: string; kind: "pdf" | "file"; hash: string; sensitive: boolean }>;
 };
-async function checkReader(client: ConvexHttpClient, siteSlug: string, body: ReadinessScope) {
+type ReadinessReceipt = { revision: number; hash: string; documents: string[]; documentHashes: Array<string | null>; assets: string[]; assetHashes: Array<string | null> };
+/** How the installed snapshot lists one key: its contentHash, "" when listed
+ * without one, null when absent. */
+type SnapshotEntries = { page(slug: string): string | null; asset(key: string): string | null };
+
+/** How long `scoped/complete` waits for the build that covers its revision. */
+export const READINESS_WAIT_MS = 10_000;
+const READINESS_POLL_MS = 120;
+const ASSET_READINESS_BATCH = 128;
+
+/** The receipt answers only for the run that requested it, for the current
+ * snapshot, and when it covers every key the publisher asks about. */
+function receiptEntries(receipt: ReadinessReceipt | null | undefined, revision: number, hash: string, body: ReadinessScope): SnapshotEntries | null {
+  if (!receipt || receipt.revision !== revision || receipt.hash !== hash || body.retired?.length ||
+      receipt.documentHashes.length !== receipt.documents.length || receipt.assetHashes.length !== receipt.assets.length) return null;
+  const pages = new Map(receipt.documents.map((slug, i) => [slug, receipt.documentHashes[i]!]));
+  const assets = new Map(receipt.assets.map((key, i) => [key, receipt.assetHashes[i]!]));
+  if (body.documents.some(doc => !pages.has(doc.slug)) || body.assets.some(asset => !assets.has(assetKey(asset)))) return null;
+  return { page: slug => pages.get(slug) ?? null, asset: key => assets.get(key) ?? null };
+}
+
+/** Fallback: download, verify and index the whole snapshot. */
+async function downloadedEntries(siteSlug: string, snapshot: { url: string; hash: string }): Promise<SnapshotEntries> {
+  const response = await fetch(snapshot.url, { signal: AbortSignal.timeout(5000), cache: "no-store" });
+  if (!response.ok) throw new Error("Reader manifest bytes unavailable");
+  const raw = await response.json();
+  const manifest = parseWikiManifest(raw);
+  const core = { schemaVersion: raw.schemaVersion, siteSlug: raw.siteSlug, scope: raw.scope, compactTree: raw.compactTree, pages: raw.pages, assets: raw.assets };
+  const hash = crypto.createHash("sha256").update(JSON.stringify(core)).digest("hex").slice(0, 24);
+  if (manifest.siteSlug !== siteSlug || manifest.scope !== "public" || manifest.manifestHash !== snapshot.hash || hash !== manifest.manifestHash) throw new Error("Reader manifest integrity check failed");
+  const pages = new Map(manifest.pages.map(doc => [doc.slug, doc.contentHash ?? ""]));
+  const assets = new Map(manifest.assets.map(asset => [assetKey(asset), asset.contentHash ?? ""]));
+  return { page: slug => pages.get(slug) ?? null, asset: key => assets.get(key) ?? null };
+}
+
+/** Public access to every in-scope asset, as the reader's asset routes see
+ * it: one batched query per 128 assets, all in flight together (at most 8). */
+async function assetAccess(client: ConvexHttpClient, siteSlug: string, assets: ReadinessScope["assets"]) {
+  const batches = await Promise.all(Array.from({ length: Math.ceil(assets.length / ASSET_READINESS_BATCH) }, (_, i) => {
+    const slice = assets.slice(i * ASSET_READINESS_BATCH, (i + 1) * ASSET_READINESS_BATCH);
+    return client.query(api.documents.publisherAssetReadiness, { siteSlug, assets: slice.map(({ path, kind }) => ({ path, kind })) });
+  }));
+  const visible = batches.flat();
+  if (visible.length !== assets.length) throw new Error("Incomplete asset readiness");
+  return assets.map((asset, i) => asset.sensitive ? visible[i] === null : visible[i]?.contentHash === asset.hash && Boolean(visible[i]?.hasBlob));
+}
+
+/**
+ * Is the selected scope what readers now see? Prefers the build's receipt
+ * (requested by `runId`'s finish, written when the snapshot installed); falls
+ * back to downloading the snapshot when there is none: an older builder, a
+ * revision past the receipt, retirements, or a status poll without `runId`.
+ * `waitMs` waits for a queued build to install the required revision.
+ */
+async function checkReader(client: ConvexHttpClient, siteSlug: string, body: ReadinessScope, options: { runId?: string; waitMs?: number } = {}) {
   return traceBackendPhase("publish.reader", async () => {
-    const status = await client.query(api.sites.publisherStatus, { slug: siteSlug });
+    const deadline = Date.now() + (options.waitMs ?? 0);
+    let polls = 0;
+    let status;
+    for (;;) {
+      status = await client.query(api.sites.publisherStatus, options.runId ? { slug: siteSlug, runId: options.runId } : { slug: siteSlug });
+      polls++;
+      // Wait only while a build is queued: nothing else installs a snapshot.
+      if ((status.revision >= body.minimumRevision && status.snapshot) || !status.queuedAt || Date.now() + READINESS_POLL_MS > deadline) break;
+      await new Promise(resolve => setTimeout(resolve, READINESS_POLL_MS));
+    }
     traceBackendAttributes({ "manifest.revision": status.revision, "manifest.minimum_revision": body.minimumRevision,
       "manifest.snapshot_revision": status.snapshotRevision ?? -1, "manifest.queue_age_ms": status.queuedAt ? Date.now() - status.queuedAt : 0,
-      "manifest.active_writer": status.activeWriter ?? false,
+      "manifest.active_writer": status.activeWriter ?? false, "reader.status_polls": polls,
       "reader.readiness": status.revision < body.minimumRevision ? "revision-behind" : !status.snapshot ? "snapshot-missing" : "checking-content" });
     if (status.revision < body.minimumRevision || !status.snapshot) return { ready: false, revision: status.revision };
-    const response = await fetch(status.snapshot.url, { signal: AbortSignal.timeout(5000), cache: "no-store" });
-    if (!response.ok) throw new Error("Reader manifest bytes unavailable");
-    const raw = await response.json();
-    const manifest = parseWikiManifest(raw);
-    const core = { schemaVersion: raw.schemaVersion, siteSlug: raw.siteSlug, scope: raw.scope, compactTree: raw.compactTree, pages: raw.pages, assets: raw.assets };
-    const hash = crypto.createHash("sha256").update(JSON.stringify(core)).digest("hex").slice(0, 24);
-    if (manifest.siteSlug !== siteSlug || manifest.scope !== "public" || manifest.manifestHash !== status.snapshot.hash || hash !== manifest.manifestHash) throw new Error("Reader manifest integrity check failed");
-    const pages = new Map(manifest.pages.map(doc => [doc.slug, doc]));
-    const assets = new Map(manifest.assets.map(asset => [assetKey(asset), asset]));
-    let documentMismatches = body.documents.filter((doc: { slug: string; hash: string; sensitive: boolean }) => doc.sensitive ? pages.has(doc.slug) : pages.get(doc.slug)?.contentHash !== doc.hash).length;
-    // Reader manifests list PDFs and images (with their stored hashes, P11)
-    // and omit other files. Verify membership and any listed hash there, then
-    // use the same indexed public-access queries as the reader to check
-    // visibility and hashes for both kinds.
+    const fromReceipt = receiptEntries((status as { receipt?: ReadinessReceipt | null }).receipt, status.revision, status.snapshot.hash, body);
+    const readiness = fromReceipt ? "receipt" as const : "download" as const;
+    traceBackendAttributes({ "reader.source": readiness });
+    const entries = fromReceipt ?? await downloadedEntries(siteSlug, status.snapshot);
+    let documentMismatches = body.documents.filter(doc => {
+      const listed = entries.page(doc.slug);
+      return doc.sensitive ? listed !== null : !listed || listed !== doc.hash;
+    }).length;
+    // The global manifest must list exactly the public assets its predicate
+    // covers, with the publisher's hash where it lists one; every in-scope
+    // asset must also be served (or refused) by the public asset routes.
     let assetMismatches = 0;
     for (const path of body.retired ?? []) {
       const { slug, asset } = retirementKey(path);
-      if (slug !== undefined && pages.has(slug)) documentMismatches++;
-      if (asset && assets.has(asset)) assetMismatches++;
+      if (slug !== undefined && entries.page(slug) !== null) documentMismatches++;
+      if (asset && entries.asset(asset) !== null) assetMismatches++;
     }
-    for (let offset = 0; offset < body.assets.length; offset += 16) {
-      const matches = await Promise.all(body.assets.slice(offset, offset + 16).map(async (asset: { path: string; kind: "pdf" | "file"; hash: string; sensitive: boolean }) => {
-        const listed = assets.get(assetKey(asset));
-        const expected = asset.kind === "pdf" || isManifestFileAssetPath(asset.path);
-        if (asset.sensitive && listed || expected && !asset.sensitive && !listed) return false;
-        // A listed hash names the bytes a versioned URL caches for a year.
-        if (listed?.contentHash && listed.contentHash !== asset.hash) return false;
-        const visible = await client.query(asset.kind === "pdf" ? api.documents.getPdfAssetByPath : api.documents.getFileAssetByPath,
-          { siteSlug, path: asset.path, includeSensitive: false });
-        return asset.sensitive ? visible === null : visible?.contentHash === asset.hash && Boolean(visible.blobUrl);
-      }));
-      assetMismatches += matches.filter(match => !match).length;
-    }
+    const accessible = body.assets.length ? await assetAccess(client, siteSlug, body.assets) : [];
+    assetMismatches += body.assets.filter((asset, i) => {
+      const listed = entries.asset(assetKey(asset));
+      if (!accessible[i]) return true;
+      if (asset.sensitive) return listed !== null;
+      if (isGlobalManifestAsset(asset) && listed === null) return true;
+      // A listed hash names the bytes a versioned URL caches for a year.
+      return Boolean(listed) && listed !== asset.hash;
+    }).length;
     traceBackendAttributes({ "reader.readiness": documentMismatches || assetMismatches ? "content-mismatch" : "ready", "reader.document_mismatches": documentMismatches, "reader.asset_mismatches": assetMismatches });
-    return { ready: documentMismatches === 0 && assetMismatches === 0, revision: status.revision, documentMismatches, assetMismatches };
+    return { ready: documentMismatches === 0 && assetMismatches === 0, revision: status.revision, documentMismatches, assetMismatches, readiness };
   });
 }
 
@@ -622,10 +678,13 @@ async function verifyAndCompleteScopedPublish({
   hashFunctionVersion,
   documents,
   assets,
+  readinessWaitMs = 0,
 }: {
   client: ConvexHttpClient;
   siteSlug: string;
   runId: string;
+  /** Wait this long for the build's receipt before answering not-ready. */
+  readinessWaitMs?: number;
   verification: "content" | "metadata";
   hashFunctionVersion: number;
   documents: Array<{
@@ -709,7 +768,7 @@ async function verifyAndCompleteScopedPublish({
       minimumRevision: finished.revision,
       documents,
       assets,
-    });
+    }, { runId, waitMs: readinessWaitMs });
     return { ...readiness, committed: true as const, revision: finished.revision };
   } catch {
     return { committed: true as const, revision: finished.revision, ready: false };
@@ -881,6 +940,7 @@ export async function handlePublishRequest({
 
     if (step === "status") {
       if ((body.retired !== undefined && !validRetirementPaths(body.retired)) ||
+          (body.runId !== undefined && (typeof body.runId !== "string" || !body.runId.startsWith(OWNED_RUN_PREFIX))) ||
           !Number.isInteger(body.minimumRevision) || body.minimumRevision < 0 ||
           !Array.isArray(body.documents) || body.documents.length > 1000 ||
           body.documents.some((doc: any) => !doc || typeof doc.slug !== "string" || typeof doc.hash !== "string" || typeof doc.sensitive !== "boolean") ||
@@ -888,7 +948,7 @@ export async function handlePublishRequest({
           body.assets.some((asset: any) => !asset || typeof asset.path !== "string" || typeof asset.hash !== "string" || typeof asset.sensitive !== "boolean" || !["pdf", "file"].includes(asset.kind))) {
         return new Response("Invalid publisher readiness scope", { status: 400 });
       }
-      return Response.json(await checkReader(client, siteSlug, body));
+      return Response.json(await checkReader(client, siteSlug, body, { runId: body.runId }));
     }
 
     if (step === "state") {
@@ -1247,6 +1307,7 @@ export async function handlePublishRequest({
           hashFunctionVersion: body.hashFunctionVersion,
           documents: body.documents,
           assets: body.assets,
+          readinessWaitMs: READINESS_WAIT_MS,
         }),
       );
     }

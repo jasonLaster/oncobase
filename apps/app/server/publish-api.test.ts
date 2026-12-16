@@ -14,7 +14,10 @@ function fixture() {
       queries.push(name);
       if (name === "sites:getBySlug") return { publishTokenHash: `sha256:${crypto.createHash("sha256").update("fixture").digest("hex")}`, config: {} };
       if (name === "sites:publisherStatus") return status;
-      if (name === "documents:getPdfAssetByPath" || name === "documents:getFileAssetByPath") return visibleAssets.get(args.path) ?? null;
+      if (name === "documents:publisherAssetReadiness") return args.assets.map((asset: any) => {
+        const visible = visibleAssets.get(asset.path);
+        return visible ? { contentHash: visible.contentHash ?? null, hasBlob: Boolean(visible.blobUrl) } : null;
+      });
       if (name !== "documents:publisherState") throw new Error("Unexpected unscoped inventory read");
       return { version: 1,
         documents: args.slugs.map((slug: string) => ({ slug, exists: true, contentHash: "same", observedHash: slug === "corrupt" ? "corrupted" : "same", hashFunctionVersion: 1, sensitive: false })),
@@ -308,4 +311,78 @@ test("begin advertises the Convex embedding queue unless rolled back; uploads wi
   expect((await f.request("document", { ...body, embedding: [0.1, 0.2] })).status).toBe(200);
   expect(f.mutations.map(m => m.name)).toEqual(["documents:upsert", "documents:upsert", "documents:upsertEmbedding"]);
   expect(f.mutations[2].args).toMatchObject({ slug: "doc", embeddingHash: "legacy" });
+});
+
+/** A completing run whose build installs after `pendingPolls` status reads. */
+function completionFixture(runId: string, assetCount: number, { pendingPolls = 2, receipt = true } = {}) {
+  const documents = [{ slug: "doc", hash: "doc-hash", sensitive: false, sensitiveInclude: [] }];
+  const assets = Array.from({ length: assetCount }, (_, i) => ({ path: i % 2 ? `img-${i}.png` : `data-${i}.csv`, kind: "file", hash: `h-${i}`, sensitive: false, visibilityHash: "visibility", sizeBytes: 1 }));
+  const calls: Array<{ name: string; args: any }> = [];
+  const core = { schemaVersion: 1, siteSlug: "alpha", scope: "public", compactTree: [],
+    pages: [{ slug: "doc", title: "Doc", tags: [], description: null, sensitive: false, size: 1, contentHash: "doc-hash" }],
+    assets: assets.filter(a => a.path.endsWith(".png")).map(a => ({ kind: "file", path: a.path, contentHash: a.hash, size: null })) };
+  const snapshot = { ...core, manifestHash: crypto.createHash("sha256").update(JSON.stringify(core)).digest("hex").slice(0, 24), generatedAt: "fixture" };
+  let polls = 0;
+  const client = {
+    async query(ref: any, args: any): Promise<any> {
+      const name = getFunctionName(ref); calls.push({ name, args });
+      if (name === "sites:getBySlug") return { publishTokenHash: `sha256:${crypto.createHash("sha256").update("fixture").digest("hex")}`,
+        publishRunId: runId, publishLockUntil: Date.now() + 60_000, publishScope: { documents: ["doc"], assets: assets.map(a => `file:${a.path}`) }, config: {} };
+      if (name === "documents:publisherState") return { version: 1,
+        documents: args.slugs.map((slug: string) => ({ slug, exists: true, contentHash: "doc-hash", observedHash: "doc-hash", readerContentConsistent: true, hashFunctionVersion: 3, sensitive: false, sensitiveInclude: [] })),
+        assets: args.assets.map((asset: any) => ({ ...asset, exists: true, hasBlob: true, hasVisibility: true, contentHash: assets.find(a => a.path === asset.path)!.hash, visibilityHash: "visibility", observedVisibilityHash: "visibility", sizeBytes: 1 })) };
+      if (name === "sites:publisherStatus") {
+        if (polls++ < pendingPolls) return { revision: 4, snapshotRevision: 3, queuedAt: Date.now(), snapshot: null, receipt: null };
+        return { revision: 4, snapshotRevision: 4, queuedAt: 0, snapshot: { url: "https://snapshot.invalid/manifest", hash: snapshot.manifestHash },
+          receipt: receipt ? { revision: 4, hash: snapshot.manifestHash, documents: ["doc"], documentHashes: ["doc-hash"],
+            assets: assets.map(a => `file:${a.path}`), assetHashes: assets.map(a => a.path.endsWith(".png") ? a.hash : null) } : null };
+      }
+      if (name === "documents:publisherAssetReadiness") return args.assets.map((asset: any) => ({ contentHash: assets.find(a => a.path === asset.path)!.hash, hasBlob: true }));
+      throw Error(`Unexpected ${name}`);
+    },
+    async mutation(ref: any) { calls.push({ name: getFunctionName(ref), args: null }); return { revision: 4 }; },
+  };
+  const complete = () => handlePublishRequest({ step: "scoped/complete", client: client as never,
+    request: new Request("http://localhost/api/publish/scoped/complete", { method: "POST", headers: { Authorization: "Bearer fixture", "X-Publisher-Version": "1" },
+      body: JSON.stringify({ siteSlug: "alpha", runId, verification: "content", hashFunctionVersion: 3, documents, assets }) }) });
+  return { calls, complete, snapshot };
+}
+
+test("scoped/complete waits for the build's receipt and answers ready without fetching the snapshot", async () => {
+  const runId = "scoped:a4a4a4a4-0000-4000-8000-000000000001";
+  const f = completionFixture(runId, 3);
+  const realFetch = globalThis.fetch;
+  let fetches = 0;
+  globalThis.fetch = (async () => { fetches++; throw Error("snapshot must not be fetched"); }) as unknown as typeof fetch;
+  try {
+    const response = await f.complete();
+    expect(await response.json()).toEqual({ committed: true, revision: 4, ready: true, documentMismatches: 0, assetMismatches: 0, readiness: "receipt" });
+  } finally { globalThis.fetch = realFetch; }
+  expect(fetches).toBe(0);
+  const statuses = f.calls.filter(c => c.name === "sites:publisherStatus");
+  expect(statuses).toHaveLength(3);
+  expect(statuses.every(c => c.args.runId === runId)).toBe(true);
+});
+
+test("scoped/complete falls back to the snapshot download when no receipt was written", async () => {
+  const runId = "scoped:a4a4a4a4-0000-4000-8000-000000000002";
+  const f = completionFixture(runId, 3, { pendingPolls: 0, receipt: false });
+  const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => Response.json(f.snapshot) });
+  const realFetch = globalThis.fetch;
+  let fetches = 0;
+  globalThis.fetch = ((url: string) => { fetches++; return realFetch(`http://127.0.0.1:${server.port}/snapshot`); }) as unknown as typeof fetch;
+  try {
+    expect(await (await f.complete()).json()).toEqual({ committed: true, revision: 4, ready: true, documentMismatches: 0, assetMismatches: 0, readiness: "download" });
+  } finally { globalThis.fetch = realFetch; void server.stop(true); }
+  expect(fetches).toBe(1);
+});
+
+test("a 1000-asset scope checks public asset access in at most 8 batched queries", async () => {
+  const runId = "scoped:a4a4a4a4-0000-4000-8000-000000000003";
+  const f = completionFixture(runId, 1000, { pendingPolls: 0 });
+  expect(await (await f.complete()).json()).toMatchObject({ ready: true, readiness: "receipt", assetMismatches: 0 });
+  const assetQueries = f.calls.filter(c => c.name === "documents:publisherAssetReadiness");
+  expect(assetQueries.length).toBeLessThanOrEqual(8);
+  expect(assetQueries.flatMap(c => c.args.assets)).toHaveLength(1000);
+  expect(f.calls.some(c => c.name === "documents:getFileAssetByPath" || c.name === "documents:getPdfAssetByPath")).toBe(false);
 });
