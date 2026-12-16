@@ -2,10 +2,11 @@ import { createRequire } from "node:module";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { assertPrivate, createFixtureSite, gatedContext, requireLocalStack, signedInContext, SITE_SLUG } from "./helpers";
 
-// P11 for assets: the manifest carries each image's and PDF's stored hash, so
-// rendered markdown and PDF links request `/api/file?...&v=<hash>`. A matching
-// `v` caches for a year; republishing the asset changes its hash and so its
-// URL; a stale `v` is answered as before, without the long cache.
+// P11 for assets: PDF links use the manifest's stored hash; images use the
+// hashes their page body carries (W2: images left the global manifest), so
+// rendered markdown requests `/api/file?...&v=<hash>`. A matching `v` caches
+// for a year; republishing an image moves its owning page's asset version,
+// so the page body (and its `?v=` URL) changes and readers get the new hash.
 requireLocalStack();
 
 const require = createRequire(import.meta.url);
@@ -30,22 +31,28 @@ const PAGE = `sources/contract-${nonce}/assets`;
 const LANDING = `sources/contract-${nonce}/assets-landing`;
 let blobUrl = "";
 
+// The publisher records which pages reference an image (ownerSlugs).
 async function publishImage(contentHash: string) {
   await convex.mutation(api.documents.upsertFileAsset, {
-    siteSlug: SITE_SLUG, path: IMAGE, blobUrl, sizeBytes: 1, contentHash, ownerSlugs: [], sensitive: false, sensitiveInclude: [],
+    siteSlug: SITE_SLUG, path: IMAGE, blobUrl, sizeBytes: 1, contentHash, ownerSlugs: [PAGE], sensitive: false, sensitiveInclude: [],
   });
 }
 
-type Manifest = { assets: Array<{ kind: string; path: string; contentHash: string | null }>; compactTree: unknown[] };
+type Manifest = { assets: Array<{ kind: string; path: string; contentHash: string | null }>; compactTree: unknown[]; assetVersions?: Array<[string, string]> };
 async function manifest(context: APIRequestContext, scope: "public" | "session" = "public") {
   const response = await context.get(`/api/wiki/manifest?scope=${scope}`);
   expect(response.ok(), await response.text()).toBeTruthy();
   return (await response.json()) as Manifest;
 }
 const hashOf = (body: Manifest, path: string) => body.assets.find(asset => asset.path === path)?.contentHash ?? null;
-// The snapshot rebuilds asynchronously after a change.
-const waitForHash = (context: APIRequestContext, path: string, hash: string, scope: "public" | "session" = "public") =>
-  expect.poll(async () => hashOf(await manifest(context, scope), path), { message: `${scope} manifest lists ${path} at ${hash}`, timeout: 30_000 }).toBe(hash);
+const versionOf = (body: Manifest) => body.assetVersions?.find(([slug]) => slug === PAGE)?.[1] ?? null;
+type Body = { contentHash: string; assetsVersion?: string; assetHashes?: Record<string, string> };
+async function pageBody(context: APIRequestContext, v?: string) {
+  const response = await context.get(`/api/wiki/pages?slugs=${encodeURIComponent(PAGE)}${v ? `&v=${encodeURIComponent(v)}` : ""}`);
+  expect(response.ok(), await response.text()).toBeTruthy();
+  return { response, page: ((await response.json()) as { pages: Body[] }).pages[0]! };
+}
+const token = (page: Body) => page.assetsVersion ? `${page.contentHash}.${page.assetsVersion}` : page.contentHash;
 const fileUrl = (path: string, v?: string) => `/api/file?path=${encodeURIComponent(path)}${v ? `&v=${encodeURIComponent(v)}` : ""}`;
 
 test.beforeAll(async () => {
@@ -65,38 +72,51 @@ test.afterAll(async () => {
 
 test.setTimeout(90_000);
 
-test("versioned images: immutable on a match, a new URL after republishing, no long cache for a stale v", async ({ baseURL }) => {
+test("images: hashes in page bodies, not the manifest; republishing moves the page's version", async ({ baseURL }) => {
   const gated = await gatedContext(baseURL!);
   const care = await signedInContext(baseURL!, CARE);
   try {
-    // The seeded image and PDF are listed with their stored hashes; images stay out of the file tree.
-    // (Until the snapshot rebuilds after this run's fixtures, the live fallback lists PDFs only.)
-    await expect.poll(async () => hashOf(await manifest(gated), SEEDED_IMAGE), { message: "seeded image hash", timeout: 30_000 }).toBeTruthy();
+    // The manifest lists PDFs with their stored hashes, and no images.
+    await expect.poll(async () => hashOf(await manifest(gated), PUBLIC_PDF), { message: "PDF hash", timeout: 30_000 }).toBeTruthy();
     const listed = await manifest(gated);
-    const seededHash = hashOf(listed, SEEDED_IMAGE);
-    expect(hashOf(listed, PUBLIC_PDF), "PDF hash").toBeTruthy();
+    expect(listed.assets.every(asset => asset.kind === "pdf"), "only PDFs are listed").toBe(true);
     expect(JSON.stringify(listed.compactTree)).not.toContain("treatment-timeline");
+    // Versioned file URLs themselves are unchanged.
+    const seededHash = (await convex.query(api.documents.getFileAssetByPath, { siteSlug: SITE_SLUG, path: SEEDED_IMAGE, includeSensitive: false }))?.contentHash;
     const seeded = await gated.get(fileUrl(SEEDED_IMAGE, seededHash!));
     expect(seeded.status()).toBe(200);
     expect(seeded.headers()["content-type"]).toBe("image/png");
     expect(seeded.headers()["cache-control"]).toBe(YEAR);
     expect(seeded.headers()["x-wiki-version"]).toBe("match");
 
+    // The page body carries its image's hash and its asset version.
     const first = `${nonce}-a`;
-    await waitForHash(gated, IMAGE, first);
+    const before = (await pageBody(gated)).page;
+    expect(before.assetHashes).toEqual({ [IMAGE]: first });
+    expect(before.assetsVersion, "the image upload stamped its owner").toBeTruthy();
+    await expect.poll(async () => versionOf(await manifest(gated)), { message: "manifest lists the page's asset version", timeout: 30_000 }).toBe(before.assetsVersion);
+    // The body's long cache needs the full version; the content hash alone is stale.
+    const matched = await pageBody(gated, token(before));
+    expect(matched.response.headers()["x-wiki-version"]).toBe("match");
+    expect(matched.response.headers()["cache-control"]).toBe(YEAR);
+    expect((await pageBody(gated, before.contentHash)).response.headers()["x-wiki-version"]).toBe("mismatch");
     const versioned = await gated.get(fileUrl(IMAGE, first));
     expect(versioned.status()).toBe(200);
     expect(versioned.headers()["cache-control"]).toBe(YEAR);
     expect(versioned.headers().etag).toBe(`"${first}"`);
     expect(versioned.headers().vary).not.toContain("Cookie");
 
-    // Republish the asset with new bytes: the manifest names a new hash, so a new URL.
+    // Republish the image alone: same page content, new asset version and hash.
     const second = `${nonce}-b`;
     await publishImage(second);
-    await waitForHash(gated, IMAGE, second);
-    // Signed-in manifests take public images from the same snapshot.
-    await waitForHash(care, IMAGE, second, "session");
-    expect(fileUrl(IMAGE, second)).not.toBe(fileUrl(IMAGE, first));
+    const after = (await pageBody(gated)).page;
+    expect(after.contentHash).toBe(before.contentHash);
+    expect(after.assetHashes).toEqual({ [IMAGE]: second });
+    expect(after.assetsVersion).not.toBe(before.assetsVersion);
+    await expect.poll(async () => versionOf(await manifest(gated)), { message: "public manifest moves the page", timeout: 30_000 }).toBe(after.assetsVersion);
+    // Signed-in manifests take public pages' versions from the same snapshot.
+    await expect.poll(async () => versionOf(await manifest(care, "session")), { message: "session manifest moves the page", timeout: 30_000 }).toBe(after.assetsVersion);
+    expect((await pageBody(gated, token(before))).response.headers()["x-wiki-version"]).toBe("mismatch");
     const fresh = await gated.get(fileUrl(IMAGE, second));
     expect(fresh.headers()["cache-control"]).toBe(YEAR);
     expect(fresh.headers()["x-wiki-version"]).toBe("match");
@@ -120,14 +140,16 @@ test("rendered markdown images and PDF links use the versioned URL", async ({ pa
   expect(login.ok()).toBeTruthy();
   const imageHash = `${nonce}-b`;
   await publishImage(imageHash);
-  await waitForHash(page.request, IMAGE, imageHash);
+  const published = (await pageBody(page.request)).page;
+  expect(published.assetHashes?.[IMAGE]).toBe(imageHash);
+  await expect.poll(async () => versionOf(await manifest(page.request)), { timeout: 30_000 }).toBe(published.assetsVersion);
   const pdfHash = hashOf(await manifest(page.request), PUBLIC_PDF);
   const imageResponses: Array<{ url: string; cacheControl: string | undefined }> = [];
   page.on("response", response => {
     if (response.url().includes(encodeURIComponent(IMAGE))) imageResponses.push({ url: response.url(), cacheControl: response.headers()["cache-control"] });
   });
 
-  // Arrive elsewhere so the manifest (with its hashes) is in the store before the image mounts.
+  // Arrive elsewhere, then navigate: the body fetch brings the image hash.
   await page.goto(`/${LANDING}`, { waitUntil: "domcontentloaded" });
   await expect(page.locator(".prototype-shell")).toHaveAttribute("data-reader-store-ready", "true", { timeout: 30_000 });
   await page.locator(".wiki-markdown a", { hasText: "Open the chart page" }).click();
@@ -144,4 +166,10 @@ test("rendered markdown images and PDF links use the versioned URL", async ({ pa
   const opened = await page.request.get((await pdfLink.getAttribute("href"))!, { headers: { Accept: "text/html" }, maxRedirects: 0 });
   expect(opened.status()).toBe(302);
   expect(opened.headers().location).toBe(`/tools/pdf-viewer?path=${encodeURIComponent(PUBLIC_PDF)}&v=${pdfHash}`);
+
+
+  // A direct load paints the image versioned: its hash comes with the body.
+  await page.goto(`/${PAGE}`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".wiki-markdown img[alt='chart']"))
+    .toHaveAttribute("src", `/api/file?path=${encodeURIComponent(IMAGE)}&v=${encodeURIComponent(imageHash)}`);
 });
