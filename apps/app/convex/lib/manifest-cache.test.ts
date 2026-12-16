@@ -19,6 +19,7 @@ function fixture() {
     documentVersionBodies: [],
     embeddingJobs: [],
     embeddingQueueState: [],
+    manifestReceipts: [],
   };
   const jobs: any[] = [], deleted: string[] = [], delays: number[] = [];
   const ctx: any = {

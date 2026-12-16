@@ -662,4 +662,17 @@ export default defineSchema({
     nextRunInMs: v.optional(v.number()),
   }).index("by_started", ["startedAt"]),
   // --- end embedding queue ---
+  // --- Publish readiness receipts (begin) ---
+  // One row per site: the last scoped run's declared scope, written by its
+  // finish, and the builder's digest of the snapshot that first covered it,
+  // written in the install transaction. `receipt` lists each scope key's
+  // contentHash as the installed public manifest lists it ("" when listed
+  // without one, null when absent), aligned with `documents` and `assets`.
+  manifestReceipts: defineTable({
+    siteId: v.id("sites"), runId: v.string(), minimumRevision: v.number(),
+    documents: v.array(v.string()), assets: v.array(v.string()),
+    receipt: v.optional(v.object({ revision: v.number(), hash: v.string(),
+      documents: v.array(v.union(v.string(), v.null())), assets: v.array(v.union(v.string(), v.null())) })),
+  }).index("by_site", ["siteId"]),
+  // --- Publish readiness receipts (end) ---
 });

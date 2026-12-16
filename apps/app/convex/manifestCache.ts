@@ -99,8 +99,24 @@ export const deltaBase = internalQuery({
   },
 });
 
+// The scope a readiness receipt still waits for: the last scoped run's keys,
+// once this revision covers its finish and before any build has answered it.
+export const receiptScope = internalQuery({
+  args: { siteSlug: v.string(), revision: v.number() },
+  handler: async (ctx, { siteSlug, revision }) => {
+    const { siteId } = await requireSite(ctx, siteSlug);
+    if (!siteId) return null;
+    // eslint-disable-next-line no-restricted-syntax -- requireSite resolved the tenant; the receipt index is keyed by its id.
+    const row = await ctx.db.query("manifestReceipts").withIndex("by_site", q => q.eq("siteId", siteId)).first();
+    if (!row || row.receipt || row.minimumRevision > revision) return null;
+    return { runId: row.runId, documents: row.documents, assets: row.assets };
+  },
+});
+
+const receiptEntries = v.array(v.union(v.string(), v.null()));
 export const install = internalMutation({
-  args: { siteSlug: v.string(), revision: v.number(), hash: v.string(), storageId: v.id("_storage"), formatVersion: v.number(), generation: v.optional(v.number()) },
+  args: { siteSlug: v.string(), revision: v.number(), hash: v.string(), storageId: v.id("_storage"), formatVersion: v.number(), generation: v.optional(v.number()),
+    receipt: v.optional(v.object({ runId: v.string(), documents: receiptEntries, assets: receiptEntries })) },
   handler: async (ctx, args): Promise<"installed" | "missing-site" | "active-writer" | "stale-revision"> => {
     const { site, siteId } = await requireSite(ctx, args.siteSlug);
     if (!site || !siteId) { await ctx.storage.delete(args.storageId); return "missing-site"; }
@@ -126,6 +142,16 @@ export const install = internalMutation({
       manifestBuildQueuedAt: undefined,
     });
     if (site.manifestSnapshot) await ctx.storage.delete(site.manifestSnapshot.storageId);
+    // Same transaction as the snapshot: a reader of an installed revision
+    // sees its receipt or knows none is coming.
+    if (args.receipt) {
+      // eslint-disable-next-line no-restricted-syntax -- requireSite resolved the tenant; the receipt index is keyed by its id.
+      const row = await ctx.db.query("manifestReceipts").withIndex("by_site", q => q.eq("siteId", siteId)).first();
+      if (row && !row.receipt && row.runId === args.receipt.runId && row.minimumRevision <= args.revision &&
+          row.documents.length === args.receipt.documents.length && row.assets.length === args.receipt.assets.length) {
+        await ctx.db.patch(row._id, { receipt: { revision: args.revision, hash: args.hash, documents: args.receipt.documents, assets: args.receipt.assets } });
+      }
+    }
     return "installed";
   },
 });

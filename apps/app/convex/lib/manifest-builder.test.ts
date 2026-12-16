@@ -29,12 +29,13 @@ test("scheduled public additions use the delta and forward ownership to installa
         if (name === "manifestCache:revision") return 1;
         if (name === "manifestCache:deltaBase") return { storageId: "base", hash };
         if (name === "documents:internal_publisherManifestPages") return [{ slug: "new", title: "New", contentHash: "new", tags: [], description: null, sensitive: false, size: 1 }];
+        if (name === "manifestCache:receiptScope") return null;
         throw Error("Unexpected full scan");
       },
       storage: { get: async () => new Blob([JSON.stringify(base)]), store: async (blob: Blob) => { stored = JSON.parse(await blob.text()); return "new-blob"; }, delete: async () => {} },
       runMutation: async (ref: any, args: any) => { mutations.push({ name: getFunctionName(ref), ...args }); return "installed"; },
     }, { siteSlug: "alpha", generation: 7, attempt: 1, delta: { baseRevision: 0, slugs: ["new"] } });
-    expect(queries).toHaveLength(3);
+    expect(queries).toEqual(["manifestCache:revision", "manifestCache:deltaBase", "documents:internal_publisherManifestPages", "manifestCache:receiptScope"]);
     expect(stored.pages.map((p: any) => p.slug)).toEqual(["new"]);
     expect(stored.compactTree).toEqual([["f", "new"]]);
     expect(mutations.filter(m => m.name !== "manifestBuildEvents:record")).toEqual([{ name: "manifestCache:install", siteSlug: "alpha", revision: 1, hash: stored.manifestHash, storageId: "new-blob", formatVersion: MANIFEST_SNAPSHOT_VERSION, generation: 7 }]);
@@ -57,12 +58,13 @@ test("an asset-only delta reads the changed asset rows, never the full listing",
       if (name === "manifestCache:revision") return 1;
       if (name === "manifestCache:deltaBase") return { storageId: "base", hash };
       if (name === "documents:internal_publisherManifestAssets") return [{ kind: "pdf", path: "a.pdf", listed: true, contentHash: "pa" }];
+      if (name === "manifestCache:receiptScope") return null;
       throw Error("Unexpected full scan");
     },
     storage: { get: async () => new Blob([JSON.stringify(base)]), store: async (blob: Blob) => { stored = JSON.parse(await blob.text()); return "new-blob"; }, delete: async () => {} },
     runMutation: async () => "installed",
   }, { siteSlug: "alpha", delta: { baseRevision: 0, slugs: [], assets: ["pdf:a.pdf"] } }));
-  expect(queries.map(query => query.name)).toEqual(["manifestCache:revision", "manifestCache:deltaBase", "documents:internal_publisherManifestAssets"]);
+  expect(queries.map(query => query.name)).toEqual(["manifestCache:revision", "manifestCache:deltaBase", "documents:internal_publisherManifestAssets", "manifestCache:receiptScope"]);
   expect(queries[2].args).toEqual({ siteSlug: "alpha", keys: ["pdf:a.pdf"] });
   expect(stored.assets).toEqual([{ kind: "pdf", path: "a.pdf", contentHash: "pa", size: null }]);
   expect(stored.compactTree).toEqual([["p", "a"]]);

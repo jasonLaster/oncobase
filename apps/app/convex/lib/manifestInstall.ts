@@ -10,6 +10,18 @@ import { MANIFEST_SNAPSHOT_VERSION, manifestDeltaValidator, type ManifestDelta }
 export const manifestBuildArgs = { siteSlug: v.string(), queuedAt: v.optional(v.number()), generation: v.optional(v.number()), attempt: v.optional(v.number()), clientTraceId: v.optional(v.string()), delta: v.optional(manifestDeltaValidator) };
 export type ManifestBuildArgs = { siteSlug: string; queuedAt?: number; generation?: number; attempt?: number; clientTraceId?: string; delta?: ManifestDelta };
 type Phases = Record<string, number>;
+type ManifestEntries = { pages: Array<{ slug: string; contentHash: string | null }>; assets: Array<{ kind: string; path: string; contentHash: string | null }> };
+export type ReceiptScope = { runId: string; documents: string[]; assets: string[] };
+
+/** A scope's entries as this snapshot lists them, aligned with its keys:
+ * the listed contentHash, "" when listed without one, null when absent.
+ * Asset keys are `kind:path`. The app server compares these against the
+ * publisher's expected hashes instead of downloading the snapshot. */
+export function receiptDigest(manifest: ManifestEntries, scope: ReceiptScope) {
+  const pages = new Map(manifest.pages.map(page => [page.slug, page.contentHash ?? ""]));
+  const assets = new Map(manifest.assets.map(asset => [`${asset.kind}:${asset.path}`, asset.contentHash ?? ""]));
+  return { runId: scope.runId, documents: scope.documents.map(slug => pages.get(slug) ?? null), assets: scope.assets.map(key => assets.get(key) ?? null) };
+}
 
 /** Store the snapshot bytes and hand them to `install`, which owns the
  * revision/generation/active-writer fences. A failure deletes the orphaned
@@ -17,14 +29,20 @@ type Phases = Record<string, number>;
 export async function storeAndInstall(ctx: ActionCtx, args: ManifestBuildArgs, revision: number, json: string, phases: Phases, event: Pick<ManifestTelemetry, "outcome" | "failureStage">) {
   let storageId: Id<"_storage"> | undefined;
   try {
-    const hash = (JSON.parse(json) as { manifestHash: string }).manifestHash;
+    const manifest = JSON.parse(json) as ManifestEntries & { manifestHash: string };
+    const hash = manifest.manifestHash;
     event.failureStage = "store";
     const storeStarted = performance.now();
+    // A scoped run's readiness receipt rides the install transaction. Reading
+    // its scope overlaps the store; a failed read only loses the receipt.
+    const scope = ctx.runQuery(internal.manifestCache.receiptScope, { siteSlug: args.siteSlug, revision }).catch(() => null);
     storageId = await ctx.storage.store(new Blob([json], { type: "application/json" }));
     phases.store = Math.round(performance.now() - storeStarted);
+    const pending = await scope;
+    const receipt = pending ? receiptDigest(manifest, pending) : undefined;
     event.failureStage = "install";
     const installStarted = performance.now();
-    event.outcome = await ctx.runMutation(internal.manifestCache.install, { siteSlug: args.siteSlug, revision, hash, storageId, formatVersion: MANIFEST_SNAPSHOT_VERSION, generation: args.generation });
+    event.outcome = await ctx.runMutation(internal.manifestCache.install, { siteSlug: args.siteSlug, revision, hash, storageId, formatVersion: MANIFEST_SNAPSHOT_VERSION, generation: args.generation, ...(receipt ? { receipt } : {}) });
     phases.install = Math.round(performance.now() - installStarted);
     event.failureStage = "none";
   } catch {

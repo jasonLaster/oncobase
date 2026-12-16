@@ -1832,3 +1832,25 @@ export const internal_publisherManifestPages = internalQuery({
     }));
   },
 });
+
+// --- Publish readiness: batched public asset access (begin) ---
+// What the reader's public asset routes would serve for each in-scope asset,
+// one bounded query per 128 assets instead of one query per asset. null:
+// not publicly readable (missing, deleted, sensitive or incomplete
+// visibility). Never returns blob URLs or visibility metadata.
+export const publisherAssetReadiness = query({
+  args: {
+    siteSlug: v.string(),
+    assets: v.array(v.object({ path: v.string(), kind: v.union(v.literal("pdf"), v.literal("file")) })),
+  },
+  handler: async (ctx, { siteSlug, assets }) => {
+    if (assets.length > 128) throw new Error("Asset readiness batch exceeds limit");
+    const site = await requireSite(ctx, siteSlug);
+    return Promise.all(assets.map(async ({ path, kind }) => {
+      const row = await findAssetByPath(ctx, kind === "pdf" ? "pdfAssets" : "fileAssets", site, path);
+      if (!row || row.deletedAt || !(await canReadAsset(ctx, site, row, false))) return null;
+      return { contentHash: row.contentHash ?? null, hasBlob: Boolean(row.blobUrl) };
+    }));
+  },
+});
+// --- Publish readiness: batched public asset access (end) ---

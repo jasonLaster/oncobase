@@ -409,6 +409,8 @@ export const finishPublish = mutation({
         snapshot.formatVersion === MANIFEST_SNAPSHOT_VERSION && await ctx.storage.getUrl(snapshot.storageId);
       if (!reusable) await queueManifestBuild(ctx, site._id, 0, undefined, clientTraceId);
     }
+    const revision = (site.manifestRevision ?? 0) + (owned && site.publishRunChanged !== false ? 1 : 0);
+    if (owned && runId) await requestReadinessReceipt(ctx, site, runId, revision);
     const now = Date.now();
     await ctx.db.patch(site._id, {
       lastPublishedAt: now,
@@ -421,23 +423,45 @@ export const finishPublish = mutation({
       publishScope: undefined,
       updatedAt: now,
     });
-    return { revision: (site.manifestRevision ?? 0) + (owned && site.publishRunChanged !== false ? 1 : 0) };
+    return { revision };
   },
 });
 
+/** Ask the next installed build to record how it lists this run's scope.
+ * One row per site: a later finish replaces an earlier run's request.
+ * Retirements and unscoped runs keep the snapshot-download check. */
+async function requestReadinessReceipt(ctx: MutationCtx, site: Doc<"sites">, runId: string, minimumRevision: number) {
+  const scope = site.publishScope;
+  const existing = await ctx.db.query("manifestReceipts").withIndex("by_site", q => q.eq("siteId", site._id)).first();
+  if (!scope || scope.retire) {
+    if (existing) await ctx.db.delete(existing._id);
+    return;
+  }
+  const row = { siteId: site._id, runId, minimumRevision, documents: scope.documents, assets: scope.assets };
+  if (existing) await ctx.db.replace(existing._id, row);
+  else await ctx.db.insert("manifestReceipts", row);
+}
+
 // Authenticated publisher readiness. Storage URLs stay in the server process.
+// With `runId`, also the run's readiness receipt once the installed current
+// snapshot carries it (null otherwise): the scope keys and how that snapshot
+// lists them, so the server need not download the snapshot.
 export const publisherStatus = query({
-  args: { slug: v.string() },
-  handler: async (ctx, { slug }) => {
+  args: { slug: v.string(), runId: v.optional(v.string()) },
+  handler: async (ctx, { slug, runId }) => {
     assertSiteSlug(slug);
     const site = await ctx.db.query("sites").withIndex("by_slug", q => q.eq("slug", slug)).first();
     if (!site || site.status !== "active") throw new Error("site not active");
     const revision = site.manifestRevision ?? 0;
     const snapshot = site.manifestSnapshot;
     const diagnostic = { snapshotRevision: snapshot?.revision ?? -1, queuedAt: site.manifestBuildQueuedAt ?? 0, activeWriter: (site.publishLockUntil ?? 0) > Date.now() };
-    if (!snapshot || snapshot.revision !== revision || snapshot.formatVersion !== MANIFEST_SNAPSHOT_VERSION) return { ...diagnostic, revision, snapshot: null };
+    if (!snapshot || snapshot.revision !== revision || snapshot.formatVersion !== MANIFEST_SNAPSHOT_VERSION) return { ...diagnostic, revision, snapshot: null, ...(runId ? { receipt: null } : {}) };
     const url = await ctx.storage.getUrl(snapshot.storageId);
-    return { ...diagnostic, revision, snapshot: url ? { url, hash: snapshot.hash } : null };
+    if (!runId) return { ...diagnostic, revision, snapshot: url ? { url, hash: snapshot.hash } : null };
+    const row = await ctx.db.query("manifestReceipts").withIndex("by_site", q => q.eq("siteId", site._id)).first();
+    const receipt = row?.runId === runId && row.receipt?.revision === revision && row.receipt.hash === snapshot.hash
+      ? { revision, hash: snapshot.hash, documents: row.documents, documentHashes: row.receipt.documents, assets: row.assets, assetHashes: row.receipt.assets } : null;
+    return { ...diagnostic, revision, snapshot: url ? { url, hash: snapshot.hash } : null, receipt };
   },
 });
 
