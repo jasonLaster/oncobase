@@ -2,7 +2,7 @@
 // content-addressed manifest. The builders live in manifestRootBuilder.ts
 // (default runtime, deltas) and manifestRootFullBuilder.ts (Node, full builds).
 import { v } from "convex/values";
-import { CHUNK_RULE, MANIFEST_ROOT_VERSION, sha256Hex24Sync, toPageRow, type PageRow } from "@oncobase/wiki-content/manifest-chunks";
+import { CHUNK_RULE, locate, MANIFEST_ROOT_VERSION, parseChunkBody, sha256Hex24Sync, toPageRow, type AssetRow, type ChunkEntry, type PageRow } from "@oncobase/wiki-content/manifest-chunks";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
@@ -59,6 +59,45 @@ export const chunks = query({
   handler: async (ctx, { siteSlug, hashes }) => {
     const { siteId } = await requireSite(ctx, siteSlug);
     return readChunks(ctx, siteId, hashes);
+  },
+});
+
+/** Most keys one `publisherRootEntries` call answers (the scoped publish caps). */
+const PUBLISHER_ROOT_KEYS = 2048;
+
+/**
+ * Publisher readiness without a receipt (retirements, a revision past the
+ * receipt): the hashes the installed root lists for these page slugs and
+ * `kind:path` asset keys. "" = listed without a hash, null = not listed (only
+ * PDFs are ever listed). Reads only the chunks that cover the keys. Null when
+ * `rootHash` is no longer the installed root, so the caller polls again.
+ */
+export const publisherRootEntries = query({
+  args: { siteSlug: v.string(), rootHash: v.string(), slugs: v.array(v.string()), assetKeys: v.array(v.string()) },
+  handler: async (ctx, { siteSlug, rootHash, slugs, assetKeys }) => {
+    if (slugs.length + assetKeys.length > PUBLISHER_ROOT_KEYS) throw new Error("Too many readiness keys");
+    const { site, siteId } = await requireSite(ctx, siteSlug);
+    if (!site || !siteId) return null;
+    const pointer = currentRootPointer(site);
+    if (!pointer || pointer.rootHash !== rootHash) return null;
+    const row = await ctx.db.get(pointer.rootId);
+    if (!row || row.siteId !== siteId || row.rootHash !== rootHash) return null;
+    const sections = parseRootSections(row.sections);
+    const pdfPaths = assetKeys.map(key => key.startsWith("pdf:") ? key.slice(4) : null);
+    const covering = (entries: ChunkEntry[], keys: Array<string | null>) => keys.map(key => key === null || !entries.length ? null : entries[locate(entries, key)]![1]);
+    const pageHashes = covering(sections.pages.entries as ChunkEntry[], slugs);
+    const assetHashes = covering(sections.assets.entries as ChunkEntry[], pdfPaths);
+    const wanted = [...new Set([...pageHashes, ...assetHashes].filter((hash): hash is string => hash !== null))];
+    const bodies = new Map<string, string>();
+    await Promise.all(wanted.map(async hash => { const chunk = await chunkByHash(ctx, siteId, hash); if (chunk) bodies.set(hash, chunk.body); }));
+    if (bodies.size !== wanted.length) return null;
+    const pages = new Map<string, string>(), pdfs = new Map<string, string>();
+    for (const hash of new Set(pageHashes)) if (hash) for (const r of parseChunkBody("pages", bodies.get(hash)!) as PageRow[]) pages.set(r[0], r[4] ?? "");
+    for (const hash of new Set(assetHashes)) if (hash) for (const r of parseChunkBody("assets", bodies.get(hash)!) as AssetRow[]) pdfs.set(r[1], r[2] ?? "");
+    return {
+      documents: slugs.map(slug => pages.get(slug) ?? null),
+      assets: pdfPaths.map(path => path === null ? null : pdfs.get(path) ?? null),
+    };
   },
 });
 

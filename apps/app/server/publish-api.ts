@@ -501,6 +501,24 @@ async function downloadedEntries(siteSlug: string, snapshot: { url: string; hash
   return { page: slug => pages.get(slug) ?? null, asset: key => assets.get(key) ?? null };
 }
 
+/** Format 3 fallback: the installed root's hashes for exactly the keys this
+ * readiness check asks about, read from the chunks that cover them. */
+async function rootEntries(client: ConvexHttpClient, siteSlug: string, rootHash: string, body: ReadinessScope): Promise<SnapshotEntries | null> {
+  const slugs = new Set(body.documents.map(doc => doc.slug));
+  const assetKeys = new Set(body.assets.map(assetKey));
+  for (const path of body.retired ?? []) {
+    const { slug, asset } = retirementKey(path);
+    if (slug !== undefined) slugs.add(slug);
+    if (asset) assetKeys.add(asset);
+  }
+  const slugList = [...slugs], keyList = [...assetKeys];
+  const result = await client.query(api.manifestChunks.publisherRootEntries, { siteSlug, rootHash, slugs: slugList, assetKeys: keyList });
+  if (!result) return null;
+  const pages = new Map(slugList.map((slug, i) => [slug, result.documents[i] ?? null]));
+  const assets = new Map(keyList.map((key, i) => [key, result.assets[i] ?? null]));
+  return { page: slug => pages.get(slug) ?? null, asset: key => assets.get(key) ?? null };
+}
+
 /** Public access to every in-scope asset, as the reader's asset routes see
  * it: one batched query per 128 assets, all in flight together (at most 8). */
 async function assetAccess(client: ConvexHttpClient, siteSlug: string, assets: ReadinessScope["assets"]) {
@@ -537,10 +555,15 @@ async function checkReader(client: ConvexHttpClient, siteSlug: string, body: Rea
       "manifest.active_writer": status.activeWriter ?? false, "reader.status_polls": polls,
       "reader.readiness": status.revision < body.minimumRevision ? "revision-behind" : !status.snapshot ? "snapshot-missing" : "checking-content" });
     if (status.revision < body.minimumRevision || !status.snapshot) return { ready: false, revision: status.revision };
-    const fromReceipt = receiptEntries((status as { receipt?: ReadinessReceipt | null }).receipt, status.revision, status.snapshot.hash, body);
-    const readiness = fromReceipt ? "receipt" as const : "download" as const;
+    const snapshot = status.snapshot;
+    const fromReceipt = receiptEntries((status as { receipt?: ReadinessReceipt | null }).receipt, status.revision, snapshot.hash, body);
+    // Format 3 sites have no snapshot file (`url` null): read the root's chunks.
+    const readiness = fromReceipt ? "receipt" as const : snapshot.url ? "download" as const : "root" as const;
     traceBackendAttributes({ "reader.source": readiness });
-    const entries = fromReceipt ?? await downloadedEntries(siteSlug, status.snapshot);
+    const entries = fromReceipt
+      ?? (snapshot.url ? await downloadedEntries(siteSlug, { url: snapshot.url, hash: snapshot.hash }) : await rootEntries(client, siteSlug, snapshot.hash, body));
+    // The root moved underneath (another install): not ready yet; the publisher polls again.
+    if (!entries) return { ready: false, revision: status.revision };
     let documentMismatches = body.documents.filter(doc => {
       const listed = entries.page(doc.slug);
       return doc.sensitive ? listed !== null : !listed || listed !== doc.hash;

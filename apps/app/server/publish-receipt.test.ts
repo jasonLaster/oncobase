@@ -15,7 +15,7 @@ const scope = { documents: ["pub", "secret", "never-written"], assets: ["pdf:a.p
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
 
-async function fixture() {
+async function fixture(manifestFormat?: 3) {
   const t = convexTest(schema, {
     "../documents.ts": () => import("../convex/documents"),
     "../sites.ts": () => import("../convex/sites"),
@@ -23,18 +23,21 @@ async function fixture() {
     "../manifestBuilder.ts": () => import("../convex/manifestBuilder"),
     "../manifestDeltaBuilder.ts": () => import("../convex/manifestDeltaBuilder"),
     "../manifestBuildEvents.ts": () => import("../convex/manifestBuildEvents"),
+    "../manifestChunks.ts": () => import("../convex/manifestChunks"),
+    "../manifestRootBuilder.ts": () => import("../convex/manifestRootBuilder"),
+    "../manifestRootFullBuilder.ts": () => import("../convex/manifestRootFullBuilder"),
     "../_generated/server.js": () => import("../convex/_generated/server"),
   }).withIdentity({ issuer: SERVICE_ISSUER, subject: SERVICE_SUBJECT, role: "backend-service" });
   const siteId = await t.run(ctx => ctx.db.insert("sites", {
     slug: siteSlug, name: siteSlug, status: "active", ownerEmail: "owner@example.test", domains: [],
     publishTokenHash: "sha256:" + createHash("sha256").update(siteSlug).digest("hex"),
-    config: { enableChat: false, enableComments: false, enableDownloads: false, passwordGate: false },
+    config: { enableChat: false, enableComments: false, enableDownloads: false, passwordGate: false, ...(manifestFormat ? { manifestFormat } : {}) },
     quotas: { monthlyOpenAITokens: 0, blobBytes: 0 }, createdAt: 1, updatedAt: 1, manifestRevision: 0,
   }));
   const site = () => t.run(ctx => ctx.db.get(siteId));
   // Finish under a held build lease, so the test runs each builder itself.
   const publish = async (runId: string, pubHash: string) => {
-    await t.run(ctx => ctx.db.patch(siteId, { manifestBuildQueuedAt: Date.now() }));
+    await t.run(ctx => ctx.db.patch(siteId, { manifestBuildQueuedAt: Date.now(), manifestRootBuildQueuedAt: Date.now() }));
     await t.mutation(api.sites.beginPublish, { slug: siteSlug, runId, scope });
     const doc = { siteSlug, runId, title: "T", content: "body", tags: [] };
     await t.mutation(api.documents.upsert, { ...doc, slug: "pub", contentHash: pubHash });
@@ -44,7 +47,7 @@ async function fixture() {
     await t.mutation(api.documents.upsertFileAsset, { ...asset, path: "img.png", contentHash: "h-img" });
     await t.mutation(api.documents.upsertFileAsset, { ...asset, path: "data.csv", contentHash: "h-csv" });
     const { revision } = await t.mutation(api.sites.finishPublish, { slug: siteSlug, runId });
-    await t.run(ctx => ctx.db.patch(siteId, { manifestBuildQueuedAt: undefined }));
+    await t.run(ctx => ctx.db.patch(siteId, { manifestBuildQueuedAt: undefined, manifestRootBuildQueuedAt: undefined }));
     return revision;
   };
   const status = async (body: object) => {
@@ -163,6 +166,40 @@ test("the first install at or past the finish answers; later revisions and retir
     await t.mutation(api.sites.beginPublish, { slug: siteSlug, runId: retiring, scope: { documents: [], assets: [], retire: { paths: ["old.md"], referenced: [] } } });
     await t.mutation(api.sites.finishPublish, { slug: siteSlug, runId: retiring });
     expect(await t.run(ctx => ctx.db.query("manifestReceipts").first())).toBeNull();
+  } finally {
+    await drainScheduled(t);
+  }
+});
+
+test("format 3: readiness reads the root's receipt, or the root's chunks, never a snapshot file", async () => {
+  // Prod 2026-12-16: on a format-3 site v2 snapshots stop, and publisherStatus
+  // reported only the v2 snapshot, so every publish timed out at verify.reader.
+  const { t, site, publish, status, downloads } = await fixture(3);
+  try {
+    const first = "scoped:55555555-5555-5555-5555-555555555555";
+    const revision = await publish(first, "h-pub");
+    expect(await status({ runId: first, minimumRevision: revision, ...expected("h-pub") })).toEqual({ ready: false, revision: 1 });
+
+    await t.action(internal.manifestRootFullBuilder.build, { siteSlug });
+    const current = await site();
+    expect(current!.manifestRoot?.revision).toBe(1);
+    expect(current!.manifestSnapshot).toBeUndefined();
+    const fromReceipt = await verdicts(status, first, revision, "h-pub");
+    expect(fromReceipt.ready).toMatchObject({ ready: true, readiness: "receipt", documentMismatches: 0, assetMismatches: 0 });
+    expect(fromReceipt.missingPage).toMatchObject({ ready: false, readiness: "receipt", documentMismatches: 1 });
+    expect(fromReceipt.wrongHash).toMatchObject({ ready: false, readiness: "receipt", documentMismatches: 1 });
+    expect(fromReceipt.sensitivePresent).toMatchObject({ ready: false, readiness: "receipt", documentMismatches: 1 });
+    expect(fromReceipt.assetMismatch).toMatchObject({ ready: false, readiness: "receipt", assetMismatches: 1 });
+
+    // Without a matching receipt the root's covering chunks give the same verdicts.
+    const fromRoot = await verdicts(body => status({ ...body, runId: undefined }), first, revision, "h-pub");
+    for (const [name, verdict] of Object.entries(fromRoot)) {
+      expect({ name, ...verdict }).toEqual({ name, ...(fromReceipt as any)[name], readiness: "root" });
+    }
+    // A retired page that is still listed is a mismatch; an unknown one is not.
+    expect(await status({ minimumRevision: revision, ...expected("h-pub"), retired: ["pub.md"] })).toMatchObject({ ready: false, readiness: "root", documentMismatches: 1 });
+    expect(await status({ minimumRevision: revision, ...expected("h-pub"), retired: ["gone.md"] })).toMatchObject({ ready: true, readiness: "root" });
+    expect(downloads.count).toBe(0);
   } finally {
     await drainScheduled(t);
   }

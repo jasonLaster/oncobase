@@ -461,6 +461,21 @@ export const publisherStatus = query({
     const site = await ctx.db.query("sites").withIndex("by_slug", q => q.eq("slug", slug)).first();
     if (!site || site.status !== "active") throw new Error("site not active");
     const revision = site.manifestRevision ?? 0;
+    if (manifestFormat(site) === 3) {
+      // Format 3 sites stop building v2 snapshots: readers see the installed
+      // root, so readiness is the root (its hash names what readers see) and
+      // the receipt installRoot wrote for it. `url` is null: there is no
+      // single file to download; the server reads the chunks it needs instead.
+      const pointer = currentRootPointer(site);
+      const diagnostic = { snapshotRevision: site.manifestRoot?.revision ?? -1, queuedAt: site.manifestRootBuildQueuedAt ?? 0, activeWriter: (site.publishLockUntil ?? 0) > Date.now(), format: 3 as const };
+      if (!pointer) return { ...diagnostic, revision, snapshot: null, ...(runId ? { receipt: null } : {}) };
+      const snapshot = { url: null, hash: pointer.rootHash };
+      if (!runId) return { ...diagnostic, revision, snapshot };
+      const row = await ctx.db.query("manifestReceipts").withIndex("by_site", q => q.eq("siteId", site._id)).first();
+      const receipt = row?.runId === runId && row.receipt?.revision === revision && row.receipt.hash === pointer.rootHash
+        ? { revision, hash: pointer.rootHash, documents: row.documents, documentHashes: row.receipt.documents, assets: row.assets, assetHashes: row.receipt.assets } : null;
+      return { ...diagnostic, revision, snapshot, receipt };
+    }
     const snapshot = site.manifestSnapshot;
     const diagnostic = { snapshotRevision: snapshot?.revision ?? -1, queuedAt: site.manifestBuildQueuedAt ?? 0, activeWriter: (site.publishLockUntil ?? 0) > Date.now() };
     if (!snapshot || snapshot.revision !== revision || snapshot.formatVersion !== MANIFEST_SNAPSHOT_VERSION) return { ...diagnostic, revision, snapshot: null, ...(runId ? { receipt: null } : {}) };
