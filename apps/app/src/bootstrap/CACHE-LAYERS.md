@@ -8,7 +8,7 @@ start with `packages/`.
 
 Versions come from `WIKI_READER_CACHE_GENERATIONS` in
 `packages/wiki-content/src/index.ts`: `WIKI_READER_CACHE_VERSION` (now
-`reader-v4`), `WIKI_PREVIOUS_READER_CACHE_VERSION` (`reader-v3`) and
+`reader-v5`), `WIKI_PREVIOUS_READER_CACHE_VERSION` (`reader-v4`) and
 `WIKI_READER_SCHEMA_VERSION`. Identity keys use `WIKI_SESSION_CACHE_VERSION`
 (`v1`). Bumping the reader generation retires every layer below except the
 HTTP cache, which needs no retirement.

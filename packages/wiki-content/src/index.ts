@@ -878,14 +878,16 @@ export function makeWikiStoreId({
   return `wiki-vite-${safeReaderCacheVersion}-${safeSiteSlug}-${scope}-${safeOrigin}-${safeCacheKey}`;
 }
 
-function assertObject(value: unknown, label: string): Record<string, unknown> {
+/** @internal Shared with ./manifest-root-client.ts. */
+export function assertObject(value: unknown, label: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error(`${label} must be an object`);
   }
   return value as Record<string, unknown>;
 }
 
-function asString(value: unknown, label: string): string {
+/** @internal Shared with ./manifest-root-client.ts. */
+export function asString(value: unknown, label: string): string {
   if (typeof value !== "string") throw new Error(`${label} must be a string`);
   return value;
 }
@@ -900,7 +902,8 @@ function asBoolean(value: unknown, label: string): boolean {
   return value;
 }
 
-function asNumber(value: unknown, label: string): number {
+/** @internal Shared with ./manifest-root-client.ts. */
+export function asNumber(value: unknown, label: string): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new Error(`${label} must be a finite number`);
   }
@@ -914,12 +917,14 @@ function asStringArray(value: unknown, label: string): string[] {
   return value;
 }
 
-function asScope(value: unknown): WikiScope {
+/** @internal Shared with ./manifest-root-client.ts. */
+export function asScope(value: unknown): WikiScope {
   if (value === "public" || value === "session") return value;
   throw new Error("scope must be public or session");
 }
 
-function parseManifestPage(value: unknown): WikiManifestPage {
+/** @internal Shared with ./manifest-root-client.ts. */
+export function parseManifestPage(value: unknown): WikiManifestPage {
   const object = assertObject(value, "manifest page");
   return {
     slug: asString(object.slug, "page.slug"),
@@ -932,7 +937,8 @@ function parseManifestPage(value: unknown): WikiManifestPage {
   };
 }
 
-function parseManifestAsset(value: unknown): WikiManifestAsset {
+/** @internal Shared with ./manifest-root-client.ts. */
+export function parseManifestAsset(value: unknown): WikiManifestAsset {
   const object = assertObject(value, "manifest asset");
   const kind = object.kind;
   if (kind !== "pdf" && kind !== "file") {
@@ -1065,7 +1071,8 @@ export function compactWikiManifest(manifest: WikiManifest) {
   };
 }
 
-function expandManifestRow(value: unknown, kind: "page" | "asset") {
+/** @internal Shared with ./manifest-root-client.ts. */
+export function expandManifestRow(value: unknown, kind: "page" | "asset") {
   if (!Array.isArray(value) || value.length !== (kind === "page" ? 7 : 4)) {
     throw new Error(`Invalid compact manifest ${kind}`);
   }
@@ -1076,75 +1083,6 @@ function expandManifestRow(value: unknown, kind: "page" | "asset") {
 
 /** The root wire version this client reads (= `MANIFEST_ROOT_VERSION` in manifest-chunks.ts; a test pins them together). */
 export const WIKI_MANIFEST_ROOT_VERSION = 1 as const;
-const MANIFEST_ROOT_SECTIONS = ["pages", "assets", "dirs"] as const;
-
-function parseChunkEntries(value: unknown, label: string): ChunkEntry[] {
-  if (!Array.isArray(value)) throw new Error(`${label} must be an array`);
-  return value.map((entry) => {
-    if (!Array.isArray(entry) || entry.length !== 4 || typeof entry[0] !== "string" || typeof entry[1] !== "string" || !entry[1] ||
-        !Number.isInteger(entry[2]) || entry[2] < 0 || !Number.isInteger(entry[3]) || entry[3] < 0) {
-      throw new Error(`${label} has an invalid chunk entry`);
-    }
-    return [entry[0], entry[1], entry[2], entry[3]] as ChunkEntry;
-  });
-}
-
-function parseOverlayPageRow(value: unknown): PageRow {
-  if (!Array.isArray(value) || (value.length !== 7 && value.length !== 8)) throw new Error("Invalid overlay page row");
-  parseManifestPage(expandManifestRow(value.slice(0, 7), "page"));
-  if (value.length === 8 && (typeof value[7] !== "string" || !value[7])) throw new Error("Invalid overlay page row");
-  return value as PageRow;
-}
-
-function parseOverlayAssetRow(value: unknown): WikiManifestOverlayAssetRow {
-  const asset = parseManifestAsset(expandManifestRow(value, "asset"));
-  return [asset.kind, asset.path, asset.contentHash, asset.size];
-}
-
-/**
- * Parse a `wireFormat: "root-v1"` manifest root. Throws on anything this
- * client cannot apply, including a depth-2 section (decision D1: reserved in
- * the format, not built yet), so the caller falls back to the legacy manifest.
- * Entry order and chunk bodies are checked by the sync, against the library.
- */
-export function parseManifestRoot(value: unknown): WikiManifestRoot {
-  const object = assertObject(value, "manifest root");
-  if (object.wireFormat !== "root-v1") throw new Error(`Unsupported manifest root wireFormat: ${String(object.wireFormat)}`);
-  if (object.rootVersion !== WIKI_MANIFEST_ROOT_VERSION) throw new Error(`Unsupported manifest rootVersion: ${String(object.rootVersion)}`);
-  const sectionsObject = assertObject(object.sections, "manifest root sections");
-  const sections = {} as Record<ManifestChunkSection, WikiManifestRootSection>;
-  for (const section of MANIFEST_ROOT_SECTIONS) {
-    const value = assertObject(sectionsObject[section], `manifest root section ${section}`);
-    if (value.depth !== 1) throw new Error(`Unsupported manifest root depth for ${section}: ${String(value.depth)}`);
-    sections[section] = { depth: 1, entries: parseChunkEntries(value.entries, `manifest root ${section}`) };
-  }
-  const scope = asScope(object.scope);
-  let overlay: WikiManifestRootOverlay | null = null;
-  if (object.overlay != null) {
-    const raw = assertObject(object.overlay, "manifest root overlay");
-    const hash = asString(raw.hash, "overlay.hash");
-    if (raw.unchanged === true) {
-      overlay = { hash, unchanged: true };
-    } else {
-      if (!Array.isArray(raw.pages) || !Array.isArray(raw.assets)) throw new Error("manifest root overlay must list pages and assets");
-      overlay = { hash, pages: raw.pages.map(parseOverlayPageRow), assets: raw.assets.map(parseOverlayAssetRow) };
-    }
-  }
-  if (scope === "public" && overlay) throw new Error("A public manifest root has no overlay");
-  const ruleId = asNumber(object.ruleId, "manifest root ruleId");
-  return {
-    wireFormat: "root-v1",
-    schemaVersion: asNumber(object.schemaVersion, "manifest root schemaVersion"),
-    siteSlug: asString(object.siteSlug, "manifest root siteSlug"),
-    scope,
-    manifestHash: asString(object.manifestHash, "manifest root manifestHash"),
-    generatedAt: asString(object.generatedAt, "manifest root generatedAt"),
-    rootVersion: WIKI_MANIFEST_ROOT_VERSION,
-    ruleId,
-    sections,
-    overlay,
-  };
-}
 
 export function parseWikiSessionIdentity(value: unknown): WikiSessionIdentity {
   const object = assertObject(value, "session identity");
@@ -1217,7 +1155,8 @@ export function parseWikiPageBatch(value: unknown): WikiPageBatch {
   };
 }
 
-function urlWithParams(baseUrl: string, pathname: string, params: Record<string, string>) {
+/** @internal Shared with ./manifest-root-client.ts. */
+export function urlWithParams(baseUrl: string, pathname: string, params: Record<string, string>) {
   const url =
     baseUrl.length > 0
       ? new URL(pathname, baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`)
@@ -1332,6 +1271,9 @@ async function fetchManifestValidation({
 }: ManifestValidationRequest & { acceptRoot?: boolean }): Promise<WikiManifestRootValidation> {
   const controller = new AbortController();
   const timeout = globalThis.setTimeout(() => controller.abort(), requestTimeoutMs);
+  // The root parser is lazy (off the first-paint graph); load it alongside the request.
+  const rootClient = acceptRoot ? import("./manifest-root-client.ts") : null;
+  rootClient?.catch(() => {});
   const known = knownWikiManifestToken(baseRequestUrl, manifestHash);
   const params = [
     ...(known ? [`known=${encodeURIComponent(known)}`] : []),
@@ -1366,7 +1308,7 @@ async function fetchManifestValidation({
     // root; anything else (an older server, a site on v2, a publish holding
     // the lease) is the legacy manifest, exactly as without `root=1`.
     const isRoot = acceptRoot && typeof value === "object" && value !== null && (value as { wireFormat?: unknown }).wireFormat === "root-v1";
-    const parsed = isRoot ? parseManifestRoot(value) : parseWikiManifest(value);
+    const parsed = isRoot ? (await rootClient!).parseManifestRoot(value) : parseWikiManifest(value);
     if (manifestHash) rememberWikiManifestToken(baseRequestUrl, manifestHash, null);
     rememberWikiManifestToken(baseRequestUrl, parsed.manifestHash, partial ? null : response.headers.get("x-wiki-known"));
     return "wireFormat" in parsed && parsed.wireFormat === "root-v1"
@@ -1380,25 +1322,6 @@ async function fetchManifestValidation({
   } finally {
     globalThis.clearTimeout(timeout);
   }
-}
-
-/** Run `tasks` with at most `limit` in flight; results in input order. */
-async function mapLimited<T, R>(items: readonly T[], limit: number, task: (item: T) => Promise<R>): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await task(items[index]!);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
-
-/** A chunk body as its exact bytes: a string, or rows a server re-serialized (JSON.stringify round-trips the canonical body). */
-function chunkBodyText(body: unknown) {
-  return typeof body === "string" ? body : JSON.stringify(body);
 }
 
 export function createWikiSessionClient({
@@ -1453,63 +1376,13 @@ export function createWikiContentClient({
      * `MANIFEST_CHUNK_PARALLEL` hashes use the immutable per-chunk URL, all in
      * parallel, so the HTTP cache answers repeats; more use the NDJSON batch
      * endpoint, `MANIFEST_CHUNK_BATCH` per request. A 404 or a `missing` line
-     * is `missing`; a body whose hash differs is `mismatch`. Other HTTP
-     * failures throw.
+     * is `missing`; a body whose hash differs is `mismatch`, and so is a 503
+     * (the server found the stored chunk corrupt). Other HTTP failures throw.
      */
     async fetchManifestChunks(hashes: readonly string[], { signal }: { signal?: AbortSignal } = {}): Promise<FetchManifestChunksResult> {
-      const unique = [...new Set(hashes)];
       // Loaded on first use, never in the reader's first-paint graph.
-      const { verifyChunkBody } = await import("./manifest-chunks.ts");
-      let requests = 0;
-      let bytes = 0;
-      const verified = async (hash: string, body: string): Promise<WikiManifestChunkResult> =>
-        await verifyChunkBody(hash, body) ? { hash, status: "ok", body, bytes: body.length } : { hash, status: "mismatch" };
-      const request = async (url: string, accept: string, requestCache: RequestCache) => {
-        const controller = new AbortController();
-        const timeout = globalThis.setTimeout(() => controller.abort(), requestTimeoutMs);
-        try {
-          requests++;
-          const response = await fetchFn(url, { cache: requestCache, credentials, headers: { Accept: accept },
-            signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal });
-          if (response.status === 404) return null;
-          if (!response.ok) throw new Error(`Wiki request failed: ${response.status} ${response.statusText}`);
-          const text = await response.text();
-          bytes += text.length;
-          return text;
-        } catch (error) {
-          if (controller.signal.aborted) throw new Error(`Wiki request timed out after ${requestTimeoutMs}ms`);
-          throw error;
-        } finally {
-          globalThis.clearTimeout(timeout);
-        }
-      };
-      let results: WikiManifestChunkResult[];
-      if (unique.length <= MANIFEST_CHUNK_PARALLEL) {
-        // The URL names one immutable body: let the HTTP cache answer it.
-        results = await mapLimited(unique, MANIFEST_CHUNK_PARALLEL, async hash => {
-          const text = await request(urlWithParams(baseUrl, `/api/wiki/manifest/chunk/${encodeURIComponent(hash)}`, {}), "application/json", "default");
-          return text === null ? { hash, status: "missing" as const } : verified(hash, text);
-        });
-      } else {
-        const groups: string[][] = [];
-        for (let start = 0; start < unique.length; start += MANIFEST_CHUNK_BATCH) groups.push(unique.slice(start, start + MANIFEST_CHUNK_BATCH));
-        const answered = new Map<string, string | null>();
-        await mapLimited(groups, 4, async group => {
-          const text = await request(urlWithParams(baseUrl, "/api/wiki/manifest/chunks", { ids: group.join(",") }), "application/x-ndjson, application/json", "default");
-          for (const line of (text ?? "").split("\n")) {
-            if (!line.trim()) continue;
-            const item = assertObject(JSON.parse(line), "manifest chunk line");
-            const hash = asString(item.hash, "manifest chunk hash");
-            if (!group.includes(hash)) continue;
-            answered.set(hash, item.missing === true || item.body == null ? null : chunkBodyText(item.body));
-          }
-        });
-        results = await Promise.all(unique.map(async hash => {
-          const body = answered.get(hash);
-          return body == null ? { hash, status: "missing" as const } : verified(hash, body);
-        }));
-      }
-      return { chunks: results, requests, bytes };
+      const { fetchManifestChunks } = await import("./manifest-root-client.ts");
+      return fetchManifestChunks({ fetchFn, baseUrl, credentials, requestTimeoutMs }, hashes, signal);
     },
     async fetchPages({ cursor, limit, slugs, versions, signal, onProgress }: FetchPagesOptions = {}) {
       const params: Record<string, string> = { scope };

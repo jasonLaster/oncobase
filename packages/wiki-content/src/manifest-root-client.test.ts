@@ -2,9 +2,9 @@ import { describe, expect, test } from "bun:test";
 import {
   createWikiContentClient,
   MANIFEST_CHUNK_BATCH,
-  parseManifestRoot,
   WIKI_MANIFEST_ROOT_VERSION,
 } from "./index.ts";
+import { parseManifestRoot } from "./manifest-root-client.ts";
 import { chunkRun, entryOf, MANIFEST_ROOT_VERSION, rootOf, type PageRow } from "./manifest-chunks.ts";
 
 // Synthetic rows only (public repository).
@@ -73,13 +73,15 @@ describe("manifest root client", () => {
       requests.push({ url, cache: init.cache });
       const hash = decodeURIComponent(url.split("/").at(-1)!);
       if (hash === "tampered") return new Response("[]");
+      if (hash === "corrupt") return new Response("", { status: 503 });
       const body = bodies.get(hash);
       return body ? new Response(body) : new Response("not found", { status: 404 });
     }) as unknown as typeof fetch });
-    const { chunks: results, requests: count } = await client.fetchManifestChunks([chunks[0]!.hash, "unknown", "tampered"]);
-    expect(results.map(result => result.status)).toEqual(["ok", "missing", "mismatch"]);
+    const { chunks: results, requests: count } = await client.fetchManifestChunks([chunks[0]!.hash, "unknown", "tampered", "corrupt"]);
+    // 503: the server found its stored chunk corrupt; treated as a verification failure.
+    expect(results.map(result => result.status)).toEqual(["ok", "missing", "mismatch", "mismatch"]);
     expect(results[0]).toEqual(expect.objectContaining({ body: chunks[0]!.body }));
-    expect(count).toBe(3);
+    expect(count).toBe(4);
     expect(requests.every(request => request.url.startsWith("/api/wiki/manifest/chunk/") && request.cache === "default")).toBe(true);
   });
 
@@ -103,8 +105,8 @@ describe("manifest root client", () => {
     expect(result.chunks[3]).toEqual({ hash: many[3]!.hash, status: "missing" });
   });
 
-  test("a failing chunk request throws (only 404 means missing)", async () => {
-    const client = createWikiContentClient({ fetch: (async () => new Response("", { status: 503 })) as unknown as typeof fetch });
-    await expect(client.fetchManifestChunks(["a"])).rejects.toThrow("503");
+  test("a failing chunk request throws (404 is missing, 503 is a mismatch)", async () => {
+    const client = createWikiContentClient({ fetch: (async () => new Response("", { status: 500 })) as unknown as typeof fetch });
+    await expect(client.fetchManifestChunks(["a"])).rejects.toThrow("500");
   });
 });

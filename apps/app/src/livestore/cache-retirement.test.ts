@@ -22,7 +22,7 @@ const state: SiteStateRow = {
   lastSyncAt: 1,
   lastValidatedAt: 1,
   manifestSize: 10,
-  schemaVersion: 4,
+  schemaVersion: 5,
 };
 const page: PageContentRow = {
   slug: "index",
@@ -107,7 +107,7 @@ describe("reader cache retirement", () => {
     ).toBe(true);
   });
 
-  test("removes only the matching reader-v3 namespace", async () => {
+  test("removes only the matching N-1 (reader-v4) namespace", async () => {
     const prefix = previousReaderStoreDirectoryPrefix({
       identity,
       origin: "https://wiki.example",
@@ -116,7 +116,7 @@ describe("reader cache retirement", () => {
     const matching = `${prefix}4`;
     const names = [
       matching,
-      `${prefix.replace("reader-v3", "reader-v4")}4`,
+      `${prefix.replace("reader-v4", "reader-v5")}4`,
       `${prefix.replace("-public-", "-session-")}4`,
       "unrelated",
     ];
