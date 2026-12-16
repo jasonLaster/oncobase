@@ -1,6 +1,36 @@
 import { buildCompactTreeFromManifest } from "./manifest-tree.ts";
 import { PAGE_ASSET_CANDIDATE_LIMIT, pageImageCandidatePaths } from "./page-assets.ts";
 import type { ManifestSnapshotCache } from "./manifest-snapshot-cache.ts";
+import {
+  CHUNK_RULE,
+  MANIFEST_ROOT_VERSION,
+  MANIFEST_SECTIONS,
+  assetFromRow,
+  assetVersionsFromPageRows,
+  chunkAll,
+  compareKeys,
+  dirRowsFor,
+  entryOf,
+  locate,
+  pageFromRow,
+  pageRowsFromManifest,
+  parseChunkBody,
+  rootOf,
+  rowKey,
+  sha256Hex24Sync,
+  sortRows,
+  toAssetRow,
+  toPageRow,
+  verifyManifestRoot,
+  type AnyRow,
+  type AssetRow,
+  type ChunkEntry,
+  type DirRow,
+  type ManifestRoot,
+  type ManifestRootSection,
+  type PageRow,
+  type Section,
+} from "./manifest-chunks.ts";
 export {
   createManifestSnapshotCache,
   type ManifestSnapshotCache,
@@ -296,7 +326,7 @@ export type WikiApiContext = {
   manifestArtifacts?: ManifestArtifactStore;
   decorateHeaders?: (headers: HeadersInit) => HeadersInit;
   logger?: Pick<Console, "error" | "warn">;
-  onManifestFallback?: (reason: "snapshot-unavailable" | "snapshot-invalid" | "private-query" | "snapshot-changed" | "overlay-unavailable" | "overlay-changed") => void;
+  onManifestFallback?: (reason: WikiManifestFallbackReason) => void;
   /** Totals for one signed-in overlay read: how many calls and rows it took. */
   onManifestOverlay?: (stats: WikiOverlayStats) => void;
   onManifestPhase?: (phase: "read" | "overlay" | "assets" | "filter" | "tree" | "hash" | "serialize" | "snapshot-encode" | "snapshot-derive", durationMs: number) => void;
@@ -306,13 +336,55 @@ export type WikiApiContext = {
   // callers whose live gateway applies the same filters; the equivalence is
   // pinned by apps/app/server/education-manifest.test.ts.
   publicSubset?: WikiPublicSubset;
+  /**
+   * v3 (W1): the site's installed chunked root (`manifestChunks.currentRoot`),
+   * or null when the site is not on format 3, a publisher holds it, or its
+   * build is behind (D7). Null, a failure or an unverifiable root uses the v2
+   * snapshot path below, exactly as before. Requires `getManifestChunks`.
+   */
+  getManifestRoot?: () => Promise<WikiManifestRootRecord | null>;
+  /** v3: this site's chunks by hash, in input order, at most
+   * `MANIFEST_CHUNK_BATCH_LIMIT` per call; null = unknown for this site. */
+  getManifestChunks?: (hashes: string[]) => Promise<Array<WikiManifestChunkRecord | null>>;
+  /** v3 server spans (design §7.2): counts, bytes and enums only. */
+  onManifestSpan?: (name: WikiManifestSpan, durationMs: number, attributes: Record<string, string | number | boolean>) => void;
 };
+
+export type WikiManifestFallbackReason = "snapshot-unavailable" | "snapshot-invalid" | "private-query" | "snapshot-changed" |
+  "overlay-unavailable" | "overlay-changed" |
+  // v3: the root could not be read, did not verify, its chunks could not be
+  // loaded or verified, or a session overlay disagreed with the public base.
+  "root-unavailable" | "root-invalid" | "chunks-unavailable" | "root-overlay-mismatch";
 
 export type WikiPublicSubset = {
   name: string;
   includePage(page: { slug: string; sensitive?: boolean }): boolean;
   includeAsset(asset: { kind: string; path: string }): boolean;
+  /**
+   * Optional, v3 only: key prefixes (exact, case-sensitive) that every page
+   * slug and asset path the subset can include starts with. Only chunks
+   * overlapping them are loaded. Omit it unless the filters guarantee it.
+   */
+  prefixes?: readonly string[];
 };
+
+/** `manifestChunks.currentRoot(...).root`: the installed root for the site's current revision. */
+export type WikiManifestRootRecord = {
+  revision: number;
+  rootHash: string;
+  rootVersion: number;
+  ruleId: number;
+  schemaVersion: number;
+  /** JSON of `Record<Section, { depth, entries }>`. */
+  sections: string;
+  /** Milliseconds since the epoch. */
+  generatedAt: number;
+};
+
+/** One `manifestChunks.chunks` result. */
+export type WikiManifestChunkRecord = { hash: string; section: string; body: string };
+
+export type WikiManifestSpan = "root" | "chunk" | "base-assemble";
 
 function requestedScope(request: Request): WikiScope {
   const scope = new URL(request.url).searchParams.get("scope");
@@ -478,7 +550,7 @@ function unavailablePageFromContent(page: PageWithContent): WikiUnavailablePage 
   };
 }
 
-type ManifestSource = "snapshot-overlay" | "manifest" | "content-fallback" | "bounded-content-fallback";
+type ManifestSource = "snapshot-overlay" | "chunks-overlay" | "manifest" | "content-fallback" | "bounded-content-fallback";
 
 async function requireSessionIfNeeded(
   request: Request,
@@ -724,21 +796,44 @@ function reportFallback(context: WikiApiContext, reason: Parameters<NonNullable<
 
 type OverlayManifest = { pages: ManifestPages; assets: WikiManifestAsset[]; fence: WikiManifestState };
 
+/** Everything one fenced overlay read returned, before any public base is loaded. */
+type OverlayRead = {
+  fence: WikiManifestState;
+  overlay: WikiManifestPage[];
+  /** Visible PDFs, public and sensitive. */
+  assets: WikiManifestAsset[];
+  files: WikiManifestAsset[];
+  filesSupported: boolean;
+  /** The public base the fence names: a v2 snapshot or a v3 root. */
+  base: { kind: "snapshot"; snapshot: PublicSnapshot } | { kind: "root"; root: VerifiedRoot };
+};
+
+type OverlayResult = { kind: "legacy"; manifest: OverlayManifest } | { kind: "root"; read: OverlayRead; root: VerifiedRoot };
+
 // The signed-in manifest from one transaction per page of private rows: the
 // verified public base plus this user's allowed sensitive pages and visible
 // assets, all read at one fence. Any inconsistency (a fence that moves between
 // pages, a publisher, no current snapshot, an older backend) returns null and
 // the caller uses the older paths, which re-read everything.
-async function overlayManifest(context: WikiApiContext, user: WikiApiSessionUser): Promise<OverlayManifest | null> {
+//
+// v3: when the fence names the site's current root (`snapshotHash` is the
+// root hash on format-3 sites) the base is that root. A `root=1` request then
+// gets the root and the overlay rows inline (`kind: "root"`); anything else
+// gets the legacy manifest assembled from the root's chunks.
+async function overlayManifest(context: WikiApiContext, user: WikiApiSessionUser, rootForm = false): Promise<OverlayResult | null> {
   const list = context.access?.listSessionManifestOverlay;
   if (!list) return null;
+  // The root read overlaps the first overlay call; it never throws.
+  const rootRead = currentRoot(context);
   // Load the verified public base while the overlay pages through Convex
   // instead of after it: on a fresh instance that is ~0.6 s of storage read,
   // parse and hash. The first overlay call names the same snapshot hash in
   // the common case, and the per-instance cache shares the in-flight load
   // (a failed load is evicted, so the awaited read below simply retries).
-  if (context.manifestSnapshotCache && context.getManifestSnapshot) {
-    void context.getManifestSnapshot().then(snapshot => snapshot ? loadVerifiedBase(context, snapshot) : undefined).catch(() => undefined);
+  if (context.manifestSnapshotCache) {
+    void rootRead.then((root): Promise<unknown> | undefined => root
+      ? rootForm ? loadSectionRows(context, chunkLoader(context), "assets", root.root.sections.assets.entries) : loadChunkBase(context, root)
+      : context.getManifestSnapshot?.().then(snapshot => snapshot ? loadVerifiedBase(context, snapshot) : undefined)).catch(() => undefined);
   }
   const first = await list(user, { pages: null, assets: null, files: null, numItems: MANIFEST_PAGE_SIZE, includeSnapshot: true });
   if (!first) { reportFallback(context, "overlay-unavailable"); return null; }
@@ -754,7 +849,10 @@ async function overlayManifest(context: WikiApiContext, user: WikiApiSessionUser
     }
   };
   tally(first);
-  if (fence.publishing || !fence.snapshotHash || !first.snapshot || first.snapshot.hash !== fence.snapshotHash) {
+  const root = await rootRead;
+  const base: OverlayRead["base"] | null = root && fence.snapshotHash === root.root.rootHash ? { kind: "root", root }
+    : first.snapshot && first.snapshot.hash === fence.snapshotHash ? { kind: "snapshot", snapshot: first.snapshot } : null;
+  if (fence.publishing || !fence.snapshotHash || !base) {
     reportFallback(context, "snapshot-unavailable");
     return null;
   }
@@ -795,12 +893,21 @@ async function overlayManifest(context: WikiApiContext, user: WikiApiSessionUser
     }
   }
   try { context.onManifestOverlay?.(stats); } catch { /* Telemetry cannot break the manifest. */ }
-  const { raw } = await loadVerifiedBase(context, first.snapshot);
+  const read: OverlayRead = { fence, overlay, assets, files, filesSupported, base };
+  if (rootForm && base.kind === "root") return { kind: "root", read, root: base.root };
+  return { kind: "legacy", manifest: await legacyOverlayManifest(context, read) };
+}
+
+/** Today's signed-in manifest from one overlay read: the public base (v2
+ * snapshot or v3 chunks) plus the user's rows. */
+async function legacyOverlayManifest(context: WikiApiContext, read: OverlayRead): Promise<OverlayManifest> {
+  const { fence, overlay, assets, files, filesSupported, base } = read;
+  const raw = base.kind === "root" ? await loadChunkBase(context, base.root) : (await loadVerifiedBase(context, base.snapshot)).raw;
   const pages = [...raw.pages, ...overlay];
   if (new Set(pages.map(page => page.slug)).size !== pages.length) throw new Error("Manifest membership changed");
   pages.sort((a, b) => a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0);
   return {
-    pages: { pages, source: "snapshot-overlay", base: { hash: fence.snapshotHash, overlay }, assetVersions: raw.assetVersions },
+    pages: { pages, source: base.kind === "root" ? "chunks-overlay" : "snapshot-overlay", base: { hash: fence.snapshotHash!, overlay }, assetVersions: raw.assetVersions },
     assets: filesSupported
       ? [...assets, ...raw.assets.filter(asset => asset.kind === "file"), ...files.filter(asset => isManifestFileAssetPath(asset.path))]
       : assets,
@@ -1064,6 +1171,8 @@ export function cancellableContext(context: WikiApiContext, signal: AbortSignal)
     documents: wrap(context.documents),
     ...(context.access ? { access: wrap(context.access) } : {}),
     ...(context.getManifestSnapshot ? { getManifestSnapshot: guard(context.getManifestSnapshot) } : {}),
+    ...(context.getManifestRoot ? { getManifestRoot: guard(context.getManifestRoot) } : {}),
+    ...(context.getManifestChunks ? { getManifestChunks: guard(context.getManifestChunks) } : {}),
   };
 }
 
@@ -1173,6 +1282,28 @@ export async function createWikiManifestResponse(
   const phase = (name: Parameters<NonNullable<WikiApiContext["onManifestPhase"]>>[0], started: number) => {
     try { context.onManifestPhase?.(name, performance.now() - started); } catch { /* Profiling cannot fail readers. */ }
   };
+  // `root=1`: a v3-capable client. Without a current root the answer is the
+  // legacy manifest, exactly as an older server would give it.
+  const rootForm = url.searchParams.get("root") === "1";
+  if (scope === "public") {
+    const root = await currentRoot(context);
+    if (root) {
+      try {
+        const token = publicKnownToken(context.siteSlug, root.root.rootHash, context.publicSubset?.name ?? null);
+        if (known === token) return knownUnchangedResponse(context, scope, token);
+        if (known) knownResult = "mismatch";
+        if (context.publicSubset) {
+          return withKnownHeaders(await subsetManifestResponse(request, context, chunkSubsetBase(context, root, context.publicSubset), context.publicSubset, phase, { have, token }), token, knownResult);
+        }
+        if (rootForm) return await publicRootResponse(request, context, root, { have, token, knownResult });
+        return withKnownHeaders(await chunkManifestResponse(request, context, root, phase, { have, token }), token, knownResult);
+      } catch {
+        // Unverifiable or missing chunks: the v2 snapshot, then the live path.
+        reportFallback(context, "chunks-unavailable");
+        knownResult = known ? "unavailable" : null;
+      }
+    }
+  }
   if (scope === "public" && context.getManifestSnapshot) {
     try {
       const snapshot = await context.getManifestSnapshot();
@@ -1181,7 +1312,7 @@ export async function createWikiManifestResponse(
       if (token && known) knownResult = "mismatch";
       if (snapshot && context.publicSubset) {
         // Any doubt (unverifiable snapshot, parse failure) throws to the live path.
-        return withKnownHeaders(await subsetManifestResponse(request, context, snapshot, context.publicSubset, phase, { have, token }), token, knownResult);
+        return withKnownHeaders(await subsetManifestResponse(request, context, snapshotSubsetBase(context, snapshot), context.publicSubset, phase, { have, token }), token, knownResult);
       }
       if (snapshot) {
         const headers = representationHeaders(decorate(context, { ...cacheHeaders(scope, snapshot.hash), "Content-Type": "application/json", "X-Wiki-Manifest-Source": "snapshot",
@@ -1227,8 +1358,17 @@ export async function createWikiManifestResponse(
   if (includeSensitive && sessionUser && context.access?.listSessionManifestOverlay) {
     const started = performance.now();
     try {
-      overlay = await withTimeout((signal) => overlayManifest(cancellableContext(context, signal), sessionUser),
+      const result = await withTimeout((signal) => overlayManifest(cancellableContext(context, signal), sessionUser, rootForm),
         MANIFEST_TIMEOUT_MS, "Wiki session overlay");
+      if (result?.kind === "root") {
+        const token = sessionKnownToken(context.siteSlug, sessionUser._id, result.read.fence);
+        const response = await sessionRootResponse(request, context, result.root, result.read, { have, token, knownResult });
+        if (response) { phase("overlay", started); return response; }
+        // The overlay disagreed with the public base: the legacy manifest.
+        overlay = await legacyOverlayManifest(context, result.read);
+      } else {
+        overlay = result?.manifest ?? null;
+      }
     } catch {
       reportFallback(context, "private-query");
     }
@@ -1280,7 +1420,7 @@ export async function createWikiManifestResponse(
   phase("read", readStarted);
   const { source } = pageResult;
   let pages = pageResult.pages;
-  if (source !== "snapshot-overlay") {
+  if (source !== "snapshot-overlay" && source !== "chunks-overlay") {
     const filterStarted = performance.now();
     pages = await filterReadablePages(context, sessionUser, pageResult.pages);
     phase("filter", filterStarted);
@@ -1388,17 +1528,29 @@ async function serveDerivedManifest(request: Request, context: WikiApiContext, o
   return encodedResponse(encoded, headers);
 }
 
-// A public subset (education) filtered out of the verified public snapshot and
+/** A verified public base, from a v2 snapshot or a v3 root's chunks. */
+type PublicBase = Pick<WikiManifest, "pages" | "assets" | "assetVersions" | "generatedAt">;
+type SubsetBase = { hash: string; source: "snapshot" | "chunks"; load: () => Promise<PublicBase> };
+
+function snapshotSubsetBase(context: WikiApiContext, snapshot: PublicSnapshot): SubsetBase {
+  return { hash: snapshot.hash, source: "snapshot", load: async () => (await loadVerifiedBase(context, snapshot)).raw };
+}
+
+function chunkSubsetBase(context: WikiApiContext, root: VerifiedRoot, subset: WikiPublicSubset): SubsetBase {
+  return { hash: root.root.rootHash, source: "chunks", load: () => loadChunkBase(context, root, subset.prefixes) };
+}
+
+// A public subset (education) filtered out of the verified public base and
 // rebuilt/hashed the way the live path does, so its validator is identical.
 async function subsetManifestResponse(
   request: Request,
   context: WikiApiContext,
-  snapshot: PublicSnapshot,
+  base: SubsetBase,
   subset: WikiPublicSubset,
   phase: (name: "snapshot-derive" | "serialize", started: number) => void,
   known: { have: string | null; token: string | null } = { have: null, token: null },
 ) {
-  const { raw } = await loadVerifiedBase(context, snapshot);
+  const raw = await base.load();
   const derive = () => {
     const started = performance.now();
     const pages = raw.pages.filter(page => subset.includePage(page));
@@ -1410,8 +1562,463 @@ async function subsetManifestResponse(
     phase("snapshot-derive", started);
     return manifest;
   };
-  return serveDerivedManifest(request, context, { scope: "public", source: `snapshot-${subset.name}`, partial: false, derive,
-    key: context.manifestSnapshotCache ? `${context.siteSlug}:${snapshot.hash}:${subset.name}` : null, phase, ...known });
+  return serveDerivedManifest(request, context, { scope: "public", source: `${base.source}-${subset.name}`, partial: false, derive,
+    key: context.manifestSnapshotCache ? `${context.siteSlug}:${base.hash}:${subset.name}` : null, phase, ...known });
+}
+
+// --- v3: the chunked manifest (W1) ------------------------------------------
+//
+// A format-3 site's public manifest is a small root plus immutable,
+// content-addressed chunks (./manifest-chunks.ts). Readers that send
+// `root=1` get the root and fetch the chunks they lack from
+// `/api/wiki/manifest/chunk/<hash>`; everyone else gets the legacy manifest,
+// assembled here from verified chunks. Every chunk is checked against its hash
+// and its root entry before anything trusts it, and the root against its own
+// hash, which binds the site. Anything that fails verification falls back to
+// the v2 snapshot path and then the live path, as a bad v2 snapshot does.
+
+/** The most hashes one `getManifestChunks` call and one batch request may name. */
+export const MANIFEST_CHUNK_BATCH_LIMIT = 32;
+const CHUNK_FETCH_CONCURRENCY = 4;
+const CHUNK_HASH = /^[0-9a-f]{24}$/;
+
+type VerifiedRoot = { root: ManifestRoot; revision: number; generatedAt: string };
+
+function reportSpan(context: WikiApiContext, name: WikiManifestSpan, started: number, attributes: Record<string, string | number | boolean>) {
+  try { context.onManifestSpan?.(name, performance.now() - started, attributes); } catch { /* Telemetry cannot fail readers. */ }
+}
+
+function isChunkEntry(value: unknown): value is ChunkEntry {
+  return Array.isArray(value) && value.length === 4 && typeof value[0] === "string" && typeof value[1] === "string" &&
+    CHUNK_HASH.test(value[1]) && Number.isInteger(value[2]) && (value[2] as number) > 0 && Number.isInteger(value[3]) && (value[3] as number) > 0;
+}
+
+function verifyRoot(context: WikiApiContext, record: WikiManifestRootRecord): VerifiedRoot {
+  const fail = () => { throw new Error("Invalid manifest root"); };
+  if (record.rootVersion !== MANIFEST_ROOT_VERSION || record.ruleId !== CHUNK_RULE.id ||
+      record.schemaVersion !== WIKI_MANIFEST_SCHEMA_VERSION || typeof record.sections !== "string" ||
+      !Number.isFinite(record.generatedAt)) fail();
+  const parsed = JSON.parse(record.sections) as Record<string, { depth?: unknown; entries?: unknown } | undefined>;
+  const sections = {} as Record<Section, ManifestRootSection>;
+  for (const section of MANIFEST_SECTIONS) {
+    const value = parsed?.[section];
+    // Depth 2 (index chunks) is reserved; this server reads depth 1 only (D1).
+    if (!value || value.depth !== 1 || !Array.isArray(value.entries) || !value.entries.every(isChunkEntry)) fail();
+    const entries = value!.entries as ChunkEntry[];
+    for (let i = 1; i < entries.length; i++) if (compareKeys(entries[i - 1]![0], entries[i]![0]) >= 0) fail();
+    sections[section] = { depth: 1, entries };
+  }
+  // The root hash covers the site slug and scope, so a root for another site
+  // (or a tampered one) never verifies here.
+  const root: ManifestRoot = { rootVersion: MANIFEST_ROOT_VERSION, ruleId: CHUNK_RULE.id, schemaVersion: record.schemaVersion,
+    siteSlug: context.siteSlug, scope: "public", sections, rootHash: record.rootHash };
+  if (!verifyManifestRoot(root)) fail();
+  return { root, revision: record.revision, generatedAt: new Date(record.generatedAt).toISOString() };
+}
+
+/** The verified current root, or null for the v2 path. Never throws. */
+async function currentRoot(context: WikiApiContext): Promise<VerifiedRoot | null> {
+  if (!context.getManifestRoot || !context.getManifestChunks) return null;
+  let record: WikiManifestRootRecord | null;
+  try {
+    record = await context.getManifestRoot();
+  } catch {
+    reportFallback(context, "root-unavailable");
+    return null;
+  }
+  if (!record) return null;
+  try {
+    return verifyRoot(context, record);
+  } catch {
+    reportFallback(context, "root-invalid");
+    return null;
+  }
+}
+
+type LoadedChunk = { section: string; body: string; rows: AnyRow[] | ChunkEntry[] };
+
+class MissingChunkError extends Error {}
+
+/** A stored chunk checked against its hash, parsed, ordered, and (pages) public only. */
+function verifyChunk(hash: string, record: WikiManifestChunkRecord): LoadedChunk {
+  const fail = (): never => { throw new Error("Invalid manifest chunk"); };
+  if (!record || record.hash !== hash || typeof record.body !== "string" || sha256Hex24Sync(record.body) !== hash) fail();
+  const section = record.section;
+  if (section === "index") {
+    const rows = JSON.parse(record.body) as unknown;
+    if (!Array.isArray(rows) || !rows.every(isChunkEntry)) fail();
+    return { section, body: record.body, rows: rows as ChunkEntry[] };
+  }
+  if (!(MANIFEST_SECTIONS as readonly string[]).includes(section)) fail();
+  const rows = parseChunkBody(section as Section, record.body);
+  if (rows.length === 0) fail();
+  for (let i = 1; i < rows.length; i++) {
+    if (compareKeys(rowKey(section as Section, rows[i - 1]!), rowKey(section as Section, rows[i]!)) >= 0) fail();
+  }
+  // Chunks are public-scope rows only; a sensitive page here is a builder bug.
+  if (section === "pages" && (rows as PageRow[]).some(row => row[5] !== false)) fail();
+  return { section, body: record.body, rows };
+}
+
+type ChunkLoader = {
+  /** The verified chunk, or null when this site has no chunk with that hash. */
+  load(hash: string): Promise<LoadedChunk | null>;
+  readonly stats: { requested: number; backend: number; missing: number };
+};
+
+/**
+ * Loads chunks through the per-instance cache (kind `chunk`, keyed by site and
+ * hash). Misses requested in the same tick share backend calls of up to
+ * `MANIFEST_CHUNK_BATCH_LIMIT` hashes, at most `CHUNK_FETCH_CONCURRENCY` at once.
+ */
+function chunkLoader(context: WikiApiContext): ChunkLoader {
+  const stats = { requested: 0, backend: 0, missing: 0 };
+  let queue: Array<{ hash: string; resolve: (record: WikiManifestChunkRecord | null) => void; reject: (error: unknown) => void }> = [];
+  const flush = async () => {
+    const batch = queue;
+    queue = [];
+    const groups: Array<typeof batch> = [];
+    for (let i = 0; i < batch.length; i += MANIFEST_CHUNK_BATCH_LIMIT) groups.push(batch.slice(i, i + MANIFEST_CHUNK_BATCH_LIMIT));
+    await mapWithConcurrency(groups, CHUNK_FETCH_CONCURRENCY, async (group) => {
+      try {
+        const records = await context.getManifestChunks!(group.map(item => item.hash));
+        if (!Array.isArray(records) || records.length !== group.length) throw new Error("Invalid chunk batch");
+        group.forEach((item, index) => item.resolve(records[index] ?? null));
+      } catch (error) {
+        for (const item of group) item.reject(error);
+      }
+    });
+  };
+  const fetchRecord = (hash: string) => new Promise<WikiManifestChunkRecord | null>((resolve, reject) => {
+    if (queue.length === 0) queueMicrotask(() => void flush());
+    queue.push({ hash, resolve, reject });
+  });
+  const read = async (hash: string) => {
+    stats.backend++;
+    const record = await fetchRecord(hash);
+    // Unknown now does not mean unknown later: never cache a miss.
+    if (!record) throw new MissingChunkError("Unknown manifest chunk");
+    return verifyChunk(hash, record);
+  };
+  return {
+    stats,
+    async load(hash) {
+      stats.requested++;
+      if (!context.getManifestChunks || !CHUNK_HASH.test(hash)) { stats.missing++; return null; }
+      try {
+        return context.manifestSnapshotCache
+          ? await context.manifestSnapshotCache.get("chunk", `${context.siteSlug}:${hash}`, () => read(hash), chunk => chunk.body.length * 4)
+          : await read(hash);
+      } catch (error) {
+        if (error instanceof MissingChunkError) { stats.missing++; return null; }
+        throw error;
+      }
+    },
+  };
+}
+
+type SectionRowOf<S extends Section> = S extends "pages" ? PageRow : S extends "assets" ? AssetRow : DirRow;
+
+/** The rows of `entries` (a slice of one section of a verified root), each
+ * chunk checked against its entry: section, count, first key, and that its
+ * keys stay below the next entry's start. */
+async function loadSectionRows<S extends Section>(context: WikiApiContext, loader: ChunkLoader, section: S, entries: readonly ChunkEntry[],
+  next: (index: number) => string | undefined = index => entries[index + 1]?.[0]): Promise<Array<SectionRowOf<S>>> {
+  const chunks = await Promise.all(entries.map(entry => loader.load(entry[1])));
+  const rows: Array<SectionRowOf<S>> = [];
+  chunks.forEach((chunk, index) => {
+    if (!chunk) throw new MissingChunkError("Unknown manifest chunk");
+    const entry = entries[index]!;
+    const chunkRows = chunk.rows as Array<SectionRowOf<S>>;
+    const limit = next(index);
+    if (chunk.section !== section || chunkRows.length !== entry[2] || rowKey(section, chunkRows[0]!) !== entry[0] ||
+        (limit !== undefined && compareKeys(rowKey(section, chunkRows[chunkRows.length - 1]!), limit) >= 0)) {
+      throw new Error("Manifest chunk does not match its root entry");
+    }
+    for (const row of chunkRows) rows.push(row);
+  });
+  return rows;
+}
+
+/** Entries of one section whose key range can hold a key starting with one of `prefixes`. */
+function entriesForPrefixes(entries: readonly ChunkEntry[], prefixes: readonly string[]) {
+  const keep = new Set<number>();
+  for (const prefix of prefixes) {
+    // The chunk holding `prefix` itself, then every chunk whose start is in
+    // the prefix's range. A start past the prefix that does not begin with it
+    // is past every key that does.
+    for (let index = Math.max(0, locate(entries, prefix)); index < entries.length; index++) {
+      const start = entries[index]![0];
+      if (compareKeys(start, prefix) > 0 && !start.startsWith(prefix)) break;
+      keep.add(index);
+    }
+  }
+  return [...keep].sort((a, b) => a - b);
+}
+
+const jsOrder = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
+
+type ChunkBase = PublicBase & { hash: string; bytes: number };
+
+/**
+ * The public base of a verified root, in the v2 snapshot's shape: pages in JS
+ * slug order with their asset versions split back out (`assetVersions`), PDFs
+ * in path order. With `prefixes`, only chunks overlapping them are loaded (a
+ * public subset filters the result further). Cached per root (kind `root`).
+ */
+function loadChunkBase(context: WikiApiContext, verified: VerifiedRoot, prefixes?: readonly string[]): Promise<ChunkBase> {
+  const { rootHash, sections } = verified.root;
+  const load = async (): Promise<ChunkBase> => {
+    const started = performance.now();
+    const loader = chunkLoader(context);
+    const pick = (section: "pages" | "assets") => {
+      const entries = sections[section].entries;
+      if (!prefixes) return { entries, next: (index: number) => entries[index + 1]?.[0] };
+      const indexes = entriesForPrefixes(entries, prefixes);
+      return { entries: indexes.map(index => entries[index]!), next: (index: number) => entries[indexes[index]! + 1]?.[0] };
+    };
+    const pageSlice = pick("pages"), assetSlice = pick("assets");
+    const [pageRows, assetRows] = await Promise.all([
+      loadSectionRows(context, loader, "pages", pageSlice.entries, pageSlice.next),
+      loadSectionRows(context, loader, "assets", assetSlice.entries, assetSlice.next),
+    ]);
+    const pages = pageRows.map(row => pageFromRow(row).page).sort((a, b) => jsOrder(a.slug, b.slug));
+    const assets = assetRows.map(assetFromRow).sort((a, b) => jsOrder(a.path, b.path));
+    const bytes = [...pageSlice.entries, ...assetSlice.entries].reduce((sum, entry) => sum + entry[3], 0);
+    reportSpan(context, "base-assemble", started, {
+      chunks: pageSlice.entries.length + assetSlice.entries.length, "chunks.backend": loader.stats.backend,
+      rows: pageRows.length + assetRows.length, bytes, subset: Boolean(prefixes),
+    });
+    return { hash: rootHash, pages, assets, assetVersions: assetVersionsFromPageRows(pageRows), generatedAt: verified.generatedAt, bytes: bytes * 3 };
+  };
+  const key = `${context.siteSlug}:${rootHash}${prefixes ? `:prefixes:${hashJson([...prefixes].sort())}` : ""}`;
+  return context.manifestSnapshotCache ? context.manifestSnapshotCache.get("root", key, load, base => base.bytes) : load();
+}
+
+// The legacy manifest for a format-3 site: what the v2 builder would have
+// stored for the same content, rebuilt from the verified chunks. Its hash is
+// computed like v2's, so a client switching paths keeps its validator when
+// the content agrees.
+async function chunkManifestResponse(
+  request: Request,
+  context: WikiApiContext,
+  root: VerifiedRoot,
+  phase: (name: "snapshot-derive" | "serialize", started: number) => void,
+  known: { have: string | null; token: string | null },
+) {
+  const base = await loadChunkBase(context, root);
+  const derive = () => {
+    const started = performance.now();
+    const core = wikiManifestCore({ schemaVersion: WIKI_MANIFEST_SCHEMA_VERSION, siteSlug: context.siteSlug, scope: "public" as const,
+      compactTree: buildCompactTreeFromManifest(base.pages, base.assets.filter(isListedManifestAsset)), pages: base.pages, assets: base.assets,
+      assetVersions: base.assetVersions });
+    const manifest: WikiManifest = { ...core, manifestHash: hashJson(core), generatedAt: base.generatedAt };
+    phase("snapshot-derive", started);
+    return manifest;
+  };
+  return serveDerivedManifest(request, context, { scope: "public", source: "chunks", partial: false, derive,
+    key: context.manifestSnapshotCache ? `${context.siteSlug}:root:${root.root.rootHash}` : null, phase, ...known });
+}
+
+/** Design §4.1 `wireFormat: "root-v1"`. */
+export type WikiManifestRootResponse = {
+  wireFormat: "root-v1";
+  schemaVersion: number;
+  siteSlug: string;
+  scope: WikiScope;
+  /** public: the root hash. session: a hash of the root hash and the overlay hash. */
+  manifestHash: string;
+  generatedAt: string;
+  rootVersion: number;
+  ruleId: number;
+  sections: Record<Section, ManifestRootSection>;
+  /** Session only. `unchanged` when the request's `overlayHave` named this hash. */
+  overlay?: { hash: string; pages: PageRow[]; assets: Array<[kind: WikiManifestAsset["kind"], path: string, contentHash: string | null, size: number | null]> } |
+    { hash: string; unchanged: true };
+};
+
+function rootResponseBody(context: WikiApiContext, verified: VerifiedRoot, scope: WikiScope, manifestHash: string,
+  overlay?: WikiManifestRootResponse["overlay"]): WikiManifestRootResponse {
+  const { root } = verified;
+  return { wireFormat: "root-v1", schemaVersion: root.schemaVersion, siteSlug: context.siteSlug, scope, manifestHash,
+    generatedAt: verified.generatedAt, rootVersion: root.rootVersion, ruleId: root.ruleId, sections: root.sections,
+    ...(overlay ? { overlay } : {}) };
+}
+
+type RootKnown = { have: string | null; token: string | null; knownResult: string | null };
+
+async function publicRootResponse(request: Request, context: WikiApiContext, verified: VerifiedRoot, known: RootKnown) {
+  const started = performance.now();
+  const hash = verified.root.rootHash;
+  const headers = representationHeaders(decorate(context, { ...cacheHeaders("public", hash), "Content-Type": "application/json", "X-Wiki-Manifest-Source": "root",
+    ...(known.token ? { [WIKI_KNOWN_HEADER]: known.token } : {}), ...(known.knownResult ? { "X-Wiki-Known-Result": known.knownResult } : {}) }));
+  // The validator is the root hash: revalidation reads no chunk.
+  if (known.have === hash && known.token) return knownUnchangedResponse(context, "public", known.token, "have-match");
+  if (ifNoneMatchMatches(request, hash)) return new Response(null, { status: 304, headers });
+  const gzipAccepted = acceptsGzip(request);
+  const encode = () => encodeContent(JSON.stringify(rootResponseBody(context, verified, "public", hash)), gzipAccepted);
+  const encoded = context.manifestSnapshotCache
+    ? await context.manifestSnapshotCache.get("response", `${context.siteSlug}:root-v1:${hash}:${gzipAccepted ? "gzip" : "identity"}`,
+        encode, value => typeof value.body === "string" ? value.body.length : value.body.byteLength)
+    : await encode();
+  reportSpan(context, "root", started, { scope: "public", source: "root", bytes: encodedBytes(encoded), gzip: encoded.gzip,
+    entries: MANIFEST_SECTIONS.reduce((sum, section) => sum + verified.root.sections[section].entries.length, 0) });
+  return encodedResponse(encoded, headers);
+}
+
+function encodedBytes(encoded: EncodedContent) {
+  return typeof encoded.body === "string" ? Buffer.byteLength(encoded.body) : encoded.body.byteLength;
+}
+
+/**
+ * A signed-in root response (D6): the public root's sections plus this
+ * user's rows inline. Overlay pages are the user's allowed sensitive pages;
+ * overlay assets are the visible assets the public base does not list. The
+ * public base's PDFs must all be visible to the user with the same hashes
+ * (they were read at one fence); otherwise this returns null and the caller
+ * serves the legacy manifest.
+ */
+async function sessionRootResponse(request: Request, context: WikiApiContext, verified: VerifiedRoot, read: OverlayRead, known: RootKnown) {
+  const started = performance.now();
+  const baseAssets = await loadSectionRows(context, chunkLoader(context), "assets", verified.root.sections.assets.entries);
+  const visible = [...read.assets, ...(read.filesSupported ? read.files.filter(asset => isManifestFileAssetPath(asset.path)) : [])];
+  const visiblePdfs = new Map(read.assets.map(asset => [asset.path, asset]));
+  for (const row of baseAssets) {
+    const asset = visiblePdfs.get(row[1]);
+    if (!asset || asset.contentHash !== row[2]) { reportFallback(context, "root-overlay-mismatch"); return null; }
+  }
+  const inBase = new Set(baseAssets.map(row => row[1]));
+  const assets = visible.filter(asset => !(asset.kind === "pdf" && inBase.has(asset.path)))
+    .map(asset => [asset.kind, asset.path, asset.contentHash, asset.size] as [WikiManifestAsset["kind"], string, string | null, number | null])
+    .sort((a, b) => compareKeys(a[1], b[1]) || jsOrder(a[0], b[0]));
+  const pages = read.overlay.map(page => toPageRow(page)).sort((a, b) => compareKeys(a[0], b[0]));
+  if (new Set(pages.map(row => row[0])).size !== pages.length) throw new Error("Manifest membership changed");
+  const overlayHash = sha256Hex24Sync(JSON.stringify([pages, assets]));
+  const manifestHash = sha256Hex24Sync(JSON.stringify([verified.root.rootHash, overlayHash]));
+  const headers = representationHeaders(decorate(context, { ...cacheHeaders("session", manifestHash), "Content-Type": "application/json",
+    "X-Wiki-Manifest-Source": "root-overlay",
+    ...(known.token ? { [WIKI_KNOWN_HEADER]: known.token } : {}), ...(known.knownResult ? { "X-Wiki-Known-Result": known.knownResult } : {}) }));
+  if (known.have === manifestHash) return knownUnchangedResponse(context, "session", known.token, "have-match");
+  if (ifNoneMatchMatches(request, manifestHash)) return new Response(null, { status: 304, headers });
+  const overlayHave = new URL(request.url).searchParams.get("overlayHave")?.slice(0, 128) || null;
+  const elided = overlayHave === overlayHash;
+  const body = rootResponseBody(context, verified, "session", manifestHash,
+    elided ? { hash: overlayHash, unchanged: true } : { hash: overlayHash, pages, assets });
+  const encoded = await encodeContent(JSON.stringify(body), acceptsGzip(request));
+  reportSpan(context, "root", started, { scope: "session", source: "root-overlay", bytes: encodedBytes(encoded), gzip: encoded.gzip,
+    overlay: elided ? "unchanged" : "inline", "overlay.pages": pages.length, "overlay.assets": assets.length });
+  return encodedResponse(encoded, headers);
+}
+
+function chunkNotFound(context: WikiApiContext) {
+  return Response.json({ error: "Unknown manifest chunk" }, {
+    status: 404, headers: decorate(context, { "Cache-Control": "private, no-store", Vary: "Accept, x-site-slug" }),
+  });
+}
+
+/**
+ * `GET /api/wiki/manifest/chunk/<hash>`: one chunk body, a JSON array of rows.
+ * The route requires the site's password gate like the manifest itself
+ * (chunks hold public-scope rows only). A chunk is immutable for its hash, so
+ * it takes P11's versioned-read headers (`versionedCacheHeaders`, the rule for
+ * `?v=` page bodies): a year, `immutable`, always `private`, and
+ * `X-Wiki-Version: match`, which the gate honours. Unknown here (never
+ * stored, swept, or another site's) is 404.
+ */
+export async function createWikiManifestChunkResponse(request: Request, context: WikiApiContext, hash: string) {
+  const started = performance.now();
+  const loader = chunkLoader(context);
+  let chunk: LoadedChunk | null;
+  try {
+    chunk = await loader.load(hash);
+  } catch {
+    reportSpan(context, "chunk", started, { outcome: "invalid", batch: false, requested: 1 });
+    return Response.json({ error: "Manifest chunk unavailable" }, { status: 503, headers: decorate(context, { "Cache-Control": "private, no-store" }) });
+  }
+  if (!chunk) {
+    reportSpan(context, "chunk", started, { outcome: "missing", batch: false, requested: 1 });
+    return chunkNotFound(context);
+  }
+  const headers = representationHeaders(decorate(context, { ...versionedCacheHeaders(cacheHeaders("public", hash)), "Content-Type": "application/json" }));
+  if (ifNoneMatchMatches(request, hash)) return new Response(null, { status: 304, headers });
+  const gzipAccepted = acceptsGzip(request);
+  const body = chunk.body;
+  const encoded = gzipAccepted && context.manifestSnapshotCache
+    ? await context.manifestSnapshotCache.get("chunk", `${context.siteSlug}:${hash}:gzip`, () => encodeContent(body, true), encodedBytes)
+    : await encodeContent(body, gzipAccepted);
+  reportSpan(context, "chunk", started, { outcome: "served", batch: false, requested: 1, hit: loader.stats.backend ? "backend" : "memory",
+    bytes: encodedBytes(encoded), gzip: encoded.gzip });
+  return encodedResponse(encoded, headers);
+}
+
+/**
+ * `GET /api/wiki/manifest/chunks?ids=h1,h2,…` (≤ 32): NDJSON, one line per
+ * id in order, `{"hash","section","body"}` or `{"hash","missing":true}`. For
+ * cold starts (D5); not cached by URL.
+ */
+export async function createWikiManifestChunksResponse(request: Request, context: WikiApiContext) {
+  const started = performance.now();
+  const ids = (new URL(request.url).searchParams.get("ids") ?? "").split(",").map(id => id.trim()).filter(Boolean);
+  if (ids.length === 0 || ids.length > MANIFEST_CHUNK_BATCH_LIMIT) {
+    return Response.json({ error: `Name 1 to ${MANIFEST_CHUNK_BATCH_LIMIT} chunk hashes` }, { status: 400, headers: decorate(context, { "Cache-Control": "private, no-store" }) });
+  }
+  const loader = chunkLoader(context);
+  // A chunk that fails verification is reported missing: the client restarts from the root.
+  const chunks = await Promise.all(ids.map(id => loader.load(id).catch(() => null)));
+  const lines = chunks.map((chunk, index) => JSON.stringify(chunk ? { hash: ids[index], section: chunk.section, body: chunk.body } : { hash: ids[index], missing: true }));
+  const encoded = await encodeContent(`${lines.join("\n")}\n`, acceptsGzip(request));
+  const headers = representationHeaders(decorate(context, { "Cache-Control": "private, no-store", Vary: "Accept, Accept-Encoding, x-site-slug", "X-Wiki-Cache-Scope": "public" }));
+  headers.set("Content-Type", "application/x-ndjson");
+  if (encoded.gzip) headers.set("Content-Encoding", "gzip");
+  const missing = chunks.filter(chunk => !chunk).length;
+  reportSpan(context, "chunk", started, { outcome: missing ? "partial" : "served", batch: true, requested: ids.length, missing,
+    "chunks.backend": loader.stats.backend, bytes: encodedBytes(encoded), gzip: encoded.gzip });
+  return new Response(encoded.body, { headers });
+}
+
+/**
+ * The v3 root and chunks that hold exactly a v2 public manifest's content
+ * (pages with their asset versions, listed PDFs, directory rows): what a
+ * correct v3 build of the same state produces. For operator verification
+ * (`rebuild-manifests --root`), benchmarks and tests; the builders live in Convex.
+ */
+export function manifestChunksFromManifest(manifest: WikiManifest, generatedAt = Date.parse(manifest.generatedAt) || 0) {
+  const chunks = new Map<string, WikiManifestChunkRecord>();
+  const entries = (section: Section, rows: AnyRow[]) => [...chunkAll(section, rows as never)].map(chunk => {
+    chunks.set(chunk.hash, { hash: chunk.hash, section, body: chunk.body });
+    return entryOf(chunk);
+  });
+  const pdfs = manifest.assets.filter(isListedManifestAsset);
+  const root = rootOf({ schemaVersion: manifest.schemaVersion, siteSlug: manifest.siteSlug, sections: {
+    pages: entries("pages", pageRowsFromManifest(manifest)),
+    assets: entries("assets", sortRows("assets", pdfs.map(toAssetRow))),
+    dirs: entries("dirs", dirRowsFor(manifest.pages.map(page => page.slug), pdfs.map(asset => asset.path))),
+  } });
+  const record: WikiManifestRootRecord = { revision: 0, rootHash: root.rootHash, rootVersion: root.rootVersion, ruleId: root.ruleId,
+    schemaVersion: root.schemaVersion, sections: JSON.stringify(root.sections), generatedAt };
+  return { root, record, chunks };
+}
+
+/**
+ * v3: the directory rows named by `dirs` (e.g. the root `""` and the current
+ * page's ancestors, for the navigation slice), read from the current root's
+ * `dirs` chunks only. Null when the site has no current root or a chunk
+ * cannot be loaded; callers then use their v2 source.
+ */
+export async function loadManifestDirRows(context: WikiApiContext, dirs: readonly string[]): Promise<Map<string, DirRow> | null> {
+  const verified = await currentRoot(context);
+  if (!verified) return null;
+  const entries = verified.root.sections.dirs.entries;
+  const wanted = new Set(dirs);
+  const indexes = [...new Set(dirs.map(dir => locate(entries, dir)).filter(index => index >= 0))].sort((a, b) => a - b);
+  try {
+    const rows = await loadSectionRows(context, chunkLoader(context), "dirs", indexes.map(index => entries[index]!),
+      index => entries[indexes[index]! + 1]?.[0]);
+    return new Map(rows.filter(row => wanted.has(row[0])).map(row => [row[0], row]));
+  } catch {
+    reportFallback(context, "chunks-unavailable");
+    return null;
+  }
 }
 
 const PAGE_ASSET_BATCH_PAGES = 16;
