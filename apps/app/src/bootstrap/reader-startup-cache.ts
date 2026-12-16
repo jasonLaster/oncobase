@@ -11,8 +11,14 @@ export { STARTUP_CACHE_EPOCH, startupCacheKey, startupPartition, clearStartupSna
 export const STARTUP_CACHE_MAX_BYTES = 2 * 1024 * 1024;
 export const STARTUP_CACHE_MAX_DECODED_BYTES = 16 * 1024 * 1024;
 export const STARTUP_CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+/**
+ * `version: 1` holds the whole manifest. `version: 2` is a slice (W1), written
+ * when the whole one is over the size cap: the manifest's hash with only the
+ * cached bodies' index rows and the tree's top level plus their ancestors.
+ * A slice paints; it never seeds the store's index (the store syncs).
+ */
 export type StartupSnapshot = {
-  version: 1; partition: string; readerVersion: string; identity: WikiSessionIdentity;
+  version: 1 | 2; partition: string; readerVersion: string; identity: WikiSessionIdentity;
   accountTag?: string;
   validatedAt: number; manifest: WikiManifest;
   bodies: { pathname: string; fetchedAt: number; page: WikiPageRecord }[];
@@ -56,7 +62,7 @@ function decodeStartupSnapshot(raw: string | null, partition: string, now: numbe
       json = new TextDecoder().decode(gunzipSync(bytes, { out: new Uint8Array(size) }));
     }
     const value = JSON.parse(json);
-    if (value.version !== 1 || value.partition !== partition || value.readerVersion !== WIKI_READER_CACHE_VERSION ||
+    if ((value.version !== 1 && value.version !== 2) || value.partition !== partition || value.readerVersion !== WIKI_READER_CACHE_VERSION ||
         !Number.isFinite(value.validatedAt) || value.validatedAt <= 0 || now < value.validatedAt || now - value.validatedAt > STARTUP_CACHE_MAX_AGE) return null;
     const identity = parseWikiSessionIdentity(value.identity);
     if (identity.cacheVersion !== WIKI_SESSION_CACHE_VERSION || !identity.cacheKey ||
@@ -74,7 +80,7 @@ function decodeStartupSnapshot(raw: string | null, partition: string, now: numbe
       return { pathname: body.pathname, fetchedAt: body.fetchedAt, page };
     });
     if (value.accountTag !== undefined && (typeof value.accountTag !== "string" || value.accountTag.length > 80)) return null;
-    return { version: 1, partition, readerVersion: WIKI_READER_CACHE_VERSION, identity, accountTag: value.accountTag, validatedAt: value.validatedAt, manifest, bodies };
+    return { version: value.version, partition, readerVersion: WIKI_READER_CACHE_VERSION, identity, accountTag: value.accountTag, validatedAt: value.validatedAt, manifest, bodies };
   } catch { return null; }
 }
 
@@ -104,7 +110,7 @@ export function startupInitialData(snapshot: StartupSnapshot, pathname: string):
     assetHashesJson: body.page.assetHashes ? JSON.stringify(body.page.assetHashes) : null,
     contentStatus: "fresh" as const, fetchedAt: body.fetchedAt, missingAt: null, staleAt: null, deletedAt: null,
   }]));
-  return { index, pages, tree: transformFileTreeForSidebar(expandCompactFileTree(snapshot.manifest.compactTree)), treeComplete: true,
+  return { index, pages, tree: transformFileTreeForSidebar(expandCompactFileTree(snapshot.manifest.compactTree)), treeComplete: snapshot.version === 1,
     cachedBodies, expiresAt: Math.min(snapshot.validatedAt, body?.fetchedAt ?? snapshot.validatedAt) + STARTUP_CACHE_MAX_AGE,
     page: cachedBodies[slug] ?? { ...index, content: "", expectedContentHash: index.contentHash,
       contentStatus: "fresh", fetchedAt: 0, missingAt: null, staleAt: null, deletedAt: null } };
