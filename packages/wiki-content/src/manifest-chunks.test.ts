@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
-import { compactWikiManifest, type WikiManifest } from "./index.ts";
+import { compactWikiManifest, readerContentVersion, type WikiManifest } from "./index.ts";
 import { buildCompactTreeFromManifest } from "./manifest-tree.ts";
 import {
   CHUNK_RULE,
   MAX_ROOT_ENTRIES_PER_SECTION,
   applySectionDelta,
+  assetVersionsFromPageRows,
   chunkAll,
   chunkRun,
   compactTreeFromDirs,
@@ -17,6 +18,8 @@ import {
   isBoundary,
   locate,
   parseChunkBody,
+  pageFromRow,
+  pageRowsFromManifest,
   patchDirRows,
   rootOf,
   rowKey,
@@ -535,10 +538,63 @@ describe("rows and root", () => {
       assets: [{ kind: "pdf", path: "a.pdf", contentHash: null, size: null }],
     };
     const compact = compactWikiManifest(manifest);
-    expect(manifest.pages.map(toPageRow)).toEqual(compact.pages as PageRow[]);
+    expect(manifest.pages.map(page => toPageRow(page))).toEqual(compact.pages as PageRow[]);
     expect(manifest.assets.map(toAssetRow)).toEqual(compact.assets as AssetRow[]);
-    expect(JSON.stringify(manifest.pages.map(toPageRow))).toBe(JSON.stringify(compact.pages));
+    expect(JSON.stringify(manifest.pages.map(page => toPageRow(page)))).toBe(JSON.stringify(compact.pages));
     expect(() => toAssetRow({ kind: "file", path: "a.png", contentHash: null, size: null })).toThrow(/PDFs only/);
+  });
+
+  test("asset versions ride in the page row and round-trip", () => {
+    const page = { slug: "a", title: "A", tags: [], description: null, contentHash: "c1", sensitive: false, size: 3 };
+    expect(toPageRow(page)).toHaveLength(7);
+    expect(toPageRow(page, null)).toHaveLength(7);
+    expect(toPageRow(page, "v9")).toEqual(["a", "A", [], null, "c1", false, 3, "v9"]);
+    expect(pageFromRow(toPageRow(page, "v9"))).toEqual({ page, assetsVersion: "v9" });
+    expect(pageFromRow(toPageRow(page))).toEqual({ page, assetsVersion: null });
+    const [chunk] = chunkRun("pages", [toPageRow(page, "v9"), toPageRow({ ...page, slug: "b" })]);
+    expect(parseChunkBody("pages", chunk!.body)).toEqual(chunk!.rows);
+    expect(() => parseChunkBody("pages", JSON.stringify([[...toPageRow(page), ""]]))).toThrow(/invalid/);
+    expect(() => parseChunkBody("pages", JSON.stringify([[...toPageRow(page), 1]]))).toThrow(/invalid/);
+  });
+
+  test("v2 manifest to v3 page rows keeps every page's reader content version", () => {
+    const random = rng(81);
+    for (let trial = 0; trial < 20; trial++) {
+      const pages = Array.from({ length: 200 }, (_, i) => ({ slug: `v/${(i * 37) % 500}-${trial}`, title: "T", tags: [], description: null, contentHash: random() < 0.1 ? null : `c${i}`, sensitive: false, size: i }));
+      const assetVersions = pages.filter(() => random() < 0.3).map(page => [page.slug, `av${trial}`] as [string, string]).sort(([a], [b]) => (a < b ? -1 : 1));
+      const manifest = { pages, assetVersions: assetVersions.length ? assetVersions : undefined };
+      const rows = pageRowsFromManifest(manifest);
+      const v2 = new Map(assetVersions);
+      expect(rows.map(row => row[0])).toEqual([...rows.map(row => row[0])].sort(compareKeys));
+      for (const row of rows) {
+        const { page, assetsVersion } = pageFromRow(row);
+        const original = pages.find(p => p.slug === page.slug)!;
+        expect(page).toEqual(original);
+        expect(readerContentVersion(page.contentHash, assetsVersion)).toBe(readerContentVersion(original.contentHash, v2.get(page.slug)));
+      }
+      expect(assetVersionsFromPageRows(rows)).toEqual(manifest.assetVersions);
+      // Pages without an asset version are byte-identical to compact-v1.
+      const compact = compactWikiManifest({ schemaVersion: 1, siteSlug: "s", manifestHash: "h", generatedAt: "t", scope: "public", compactTree: [], pages, assets: [] });
+      const compactBySlug = new Map((compact.pages as PageRow[]).map(row => [row[0], JSON.stringify(row)]));
+      for (const row of rows) if (!v2.has(row[0])) expect(JSON.stringify(row)).toBe(compactBySlug.get(row[0])!);
+    }
+  });
+
+  test("an image-only change rewrites exactly that page's chunk", () => {
+    const pages = Array.from({ length: 3000 }, (_, i) => ({ slug: `img/${i}`, title: "T", tags: [], description: null, contentHash: `c${i}`, sensitive: false, size: 1 }));
+    const before = pageRowsFromManifest({ pages, assetVersions: [["img/10", "a1"]] });
+    const chunks = chunkRun("pages", before);
+    const store = new Map(chunks.map(chunk => [chunk.hash, chunk.rows]));
+    const target = pages[1234]!;
+    const result = applySectionDelta("pages", chunks.map(entryOf), entry => store.get(entry[1])!, [toPageRow(target, "a2")], []);
+    const after = pageRowsFromManifest({ pages, assetVersions: [["img/10", "a1"], [target.slug, "a2"]].sort(([a], [b]) => (a! < b! ? -1 : 1)) as Array<[string, string]> });
+    expect(result.entries).toEqual(chunkRun("pages", after).map(entryOf));
+    expect(result.added).toHaveLength(1);
+    expect(result.removed).toHaveLength(1);
+    expect(result.added[0]!.rows.some(row => row[0] === target.slug && row[7] === "a2")).toBe(true);
+    const gaps = diffEntries(chunks.map(entryOf), result.entries);
+    expect(gaps).toHaveLength(1);
+    expect(gaps[0]!.fetch).toHaveLength(1);
   });
 
   const sections = () => ({

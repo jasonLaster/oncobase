@@ -12,13 +12,14 @@
  *
  * Hashing: chunk and root hashes are `sha256(utf8(text))` as hex, first 24
  * characters (the same truncation as the v2 manifest hash). Builders use the
- * synchronous portable digest (`sha256Hex24Sync`), so `chunkRun`, `chunkAll`
+ * synchronous `@noble/hashes` digest (`sha256Hex24Sync`), so `chunkRun`, `chunkAll`
  * and `rootOf` stay synchronous and can run inside a Convex mutation. Readers
  * verify fetched chunks with `verifyChunkBody`, which prefers WebCrypto and
  * falls back to the same portable digest where `crypto.subtle` is missing
  * (insecure browser contexts).
  */
-import type { CompactFileNode, WikiManifestAsset, WikiManifestPage } from "./index.ts";
+import { sha256 } from "@noble/hashes/sha2.js";
+import type { CompactFileNode, WikiManifest, WikiManifestAsset, WikiManifestPage } from "./index.ts";
 import { isGlobalManifestAsset } from "./index.ts";
 import { buildCompactTreeFromManifest } from "./manifest-tree.ts";
 
@@ -50,8 +51,16 @@ export const MAX_ROOT_ENTRIES_PER_SECTION = 2048;
 export type Section = "pages" | "assets" | "dirs";
 export const MANIFEST_SECTIONS: readonly Section[] = ["pages", "assets", "dirs"];
 
-/** = compact-v1 page row (`compactWikiManifest`). */
-export type PageRow = [slug: string, title: string, tags: string[], description: string | null, contentHash: string | null, sensitive: boolean, size: number];
+/**
+ * The compact-v1 page row (`compactWikiManifest`), plus an optional trailing
+ * `assetsVersion`: the value v2 carries in `WikiManifest.assetVersions` for
+ * this slug. It is omitted (length 7) when the page has none, so rows of
+ * image-free pages stay byte-identical to compact-v1, and an image change
+ * rewrites exactly that page's chunk.
+ */
+export type PageRow =
+  | [slug: string, title: string, tags: string[], description: string | null, contentHash: string | null, sensitive: boolean, size: number]
+  | [slug: string, title: string, tags: string[], description: string | null, contentHash: string | null, sensitive: boolean, size: number, assetsVersion: string];
 /** = compact-v1 asset row. The assets section lists global manifest assets only (PDFs). */
 export type AssetRow = [kind: "pdf", path: string, contentHash: string | null, size: number | null];
 /** One directory (root = `""`): names of its sub-directories, page files and PDF files (with extension), each sorted by `compareKeys`. */
@@ -90,62 +99,17 @@ export type ManifestRoot = {
 // ---------------------------------------------------------------------------
 // Hashing
 
-const SHA256_K = new Int32Array([
-  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-]);
-const SHA256_W = new Int32Array(64);
-
-/**
- * Portable SHA-256 (FIPS 180-4). Inlined rather than importing
- * `@noble/hashes`, which this package does not declare; the tests check it
- * against `node:crypto`.
- */
-function sha256Hex(bytes: Uint8Array) {
-  const length = bytes.length;
-  const total = Math.ceil((length + 9) / 64) * 64;
-  const block = new Uint8Array(total);
-  block.set(bytes);
-  block[length] = 0x80;
-  const view = new DataView(block.buffer);
-  view.setUint32(total - 8, Math.floor(length / 0x20000000));
-  view.setUint32(total - 4, (length * 8) >>> 0);
-  let h0 = 0x6a09e667 | 0, h1 = 0xbb67ae85 | 0, h2 = 0x3c6ef372 | 0, h3 = 0xa54ff53a | 0;
-  let h4 = 0x510e527f | 0, h5 = 0x9b05688c | 0, h6 = 0x1f83d9ab | 0, h7 = 0x5be0cd19 | 0;
-  const w = SHA256_W;
-  for (let offset = 0; offset < total; offset += 64) {
-    for (let i = 0; i < 16; i++) w[i] = view.getInt32(offset + i * 4);
-    for (let i = 16; i < 64; i++) {
-      const x = w[i - 15]!, y = w[i - 2]!;
-      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
-      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
-      w[i] = (w[i - 16]! + s0 + w[i - 7]! + s1) | 0;
-    }
-    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
-    for (let i = 0; i < 64; i++) {
-      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
-      const t1 = (h + S1 + ((e & f) ^ (~e & g)) + SHA256_K[i]! + w[i]!) | 0;
-      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
-      const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
-      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
-    }
-    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
-    h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
-  }
-  return [h0, h1, h2, h3, h4, h5, h6, h7].map(word => (word >>> 0).toString(16).padStart(8, "0")).join("");
+function toHex(bytes: Uint8Array, length = bytes.length) {
+  let hex = "";
+  for (let i = 0; i < length; i++) hex += bytes[i]!.toString(16).padStart(2, "0");
+  return hex;
 }
 
 const encoder = new TextEncoder();
 
 /** `sha256(utf8(text))`, hex, first 24 characters. Synchronous, portable. */
 export function sha256Hex24Sync(text: string) {
-  return sha256Hex(encoder.encode(text)).slice(0, 24);
+  return toHex(sha256(encoder.encode(text)), 12);
 }
 
 /** Same value as `sha256Hex24Sync`, using WebCrypto when available. */
@@ -154,13 +118,10 @@ export async function sha256Hex24(text: string) {
   try {
     const subtle = globalThis.crypto?.subtle;
     if (subtle) {
-      const digest = new Uint8Array(await subtle.digest("SHA-256", bytes));
-      let hex = "";
-      for (let i = 0; i < 12; i++) hex += digest[i]!.toString(16).padStart(2, "0");
-      return hex;
+      return toHex(new Uint8Array(await subtle.digest("SHA-256", bytes)), 12);
     }
   } catch { /* fall back to the portable digest */ }
-  return sha256Hex(bytes).slice(0, 24);
+  return toHex(sha256(bytes), 12);
 }
 
 /** Decision D9: a reader checks every fetched chunk body against its hash. */
@@ -312,9 +273,11 @@ export function entryOf(chunk: ManifestChunk<unknown>): ChunkEntry {
 export function parseChunkBody<S extends Section>(section: S, body: string): Array<SectionRow<S>> {
   const rows: unknown = JSON.parse(body);
   if (!Array.isArray(rows)) throw new Error(`manifest-chunks: ${section} chunk body is not an array`);
-  const width = section === "pages" ? 7 : 4;
   for (const row of rows) {
-    if (!Array.isArray(row) || row.length !== width || typeof rowKey(section, row as AnyRow) !== "string") {
+    const widthOk = Array.isArray(row) && (section === "pages"
+      ? row.length === 7 || (row.length === 8 && typeof row[7] === "string" && row[7] !== "")
+      : row.length === 4);
+    if (!widthOk || typeof rowKey(section, row as AnyRow) !== "string") {
       throw new Error(`manifest-chunks: invalid ${section} row`);
     }
   }
@@ -478,20 +441,36 @@ export function applySectionDelta<S extends Section>(
 // ---------------------------------------------------------------------------
 // Rows from manifest entries
 
-/** Exactly the compact-v1 page row of `compactWikiManifest`. */
-export function toPageRow(page: WikiManifestPage): PageRow {
-  return [page.slug, page.title, page.tags, page.description, page.contentHash, page.sensitive, page.size];
+/** The compact-v1 page row of `compactWikiManifest`, with `assetsVersion` appended when there is one. */
+export function toPageRow(page: WikiManifestPage, assetsVersion?: string | null): PageRow {
+  const row: PageRow = [page.slug, page.title, page.tags, page.description, page.contentHash, page.sensitive, page.size];
+  return assetsVersion ? [...row, assetsVersion] : row;
+}
+
+/** The page entry and its asset version (null when the row has none). */
+export function pageFromRow(row: PageRow): { page: WikiManifestPage; assetsVersion: string | null } {
+  const [slug, title, tags, description, contentHash, sensitive, size] = row;
+  return { page: { slug, title, tags, description, contentHash, sensitive, size }, assetsVersion: row[7] ?? null };
+}
+
+/** v3 page rows from a v2 manifest: each page with its `assetVersions` entry folded in, in `compareKeys` order. */
+export function pageRowsFromManifest(manifest: Pick<WikiManifest, "pages" | "assetVersions">): PageRow[] {
+  const versions = new Map(manifest.assetVersions ?? []);
+  return sortRows("pages", manifest.pages.map(page => toPageRow(page, versions.get(page.slug))));
+}
+
+/** The v2 `assetVersions` list (sorted by slug in JS order, absent when empty) from v3 page rows. */
+export function assetVersionsFromPageRows(rows: Iterable<PageRow>): Array<[string, string]> | undefined {
+  const versions: Array<[string, string]> = [];
+  for (const row of rows) if (row[7]) versions.push([row[0], row[7]]);
+  versions.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return versions.length ? versions : undefined;
 }
 
 /** Exactly the compact-v1 asset row. Only global manifest assets (PDFs) belong in the assets section. */
 export function toAssetRow(asset: WikiManifestAsset): AssetRow {
   if (!isGlobalManifestAsset(asset)) throw new Error("manifest-chunks: the assets section lists PDFs only");
   return ["pdf", asset.path, asset.contentHash, asset.size];
-}
-
-export function pageFromRow(row: PageRow): WikiManifestPage {
-  const [slug, title, tags, description, contentHash, sensitive, size] = row;
-  return { slug, title, tags, description, contentHash, sensitive, size };
 }
 
 export function assetFromRow(row: AssetRow): WikiManifestAsset {
