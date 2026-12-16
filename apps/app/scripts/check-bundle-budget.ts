@@ -117,7 +117,9 @@ const budgets: Budget[] = [
   // compresses worse). +256 B; the store pool total is unchanged.
   // vite 8.3.8 (rolldown 1.2) emits StoreHost 136 B larger (11,512 B gzip)
   // while the store pool shrinks 24 KiB. Cap 11,376 -> 11,776.
-  { label: "store host chunk", pattern: /^StoreHost-[\w-]+\.js$/, maxGzipBytes: 11_776 },
+  // W1 manifest v3: SyncController applies roots by chunk range and falls back
+  // to legacy (+~420 B gzip measured, local fflate 11.7 KiB). Cap 11,776 -> 12,032.
+  { label: "store host chunk", pattern: /^StoreHost-[\w-]+\.js$/, maxGzipBytes: 12_032 },
   { label: "shared worker", pattern: /^make-shared-worker-[\w-]+\.js$/, maxBytes: 430_000 },
   { label: "livestore worker", pattern: /^livestore\.worker-[\w-]+\.js$/, maxBytes: 620_000 },
   { label: "sqlite wasm", pattern: /^wa-sqlite-[\w-]+\.wasm$/, maxBytes: 680_000 },
@@ -247,9 +249,15 @@ const storeLoaderPatterns = [
 // The sidebar's Diagnostics/Tools row (component, icon, two CSS rules) and the
 // /tools route glue add ~0.6 KiB to the eager set; Vercel measured 1236.3 KiB
 // (local 1235.1 KiB) against the 1,266,000 cap: 1,266,000 -> 1,267,500.
-const eagerGzipBudget = 1_267_500;
+// W1 manifest v3 (chunked manifest sync): the chunk-range materializer SQL (in
+// both the main-thread schema and the worker), the tree-from-dir-rows query and
+// the tree builder add ~3.6 KiB to the store set; the root/legacy branch adds
+// ~1.2 KiB to paint. Measured local: eager 1237.3 KiB, store 810.5 KiB (829,952 B).
+// The chunk library and root sync stay lazy. Store 828,500 -> 831,000;
+// eager 1,267,500 -> 1,270,000 (Vercel measures ~0.8 KiB above local).
+const eagerGzipBudget = 1_270_000;
 const paintGzipBudget = 440_000;
-const storeGzipBudget = 828_500;
+const storeGzipBudget = 831_000;
 // The DICOM/Cornerstone suite (decoders, wasm codecs, vtk) is fully
 // on-demand and dominates the lazy pool; it is not first-load critical.
 // Current production is 3330.4 KiB; the public landing and education reader
@@ -335,7 +343,9 @@ const storeGzipBudget = 828_500;
 // DICOM stack prefetch and scroll metrics load with the DICOM viewer. Vercel
 // measured the lazy pool at 4579.2 KiB (~4,689,100 B): 4,688,288 -> 4,692,000.
 // ForestPlot hover and touch details add about 2 KiB gzip to its lazy chunk.
-const lazyGzipBudget = 4_695_000;
+// W1 manifest v3: chunk library, root client and root sync load lazily
+// (~7.8 KiB gzip measured): 4,695,000 -> 4,704,000.
+const lazyGzipBudget = 4_704_000;
 
 function formatBytes(bytes: number) {
   return `${(bytes / 1024).toFixed(1)} KiB`;
