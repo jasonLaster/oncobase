@@ -135,12 +135,11 @@ export const fullBuildPages = internalQuery({
     // The legacy source reads whole documents (bodies, embeddings): cap bytes, not rows.
     const result = await paginateDocumentMetadata(ctx, { ...site, siteId }, "by_site_slug", q => q.eq("siteId", siteId),
       { cursor, numItems: Math.min(Math.max(1, numItems), 1000), ...(documentMetaReady(site) ? {} : { maximumBytesRead: 8 * 1024 * 1024 }) });
-    const rows: PageRow[] = [];
-    for (const doc of result.page) {
-      if (!rowBelongsToSite(doc, site) || doc.deletedAt || doc.sensitive === true) continue;
-      const assets = await pageAssetVersion(ctx, siteId, doc.slug);
-      rows.push(toPageRow({ slug: doc.slug, title: doc.title, tags: doc.tags, description: doc.description ?? null, contentHash: doc.contentHash ?? null, sensitive: false, size: doc.size }, assets?.version));
-    }
+    // One indexed asset-version read per page, issued together: read one at a
+    // time they made prod's 10k-page full build spend ~34 s in this query.
+    const docs = result.page.filter(doc => rowBelongsToSite(doc, site) && !doc.deletedAt && doc.sensitive !== true);
+    const versions = await Promise.all(docs.map(doc => pageAssetVersion(ctx, siteId, doc.slug)));
+    const rows: PageRow[] = docs.map((doc, i) => toPageRow({ slug: doc.slug, title: doc.title, tags: doc.tags, description: doc.description ?? null, contentHash: doc.contentHash ?? null, sensitive: false, size: doc.size }, versions[i]?.version));
     return { rows, isDone: result.isDone, continueCursor: result.isDone ? null : result.continueCursor };
   },
 });
