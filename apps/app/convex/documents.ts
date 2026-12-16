@@ -13,7 +13,7 @@ import {
 import { requireSite, rowBelongsToSite, type SiteCtx } from "./lib/site";
 import { invalidateManifest } from "./lib/manifestRevision";
 import { retirementKey } from "./lib/publishRetirement";
-import { assertPublishRun, recordPublishChange } from "./lib/publishRun";
+import { assertPublishRun, MAX_ASSET_BATCH, recordPublishChange } from "./lib/publishRun";
 import { assetPathToSiblingSlug, hasCompleteAssetVisibility } from "./lib/assetVisibility";
 import {
   collectDocumentMetadata,
@@ -733,6 +733,7 @@ export const upsert = mutation({
     content: v.string(),
     rawContent: v.optional(v.string()),
     replaceRawContent: v.optional(v.boolean()),
+    contentIsRaw: v.optional(v.boolean()),
     tags: v.array(v.string()),
     sensitiveInclude: v.optional(v.array(v.string())),
     contentHash: v.string(),
@@ -749,6 +750,7 @@ export const upsert = mutation({
       content,
       rawContent,
       replaceRawContent,
+      contentIsRaw,
       tags,
       sensitiveInclude,
       contentHash,
@@ -761,8 +763,13 @@ export const upsert = mutation({
     const existing = await findDocBySlug(ctx, site, slug);
     const sizeBytes = content.length;
     const cleanedSensitiveInclude = sensitiveInclude ?? [];
-    const rawContentChanged =
-      (replaceRawContent || rawContent !== undefined) && existing?.rawContent !== rawContent;
+    const writesRawContent = replaceRawContent || rawContent !== undefined;
+    // A raw body equal to the stored body is kept once, flagged contentIsRaw.
+    const rawFields = writesRawContent
+      ? { rawContent, contentIsRaw: rawContent === undefined && contentIsRaw === true ? true : undefined }
+      : {};
+    const rawContentChanged = writesRawContent &&
+      (existing?.rawContent !== rawFields.rawContent || existing?.contentIsRaw !== rawFields.contentIsRaw);
     if (existing) {
       if (
         existing.contentHash === contentHash &&
@@ -786,7 +793,7 @@ export const upsert = mutation({
       await patchDocument(ctx, existing, {
         title,
         content,
-        ...((replaceRawContent || rawContent !== undefined) ? { rawContent } : {}),
+        ...rawFields,
         tags,
         sensitiveInclude: cleanedSensitiveInclude,
         contentHash,
@@ -805,7 +812,7 @@ export const upsert = mutation({
       slug,
       title,
       content,
-      ...((replaceRawContent || rawContent !== undefined) ? { rawContent } : {}),
+      ...rawFields,
       tags,
       sensitiveInclude: cleanedSensitiveInclude,
       contentHash,
@@ -1238,65 +1245,47 @@ export const getPdfAssetByPath = query({
   },
 });
 
+const assetUpsertFields = {
+  path: v.string(),
+  blobUrl: v.string(),
+  sizeBytes: v.number(),
+  contentHash: v.optional(v.string()),
+  ownerSlugs: v.optional(v.array(v.string())),
+  sensitive: v.optional(v.boolean()),
+  sensitiveInclude: v.optional(v.array(v.string())),
+  visibilityHash: v.optional(v.string()),
+};
+type AssetUpsert = {
+  path: string; blobUrl: string; sizeBytes: number; contentHash?: string; ownerSlugs?: string[];
+  sensitive?: boolean; sensitiveInclude?: string[]; visibilityHash?: string;
+};
+
+async function writeAsset(ctx: MutationCtx, site: SiteCtx, runId: string | undefined, kind: "pdf" | "file", asset: AssetUpsert) {
+  const { path, blobUrl, sizeBytes, contentHash, ownerSlugs, sensitive, sensitiveInclude, visibilityHash } = asset;
+  const table = kind === "pdf" ? "pdfAssets" as const : "fileAssets" as const;
+  const ownedRun = assertPublishRun(site.site, runId, { asset: `${kind}:${path}` });
+  await recordPublishChange(ctx, site.site, ownedRun, undefined, `${kind}:${path}`);
+  const existing = await findAssetByPath(ctx, table, site, path);
+  if (existing) {
+    await ctx.db.patch(existing._id, {
+      blobUrl, sizeBytes, contentHash, ownerSlugs, sensitive, sensitiveInclude, visibilityHash,
+      siteId: site.siteId ?? existing.siteId,
+      deletedAt: undefined,
+      uploadedAt: Date.now(),
+    });
+  } else {
+    await ctx.db.insert(table, {
+      ...(site.siteId ? { siteId: site.siteId } : {}),
+      path, blobUrl, sizeBytes, contentHash, ownerSlugs, sensitive, sensitiveInclude, visibilityHash,
+      uploadedAt: Date.now(),
+    });
+  }
+}
+
 export const upsertPdfAsset = mutation({
-  args: {
-    siteSlug: v.optional(v.string()),
-    runId: v.optional(v.string()),
-    path: v.string(),
-    blobUrl: v.string(),
-    sizeBytes: v.number(),
-    contentHash: v.optional(v.string()),
-    ownerSlugs: v.optional(v.array(v.string())),
-    sensitive: v.optional(v.boolean()),
-    sensitiveInclude: v.optional(v.array(v.string())),
-    visibilityHash: v.optional(v.string()),
-  },
-  handler: async (
-    ctx,
-    {
-      siteSlug,
-      runId,
-      path,
-      blobUrl,
-      sizeBytes,
-      contentHash,
-      ownerSlugs,
-      sensitive,
-      sensitiveInclude,
-      visibilityHash,
-    },
-  ) => {
-    const site = await requireSite(ctx, siteSlug);
-    const ownedRun = assertPublishRun(site.site, runId, { asset: `pdf:${path}` });
-    await recordPublishChange(ctx, site.site, ownedRun, undefined, `pdf:${path}`);
-    const existing = await findAssetByPath(ctx, "pdfAssets", site, path);
-    if (existing) {
-      await ctx.db.patch(existing._id, {
-        blobUrl,
-        sizeBytes,
-        contentHash,
-        ownerSlugs,
-        sensitive,
-        sensitiveInclude,
-        visibilityHash,
-        siteId: site.siteId ?? existing.siteId,
-        deletedAt: undefined,
-        uploadedAt: Date.now(),
-      });
-    } else {
-      await ctx.db.insert("pdfAssets", {
-        ...(site.siteId ? { siteId: site.siteId } : {}),
-        path,
-        blobUrl,
-        sizeBytes,
-        contentHash,
-        ownerSlugs,
-        sensitive,
-        sensitiveInclude,
-        visibilityHash,
-        uploadedAt: Date.now(),
-      });
-    }
+  args: { siteSlug: v.optional(v.string()), runId: v.optional(v.string()), ...assetUpsertFields },
+  handler: async (ctx, { siteSlug, runId, ...asset }) => {
+    await writeAsset(ctx, await requireSite(ctx, siteSlug), runId, "pdf", asset);
   },
 });
 
@@ -1700,64 +1689,25 @@ export const getFileAssetByPath = query({
 });
 
 export const upsertFileAsset = mutation({
+  args: { siteSlug: v.optional(v.string()), runId: v.optional(v.string()), ...assetUpsertFields },
+  handler: async (ctx, { siteSlug, runId, ...asset }) => {
+    await writeAsset(ctx, await requireSite(ctx, siteSlug), runId, "file", asset);
+  },
+});
+
+/** Registers up to 64 uploaded assets in one transaction, so a bulk publish
+ * pays one round trip per batch rather than one per asset. */
+export const upsertAssets = mutation({
   args: {
     siteSlug: v.optional(v.string()),
     runId: v.optional(v.string()),
-    path: v.string(),
-    blobUrl: v.string(),
-    sizeBytes: v.number(),
-    contentHash: v.optional(v.string()),
-    ownerSlugs: v.optional(v.array(v.string())),
-    sensitive: v.optional(v.boolean()),
-    sensitiveInclude: v.optional(v.array(v.string())),
-    visibilityHash: v.optional(v.string()),
+    assets: v.array(v.object({ kind: v.union(v.literal("pdf"), v.literal("file")), ...assetUpsertFields })),
   },
-  handler: async (
-    ctx,
-    {
-      siteSlug,
-      runId,
-      path,
-      blobUrl,
-      sizeBytes,
-      contentHash,
-      ownerSlugs,
-      sensitive,
-      sensitiveInclude,
-      visibilityHash,
-    },
-  ) => {
+  handler: async (ctx, { siteSlug, runId, assets }) => {
+    if (assets.length === 0 || assets.length > MAX_ASSET_BATCH) throw new Error(`Asset batch must hold 1 to ${MAX_ASSET_BATCH} assets`);
     const site = await requireSite(ctx, siteSlug);
-    const ownedRun = assertPublishRun(site.site, runId, { asset: `file:${path}` });
-    await recordPublishChange(ctx, site.site, ownedRun, undefined, `file:${path}`);
-    const existing = await findAssetByPath(ctx, "fileAssets", site, path);
-    if (existing) {
-      await ctx.db.patch(existing._id, {
-        blobUrl,
-        sizeBytes,
-        contentHash,
-        ownerSlugs,
-        sensitive,
-        sensitiveInclude,
-        visibilityHash,
-        siteId: site.siteId ?? existing.siteId,
-        deletedAt: undefined,
-        uploadedAt: Date.now(),
-      });
-    } else {
-      await ctx.db.insert("fileAssets", {
-        ...(site.siteId ? { siteId: site.siteId } : {}),
-        path,
-        blobUrl,
-        sizeBytes,
-        contentHash,
-        ownerSlugs,
-        sensitive,
-        sensitiveInclude,
-        visibilityHash,
-        uploadedAt: Date.now(),
-      });
-    }
+    for (const { kind, ...asset } of assets) await writeAsset(ctx, site, runId, kind, asset);
+    return { count: assets.length };
   },
 });
 
@@ -1813,13 +1763,14 @@ export const publisherState = query({
     const documents = await Promise.all(slugs.map(async slug => {
       const doc = await findDocBySlug(ctx, site, slug);
       if (!doc || doc.deletedAt) return { slug, exists: false as const };
-      const observedHash = doc.rawContent === undefined ? null : digest({
-        title: doc.title, content: doc.rawContent, tags: doc.tags,
+      const raw = doc.rawContent ?? (doc.contentIsRaw ? doc.content : undefined);
+      const observedHash = raw === undefined ? null : digest({
+        title: doc.title, content: raw, tags: doc.tags,
         sensitive: doc.sensitive === true, sensitiveInclude: doc.sensitiveInclude ?? [],
       });
       return { slug, exists: true as const, contentHash: doc.contentHash ?? null,
         observedHash,
-        readerContentConsistent: doc.rawContent === undefined ? null : applyPiiRedactions(doc.rawContent, { patterns }) === doc.content,
+        readerContentConsistent: raw === undefined ? null : applyPiiRedactions(raw, { patterns }) === doc.content,
         hashFunctionVersion: doc.hashFunctionVersion ?? 0,
         sensitive: doc.sensitive === true, sensitiveInclude: doc.sensitiveInclude ?? [],
       };

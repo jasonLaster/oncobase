@@ -10,7 +10,7 @@ export type PublishPhase =
   | "asset.read" | "asset.blob" | "asset.verify" | "http.serialize" | "http.headers"
   | "assets.inventory" | "assets.documents" | "assets.hash" | "assets.ownership"
   | "http.body" | "http.parse" | "http.begin" | "http.document"
-  | "http.asset" | "http.asset-hashes" | "http.document-hashes"
+  | "http.asset" | "http.assets" | "http.asset-hashes" | "http.document-hashes"
   | "http.finish" | "http.abort" | "http.sync/plan"
   | "http.sync/documents" | "http.sync/assets" | "http.scoped/abort" | "http.scoped/finish" | "http.scoped/complete" | "http.scoped/begin" | "http.status" | "http.state" | "http.other"
   | "verify.reader" | "state.lookup" | "embeddings.tokens" | "retry.cooldown" | "retry.tokens" | "retry.attempt";

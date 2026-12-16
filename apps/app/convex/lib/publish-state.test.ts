@@ -4,6 +4,7 @@ import { api } from "../_generated/api";
 import schema from "../schema";
 import { SERVICE_ISSUER, SERVICE_SUBJECT } from "./serviceAuth";
 import { hashDocument } from "../../../../packages/oncobase/src/walk-vault";
+import { drainScheduled } from "./drain-scheduled.testutil";
 
 test("publisher state verifies actual raw content, preserves tenants/tombstones, and returns no bodies", async () => {
   const unauthed = convexTest(schema, {
@@ -44,4 +45,43 @@ test("publisher state verifies actual raw content, preserves tenants/tombstones,
   expect(JSON.stringify(state)).not.toContain("REDACTED_BODY");
   expect(JSON.stringify(state)).not.toContain("https://");
   await expect(t.query(api.documents.publisherState, { ...args, slugs: Array(17).fill("valid") })).rejects.toThrow("exceeds limit");
+});
+
+test("an unredacted body is stored once and still passes content verification", async () => {
+  const t = convexTest(schema, {
+    "../documents.ts": () => import("../documents"),
+    "../_generated/server.js": () => import("../_generated/server"),
+  }).withIdentity({ issuer: SERVICE_ISSUER, subject: SERVICE_SUBJECT, role: "backend-service" });
+  await t.run(ctx => ctx.db.insert("sites", {
+    slug: "alpha", name: "alpha", ownerEmail: "fixture@example.test", status: "active", domains: [], publishTokenHash: "fixture",
+    config: { enableChat: false, enableComments: false, enableDownloads: false, passwordGate: false, piiPatterns: ["/SECRET/g=>[redacted]"] },
+    quotas: { monthlyOpenAITokens: 0, blobBytes: 0 }, createdAt: 1, updatedAt: 1,
+  }));
+  // 801 KB: twice this would exceed the 950 KB raw-copy cap.
+  const doc = { title: "large", content: "x".repeat(801_000), tags: [], sensitive: false, sensitiveInclude: [] };
+  const hash = hashDocument(doc);
+  const upsert = (extra: Record<string, unknown>) => t.mutation(api.documents.upsert, {
+    siteSlug: "alpha", slug: "large", title: doc.title, content: doc.content, tags: doc.tags, sensitive: false,
+    sensitiveInclude: [], contentHash: hash, hashFunctionVersion: 3, replaceRawContent: true, ...extra,
+  });
+  const verify = () => t.query(api.documents.publisherState, { siteSlug: "alpha", slugs: ["large"], assets: [] });
+
+  await upsert({ contentIsRaw: true });
+  // eslint-disable-next-line no-restricted-syntax -- Test oracle reads the single fixture site's rows.
+  const row = await t.run(ctx => ctx.db.query("documents").first());
+  expect(row?.rawContent).toBeUndefined();
+  expect(row?.contentIsRaw).toBe(true);
+  // eslint-disable-next-line no-restricted-syntax -- Test oracle reads the single fixture site's rows.
+  const meta = await t.run(ctx => ctx.db.query("documentMeta").first());
+  expect(meta?.hasRawContent).toBe(true);
+  const [state] = (await verify()).documents;
+  expect(state.exists && state.observedHash).toBe(hash);
+  expect(state.exists && state.readerContentConsistent).toBe(true);
+  // Same input again is a no-op.
+  expect(await upsert({ contentIsRaw: true })).toEqual({ skipped: true });
+
+  // A publisher that no longer flags the body drops the claim, so verification can't pass on stale data.
+  await upsert({});
+  expect((await verify()).documents[0]).toMatchObject({ observedHash: null });
+  await drainScheduled(t);
 });

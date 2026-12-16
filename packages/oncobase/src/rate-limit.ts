@@ -61,7 +61,15 @@ export function isRateLimitError(error: unknown): boolean {
 export class TokenWindow {
   private reservations: TokenReservation[] = [];
 
-  constructor(private readonly maxTokensPerMinute: number) {}
+  constructor(private maxTokensPerMinute: number) {}
+
+  get limit() {
+    return this.maxTokensPerMinute;
+  }
+
+  setLimit(maxTokensPerMinute: number) {
+    if (Number.isFinite(maxTokensPerMinute) && maxTokensPerMinute > 0) this.maxTokensPerMinute = maxTokensPerMinute;
+  }
 
   async reserve(tokens: number): Promise<number> {
     if (!Number.isFinite(tokens) || tokens <= 0) return 0;

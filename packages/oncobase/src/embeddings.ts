@@ -64,14 +64,22 @@ function meanPool(vectors: number[][]): number[] {
   return sum.map((x) => x / mag);
 }
 
+let observedTokenLimit: number | undefined;
+/** The account's tokens-per-minute limit, as OpenAI last reported it. */
+export function reportedEmbeddingTokenLimit() {
+  return observedTokenLimit;
+}
+
 export async function embed(text: string): Promise<number[]> {
   const client = getClient();
   const prepared = prepareForEmbedding(text);
   const chunks = chunkByTokens(prepared, EMBED_MAX_TOKENS);
-  const res = await client.embeddings.create({
+  const { data: res, response } = await client.embeddings.create({
     model: "text-embedding-3-small",
     input: chunks,
-  });
+  }).withResponse();
+  const limit = Number(response.headers.get("x-ratelimit-limit-tokens"));
+  if (Number.isInteger(limit) && limit > 0) observedTokenLimit = limit;
   const vectors = res.data.map((d) => d.embedding);
   return vectors.length === 1 ? vectors[0] : meanPool(vectors);
 }

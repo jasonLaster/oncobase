@@ -8,11 +8,14 @@ import { withSiteSlug } from "./reader-access.js";
 import { siteBlobKey } from "./blob";
 import { traceBackendPhase, traceBackendAttributes, backendClientTraceId } from "./backend-tracing";
 import { retirementKey, validRetirement, validRetirementPaths, type Retirement } from "../convex/lib/publishRetirement";
-import { assertPublishRun, OWNED_RUN_PREFIX, PUBLISH_LEASE_RENEW_INTERVAL_MS } from "../convex/lib/publishRun";
+import { assertPublishRun, MAX_ASSET_BATCH, OWNED_RUN_PREFIX, PUBLISH_LEASE_RENEW_INTERVAL_MS } from "../convex/lib/publishRun";
 
 const MIN_SUPPORTED_PUBLISHER_PROTOCOL_VERSION = 1;
 const PUBLISHER_VERSION_HEADER = "X-Publisher-Version";
 const MAX_DOCUMENT_CONTENT_STORAGE_BYTES = 950_000;
+const rawCopyFits = (content: string, redacted: string) =>
+  new TextEncoder().encode(content).byteLength + new TextEncoder().encode(redacted).byteLength <=
+  MAX_DOCUMENT_CONTENT_STORAGE_BYTES;
 
 type Manifest = {
   documents?: Array<{ slug: string; hash: string; sensitive?: boolean }>;
@@ -251,67 +254,77 @@ export async function renewPublishLease(client: ConvexHttpClient, siteSlug: stri
   }
 }
 
-async function handleAssetUpload(request: Request, client: ConvexHttpClient) {
-  const body = (await readJsonObject(request)) as {
-    siteSlug?: string;
-    runId?: string;
-    assetPath?: string;
-    kind?: string;
-    contentHash?: string;
-    blobUrl?: string;
-    sizeBytes?: number;
-    ownerSlugs?: string[];
-    sensitive?: boolean;
-    sensitiveInclude?: string[];
-    visibilityHash?: string;
-  };
-  const siteSlug = body.siteSlug ?? "";
-  if (!siteSlug) return new Response("siteSlug required", { status: 400 });
+type AssetRegistration = {
+  assetPath?: string; kind?: string; contentHash?: string; blobUrl?: string; sizeBytes?: number;
+  ownerSlugs?: string[]; sensitive?: boolean; sensitiveInclude?: string[]; visibilityHash?: string;
+};
+
+/** Validates one uploaded asset's metadata; returns an error message or the mutation fields. */
+function parseAssetRegistration(siteSlug: string, owned: boolean, body: AssetRegistration) {
   const assetPath = body.assetPath ?? "";
-  if (!assetPath) return new Response("assetPath required", { status: 400 });
+  if (!assetPath) return "assetPath required";
   const kind: "pdf" | "file" = body.kind === "pdf" ? "pdf" : "file";
   const contentHash = body.contentHash ?? "";
-  if (!contentHash) return new Response("contentHash required", { status: 400 });
+  if (!contentHash) return "contentHash required";
   const blobUrl = body.blobUrl ?? "";
-  if (!blobUrl) return new Response("blobUrl required", { status: 400 });
+  if (!blobUrl) return "blobUrl required";
   const sizeBytes = Number(body.sizeBytes);
-  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) {
-    return new Response("sizeBytes required", { status: 400 });
-  }
-  const owned = body.runId?.startsWith(OWNED_RUN_PREFIX);
-  if (owned && !/^[0-9a-f]{16,64}$/.test(contentHash)) return new Response("Invalid content hash", { status: 400 });
+  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) return "sizeBytes required";
+  if (owned && !/^[0-9a-f]{16,64}$/.test(contentHash)) return "Invalid content hash";
   const expectedKey = siteBlobKey(siteSlug, owned ? `${kind}s/${contentHash}/${assetPath}` : `${kind}s/${assetPath}`);
   let blobPath: string;
-  let source: URL;
   try {
-    source = new URL(blobUrl);
-    blobPath = decodeURIComponent(source.pathname).replace(/^\//, "");
+    blobPath = decodeURIComponent(new URL(blobUrl).pathname).replace(/^\//, "");
   } catch {
-    return new Response("Invalid blobUrl", { status: 400 });
+    return "Invalid blobUrl";
   }
-  if (blobPath !== expectedKey) {
-    return new Response("blobUrl does not match site/path/hash", { status: 400 });
-  }
+  if (blobPath !== expectedKey) return "blobUrl does not match site/path/hash";
+  return {
+    kind, path: assetPath, blobUrl, sizeBytes, contentHash,
+    ownerSlugs: body.ownerSlugs, sensitive: body.sensitive,
+    sensitiveInclude: body.sensitiveInclude, visibilityHash: body.visibilityHash,
+  };
+}
+
+async function handleAssetUpload(request: Request, client: ConvexHttpClient) {
+  const body = (await readJsonObject(request)) as AssetRegistration & { siteSlug?: string; runId?: string };
+  const siteSlug = body.siteSlug ?? "";
+  if (!siteSlug) return new Response("siteSlug required", { status: 400 });
+  const owned = body.runId?.startsWith(OWNED_RUN_PREFIX) === true;
+  const parsed = parseAssetRegistration(siteSlug, owned, body);
+  if (typeof parsed === "string") return new Response(parsed, { status: 400 });
   await requirePublishSite(request, client, siteSlug);
   await renewPublishLease(client, siteSlug, body.runId);
+  const { kind, ...asset } = parsed;
   await client.mutation(
     kind === "pdf"
       ? api.documents.upsertPdfAsset
       : api.documents.upsertFileAsset,
-    withSiteSlug(siteSlug, {
-      runId: body.runId,
-      path: assetPath,
-      blobUrl,
-      sizeBytes,
-      contentHash,
-      ownerSlugs: body.ownerSlugs,
-      sensitive: body.sensitive,
-      sensitiveInclude: body.sensitiveInclude,
-      visibilityHash: body.visibilityHash,
-    }),
-    { skipQueue: owned === true },
+    withSiteSlug(siteSlug, { runId: body.runId, ...asset }),
+    { skipQueue: owned },
   );
-  return Response.json({ ok: true, blobUrl, sizeBytes });
+  return Response.json({ ok: true, blobUrl: asset.blobUrl, sizeBytes: asset.sizeBytes });
+}
+
+/** Scoped runs register up to MAX_ASSET_BATCH uploaded assets per request. */
+async function handleAssetBatch(request: Request, client: ConvexHttpClient) {
+  const body = (await readJsonObject(request)) as { siteSlug?: string; runId?: string; assets?: AssetRegistration[] };
+  const siteSlug = body.siteSlug ?? "";
+  if (!siteSlug) return new Response("siteSlug required", { status: 400 });
+  if (typeof body.runId !== "string" || !body.runId.startsWith(OWNED_RUN_PREFIX)) return new Response("Scoped runId required", { status: 400 });
+  if (!Array.isArray(body.assets) || body.assets.length === 0 || body.assets.length > MAX_ASSET_BATCH) {
+    return new Response(`assets must hold 1 to ${MAX_ASSET_BATCH} entries`, { status: 400 });
+  }
+  const assets = [];
+  for (const entry of body.assets) {
+    const parsed = parseAssetRegistration(siteSlug, true, entry ?? {});
+    if (typeof parsed === "string") return new Response(`${entry?.assetPath ?? "asset"}: ${parsed}`, { status: 400 });
+    assets.push(parsed);
+  }
+  await requirePublishSite(request, client, siteSlug);
+  await renewPublishLease(client, siteSlug, body.runId);
+  await client.mutation(api.documents.upsertAssets, withSiteSlug(siteSlug, { runId: body.runId, assets }), { skipQueue: true });
+  return Response.json({ ok: true, count: assets.length });
 }
 
 async function handleAssetHashBackfill(request: Request, client: ConvexHttpClient) {
@@ -535,7 +548,7 @@ async function upsertPublishedDocument({
   embedding?: number[];
   sensitive: boolean;
 }) {
-  const { redactedContent, rawContent } = await traceBackendPhase("publish.document.prepare", () => {
+  const { redactedContent, rawContent, contentIsRaw } = await traceBackendPhase("publish.document.prepare", () => {
     // Protocol hash v3 covers the exact source content and visibility fields.
     if (runId?.startsWith(OWNED_RUN_PREFIX) || hashFunctionVersion === 3) {
       const computed = crypto
@@ -556,12 +569,12 @@ async function upsertPublishedDocument({
       }
     }
     const redactedContent = applyPiiRedactions(content, { patterns: piiPatterns });
-    const bytes =
-      new TextEncoder().encode(content).byteLength +
-      new TextEncoder().encode(redactedContent).byteLength;
+    // Unredacted bodies are stored once; only redacted ones need a raw copy.
+    if (redactedContent === content) return { redactedContent, rawContent: undefined, contentIsRaw: true };
     return {
       redactedContent,
-      rawContent: bytes <= MAX_DOCUMENT_CONTENT_STORAGE_BYTES ? content : undefined,
+      rawContent: rawCopyFits(content, redactedContent) ? content : undefined,
+      contentIsRaw: false,
     };
   });
   await renewPublishLease(client, siteSlug, runId);
@@ -575,6 +588,7 @@ async function upsertPublishedDocument({
       content: redactedContent,
       rawContent,
       replaceRawContent: true,
+      contentIsRaw,
       tags,
       sensitiveInclude,
       contentHash: hash,
@@ -761,11 +775,7 @@ export async function publishScopedDocumentsInProcess({
 
     const bytesOk = documents.every((doc) => {
       const redacted = applyPiiRedactions(doc.content, { patterns: piiPatterns });
-      return (
-        new TextEncoder().encode(doc.content).byteLength +
-          new TextEncoder().encode(redacted).byteLength <=
-        MAX_DOCUMENT_CONTENT_STORAGE_BYTES
-      );
+      return redacted === doc.content || rawCopyFits(doc.content, redacted);
     });
     const result = await verifyAndCompleteScopedPublish({
       client,
@@ -841,6 +851,7 @@ export async function handlePublishRequest({
     }
 
     if (step === "asset") return await handleAssetUpload(request, client);
+    if (step === "assets") return await handleAssetBatch(request, client);
     if (step === "asset-hashes") {
       const unsupported = unsupportedPublisherResponse(request);
       if (unsupported) return unsupported;
@@ -1112,7 +1123,7 @@ export async function handlePublishRequest({
 
       return Response.json({
         scoped,
-        capabilities: scoped ? { complete: 1 } : undefined,
+        capabilities: scoped ? { complete: 1, assetBatch: MAX_ASSET_BATCH } : undefined,
         retirement: retire ? await planRetirement(client, siteSlug, runScope!.documents, retire) : undefined,
         runId,
         missingDocumentSlugs,

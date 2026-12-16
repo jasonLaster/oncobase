@@ -108,3 +108,59 @@ test("CLI reports success only after content and reader confirmation; a committe
     expect(calls).not.toContain("scoped/abort");
   } finally { server.stop(true); fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("assets verify by put ETag and register in batches when the server supports it", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "publish-asset-batch-"));
+  const calls: string[] = [];
+  const registered: any[] = [];
+  let batchCapability: number | undefined = 64;
+  const names = ["a.png", "b.png", "c.png"];
+  const server = Bun.serve({ port: 0, hostname: "127.0.0.1", async fetch(request) {
+    const step = new URL(request.url).pathname.split("/publish/")[1];
+    calls.push(step);
+    const body = await request.json();
+    if (step === "scoped/begin") return Response.json({ scoped: true, runId: body.runId, capabilities: { complete: 1, assetBatch: batchCapability },
+      missingDocumentSlugs: [], missingAssetPaths: names, staleDocumentSlugs: [], staleAssetPaths: [],
+      assetChanges: names.map(name => ({ path: name, kind: "file", reason: "missingRemoteAssetRow" })) });
+    if (step === "assets") { registered.push(...body.assets); return Response.json({ ok: true, count: body.assets.length }); }
+    if (step === "asset") { registered.push(body); return Response.json({ ok: true }); }
+    if (step === "scoped/complete") return Response.json({ committed: true, revision: 2, ready: true });
+    if (step === "scoped/abort") return Response.json({ ok: true });
+    throw new Error(`Unexpected endpoint ${step}`);
+  } });
+  try {
+    fs.writeFileSync(path.join(dir, "home.md"), `# Home\n${names.map(name => `![${name}](${name})`).join("\n")}`);
+    for (const name of names) fs.writeFileSync(path.join(dir, name), `bytes of ${name}`);
+    const scope = path.join(dir, "scope.json");
+    fs.writeFileSync(scope, '["home.md"]');
+    const run = async (etag: "md5" | "wrong") => {
+      const script = `import {mock} from "bun:test"; import {createHash} from "node:crypto";
+        mock.module(${JSON.stringify(path.join(import.meta.dir, "config.ts"))}, () => ({ loadConfig: () => (${JSON.stringify({ site: "fixture", vaultPath: dir, publishUrl: `http://127.0.0.1:${server.port}/api/publish` })}), loadPublishToken: () => "fixture" }));
+        mock.module(${JSON.stringify(path.join(import.meta.dir, "blob.ts"))}, () => ({ sitePut: async (site, key, body) => ({
+          url: "https://blob.example.test/sites/" + site + "/" + key,
+          etag: ${JSON.stringify(etag)} === "md5" ? '"' + createHash("md5").update(body).digest("hex") + '"' : '"00000000000000000000000000000000"' }) }));
+        process.argv = ["bun", "publish", ...${JSON.stringify(["--site", "fixture", "--files-from", scope, "--embeddings", "skip", "--allow-dirty", "--profile", path.join(dir, `profile-${crypto.randomUUID()}.json`)])}];
+        await import(${JSON.stringify(path.join(import.meta.dir, "publish.ts"))});`;
+      const child = Bun.spawn([process.execPath, "--eval", script], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+      const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+      return { output: out + err, code };
+    };
+    const ok = await run("md5");
+    expect(ok.code, ok.output).toBe(0);
+    expect(calls.filter(step => step === "assets")).toHaveLength(1);
+    expect(calls).not.toContain("asset");
+    expect(registered.map(asset => asset.assetPath).sort()).toEqual(names);
+
+    calls.length = 0; registered.length = 0;
+    const corrupt = await run("wrong");
+    expect(corrupt.code).toBe(1);
+    expect(corrupt.output).toContain("failed byte verification");
+    expect(registered).toEqual([]);
+
+    // Older servers without the capability get one registration per asset.
+    batchCapability = undefined; calls.length = 0; registered.length = 0;
+    expect((await run("md5")).code).toBe(0);
+    expect(calls.filter(step => step === "asset")).toHaveLength(3);
+    expect(calls).not.toContain("assets");
+  } finally { void server.stop(true); fs.rmSync(dir, { recursive: true, force: true }); }
+});

@@ -5,7 +5,7 @@ import path from "node:path";
 import type { DependencyCacheMode } from "./dependency-cache";
 import { randomUUID, createHash } from "node:crypto";
 import { sitePut } from "./blob";
-import { countEmbeddingTokens, embedBatch } from "./embeddings";
+import { countEmbeddingTokens, embedBatch, reportedEmbeddingTokenLimit } from "./embeddings";
 import { parseArgs } from "node:util";
 import { readGitPublishScope, readPublishScope, readPublishAssetScope, readPublishSelection, type AssetMode } from "./publish-scope";
 import { readRetirement, requireAbsent, retirementCount, reviewRetirement } from "./publish-retirement";
@@ -29,6 +29,7 @@ import { runWithConcurrency } from "./publish-concurrency";
 import { installPublishProfile, publishProfile } from "./publish-profile";
 import { WorkQueue } from "./work-queue";
 import { BytePacer, retryTransientPublish } from "./publish-retry";
+import { BatchSender, etagMatchesBody } from "./asset-upload";
 
 const post = <T = unknown>(url: string, token: string, body: unknown, timeoutMs = requestTimeoutMs) => publisherPost<T>(url, token, body, {
   signal: AbortSignal.timeout(timeoutMs),
@@ -50,6 +51,8 @@ const documentPacer = new BytePacer(DOC_BYTES_PER_SECOND, DOC_BYTES_PER_SECOND);
 // Doc POSTs are small JSON; asset uploads are up to 24MB and bandwidth-bound.
 // Keep env overrides so operators can back off during large generated batches
 // or transient Convex/Cloudflare instability without editing the script.
+// Assets per /assets request when the server advertises batch registration.
+const ASSET_REGISTRATION_BATCH = readPositiveIntEnv("PUBLISH_ASSET_BATCH", 50);
 const LARGE_ASSET_UPLOAD_THRESHOLD = readPositiveIntEnv(
   "PUBLISH_LARGE_ASSET_UPLOAD_THRESHOLD",
   100,
@@ -80,21 +83,26 @@ type AssetChangeCounts = Record<AssetChangeReason, number>;
 // Parallelize at the doc level instead of OpenAI's request-batching
 // since long docs need their own multi-chunk request anyway.
 const EMBED_CONCURRENCY = readPositiveIntEnv("PUBLISH_EMBED_CONCURRENCY", 8);
+// Until OpenAI reports the account's limit, assume 4.5M tokens per minute.
+// After the first response, use 95% of the reported limit unless
+// PUBLISH_EMBED_TPM pins a value.
+const EMBED_TPM_PINNED = Boolean(process.env.PUBLISH_EMBED_TPM);
 const EMBED_TOKENS_PER_MINUTE = readPositiveIntEnv(
   "PUBLISH_EMBED_TPM",
   4_500_000,
 );
+const EMBED_LIMIT_SHARE = 0.95;
 const EMBED_MAX_ATTEMPTS = readPositiveIntEnv("PUBLISH_EMBED_MAX_ATTEMPTS", 12);
 
-async function uploadAsset(
-  assetUrl: string,
-  token: string,
-  siteSlug: string,
-  asset: PublishAsset,
-  runId: string,
-) {
-  // Upload bytes directly to Vercel Blob (bypasses the function body
-  // size cap), then POST metadata-only so Convex registers the URL.
+type AssetRegistration = {
+  assetPath: string; kind: "pdf" | "file"; contentHash: string; blobUrl: string; sizeBytes: number;
+  ownerSlugs?: string[]; sensitive?: boolean; sensitiveInclude?: string[]; visibilityHash?: string;
+};
+
+/** Uploads one asset's bytes to Vercel Blob, verifies them, and returns the
+ * metadata the publish API registers in Convex. */
+async function putAsset(siteSlug: string, asset: PublishAsset, runId: string): Promise<AssetRegistration> {
+  // Upload bytes directly to Vercel Blob (bypasses the function body size cap).
   const body = publishProfile.sync("asset.read", () => fs.readFileSync(asset.filePath));
   if (createHash("sha256").update(body).digest("hex").slice(0, 16) !== asset.hash) throw new Error("Asset changed after planning; refusing to upload mismatched bytes");
   const key = runId.startsWith("scoped:") ? `${asset.kind}s/${asset.hash}/${asset.relativePath}` : `${asset.kind}s/${asset.relativePath}`;
@@ -104,7 +112,11 @@ async function uploadAsset(
     allowOverwrite: true,
   }));
   if (runId.startsWith("scoped:")) {
-    await publishProfile.span("asset.verify", async () => {
+    // The put response's ETag is the stored bytes' MD5; only an ETag that
+    // isn't one (multipart) needs the full read-back.
+    const etagMatch = etagMatchesBody(blob.etag, body);
+    if (etagMatch === false) throw new Error("Uploaded asset failed byte verification");
+    if (etagMatch === null) await publishProfile.span("asset.verify", async () => {
       const response = await fetch(blob.url, {
         redirect: "error",
         signal: AbortSignal.timeout(requestTimeoutMs),
@@ -118,12 +130,11 @@ async function uploadAsset(
       if (bytes !== asset.sizeBytes || digest.digest("hex").slice(0, 16) !== asset.hash) throw new Error("Uploaded asset failed byte verification");
     });
   }
-  return await retryTransientPublish(() => post(assetUrl, token, {
-    runId, siteSlug, assetPath: asset.relativePath, kind: asset.kind,
-    contentHash: asset.hash, blobUrl: blob.url, sizeBytes: asset.sizeBytes,
+  return {
+    assetPath: asset.relativePath, kind: asset.kind, contentHash: asset.hash, blobUrl: blob.url, sizeBytes: asset.sizeBytes,
     ownerSlugs: asset.ownerSlugs, sensitive: asset.sensitive,
     sensitiveInclude: asset.sensitiveInclude, visibilityHash: asset.visibilityHash,
-  }), { cooldown: uploadCooldown, label: "asset upload", onRetry: message => console.warn(message) });
+  };
 }
 
 async function backfillAssetHashes(
@@ -182,6 +193,8 @@ async function embedInChunks(
         },
       );
       out[i] = vec;
+      const reported = reportedEmbeddingTokenLimit();
+      if (!EMBED_TPM_PINNED && reported) tokenWindow.setLimit(Math.floor(reported * EMBED_LIMIT_SHARE));
       onEmbedded?.(doc, vec);
     } catch (error) {
       throw new Error(
@@ -213,7 +226,7 @@ function positiveOption(value: string | undefined, fallback: number, maximum: nu
   return parsed;
 }
 const DOC_CONCURRENCY = positiveOption(values["doc-concurrency"], readPositiveIntEnv("PUBLISH_DOC_CONCURRENCY", 16), 32, "--doc-concurrency");
-const ASSET_CONCURRENCY = positiveOption(values["asset-concurrency"], readPositiveIntEnv("PUBLISH_ASSET_CONCURRENCY", 6), 16, "--asset-concurrency");
+const ASSET_CONCURRENCY = positiveOption(values["asset-concurrency"], readPositiveIntEnv("PUBLISH_ASSET_CONCURRENCY", 12), 32, "--asset-concurrency");
 const requestTimeoutMs = positiveOption(values["request-timeout-ms"], values["retire-from"] ? 120_000 : 20_000, 300_000, "--request-timeout-ms");
 if (values.profile && values["no-profile"]) throw new Error("--profile conflicts with --no-profile");
 let profilePath = values["no-profile"] ? undefined : values.profile ?? process.env.PUBLISH_PROFILE;
@@ -259,7 +272,7 @@ if (!site || values.help) {
   --profile <new-file.json>      Override automatic private timing profile under ~/.config/wiki/publish-profiles
   --no-profile                  Explicitly disable local profiling
   --doc-concurrency <1..32>      Document workers (default 16, or PUBLISH_DOC_CONCURRENCY)
-  --asset-concurrency <1..16>    Asset workers (default 6, or PUBLISH_ASSET_CONCURRENCY)
+  --asset-concurrency <1..32>    Asset workers (default 12, or PUBLISH_ASSET_CONCURRENCY)
   --request-timeout-ms <ms>      Per API request timeout (default 20000, 120000 with retirement); writes are not blindly retried
   --sync-first                  Pull remote changes before a real publish
   --no-sync-preflight            Skip the whole-vault default sync (scoped publishes skip it by default)
@@ -378,7 +391,7 @@ const begin = (await post(`${config.publishUrl}/${scope ? "scoped/begin" : "begi
   runId: string;
   scoped?: boolean;
   retirement?: unknown;
-  capabilities?: { complete?: number };
+  capabilities?: { complete?: number; assetBatch?: number };
   missingDocumentSlugs: string[];
   missingAssetPaths: string[];
   staleDocumentSlugs?: string[];
@@ -606,32 +619,53 @@ const uploads = publishProfile.span("upload.documents", () => uploadQueue.drain(
     console.log(`  ${docsDone}/${changedDocs.length} documents`);
   }
 }));
-// Report the root cause: an embedding failure also fails the upload drain.
-const [embedded, uploadResult] = await Promise.allSettled([embedding, uploads]);
-if (embedded.status === "rejected") throw embedded.reason;
-if (uploadResult.status === "rejected") throw uploadResult.reason;
-if (docsDone !== changedDocs.length) throw new Error(`Uploaded ${docsDone}/${changedDocs.length} documents`);
-
+// Assets go to Vercel Blob, not Convex, so they upload alongside documents.
 const skipped: PublishAsset[] = [];
 let uploaded = 0;
-await publishProfile.span("upload.assets", () => runWithConcurrency(changedAssets, ASSET_CONCURRENCY, async (asset) => {
-  if (asset.sizeBytes > MAX_ASSET_BYTES) {
-    skipped.push(asset);
-    return;
-  }
-  try {
-    await uploadAsset(`${config.publishUrl}/asset`, token, config.site, asset, begin.runId);
-    uploaded++;
-    if (uploaded % 50 === 0) {
-      console.log(`  ${uploaded}/${changedAssets.length} assets uploaded`);
+const registerAsset = (registration: AssetRegistration) => retryTransientPublish(() => post(`${config.publishUrl}/asset`, token, {
+  runId: begin.runId, siteSlug: config.site, ...registration,
+}), { cooldown: uploadCooldown, label: "asset upload", onRetry: message => console.warn(message) });
+// Servers that accept batches register many assets per request and transaction.
+const assetBatchSize = begin.runId.startsWith("scoped:") ? Math.min(begin.capabilities?.assetBatch ?? 0, ASSET_REGISTRATION_BATCH) : 0;
+const assetBatches = assetBatchSize > 1 ? new BatchSender<AssetRegistration>(assetBatchSize, async batch => {
+  await retryTransientPublish(() => post(`${config.publishUrl}/assets`, token, {
+    runId: begin.runId, siteSlug: config.site, assets: batch,
+  }), { cooldown: uploadCooldown, label: "asset registration", onRetry: message => console.warn(message) });
+  uploaded += batch.length;
+  if (Math.floor(uploaded / 50) !== Math.floor((uploaded - batch.length) / 50)) console.log(`  ${uploaded}/${changedAssets.length} assets uploaded`);
+}) : undefined;
+const assetUploads = publishProfile.span("upload.assets", async () => {
+  await runWithConcurrency(changedAssets, ASSET_CONCURRENCY, async (asset) => {
+    if (asset.sizeBytes > MAX_ASSET_BYTES) {
+      skipped.push(asset);
+      return;
     }
-  } catch (error) {
-    console.warn(
-      `  asset ${asset.relativePath} failed: ${(error as Error).message}`,
-    );
-    skipped.push(asset);
-  }
-}));
+    try {
+      const registration = await putAsset(config.site, asset, begin.runId);
+      if (assetBatches) {
+        assetBatches.add(registration);
+        return;
+      }
+      await registerAsset(registration);
+      uploaded++;
+      if (uploaded % 50 === 0) {
+        console.log(`  ${uploaded}/${changedAssets.length} assets uploaded`);
+      }
+    } catch (error) {
+      console.warn(
+        `  asset ${asset.relativePath} failed: ${(error as Error).message}`,
+      );
+      skipped.push(asset);
+    }
+  });
+  await assetBatches?.close();
+});
+// Report the root cause: an embedding failure also fails the upload drain.
+const [embedded, uploadResult, assetResult] = await Promise.allSettled([embedding, uploads, assetUploads]);
+if (embedded.status === "rejected") throw embedded.reason;
+if (uploadResult.status === "rejected") throw uploadResult.reason;
+if (assetResult.status === "rejected") throw assetResult.reason;
+if (docsDone !== changedDocs.length) throw new Error(`Uploaded ${docsDone}/${changedDocs.length} documents`);
 
 if (skipped.length > 0) {
   fs.writeFileSync(

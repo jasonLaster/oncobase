@@ -65,6 +65,7 @@ const MUTATIONS: Record<string, Effect> = {
   "documents:backfillAssetHashes": "manifest",
   "documents:deletePdfAssetByPath": "manifest",
   "documents:upsertFileAsset": "manifest",
+  "documents:upsertAssets": "manifest",
   "documents:deleteFileAssetByPath": "manifest",
   "sites:beginPublish": "manifest",
   "sites:finishPublish": "manifest",
@@ -250,6 +251,7 @@ const SCENARIOS: Record<string, (s: Setup) => Promise<unknown>> = {
     { kind: "pdf", path: "care/a.pdf", contentHash: "h", ownerSlugs: ["path/c"], sensitive: true, sensitiveInclude: [], visibilityHash: "v" }] }),
   "documents:deletePdfAssetByPath": s => s.t.mutation(api.documents.deletePdfAssetByPath, { siteSlug: SITE, path: "care/a.pdf" }),
   "documents:upsertFileAsset": s => s.t.mutation(api.documents.upsertFileAsset, { siteSlug: SITE, path: "care/a.png", blobUrl: "https://blob.invalid/y", sizeBytes: 1, sensitive: true, ownerSlugs: ["care/a"] }),
+  "documents:upsertAssets": s => s.t.mutation(api.documents.upsertAssets, { siteSlug: SITE, assets: [{ kind: "file", path: "care/b.png", blobUrl: "https://blob.invalid/z", sizeBytes: 1, sensitive: true, ownerSlugs: ["care/a"] }] }),
   "documents:deleteFileAssetByPath": async s => {
     await s.t.run(ctx => ctx.db.insert("fileAssets", { siteId: s.fx.siteId, path: "f.png", blobUrl: "https://blob.invalid/f", sizeBytes: 1, uploadedAt: 1 }));
     await s.t.mutation(api.documents.deleteFileAssetByPath, { siteSlug: SITE, path: "f.png" });

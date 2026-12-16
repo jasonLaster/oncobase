@@ -112,6 +112,9 @@ export default defineSchema({
     title: v.string(),
     content: v.string(),
     rawContent: v.optional(v.string()),
+    // True when PII redaction left the body unchanged, so `content` is also
+    // the raw source and no duplicate `rawContent` copy is stored.
+    contentIsRaw: v.optional(v.boolean()),
     tags: v.array(v.string()),
     contentHash: v.optional(v.string()),
     sizeBytes: v.optional(v.number()),

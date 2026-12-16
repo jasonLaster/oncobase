@@ -37,7 +37,7 @@ export const build = internalAction({
           const pages: WikiManifestPage[] = [];
           const removed: string[] = [];
           const assets: ManifestAssetUpdate[] = [];
-          let bytes: Blob | null = null;
+          let baseText: string | null = null;
           if (base) {
             // Fetch the base bytes while the changed rows are read. Bound
             // database pressure: each indexed batch may read 16 maximum-size rows.
@@ -45,16 +45,26 @@ export const build = internalAction({
             for (let offset = 0; offset < delta.slugs.length; offset += 16) {
               batches.push(ctx.runQuery(internal.documents.internal_publisherManifestPages, { siteSlug, slugs: delta.slugs.slice(offset, offset + 16) }));
             }
-            const [blob, rows, changedAssets] = await Promise.all([ctx.storage.get(base.storageId), Promise.all(batches),
+            const fetchStarted = performance.now();
+            const [text, rows, changedAssets] = await Promise.all([
+              ctx.storage.get(base.storageId).then(blob => {
+                // Base download alone, apart from the row reads it overlaps.
+                const textStarted = performance.now();
+                return blob ? blob.text().finally(() => { phases.deltaBaseText = Math.round(performance.now() - textStarted); }) : null;
+              }).finally(() => { phases.deltaBase = Math.round(performance.now() - fetchStarted); }),
+              Promise.all(batches),
               assetKeys.length ? ctx.runQuery(internal.documents.internal_publisherManifestAssets, { siteSlug, keys: assetKeys }) : []]);
-            bytes = blob;
+            phases.deltaFetch = Math.round(performance.now() - fetchStarted);
+            baseText = text;
             // Rows come back in slug order; null means sensitive or deleted now.
             rows.flat().forEach((page, index) => { if (page) pages.push(page); else removed.push(delta.slugs[index]!); });
             assets.push(...changedAssets);
           }
-          if (!base || !bytes) fallback = "base-unavailable";
+          if (!base || baseText === null) fallback = "base-unavailable";
           else {
-            json = patchManifestPages(JSON.parse(await bytes.text()), siteSlug, base.hash, pages, assets, removed);
+            const patchStarted = performance.now();
+            json = await patchManifestPages(JSON.parse(baseText), siteSlug, base.hash, pages, assets, removed);
+            phases.deltaPatch = Math.round(performance.now() - patchStarted);
             if (json === null) fallback = "unsupported-pages";
           }
         } catch { fallback = "delta-failed"; }

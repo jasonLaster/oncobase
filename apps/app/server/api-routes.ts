@@ -67,7 +67,7 @@ export const RAW_API_ROUTES: readonly RawApiRoute[] = [
 ];
 
 const PUBLISH_STEPS = [
-  "begin", "document", "asset", "asset-hashes", "document-hashes", "finish", "abort",
+  "begin", "document", "asset", "assets", "asset-hashes", "document-hashes", "finish", "abort",
   "sync/plan", "sync/documents", "sync/assets", "state", "scoped/begin", "scoped/abort", "scoped/finish", "scoped/complete", "status",
   "versions",
 ] as const;

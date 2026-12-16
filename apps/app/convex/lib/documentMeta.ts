@@ -66,7 +66,7 @@ export function documentMetadata(doc: DocumentFields): DocumentMetadata {
     size: doc.sizeBytes ?? doc.content.length,
     sensitive: doc.sensitive,
     sensitiveInclude: doc.sensitiveInclude,
-    hasRawContent: doc.rawContent !== undefined,
+    hasRawContent: doc.rawContent !== undefined || doc.contentIsRaw === true,
     embeddingHash: doc.embeddingHash,
     updatedAt: doc.updatedAt,
     deletedAt: doc.deletedAt,

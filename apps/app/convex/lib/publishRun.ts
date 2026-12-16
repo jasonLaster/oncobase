@@ -3,6 +3,8 @@ import type { MutationCtx } from "../_generated/server";
 import { invalidateManifest } from "./manifestRevision";
 
 export const OWNED_RUN_PREFIX = "scoped:";
+/** Most assets `documents.upsertAssets` registers in one transaction. */
+export const MAX_ASSET_BATCH = 64;
 
 /** Publish lease length. Owned runs extend it with sites.renewPublish. */
 export const PUBLISH_LEASE_MS = 10 * 60 * 1000;

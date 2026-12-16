@@ -213,3 +213,30 @@ test("delta asset reads agree with the public asset listing the full builder use
   expect(reads.map(read => read.listed)).toEqual([true, false, false, false, false, true]);
   await expect(t.query(internal.documents.internal_publisherManifestAssets, { siteSlug: "fixture", keys: ["doc:x"] })).rejects.toThrow();
 });
+
+test("batched asset registration journals each asset and rejects the whole batch if one is out of scope", async () => {
+  const t = convexTest(schema, {
+    "../documents.ts": () => import("../documents"),
+    "../sites.ts": () => import("../sites"),
+    "../_generated/server.js": () => import("../_generated/server"),
+  }).withIdentity({ issuer: SERVICE_ISSUER, subject: SERVICE_SUBJECT, role: "backend-service" });
+  const siteId = await t.run(ctx => ctx.db.insert("sites", {
+    slug: "fixture", name: "fixture", ownerEmail: "fixture@example.test", status: "active", domains: [], publishTokenHash: "fixture",
+    config: { enableChat: false, enableComments: false, enableDownloads: false, passwordGate: false },
+    quotas: { monthlyOpenAITokens: 0, blobBytes: 0 }, createdAt: 1, updatedAt: 1,
+  }));
+  const runId = "scoped:33333333-3333-3333-3333-333333333333";
+  await t.mutation(api.sites.beginPublish, { slug: "fixture", runId, scope: { documents: [], assets: ["file:a.png", "pdf:b.pdf"] } });
+  const asset = (kind: "file" | "pdf", path: string) => ({ kind, path, blobUrl: `https://example.test/${path}`, sizeBytes: 3, contentHash: "h", ownerSlugs: [], sensitive: false });
+  await expect(t.mutation(api.documents.upsertAssets, { siteSlug: "fixture", runId, assets: [asset("file", "a.png"), asset("file", "outside.png")] }))
+    .rejects.toThrow("outside the run scope");
+  // eslint-disable-next-line no-restricted-syntax -- Test oracle reads the single fixture site's rows.
+  expect(await t.run(ctx => ctx.db.query("fileAssets").collect())).toHaveLength(0);
+  await expect(t.mutation(api.documents.upsertAssets, { siteSlug: "fixture", runId, assets: [] })).rejects.toThrow("1 to 64");
+  expect(await t.mutation(api.documents.upsertAssets, { siteSlug: "fixture", runId, assets: [asset("file", "a.png"), asset("pdf", "b.pdf")] })).toEqual({ count: 2 });
+  // eslint-disable-next-line no-restricted-syntax -- Test oracle reads the single fixture site's rows.
+  const journal = await t.run(ctx => ctx.db.query("publishChanges").collect());
+  expect(journal.map(entry => entry.key).sort()).toEqual(["file:a.png", "pdf:b.pdf"]);
+  expect((await t.run(ctx => ctx.db.get(siteId)))!.publishRunChanged).toBe(true);
+  await drainScheduled(t);
+});

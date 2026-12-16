@@ -1,4 +1,4 @@
-export const MANIFEST_PHASES = ["revision", "deltaRead", "read", "filter", "tree", "hash", "serialize", "store", "install"] as const;
+export const MANIFEST_PHASES = ["revision", "deltaRead", "deltaFetch", "deltaBase", "deltaBaseText", "deltaPatch", "read", "filter", "tree", "hash", "serialize", "store", "install"] as const;
 export type ManifestTelemetry = {
   version: 1; startedAt: number; queuedAt?: number; revision: number; clientTraceId?: string;
   durationMs: number; incremental: boolean; attempt?: number; changedDocuments?: number; changedAssets?: number;

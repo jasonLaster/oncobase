@@ -70,6 +70,27 @@ test("asset registration forwards ownership and visibility metadata", async () =
   expect(f.mutations[0].options.skipQueue).toBe(false);
 });
 
+test("batched asset registration validates every entry before one scoped mutation", async () => {
+  const f = fixture();
+  const runId = "scoped:a55e7ba7-c400-4000-8000-000000000001";
+  const hash = "0123456789abcdef";
+  const entry = (path: string, kind = "file") => ({ assetPath: path, kind, contentHash: hash, sizeBytes: 12, ownerSlugs: ["home"], sensitive: false,
+    blobUrl: `https://example.test/sites/alpha/${kind}s/${hash}/${path}` });
+  expect((await f.request("assets", { runId: "legacy", assets: [entry("a.png")] })).status).toBe(400);
+  expect((await f.request("assets", { runId, assets: [] })).status).toBe(400);
+  expect((await f.request("assets", { runId, assets: Array(65).fill(entry("a.png")) })).status).toBe(400);
+  const mismatched = await f.request("assets", { runId, assets: [entry("a.png"), { ...entry("b.png"), blobUrl: entry("other.png").blobUrl }] });
+  expect(mismatched.status).toBe(400);
+  expect(await mismatched.text()).toContain("b.png");
+  expect(f.mutations).toEqual([]);
+  const res = await f.request("assets", { runId, assets: [entry("a.png"), entry("b.pdf", "pdf")] });
+  expect(res.status).toBe(200);
+  const writes = f.mutations.filter(m => m.name === "documents:upsertAssets");
+  expect(writes).toHaveLength(1);
+  expect(writes[0].args.assets.map((a: any) => [a.kind, a.path])).toEqual([["file", "a.png"], ["pdf", "b.pdf"]]);
+  expect(writes[0].options.skipQueue).toBe(true);
+});
+
 test("reader readiness checks actual snapshot bytes and refuses a public sensitive record", async () => {
   const f = fixture();
   const core = { schemaVersion: 1, siteSlug: "alpha", scope: "public", compactTree: [],
@@ -120,6 +141,9 @@ test("scoped document hashes are checked before writing", async () => {
   expect((await f.request("document", { ...body, hash })).status).toBe(200);
   expect(f.mutations[0].args.runId).toBe(body.runId);
   expect(f.mutations[0].args.replaceRawContent).toBe(true);
+  // Nothing to redact: the body is stored once and flagged as the raw source.
+  expect(f.mutations[0].args.contentIsRaw).toBe(true);
+  expect(f.mutations[0].args.rawContent).toBeUndefined();
   expect(f.mutations[0].options.skipQueue).toBe(true);
 });
 
