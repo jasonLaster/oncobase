@@ -736,7 +736,8 @@ if (scope) {
     let first = completion;
     for (;;) {
       const readiness = first ?? await post<{ ready: boolean; documentMismatches?: number; assetMismatches?: number }>(`${config.publishUrl}/status`, token, {
-        siteSlug: config.site, minimumRevision: finished.revision, retired: retire?.paths,
+        // The run's identity lets the server answer from the build's receipt.
+        siteSlug: config.site, minimumRevision: finished.revision, retired: retire?.paths, ...(completion ? { runId: begin.runId } : {}),
         documents: documents.map(({ slug, hash, sensitive }) => ({ slug, hash, sensitive })),
         assets: assets.map(({ relativePath, kind, hash, sensitive }) => ({ path: relativePath, kind, hash, sensitive })),
       }, Math.max(1, Math.min(requestTimeoutMs, deadline - Date.now())));
