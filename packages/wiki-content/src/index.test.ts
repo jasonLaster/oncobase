@@ -712,7 +712,7 @@ describe("wiki content contracts", () => {
         origin: "https://example.test/path",
         cacheKey: "user:1/private",
       }),
-    ).toBe("wiki-vite-reader-v4-diana_tn_bc-session-https___example_test_path-user_1_private");
+    ).toBe("wiki-vite-reader-v5-diana_tn_bc-session-https___example_test_path-user_1_private");
   });
 
   test("includes the reader cache version in store ids", () => {
@@ -730,7 +730,7 @@ describe("wiki content contracts", () => {
       readerCacheVersion: "reader:v2",
     });
 
-    expect(currentId).toContain("reader-v4");
+    expect(currentId).toContain("reader-v5");
     expect(nextId).toBe("wiki-vite-reader_v2-diana-public-https___example_test-public-v1");
     expect(nextId).not.toBe(currentId);
   });
@@ -739,12 +739,12 @@ describe("wiki content contracts", () => {
     expect(assertWikiReaderCacheGenerations()).toBeUndefined();
     expect(WIKI_READER_CACHE_GENERATIONS).toEqual({
       current: {
-        cacheVersion: "reader-v4",
-        schemaVersion: 4,
+        cacheVersion: "reader-v5",
+        schemaVersion: 5,
       },
       previous: {
-        cacheVersion: "reader-v3",
-        schemaVersion: 3,
+        cacheVersion: "reader-v4",
+        schemaVersion: 4,
       },
     });
   });
@@ -758,12 +758,12 @@ describe("wiki content contracts", () => {
     };
     const previousStoreId = makeWikiStoreId({
       ...args,
-      readerCacheVersion: "reader-v3",
+      readerCacheVersion: "reader-v4",
     });
     const currentStoreId = makeWikiStoreId(args);
 
-    expect(previousStoreId).toContain("reader-v3");
-    expect(currentStoreId).toContain("reader-v4");
+    expect(previousStoreId).toContain("reader-v4");
+    expect(currentStoreId).toContain("reader-v5");
     expect(currentStoreId).not.toBe(previousStoreId);
   });
 
