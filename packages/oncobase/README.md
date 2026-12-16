@@ -143,9 +143,10 @@ first. A dry-run performs no sync, embeddings, uploads or lock acquisition.
 | `--verify content` (scoped default) | Compares a digest computed from stored raw content and metadata | Large documents without stored raw content cannot pass this check |
 | `--verify metadata` | Supports documents without stored raw copies | Trusts the stored source hash instead of independently hashing the content |
 | `--doc-concurrency 4` / `--asset-concurrency 3` | Allows tuning load and memory explicitly | Rarely needed: document and asset uploads retry transient failures (TooManyWrites, 5xx, timeouts) with a backoff shared by all workers, so keep the defaults of 16 and 12. Document bytes are also paced (`PUBLISH_DOC_BYTES_PER_SECOND`, default 2 MiB/s after a 2 MiB burst) to stay under the Convex write limit. Each upload is verified against the Blob ETag (its MD5) and registered 50 per request (`PUBLISH_ASSET_BATCH`) when the server supports it |
-| `--cache content` (default) | Reuses dependency metadata after fresh source-byte hashing | Still inventories and reads outside owners; only changed dependencies are reparsed |
-| `--cache metadata` | Avoids rereading unchanged outside owners | Trusts device/inode/size/nanosecond mtime/ctime; use content on filesystems with unreliable change indicators |
-| `--cache off` / `refresh` | Bypasses persistence / rebuilds the content-validated index | Cold parsing cost; selected documents and assets are always read fresh in every mode |
+| `--cache incremental` (default) | Re-reads only sources that `git status`/`git diff` (or, outside git, file stats) report changed since the stored index | Relies on git's change detection; a stat-preserving rewrite of an unchanged file is only caught by `content` |
+| `--cache content` | Full verify: re-reads and hashes every source, reusing unchanged parses | Reads the whole vault on every publish |
+| `--cache metadata` | Avoids rereading unchanged outside owners without git | Trusts device/inode/size/nanosecond mtime/ctime; use content on filesystems with unreliable change indicators |
+| `--cache off` / `refresh` | Bypasses persistence / rebuilds the index from scratch | Cold parsing cost; selected documents and assets are always read fresh in every mode |
 | `--coordination auto` (default) | Combines stored verification, finish and an initial reader check when the server advertises support | Same commit/readiness distinction; older servers retain the separate steps |
 | `--coordination steps` | Forces the previous protocol for diagnosis/comparison | Additional client round trips and sequential verification batches |
 | `--request-timeout-ms 20000` | Bounds an individual publisher API request | A timeout is an uncertain write outcome, not a successful publish; requests are not blindly retried |
@@ -219,12 +220,21 @@ to use their usual protocol. The new CLI refuses retirement on an older server.
 ## Dependency-aware publishing (0.2.2)
 
 The dependency index and combined completion require CLI 0.2.2 or newer. Indexes live under
-`~/.cache/oncobase-publish/`, keyed by the vault's real path. They store private
-reference/visibility metadata, never document bodies or credentials, in atomic
-0600 files. Missing, corrupt, incompatible or unwritable caches fall back to fresh
-parsing. Every invocation refreshes inventory, ignore rules and asset resolution,
-including basename ambiguity. No selected asset-byte hash is cached. Dry-runs can
-populate this local cache but perform no remote mutations.
+`~/.cache/oncobase-publish/` (or `ONCOBASE_PUBLISH_CACHE_DIR`), one
+`<vault>-<site>.vault-index.json` per vault real path and site. They store private
+per-source stat, content hash, title/tags/sensitivity and normalized references,
+never document bodies or credentials, in atomic 0600 files. The default
+incremental mode trusts git: it re-checks files in `git status`, files changed
+between the indexed `HEAD` and the current one, files that were dirty or modified
+too recently to trust at the last scan, symlinks and assume-unchanged/skip-worktree
+entries. A missing, corrupt or incompatible index, a different vault path, an
+indexed `HEAD` that is not an ancestor of `HEAD`, or git becoming unavailable
+rebuilds it from scratch. Every invocation re-applies ignore rules and resolves
+asset ownership (including basename ambiguity) across the whole vault, so a page
+that flips sensitive updates its assets' visibility. No selected asset-byte hash
+is cached. Once a day the CLI prunes the directory: legacy caches, indexes for
+vaults that no longer exist or unused for 60 days, then oldest first down to
+512 MiB. Dry-runs can populate this local cache but perform no remote mutations.
 
 For `--assets none`, scoped selection reads only selected Markdown bodies; there
 are no asset-owner dependencies to scan. That policy still deliberately omits

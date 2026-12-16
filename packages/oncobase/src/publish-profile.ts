@@ -13,11 +13,14 @@ export type PublishPhase =
   | "http.asset" | "http.assets" | "http.asset-hashes" | "http.document-hashes"
   | "http.finish" | "http.abort" | "http.sync/plan"
   | "http.sync/documents" | "http.sync/assets" | "http.scoped/abort" | "http.scoped/finish" | "http.scoped/complete" | "http.scoped/begin" | "http.status" | "http.state" | "http.other"
-  | "verify.reader" | "state.lookup" | "embeddings.tokens" | "retry.cooldown" | "retry.tokens" | "retry.attempt";
+  | "verify.reader" | "state.lookup" | "embeddings.tokens" | "retry.cooldown" | "retry.tokens" | "retry.attempt"
+  | "scan.index.load" | "scan.index.changes" | "scan.index.documents" | "scan.index.write" | "scan.index.prune";
 export type ProfileMetric = "items" | "bytes" | "requestBytes" | "responseBytes" | "status"
   | "serverMs" | "rpcSumMs" | "rpcCount" | "authMs" | "lockMs"
   | "parsedDocuments" | "reusedDocuments" | "documentsInventoryMs" | "assetsInventoryMs" | "stateMs" | "readerMs" | "attempt"
-  | "errorKind";
+  | "errorKind"
+  // Vault index (see vault-index.ts IndexFallback/ChangeDetection for the numeric codes).
+  | "filesExamined" | "filesReread" | "indexHit" | "indexFallback" | "changeDetection" | "changedPaths";
 type ProfileSpan = {
   id: string; parentId?: string; name: PublishPhase; startMs: number;
   durationMs?: number; outcome: "running" | "ok" | "error";

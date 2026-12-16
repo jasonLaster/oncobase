@@ -3,9 +3,10 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { readDependencies, type DependencyCacheMode, type DocumentDependency } from "./dependency-cache";
+import type { DependencyCacheMode } from "./dependency-cache";
 import { publishProfile } from "./publish-profile";
 import { isSensitiveFrontmatter, normalizeFrontmatterTags } from "./sensitive-pages";
+import { scanVaultIndex, type IndexedDocument, type VaultIndexMode } from "./vault-index";
 
 // Walks a local Obsidian vault and yields the publish-ready
 // document and asset entries. Used by the publisher CLI in
@@ -285,16 +286,22 @@ function oncobaseIgnoreMatchers(vaultPath: string) {
     });
 }
 
-function vaultFiles(vaultPath: string): Entry[] {
-  const files = gitVisibleFiles(vaultPath) ?? walkFilesystem(vaultPath);
+/** Publish exclusions applied on top of the git (or filesystem) listing. */
+function vaultFilter(vaultPath: string) {
   const ignoreMatchers = oncobaseIgnoreMatchers(vaultPath);
-  return files.filter(({ relativePath }) => {
+  return (relativePath: string) => {
     const segments = relativePath.split("/");
     if (segments.some((segment) => segment.startsWith("."))) return false;
     if (segments.some((segment) => EXCLUDED_DIRS.has(segment))) return false;
     if (EXCLUDED_FILES.has(path.posix.basename(relativePath))) return false;
     return !ignoreMatchers.some((matcher) => matcher.test(relativePath));
-  });
+  };
+}
+
+function vaultFiles(vaultPath: string): Entry[] {
+  const files = gitVisibleFiles(vaultPath) ?? walkFilesystem(vaultPath);
+  const accept = vaultFilter(vaultPath);
+  return files.filter(({ relativePath }) => accept(relativePath));
 }
 
 function parseDocumentEntry({ filePath, relativePath }: Entry, raw = fs.readFileSync(filePath, "utf8")): DocumentEntry {
@@ -398,10 +405,11 @@ function isExecutableHtmlAsset(relativePath: string) {
   return parts.slice(0, -1).includes("components") && !parts.some(p => !p || p === "." || p === "..");
 }
 
-function referencedAssetPaths(
-  references: string[], documentPath: string, assetPaths: Set<string>, assetsByBasename: Map<string, string[]>,
-) {
-  const resolved = new Set<string>();
+/** Normalizes a document's references into [reference, document-relative] probe
+ * pairs. Pure in (references, documentPath), so the vault index can store them;
+ * resolution against the current asset inventory happens in resolveProbes. */
+function referenceProbes(references: string[], documentPath: string) {
+  const probes: string[] = [];
   const documentDir = path.posix.dirname(documentPath);
   for (let reference of references) {
     reference = reference.replace(/^<|>$/g, "").replace(/\s+["'].*$/, "");
@@ -417,11 +425,19 @@ function referencedAssetPaths(
     }
     if (!reference || /^(?:https?:|data:|mailto:)/i.test(reference)) continue;
     reference = reference.replace(/^\/+/, "").replace(/^obsidian\//, "");
+    probes.push(reference, path.posix.normalize(path.posix.join(documentDir, reference)));
+  }
+  return probes;
+}
+
+function resolveProbes(probes: string[], assetPaths: Set<string>, assetsByBasename: Map<string, string[]>) {
+  const resolved = new Set<string>();
+  for (let index = 0; index < probes.length; index += 2) {
+    const reference = probes[index], relative = probes[index + 1];
     if (assetPaths.has(reference)) {
       resolved.add(reference);
       continue;
     }
-    const relative = path.posix.normalize(path.posix.join(documentDir, reference));
     if (assetPaths.has(relative)) {
       resolved.add(relative);
       continue;
@@ -430,6 +446,12 @@ function referencedAssetPaths(
     if (basenameMatches.length === 1) resolved.add(basenameMatches[0]);
   }
   return resolved;
+}
+
+function referencedAssetPaths(
+  references: string[], documentPath: string, assetPaths: Set<string>, assetsByBasename: Map<string, string[]>,
+) {
+  return resolveProbes(referenceProbes(references, documentPath), assetPaths, assetsByBasename);
 }
 
 function isVaultAsset(relativePath: string) {
@@ -476,33 +498,62 @@ export function readVaultAssets(vaultPath: string, options: { referencedBy?: Rea
   return assetsFromEntries(entries, documents, options);
 }
 
+const INDEX_MODES: Record<Exclude<DependencyCacheMode, "off">, VaultIndexMode> = {
+  incremental: "incremental", content: "content", metadata: "metadata", refresh: "refresh",
+};
+
 /** Each invocation refreshes inventory and validates outside-owner dependencies.
- * Persistence contains metadata only; selected bodies and asset bytes stay fresh. */
+ * The persistent index holds metadata only; selected bodies and asset bytes stay fresh.
+ * Results are identical to a full scan (cache "off") in every cache mode. */
 export function readVaultSelection(vaultPath: string, options: {
   slugs?: ReadonlySet<string>; assetMode: "none" | "referenced" | "all";
   assetPaths?: ReadonlySet<string>; retirementPaths?: string[];
-  cache?: DependencyCacheMode; cacheDirectory?: string;
+  cache?: DependencyCacheMode; cacheDirectory?: string; site?: string;
 }) {
   const snapshot = publishProfile.sync("scan.documents", () => {
-    const entries = vaultFiles(vaultPath);
-    if (options.slugs && options.cache && options.cache !== "off") {
-      const sourceEntries = entries.filter(entry => DOCUMENT_EXTENSIONS.has(path.extname(entry.relativePath)));
-      // Selected source and asset bytes are always fresh, even in metadata mode.
-      const selected = sourceEntries.filter(entry => options.slugs!.has(entry.relativePath.replace(/\.(?:md|mdx)$/i, ""))).map(entry => parseDocumentEntry(entry));
-      const indexed = options.assetMode === "none" ? { dependencies: [], parsedDocuments: 0, reusedDocuments: 0 } : readDependencies({
-        vault: vaultPath, entries: sourceEntries, mode: options.cache, directory: options.cacheDirectory,
-        parse: (relativePath, raw) => {
-          const { document } = parseDocumentEntry({ relativePath, filePath: path.join(vaultPath, relativePath) }, raw);
-          return { relativePath, document: { slug: document.slug, sensitive: document.sensitive, sensitiveInclude: document.sensitiveInclude }, references: extractReferences(raw) };
+    const slugs = options.slugs;
+    const indexMode = options.cache && options.cache !== "off" ? INDEX_MODES[options.cache] : undefined;
+    // Without asset ownership only the listing matters; only the incremental
+    // index makes that cheaper than listing the vault directly.
+    if (slugs && indexMode && (options.assetMode !== "none" || indexMode === "incremental")) {
+      const isDocument = (relativePath: string) => DOCUMENT_EXTENSIONS.has(path.extname(relativePath));
+      const scan = scanVaultIndex<DocumentEntry>({
+        vault: vaultPath, site: options.site, mode: indexMode, directory: options.cacheDirectory,
+        listFiles: () => vaultFiles(vaultPath), accept: vaultFilter(vaultPath), isDocument,
+        mustRead: relativePath => isDocument(relativePath) && slugs.has(relativePath.replace(/\.(?:md|mdx)$/i, "")),
+        parse: (entry, raw) => {
+          const parsed = parseDocumentEntry(entry, raw);
+          const { slug, title, tags, sensitive, sensitiveInclude, hash } = parsed.document;
+          return {
+            value: parsed, document: { slug, title, tags, sensitive, sensitiveInclude, hash },
+            probes: referenceProbes(extractReferences(raw), entry.relativePath),
+          };
         },
       });
+      // Selected sources are always read fresh by the scan (mustRead).
+      const selected = scan.documents.filter(({ document }) => slugs.has(document.slug)).map(({ relativePath }) => scan.fresh.get(relativePath)!);
       publishProfile.metric("items", selected.length);
-      publishProfile.metric("parsedDocuments", indexed.parsedDocuments + selected.length);
-      publishProfile.metric("reusedDocuments", indexed.reusedDocuments);
-      return { entries, parsed: indexed.dependencies, selected };
+      publishProfile.metric("parsedDocuments", scan.stats.reread);
+      publishProfile.metric("reusedDocuments", scan.documents.length - scan.stats.reread);
+      publishProfile.metric("filesExamined", scan.stats.examined);
+      publishProfile.metric("filesReread", scan.stats.reread);
+      publishProfile.metric("indexHit", scan.stats.indexHit ? 1 : 0);
+      publishProfile.metric("indexFallback", scan.stats.fallback);
+      publishProfile.metric("changeDetection", scan.stats.detection);
+      publishProfile.metric("changedPaths", scan.stats.changedPaths);
+      return { entries: scan.entries, parsed: options.assetMode === "none" ? [] : scan.documents, selected };
+    }
+    const entries = vaultFiles(vaultPath);
+    if (slugs && indexMode) {
+      const selected = entries
+        .filter(entry => DOCUMENT_EXTENSIONS.has(path.extname(entry.relativePath)) && slugs.has(entry.relativePath.replace(/\.(?:md|mdx)$/i, "")))
+        .map(entry => parseDocumentEntry(entry));
+      publishProfile.metric("items", selected.length);
+      publishProfile.metric("parsedDocuments", selected.length);
+      return { entries, parsed: [], selected };
     }
     const parsed = documentEntries(vaultPath, entries);
-    const selected = parsed.filter(entry => !options.slugs || options.slugs.has(entry.document.slug));
+    const selected = parsed.filter(entry => !slugs || slugs.has(entry.document.slug));
     publishProfile.metric("items", selected.length);
     publishProfile.metric("parsedDocuments", parsed.length);
     return { entries, parsed, selected };
@@ -523,7 +574,9 @@ export function readVaultSelection(vaultPath: string, options: {
   };
 }
 
-function assetsFromEntries(entries: Entry[], documents: Array<DocumentEntry | DocumentDependency>, options: { referencedBy?: ReadonlySet<string>; assetPaths?: ReadonlySet<string> }) {
+type OwnerDocument = DocumentEntry | IndexedDocument;
+
+function assetsFromEntries(entries: Entry[], documents: OwnerDocument[], options: { referencedBy?: ReadonlySet<string>; assetPaths?: ReadonlySet<string> }) {
   const assets = (() => {
     const assets: PublishAsset[] = [];
     for (const { filePath, relativePath } of entries) {
@@ -551,30 +604,31 @@ function assetsFromEntries(entries: Entry[], documents: Array<DocumentEntry | Do
     const assetPaths = new Set(assets.map((asset) => asset.relativePath));
     const assetsByBasename = indexAssetNames(assetPaths);
     const ownersByAssetPath = new Map<string, Set<string>>();
-    const documentBySlug = new Map(
+    const documentBySlug = new Map<string, OwnerDocument["document"]>(
       documents.map(({ document }) => [document.slug, document]),
     );
     for (const entry of documents) {
       const { document, relativePath } = entry;
-      for (const assetPath of referencedAssetPaths(
-        "references" in entry ? entry.references : extractReferences(entry.raw),
-        relativePath,
-        assetPaths,
-        assetsByBasename,
-      )) {
+      const probes = "probes" in entry ? entry.probes : referenceProbes(extractReferences(entry.raw), relativePath);
+      for (const assetPath of resolveProbes(probes, assetPaths, assetsByBasename)) {
         const owners = ownersByAssetPath.get(assetPath) ?? new Set<string>();
         owners.add(document.slug);
         ownersByAssetPath.set(assetPath, owners);
       }
     }
+    // Owners come from the whole vault; visibility is only derived for the
+    // assets this publish selects (filtering first does not change results).
+    const selected: PublishAsset[] = [];
     for (const asset of assets) {
+      if (options.assetPaths && !options.assetPaths.has(asset.relativePath)) continue;
       const stem = asset.relativePath.replace(/\.[^/.]+$/, "");
       const owners = ownersByAssetPath.get(asset.relativePath) ?? new Set<string>();
       if (documentBySlug.has(stem)) owners.add(stem);
+      if (options.referencedBy && ![...owners].some(slug => options.referencedBy!.has(slug))) continue;
       asset.ownerSlugs = Array.from(owners).sort();
       const ownerDocuments = asset.ownerSlugs
         .map((slug) => documentBySlug.get(slug))
-        .filter((document): document is DocumentDependency["document"] => Boolean(document));
+        .filter((document): document is OwnerDocument["document"] => Boolean(document));
       asset.sensitive = ownerDocuments.some((document) => document.sensitive);
       asset.sensitiveInclude = Array.from(
         new Set(ownerDocuments.flatMap((document) => document.sensitiveInclude)),
@@ -586,10 +640,10 @@ function assetsFromEntries(entries: Entry[], documents: Array<DocumentEntry | Do
           sensitiveInclude: asset.sensitiveInclude,
         }),
       );
+      selected.push(asset);
     }
-    return assets.filter(asset =>
-      (!options.assetPaths || options.assetPaths.has(asset.relativePath)) &&
-      (!options.referencedBy || asset.ownerSlugs.some(slug => options.referencedBy!.has(slug))));
+    publishProfile.metric("items", selected.length);
+    return selected;
   });
   // Resolve owners against the entire vault before filtering. A shared asset's
   // sensitivity must include owners outside the selected publish scope.

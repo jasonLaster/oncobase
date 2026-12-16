@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { dependencyCachePath } from "./dependency-cache";
 import { readPublishSelection } from "./publish-scope";
 
-for (const mode of ["content", "metadata"] as const) {
+for (const mode of ["incremental", "content", "metadata"] as const) {
   test(`${mode} rebuilds pre-theme-pair caches without source edits`, () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "publish-theme-cache-"));
     const vault = path.join(root, "vault"), cache = path.join(root, "cache");
@@ -17,17 +17,15 @@ for (const mode of ["content", "metadata"] as const) {
       for (const theme of ["light", "dark"]) fs.writeFileSync(path.join(vault, `pair-${theme}.png`), "image");
       const read = () => readPublishSelection(vault, new Set(["public"]), "referenced", mode, cache);
       const fresh = read();
-      const file = dependencyCachePath(vault, cache);
-      const envelope = JSON.parse(fs.readFileSync(file, "utf8"));
-      const dependencies = JSON.parse(envelope.payload);
-      // Simulate a valid v1 cache: unchanged source fingerprints, but no inferred dark references.
-      for (const entry of Object.values(dependencies) as Array<{ dependency: { references: string[] } }>) {
-        entry.dependency.references = entry.dependency.references.filter(reference => !reference.includes("pair-dark"));
+      const file = dependencyCachePath(vault, undefined, cache);
+      const [headerLine, body] = fs.readFileSync(file, "utf8").split("\n");
+      const header = JSON.parse(headerLine), payload = JSON.parse(body);
+      // Simulate a valid older index: unchanged source stats, but no inferred dark references.
+      for (const tuple of Object.values(payload.docs) as unknown[][]) {
+        tuple[8] = (tuple[8] as string[]).filter(probe => !probe.includes("pair-dark"));
       }
-      envelope.version = 1;
-      envelope.payload = JSON.stringify(dependencies);
-      envelope.digest = createHash("sha256").update(envelope.payload).digest("hex");
-      fs.writeFileSync(file, JSON.stringify(envelope));
+      const stale = JSON.stringify(payload);
+      fs.writeFileSync(file, `${JSON.stringify({ ...header, version: header.version - 1, digest: createHash("sha256").update(stale).digest("hex") })}\n${stale}`);
       const rebuilt = read();
       expect(rebuilt).toEqual(fresh);
       const dark = rebuilt.assets.find(asset => asset.relativePath === "pair-dark.png");
@@ -50,7 +48,7 @@ for (const mode of ["content", "metadata"] as const) {
       write("owner.md", "---\nsensitive: false\n---\n[[shared.pdf]]");
       write("shared.pdf", "pdf bytes");
       expect(check().assets[0].sensitive).toBe(false);
-      const cacheFile = dependencyCachePath(vault, cache);
+      const cacheFile = dependencyCachePath(vault, undefined, cache);
       expect(fs.readFileSync(cacheFile, "utf8")).not.toContain("BODY_NOT_IN_CACHE");
       expect(fs.statSync(cacheFile).mode & 0o777).toBe(0o600);
       check();
@@ -73,9 +71,10 @@ for (const mode of ["content", "metadata"] as const) {
       expect(check().assets).toEqual([]); // Basename stopped resolving uniquely.
       fs.writeFileSync(cacheFile, "{broken");
       check();
-      const envelope = JSON.parse(fs.readFileSync(cacheFile, "utf8"));
-      envelope.version = -1;
-      fs.writeFileSync(cacheFile, JSON.stringify(envelope));
+      const [headerLine, body] = fs.readFileSync(cacheFile, "utf8").split("\n");
+      fs.writeFileSync(cacheFile, `${JSON.stringify({ ...JSON.parse(headerLine), version: -1 })}\n${body}`);
+      check();
+      fs.writeFileSync(cacheFile, `${headerLine}\n${body.replace("home", "hone")}`); // Digest mismatch.
       check();
       write("home.md", "# Changed\nnew body");
       expect(check().documents[0].title).toBe("Changed");

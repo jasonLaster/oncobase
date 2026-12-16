@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { DependencyCacheMode } from "./dependency-cache";
+import { DEPENDENCY_CACHE_MODES, type DependencyCacheMode } from "./dependency-cache";
 import { randomUUID, createHash } from "node:crypto";
 import { sitePut } from "./blob";
 import { countEmbeddingTokens, embedBatch, reportedEmbeddingTokenLimit } from "./embeddings";
@@ -214,7 +214,7 @@ const { values } = parseArgs({ args: process.argv.slice(2), options: {
   "retire-from": { type: "string" }, "confirm-retire": { type: "string" },
   "doc-concurrency": { type: "string" }, "asset-concurrency": { type: "string" }, "request-timeout-ms": { type: "string" },
   assets: { type: "string" }, embeddings: { type: "string", default: "auto" }, verify: { type: "string" },
-  "cache": { type: "string", default: "content" }, "coordination": { type: "string", default: "auto" },
+  "cache": { type: "string", default: "incremental" }, "coordination": { type: "string", default: "auto" },
   "dry-run": { type: "boolean" }, force: { type: "boolean" }, "confirm-full-republish": { type: "boolean" },
   "confirm-large-asset-upload": { type: "boolean" }, "confirm-tombstone": { type: "boolean" },
   "sync-first": { type: "boolean" }, "no-sync-preflight": { type: "boolean" }, "allow-dirty": { type: "boolean" }, "allow-behind": { type: "boolean" },
@@ -266,7 +266,9 @@ if (!site || values.help) {
   --assets none|referenced|all   Scoped default: referenced; whole-vault default: all
   --embeddings auto|skip|required  Auto requires OPENAI_API_KEY; skip leaves search vectors unchanged
   --verify content|metadata      Scoped default: content; metadata trusts stored content hashes
-  --cache content|metadata|off|refresh  Dependency index (default content); metadata trusts filesystem change indicators
+  --cache incremental|content|metadata|off|refresh  Scoped-scan vault index (default incremental: re-read only what
+                                git status/diff or file stats report changed); content re-reads and verifies
+                                every source; metadata trusts file stats; refresh rebuilds; off disables
   --coordination auto|steps     Use server completion when supported, or separate verification/finish/status
   --dry-run                     Read-only plan; no sync, locks, embeddings, or uploads
   --profile <new-file.json>      Override automatic private timing profile under ~/.config/wiki/publish-profiles
@@ -286,7 +288,7 @@ if (assetScope && assetMode !== "all") throw new Error("--asset-files-from requi
 if (assetScope && values["changed-since"]) throw new Error("--asset-files-from conflicts with --changed-since");
 if (!["auto", "skip", "required"].includes(values.embeddings)) throw new Error("--embeddings must be auto, skip, or required");
 if (!["content", "metadata", "legacy"].includes(verification) || values.verify === "legacy") throw new Error("--verify must be content or metadata");
-if (!["content", "metadata", "off", "refresh"].includes(values.cache)) throw new Error("--cache must be content, metadata, off, or refresh");
+if (!DEPENDENCY_CACHE_MODES.includes(values.cache as DependencyCacheMode)) throw new Error(`--cache must be ${DEPENDENCY_CACHE_MODES.join(", ")}`);
 if (!["auto", "steps"].includes(values.coordination)) throw new Error("--coordination must be auto or steps");
 if (syncFirst && noSyncPreflight) throw new Error("--sync-first conflicts with --no-sync-preflight");
 if (dryRun && syncFirst) throw new Error("--dry-run cannot pull files; run sync separately");
@@ -347,7 +349,7 @@ if (values.embeddings === "required" && !process.env.OPENAI_API_KEY) throw new E
 console.log(`Publish policy: scope=${scope ? "selected" : "whole-vault"}, assets=${assetMode}, sync=${shouldRunSyncPreflight ? "pull" : "none"}, embeddings=${values.embeddings}, verify=${verification}, cache=${scope ? values.cache : "off"}, coordination=${values.coordination}.`);
 if (retirementPaths) requireAbsent(config.vaultPath, retirementPaths);
 const { documents, assets, referenced } = retirementPaths && !scope?.size ? { documents: [], assets: [], referenced: [] } : scope
-  ? readPublishSelection(config.vaultPath, scope, assetMode as AssetMode, values.cache as DependencyCacheMode, undefined, assetScope, retirementPaths)
+  ? readPublishSelection(config.vaultPath, scope, assetMode as AssetMode, values.cache as DependencyCacheMode, undefined, assetScope, retirementPaths, config.site)
   : readVaultSelection(config.vaultPath, { assetMode: assetMode as AssetMode });
 
 if (scope && (documents.length > 1000 || assets.length > 1024)) throw new Error("Scoped publish supports at most 1000 documents and 1024 assets; narrow the scope");
