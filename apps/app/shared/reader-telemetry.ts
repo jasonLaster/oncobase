@@ -31,13 +31,21 @@ export const READER_PHASES = ["identity-start", "identity-ready", "identity-erro
   // scroll = slice navigation (count = slices asked for, duration = total wait, with p50/p95/max wait, stalls, skipped, instant);
   // prefetch = background loading (duration = time to cache the whole stack, or time on the stack when cached = false;
   // count = slices cached, bytes = network bytes, hits = HTTP cache hits, requests = file requests).
-  "dicom-first-image", "dicom-scroll", "dicom-prefetch"] as const;
+  "dicom-first-image", "dicom-scroll", "dicom-prefetch",
+  // One chunked-manifest sync (W1), from the root to the last commit: bytes = root + chunk bytes,
+  // count = chunks fetched, requests = chunk requests, hits = batches committed, maxMs = time in
+  // store commits, stalls = attempts that hit a missing or mismatched chunk, cached = warm (the
+  // store held chunks), reason = the fallback to the legacy manifest, if any.
+  "manifest-sync"] as const;
 export type ReaderPhase = typeof READER_PHASES[number];
 /** Fixed failure classes for store-timeout (furthest boot milestone reached) and sync-error (source-kind). */
 export const READER_REASONS = ["adapter", "lock-wait", "follower", "worker-boot", "leader-boot", "store-create", "temporary",
   // storage-ready / store-fallback: what the storage probe answered (persistent, no OPFS, denied, timed out, diagnostic request).
   "storage-opfs", "storage-unsupported", "storage-denied", "storage-timeout", "storage-diagnostic", "storage-web-storage-blocked",
-  "auth", ...(["manifest", "body"] as const).flatMap(source => (["timeout", "network", "http4xx", "http5xx", "other"] as const).map(kind => `${source}-${kind}` as const))] as const;
+  "auth",
+  // manifest-sync: why a chunked sync fell back to the legacy manifest.
+  "chunk-missing", "chunk-mismatch",
+  ...(["manifest", "body"] as const).flatMap(source => (["timeout", "network", "http4xx", "http5xx", "other"] as const).map(kind => `${source}-${kind}` as const))] as const;
 export type ReaderReason = typeof READER_REASONS[number];
 /** session-handoff outcomes: the public page stayed until the session store held the route,
  * the wait hit its deadline, sync failed first, or the identity change required a remount. */

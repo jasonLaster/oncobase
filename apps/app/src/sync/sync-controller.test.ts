@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { WikiManifest, WikiManifestValidation } from "@oncobase/wiki-content";
-import { assets$, fileTree$, pageIndex$, siteState$ } from "../livestore/queries";
+import { assets$, pageIndex$, siteState$ } from "../livestore/queries";
 import type { MetricsPatch, PageContentRow, PageIndexRow, SiteStateRow } from "../types";
 import { MANIFEST_FRESH_MS, nextManifestCheckDelay } from "./manifest-poll-policy";
 import { createSyncController, type SyncEnvironment, type SyncStore } from "./sync-controller";
@@ -42,7 +42,6 @@ function harness(options: { cached?: { hash: string; validatedAt: number; slugs?
   const store = {
     query: (query: { label?: string }) => {
       if (query === siteState$) return state;
-      if (query === fileTree$) return cached ? { treeJson: "[]" } : null;
       if (query === pageIndex$) return cached ? indexRows : [];
       if (query === assets$) return [];
       const label = query.label ?? "";

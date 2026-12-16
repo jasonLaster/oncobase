@@ -135,6 +135,17 @@ export function syncErrorReason(source: "manifest" | "body", error: unknown): Re
   return `${source}-${kind}`;
 }
 
+/** One chunked-manifest sync (W1): counts, bytes and durations only (design §7.2). */
+export function recordManifestSync(sync: { cold: boolean; rootBytes: number; chunks: number; requests: number; chunkBytes: number;
+  applyMs: number; batches: number; durationMs: number; failures: number; fallback: "missing" | "mismatch" | null }) {
+  if (typeof window === "undefined" || !Number.isFinite(sync.durationMs) || sync.durationMs < 0) return;
+  const cap = (ms: number) => Math.min(300_000, Math.max(0, ms));
+  enqueue({ name: "manifest-sync", start: performance.timeOrigin + performance.now() - sync.durationMs, duration: cap(sync.durationMs),
+    status: sync.fallback ? 500 : 200, cached: !sync.cold, bytes: Math.min(1e9, Math.round(sync.rootBytes + sync.chunkBytes)),
+    count: Math.min(1000, sync.chunks), requests: Math.min(100_000, sync.requests), hits: Math.min(100_000, sync.batches),
+    maxMs: cap(sync.applyMs), stalls: Math.min(100_000, sync.failures), ...(sync.fallback ? { reason: `chunk-${sync.fallback}` as const } : {}) });
+}
+
 /** A boot sub-span with a real duration, starting `offsetMs` after navigation. */
 export function recordReaderSpan(name: "store-worker-db-open" | "store-worker-recreate" | "store-adapter" | "store-fast-path", offsetMs: number, duration: number) {
   if (typeof window === "undefined" || !Number.isFinite(offsetMs) || offsetMs < 0 || offsetMs > 300_000 || !Number.isFinite(duration) || duration < 0) return;

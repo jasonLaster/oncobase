@@ -120,7 +120,8 @@ function ReaderSession({ identity, displayIdentity, scope, storeId, cachedSnapsh
     // its store opens: start that request now, after the first frame, while
     // the store downloads. A warm reader's store usually holds a fresh one.
     if (!cachedSnapshot && identity && !import.meta.env.VITE_WIKI_API_ORIGIN) {
-      startEarlyRead(`/api/wiki/manifest?scope=${scope}&format=compact-v1`, "low");
+      // The URL the chunk-aware sync asks for first (validateManifestRoot, cold).
+      startEarlyRead(`/api/wiki/manifest?scope=${scope}&format=compact-v1&root=1`, "low");
     }
     markVisualPhase("store-module-start");
     loadStoreHost().then(module => { if (active) setHost(() => module.StoreHost); },

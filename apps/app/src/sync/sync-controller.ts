@@ -1,25 +1,21 @@
 import {
-  WIKI_MANIFEST_SCHEMA_VERSION,
-  type CompactFileNode,
   type createWikiContentClient,
-  type WikiManifest,
+  type WikiManifestRoot,
+  type WikiManifestRootValidation,
   type WikiScope,
   type WikiManifestPage,
   type WikiManifestValidation,
 } from "@oncobase/wiki-content";
 import {
-  assets$,
-  fileTree$,
   pageContentBySlug$,
-  pageIndex$,
   pageIndexBySlug$,
   siteState$,
 } from "../livestore/queries";
 import type { Store } from "@livestore/livestore";
 import { events } from "../livestore/schema";
 import { manifestToEvent, pageToEvent } from "../livestore/wiki-events";
-import { syncErrorReason } from "../reader-telemetry";
-import type { AssetIndexRow, MetricsPatch, PageContentRow, PageIndexRow, SiteStateRow } from "../types";
+import { recordManifestSync, syncErrorReason } from "../reader-telemetry";
+import type { MetricsPatch, PageContentRow, PageIndexRow, SiteStateRow } from "../types";
 import { byteSize, isAuthError, normalizeFetchedPageSlug, parseJsonArray, storageSnapshot as readStorageSnapshot } from "../wiki-utils";
 import {
   announcesManifestCheck,
@@ -45,7 +41,10 @@ export type SyncStore = Pick<Store, "query" | "commit">;
  * the real ones; tests replace them to drive the clock and the network. */
 export type SyncEnvironment = {
   store: SyncStore;
-  client: Pick<ReturnType<typeof createWikiContentClient>, "fetchPages" | "validateManifest">;
+  client: Pick<ReturnType<typeof createWikiContentClient>, "fetchPages" | "validateManifest">
+    // W1 chunked manifest. Without them (or after a fallback) the controller
+    // uses the legacy manifest only.
+    & Partial<Pick<ReturnType<typeof createWikiContentClient>, "validateManifestRoot" | "fetchManifestChunks">>;
   scope: WikiScope;
   onMetrics: (patch: MetricsPatch) => void;
 } & Partial<SyncBrowser>;
@@ -68,6 +67,10 @@ type SyncBrowser = {
   now: () => number;
   /** Elapsed-time clock for sync durations. */
   elapsed: () => number;
+  /** The chunked-manifest sync (W1), loaded on first use so the chunk library stays off the first-paint path. */
+  loadRootSync: () => Promise<typeof import("./manifest-root-sync")>;
+  /** Client sync telemetry (§7.2): counts, bytes and durations only. */
+  recordRootSync: typeof recordManifestSync;
 };
 
 /**
@@ -98,13 +101,16 @@ export function createSyncController(env: SyncEnvironment, initialSlug: string) 
     clearTimeout: cancelLater = (id: number) => window.clearTimeout(id),
     now = Date.now,
     elapsed = () => performance.now(),
+    loadRootSync = () => import("./manifest-root-sync"),
+    recordRootSync = recordManifestSync,
   } = env;
   let currentSlug = initialSlug;
-  let manifest: WikiManifest | null = null;
+  /** After a chunked sync failed twice in a row: legacy manifests only, until reload. */
+  let legacyOnly = false;
   /** The HTTP page can be newer than a recently cached navigation manifest. */
   let forceValidation = hasBootstrappedPage(initialSlug) || seededFromStartupCache;
   let navigationPending = false;
-  let validationInFlight: { key: string; promise: Promise<WikiManifestValidation>; controller: AbortController } | null = null;
+  let validationInFlight: { key: string; promise: Promise<WikiManifestRootValidation>; controller: AbortController } | null = null;
   let manifestFailures = 0;
   let pendingCheckReason: ManifestCheckReason | null = null;
   let unchangedChecks = 0;
@@ -176,7 +182,8 @@ export function createSyncController(env: SyncEnvironment, initialSlug: string) 
   function retryPage() {
     if (disposed) return;
     const slug = currentSlug;
-    const page = manifest?.pages.find((item) => item.slug === slug);
+    const indexed = heldManifest() ? store.query(pageIndexBySlug$(slug)) as PageIndexRow | null : null;
+    const page = indexed ? indexRowToPage(indexed) : undefined;
     if (!page) {
       onMetrics({ status: "syncing", navigationFreshness: "checking", message: "Refreshing manifest before retry" });
       forceValidation = true;
@@ -213,22 +220,11 @@ export function createSyncController(env: SyncEnvironment, initialSlug: string) 
     requestManifestCheck("attention");
   }
 
-  function readCachedManifest(): WikiManifest | null {
-    const state = store.query(siteState$) as SiteStateRow | null;
-    const fileTree = store.query(fileTree$) as { treeJson: string } | null;
-    if (!state?.manifestHash || state.scope !== scope || !fileTree) return null;
-    const pages = store.query(pageIndex$) as PageIndexRow[];
-    const assets = store.query(assets$) as AssetIndexRow[];
-    return {
-      schemaVersion: WIKI_MANIFEST_SCHEMA_VERSION,
-      siteSlug: state.siteSlug,
-      scope: state.scope,
-      manifestHash: state.manifestHash,
-      generatedAt: state.generatedAt,
-      compactTree: parseJsonArray<CompactFileNode>(fileTree.treeJson),
-      pages: pages.map(indexRowToPage),
-      assets: assets.map((asset) => ({ ...asset })),
-    };
+  /** The manifest this store holds for this scope, by hash ("" while a chunked sync is still filling it in). */
+  function heldManifest(): { manifestHash: string; overlayHash: string } | null {
+    const state = store.query(siteState$) as (SiteStateRow & { overlayHash?: string }) | null;
+    if (!state?.manifestHash || state.scope !== scope) return null;
+    return { manifestHash: state.manifestHash, overlayHash: state.overlayHash ?? "" };
   }
 
   /** Abort other routes' bodies and make sure the current one is loading. */
@@ -349,10 +345,48 @@ export function createSyncController(env: SyncEnvironment, initialSlug: string) 
     );
   }
 
+  /** Validate the held manifest: with `root=1` while chunked sync is available, else legacy. */
+  function validate(held: ReturnType<typeof heldManifest>, signal: AbortSignal, withRoot: boolean): Promise<WikiManifestRootValidation> {
+    const onProgress = (receivedBytes: number) => { if (!signal.aborted) setManifestReceivedBytes(receivedBytes); };
+    return withRoot && client.validateManifestRoot
+      ? client.validateManifestRoot(held?.manifestHash, { overlayHave: held?.overlayHash || undefined, onProgress, signal })
+      : client.validateManifest(held?.manifestHash, onProgress, signal);
+  }
+
+  /** Leave the fetch promise's microtask checkpoint before an import, so a
+   * queued navigation runs its departure hook instead of waiting on work for
+   * a document the reader is leaving. */
+  async function mayImport(cancelled: () => boolean) {
+    await new Promise<void>(resolve => later(resolve, 0));
+    return !cancelled() && !navigationPending;
+  }
+
+  /**
+   * W1: apply a root (restarting from the root once on a missing or
+   * mismatched chunk). A second failure falls back to the legacy manifest for
+   * the rest of this document's life; that manifest clears the chunk tables.
+   */
+  async function applyRoot(first: WikiManifestRoot, firstBytes: number, cold: boolean, cancelled: () => boolean, signal: AbortSignal): Promise<
+    | { outcome: "applied"; root: WikiManifestRoot }
+    | { outcome: "cancelled" } | { outcome: "unchanged" }
+    | { outcome: "legacy"; validation: WikiManifestValidation }> {
+    const sync = await loadRootSync();
+    const result = await sync.applyRootWithRestart({
+      first, firstBytes, cold, cancelled, signal,
+      store: store as never, scope, currentSlug, receivedAt: now, elapsed,
+      fetchChunks: hashes => client.fetchManifestChunks!(hashes, { signal }),
+      mayCommit: () => mayImport(cancelled),
+      revalidate: () => validate(heldManifest(), signal, true),
+      report: recordRootSync,
+    });
+    if (result.outcome !== "fallback") return result;
+    legacyOnly = true;
+    return { outcome: "legacy", validation: await validate(null, signal, false) as WikiManifestValidation };
+  }
+
   async function check(cancelled: () => boolean) {
     let requestController: AbortController | undefined;
-    const cachedManifest = manifest?.scope === scope ? manifest : readCachedManifest();
-    manifest = cachedManifest;
+    const held = heldManifest();
     const cachedState = store.query(siteState$) as SiteStateRow | null;
     const checkedAt = now();
     const forced = forceValidation;
@@ -364,11 +398,11 @@ export function createSyncController(env: SyncEnvironment, initialSlug: string) 
     const freshnessMs = MANIFEST_FRESH_MS[scope];
     const cacheAge = cachedState ? checkedAt - cachedState.lastValidatedAt : Number.POSITIVE_INFINITY;
 
-    if (cachedManifest && !forced && cacheAge < freshnessMs) {
+    if (held && !forced && cacheAge < freshnessMs) {
       onMetrics({
         status: "ready",
         navigationFreshness: "current",
-        message: `Using fresh manifest ${cachedManifest.manifestHash.slice(0, 8)}`,
+        message: `Using fresh manifest ${held.manifestHash.slice(0, 8)}`,
         manifestBytes: cachedState?.manifestSize ?? 0,
       });
       scheduleRefresh(cancelled, freshnessMs - cacheAge);
@@ -381,20 +415,19 @@ export function createSyncController(env: SyncEnvironment, initialSlug: string) 
     setManifestReceivedBytes(0);
     // Unattended checks stay silent: flipping the status every interval made
     // the live region announce "Checking…" to screen readers all day.
-    if (announcesManifestCheck(reason, Boolean(cachedManifest))) {
-      onMetrics({ status: "syncing", navigationFreshness: "checking", message: cachedManifest ? "Checking for wiki updates" : "Loading manifest" });
+    if (announcesManifestCheck(reason, Boolean(held))) {
+      onMetrics({ status: "syncing", navigationFreshness: "checking", message: held ? "Checking for wiki updates" : "Loading manifest" });
     }
     try {
-      const validationKey = `${scope}:${cachedManifest?.manifestHash ?? "empty"}`;
+      const withRoot = !legacyOnly && Boolean(client.validateManifestRoot && client.fetchManifestChunks);
+      const validationKey = `${scope}:${withRoot ? "root" : "legacy"}:${held?.manifestHash ?? "empty"}`;
       const reused = validationInFlight?.key === validationKey ? validationInFlight : null;
       requestController = reused?.controller ?? new AbortController();
       const signal = requestController.signal;
-      const validationPromise = reused?.promise ?? client.validateManifest(cachedManifest?.manifestHash,
-        receivedBytes => { if (!signal.aborted) setManifestReceivedBytes(receivedBytes); },
-        signal);
+      const validationPromise = reused?.promise ?? validate(held, signal, withRoot);
       validationInFlight = { key: validationKey, promise: validationPromise, controller: requestController };
       foregroundFetch();
-      let validation: WikiManifestValidation;
+      let validation: WikiManifestRootValidation;
       try {
         validation = await validationPromise;
       } finally {
@@ -402,8 +435,8 @@ export function createSyncController(env: SyncEnvironment, initialSlug: string) 
       }
       if (cancelled()) return;
       const validatedAt = now();
-      const hasCompleteSnapshot = Boolean(cachedManifest) && (cachedState?.lastValidatedAt ?? 0) > 0;
-      if (validation.status === "unchanged" && cachedManifest) {
+      const hasCompleteSnapshot = Boolean(held) && (cachedState?.lastValidatedAt ?? 0) > 0;
+      if (validation.status === "unchanged" && held) {
         if (validation.partial) {
           onMetrics({
             status: "ready",
@@ -416,17 +449,50 @@ export function createSyncController(env: SyncEnvironment, initialSlug: string) 
         }
         manifestFailures = 0;
         if (reason === "timer") unchangedChecks += 1;
-        store.commit(events.manifestValidated({ manifestHash: cachedManifest.manifestHash, validatedAt }));
+        store.commit(events.manifestValidated({ manifestHash: held.manifestHash, validatedAt }));
         onMetrics({
           status: "ready",
           navigationFreshness: "current",
-          message: `Manifest ${cachedManifest.manifestHash.slice(0, 8)} is current`,
+          message: `Manifest ${held.manifestHash.slice(0, 8)} is current`,
           manifestBytes: cachedState?.manifestSize ?? 0,
           eventCount: 1,
           lastSyncMs: elapsed() - syncStart,
         });
         scheduleRefresh(cancelled, nextManifestCheckDelay(scope, unchangedChecks));
         return;
+      }
+
+      if (validation.status === "root") {
+        const applied = await applyRoot(validation.root, validation.bytes, !held, cancelled, signal);
+        if (applied.outcome === "cancelled" || cancelled()) return;
+        if (applied.outcome === "unchanged") {
+          scheduleRefresh(cancelled, freshnessMs);
+          return;
+        }
+        if (applied.outcome === "applied") {
+          unchangedChecks = 0;
+          manifestFailures = 0;
+          const activeSlug = currentSlug;
+          const indexed = store.query(pageIndexBySlug$(activeSlug)) as PageIndexRow | null;
+          void fetchSlug(activeSlug, indexed ? indexRowToPage(indexed) : undefined).catch(() => undefined);
+          const storage = await storageSnapshot();
+          if (cancelled()) return;
+          const state = store.query(siteState$) as SiteStateRow | null;
+          onMetrics({
+            status: "ready",
+            navigationFreshness: "current",
+            message: `Manifest ${applied.root.manifestHash.slice(0, 8)} loaded`,
+            manifestBytes: state?.manifestSize ?? 0,
+            eventCount: 1,
+            lastSyncMs: elapsed() - syncStart,
+            opfsBytes: storage.usage,
+            storageQuotaBytes: storage.quota,
+            storagePressure: storage.pressure,
+          });
+          scheduleRefresh(cancelled, freshnessMs);
+          return;
+        }
+        validation = applied.validation;
       }
 
       if (validation.status !== "modified") throw new Error("Manifest validation returned no replacement snapshot");
@@ -436,14 +502,9 @@ export function createSyncController(env: SyncEnvironment, initialSlug: string) 
         return;
       }
       const next = validation.manifest;
-      // Leave the fetch promise's microtask checkpoint before the atomic
-      // import, so a queued navigation runs its departure hook instead of
-      // waiting on work for a document the reader is leaving.
-      await new Promise<void>(resolve => later(resolve, 0));
-      if (cancelled() || navigationPending) return;
+      if (!await mayImport(cancelled)) return;
       unchangedChecks = 0;
       if (!validation.partial) manifestFailures = 0;
-      manifest = next;
       // A manifest is one LiveStore event, so its tree and indexes replace the
       // prior snapshot in the materializer's single transaction.
       if (validation.partial) {
@@ -477,7 +538,7 @@ export function createSyncController(env: SyncEnvironment, initialSlug: string) 
         return;
       }
       const online = isOnline();
-      if (cachedManifest) {
+      if (held) {
         onMetrics({
           status: online ? "ready" : "offline",
           navigationFreshness: online ? "saved" : "offline",
