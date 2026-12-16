@@ -495,6 +495,10 @@ export async function installWikiApiMocks(page: Page, options: MockOptions = {})
     setManifestDelay(delayMs: number) {
       manifestDelayMs = Math.max(0, delayMs);
     },
+    /** The manifest the mock would serve right now (chunked-manifest specs build roots from it). */
+    currentManifest(scope: WikiScope = "public") {
+      return manifest(scope, options, manifestPartial);
+    },
     setPageOverride(slug: string, override: Partial<FixturePage>) {
       options.pageOverrides = {
         ...options.pageOverrides,
