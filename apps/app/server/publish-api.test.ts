@@ -151,17 +151,15 @@ test("scoped document hashes are checked before writing", async () => {
 });
 
 
-test("reader readiness verifies listed PDFs and images, their manifest hashes, and public asset access", async () => {
+test("reader readiness verifies listed PDFs, their manifest hashes, and public asset access (images by row, W2)", async () => {
   const f = fixture();
   const snapshotWith = (assets: unknown[]) => {
     const core = { schemaVersion: 1, siteSlug: "alpha", scope: "public", compactTree: [], pages: [], assets };
     return { ...core, manifestHash: crypto.createHash("sha256").update(JSON.stringify(core)).digest("hex").slice(0, 24), generatedAt: new Date().toISOString() };
   };
-  // A legacy PDF row without a hash, and an image listed with its hash (P11).
-  const listed = [
-    { kind: "pdf", path: "paper.pdf", contentHash: null, size: null },
-    { kind: "file", path: "image.svg", contentHash: "image-hash", size: null },
-  ];
+  // A legacy PDF row without a hash. Images are no longer listed: their
+  // hashes travel with page bodies, so only their rows are checked.
+  const listed = [{ kind: "pdf", path: "paper.pdf", contentHash: null, size: null }];
   let snapshot = snapshotWith(listed);
   const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => Response.json(snapshot) });
   const publishSnapshot = (next: ReturnType<typeof snapshotWith>) => {
@@ -182,12 +180,12 @@ test("reader readiness verifies listed PDFs and images, their manifest hashes, a
   try {
     expect((await (await f.request("status", body)).json()).ready).toBe(true);
     const stale = await f.request("status", { ...body, assets: [], retired: ["paper.pdf", "image.svg"] });
-    expect(await stale.json()).toMatchObject({ ready: false, assetMismatches: 2 });
-    // The manifest still names the previous image bytes: a versioned URL would cache them.
-    publishSnapshot(snapshotWith([listed[0], { ...listed[1], contentHash: "old-image-hash" }]));
+    expect(await stale.json()).toMatchObject({ ready: false, assetMismatches: 1 });
+    // A PDF missing from the manifest is not ready.
+    publishSnapshot(snapshotWith([]));
     expect((await (await f.request("status", body)).json()).assetMismatches).toBe(1);
-    // A public image missing from the manifest is not ready either.
-    publishSnapshot(snapshotWith([listed[0]]));
+    // A pre-W2 snapshot that still lists an image must name its current bytes.
+    publishSnapshot(snapshotWith([...listed, { kind: "file", path: "image.svg", contentHash: "old-image-hash", size: null }]));
     expect((await (await f.request("status", body)).json()).assetMismatches).toBe(1);
     publishSnapshot(snapshotWith(listed));
     f.visibleAssets.set("private.png", { contentHash: "private-hash", blobUrl: "https://fixture/private" });

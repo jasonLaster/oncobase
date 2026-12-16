@@ -153,15 +153,6 @@ export function isManifestFileAssetPath(path: string) {
   return VERSIONED_FILE_EXTENSION.test(path);
 }
 
-/**
- * Whether the global public manifest lists this asset: the one membership
- * rule publish readiness checks against. A public asset it covers must be in
- * the manifest; any other asset is verified against its Convex row instead.
- */
-export function isGlobalManifestAsset(asset: Pick<WikiManifestAsset, "kind" | "path">) {
-  return asset.kind === "pdf" || isManifestFileAssetPath(asset.path);
-}
-
 export interface WikiManifest {
   schemaVersion: typeof WIKI_MANIFEST_SCHEMA_VERSION;
   siteSlug: string;

@@ -32,6 +32,9 @@ import { applyPiiRedactions, parseSitePiiPatterns } from "@oncobase/wiki-content
 import { archiveBeforeOverwrite, importVersions as importDocumentVersions, listVisibleVersions, versionVisibleWith } from "./lib/documentVersions";
 import { createDocumentAccessCheck } from "./access";
 import { clearEmbeddingJob, enqueueEmbedding } from "./lib/embeddingQueue";
+import { isGlobalManifestAsset, isManifestFileAssetPath } from "@oncobase/wiki-content";
+import { PAGE_ASSET_CANDIDATE_LIMIT } from "@oncobase/wiki-content/page-assets";
+import { bodyImageHash, pageAssetVersion, recordFileAssetChange, type ImageRowState } from "./lib/pageAssetVersions";
 
 // Multi-tenant scoping: every public function takes an optional
 // `siteSlug` argument. During the Diana migration window, omitting it
@@ -943,6 +946,8 @@ export const retireBatch = mutation({
           throw new Error("Publish conflict: retirement asset changed or still owned");
         }
         await ctx.db.patch(row._id, { deletedAt: Date.now() });
+        // A retired asset has no live owner, so no body shows it any more.
+        if (!isGlobalManifestAsset({ kind: asset.startsWith("pdf:") ? "pdf" : "file", path })) continue;
       }
       await recordPublishChange(ctx, site.site, true, slug, asset);
     }
@@ -1268,12 +1273,26 @@ type AssetUpsert = {
   sensitive?: boolean; sensitiveInclude?: string[]; visibilityHash?: string;
 };
 
+/** The part of a live asset row page bodies depend on (see lib/pageAssetVersions). */
+function imageRowState(row: { contentHash?: string; ownerSlugs?: string[]; sensitive?: boolean; deletedAt?: number } | null): ImageRowState {
+  return row && !row.deletedAt ? { contentHash: row.contentHash, ownerSlugs: row.ownerSlugs, sensitive: row.sensitive } : null;
+}
+
+/** Journal one asset write: a manifest asset by key (the delta re-reads its
+ * row); any other file only through the page bodies it changes, so an
+ * image-only or data-file publish leaves the manifest alone. */
+async function recordAssetChange(ctx: MutationCtx, site: SiteCtx, owned: boolean, kind: "pdf" | "file", path: string,
+  before: ImageRowState, after: ImageRowState) {
+  if (isGlobalManifestAsset({ kind, path })) return recordPublishChange(ctx, site.site, owned, undefined, `${kind}:${path}`);
+  await recordFileAssetChange(ctx, site, owned, path, before, after);
+}
+
 async function writeAsset(ctx: MutationCtx, site: SiteCtx, runId: string | undefined, kind: "pdf" | "file", asset: AssetUpsert) {
   const { path, blobUrl, sizeBytes, contentHash, ownerSlugs, sensitive, sensitiveInclude, visibilityHash } = asset;
   const table = kind === "pdf" ? "pdfAssets" as const : "fileAssets" as const;
   const ownedRun = assertPublishRun(site.site, runId, { asset: `${kind}:${path}` });
-  await recordPublishChange(ctx, site.site, ownedRun, undefined, `${kind}:${path}`);
   const existing = await findAssetByPath(ctx, table, site, path);
+  await recordAssetChange(ctx, site, ownedRun, kind, path, imageRowState(existing), { contentHash, ownerSlugs, sensitive });
   if (existing) {
     await ctx.db.patch(existing._id, {
       blobUrl, sizeBytes, contentHash, ownerSlugs, sensitive, sensitiveInclude, visibilityHash,
@@ -1322,6 +1341,7 @@ export const backfillAssetHashes = mutation({
       missing: [] as string[],
       unchanged: 0,
     };
+    let manifestPatched = false;
 
     for (const entry of entries) {
       assertPublishRun(site.site, runId, { asset: `${entry.kind}:${entry.path}` });
@@ -1354,12 +1374,18 @@ export const backfillAssetHashes = mutation({
         siteId: site.siteId ?? row.siteId,
       });
       result.patched++;
-      // Name each patched row so the manifest delta re-reads just these assets
-      // instead of rebuilding the whole site.
-      if (ownedRun) await recordPublishChange(ctx, site.site, ownedRun, undefined, `${entry.kind}:${entry.path}`);
+      // Name each patched manifest row so the delta re-reads just these
+      // assets instead of rebuilding the whole site; other files journal only
+      // the page bodies they change.
+      if (isGlobalManifestAsset(entry)) {
+        manifestPatched = true;
+        if (ownedRun) await recordPublishChange(ctx, site.site, ownedRun, undefined, `${entry.kind}:${entry.path}`);
+      } else {
+        await recordFileAssetChange(ctx, site, ownedRun, entry.path, imageRowState(row), imageRowState({ ...row, ...entry }));
+      }
     }
 
-    if (result.patched && !ownedRun) await recordPublishChange(ctx, site.site, false);
+    if (manifestPatched && !ownedRun) await recordPublishChange(ctx, site.site, false);
     return result;
   },
 });
@@ -1726,7 +1752,9 @@ export const deleteFileAssetByPath = mutation({
     assertPublishRun(site.site, undefined, { deletion: true });
     const row = await findAssetByPath(ctx, "fileAssets", site, path);
     if (!row) return { deleted: false };
-    await invalidateManifest(ctx, site.siteId);
+    // Files are not in the manifest: only the page bodies showing this image,
+    // or the signed-in overlay listing it, change (a full build when they do).
+    await recordFileAssetChange(ctx, site, false, path, imageRowState(row), null);
     await ctx.db.patch(row._id, { deletedAt: Date.now() });
     return { deleted: true };
   },
@@ -1827,8 +1855,58 @@ export const internal_publisherManifestPages = internalQuery({
     return Promise.all(slugs.map(async slug => {
       const doc = await findDocumentMetadata(ctx, site, slug);
       if (!doc || doc.deletedAt || doc.sensitive === true) return null;
+      // The delta moves `assetsVersion` into the manifest's assetVersions.
+      const assets = site.siteId ? await pageAssetVersion(ctx, site.siteId, doc.slug) : null;
       return { slug: doc.slug, title: doc.title, tags: doc.tags, description: doc.description ?? null,
-        contentHash: doc.contentHash ?? null, sensitive: false, size: doc.size };
+        contentHash: doc.contentHash ?? null, sensitive: false, size: doc.size, ...(assets ? { assetsVersion: assets.version } : {}) };
+    }));
+  },
+});
+
+// Every page asset version of the site, in slug order (the full builder keeps
+// only listed pages'). Small rows: a page has one only after an image change.
+export const internal_listPageAssetVersionsPage = internalQuery({
+  args: { siteSlug: v.string(), cursor: v.union(v.string(), v.null()), numItems: v.number() },
+  handler: async (ctx, { siteSlug, cursor, numItems }) => {
+    const site = await requireSite(ctx, siteSlug);
+    if (!site.siteId) return { page: [], isDone: true, continueCursor: null };
+    const siteId = site.siteId;
+    const result = await ctx.db.query("pageAssetVersions").withIndex("by_site_slug", q => q.eq("siteId", siteId))
+      .paginate({ cursor, numItems: Math.min(Math.max(1, numItems), 1000) });
+    return { page: result.page.map(row => ({ slug: row.slug, version: row.version })), isDone: result.isDone, continueCursor: result.continueCursor };
+  },
+});
+
+/**
+ * For public page bodies: each page's asset version and the hashes of the
+ * public images among `paths` (candidates the server parsed from the body)
+ * that the page owns. Restricted or missing pages get nothing, so neither a
+ * restricted page's version nor a restricted image's hash or existence leaves.
+ * Indexed point reads only.
+ */
+export const pageAssets = query({
+  args: { siteSlug: v.optional(v.string()), pages: v.array(v.object({ slug: v.string(), paths: v.array(v.string()) })) },
+  handler: async (ctx, { siteSlug, pages }) => {
+    if (pages.length > 32 || pages.reduce((total, page) => total + page.paths.length, 0) > 2 * PAGE_ASSET_CANDIDATE_LIMIT) {
+      throw new Error("Page asset batch exceeds limit");
+    }
+    const site = await requireSite(ctx, siteSlug);
+    const siteId = site.siteId;
+    return Promise.all(pages.map(async ({ slug, paths }) => {
+      const none = { slug, version: null, hashes: [] as Array<[string, string]> };
+      if (!siteId) return none;
+      const doc = await findDocumentMetadata(ctx, site, slug);
+      if (!doc || doc.deletedAt || doc.sensitive === true) return none;
+      const [version, rows] = await Promise.all([
+        pageAssetVersion(ctx, siteId, slug),
+        Promise.all([...new Set(paths)].filter(isManifestFileAssetPath).map(path => findAssetByPath(ctx, "fileAssets", site, path))),
+      ]);
+      const hashes: Array<[string, string]> = [];
+      for (const row of rows) {
+        const hash = row && rowBelongsToSite(row, site) ? bodyImageHash(imageRowState(row), slug) : null;
+        if (row && hash) hashes.push([row.path, hash]);
+      }
+      return { slug, version: version?.version ?? null, hashes };
     }));
   },
 });

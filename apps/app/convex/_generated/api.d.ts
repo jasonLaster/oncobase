@@ -32,6 +32,7 @@ import type * as lib_embeddingQueue from "../lib/embeddingQueue.js";
 import type * as lib_manifestDelta from "../lib/manifestDelta.js";
 import type * as lib_manifestInstall from "../lib/manifestInstall.js";
 import type * as lib_manifestRevision from "../lib/manifestRevision.js";
+import type * as lib_pageAssetVersions from "../lib/pageAssetVersions.js";
 import type * as lib_pathologyModel from "../lib/pathologyModel.js";
 import type * as lib_prefetchPriority from "../lib/prefetchPriority.js";
 import type * as lib_publishRetirement from "../lib/publishRetirement.js";
@@ -83,6 +84,7 @@ declare const fullApi: ApiFromModules<{
   "lib/manifestDelta": typeof lib_manifestDelta;
   "lib/manifestInstall": typeof lib_manifestInstall;
   "lib/manifestRevision": typeof lib_manifestRevision;
+  "lib/pageAssetVersions": typeof lib_pageAssetVersions;
   "lib/pathologyModel": typeof lib_pathologyModel;
   "lib/prefetchPriority": typeof lib_prefetchPriority;
   "lib/publishRetirement": typeof lib_publishRetirement;

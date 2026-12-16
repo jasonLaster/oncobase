@@ -6,7 +6,7 @@ import { randomBytes, createHash } from "node:crypto";
 import { parse } from "dotenv";
 import { ConvexHttpClient } from "convex/browser";
 import type { FunctionArgs, FunctionReference, FunctionReturnType } from "convex/server";
-import { parseWikiManifest, type WikiManifestPage } from "@oncobase/wiki-content";
+import { parseWikiManifest, wikiManifestCore, type WikiManifestPage } from "@oncobase/wiki-content";
 import { createWikiManifestResponse, type WikiApiDocumentsGateway } from "@oncobase/wiki-content/server";
 import { api, internal } from "../convex/_generated/api";
 import { patchManifestPages } from "../convex/lib/manifestDelta";
@@ -42,7 +42,7 @@ const client = new ConvexHttpClient(backend.origin, { fetch: transport, logger: 
 client.setAdminAuth(config.CONVEX_DEPLOY_KEY, { issuer: "https://oncobase.app/backend", subject: "wiki-application-server", role: "backend-service" });
 const siteSlug = values.site;
 const status = async () => (await client.query(internal.manifestCache.status, { siteSlug }))[0];
-const hash = (raw: any) => createHash("sha256").update(JSON.stringify({ schemaVersion: raw.schemaVersion, siteSlug: raw.siteSlug, scope: raw.scope, compactTree: raw.compactTree, pages: raw.pages, assets: raw.assets })).digest("hex").slice(0, 24);
+const hash = (raw: any) => createHash("sha256").update(JSON.stringify(wikiManifestCore(raw))).digest("hex").slice(0, 24);
 const snapshot = async (state: Awaited<ReturnType<typeof status>>) => {
   if (!state?.url || !state.hash) throw Error("No ready base");
   const response = await fetch(state.url, { signal: AbortSignal.timeout(15000), redirect: "error" });
@@ -53,7 +53,7 @@ const snapshot = async (state: Awaited<ReturnType<typeof status>>) => {
   return raw;
 };
 const build = async (documents: WikiApiDocumentsGateway, phases: Record<string, number>) => {
-  const r = await createWikiManifestResponse(new Request("https://benchmark.invalid/api/wiki/manifest?scope=public"), { siteSlug, documents, manifestFileAssets: true, getSessionUser: async () => null, onManifestPhase: (n, ms) => { phases[n] = ms; } });
+  const r = await createWikiManifestResponse(new Request("https://benchmark.invalid/api/wiki/manifest?scope=public"), { siteSlug, documents, manifestAssetVersions: true, getSessionUser: async () => null, onManifestPhase: (n, ms) => { phases[n] = ms; } });
   if (!r.ok || r.headers.get("X-Wiki-Manifest-Partial") === "true" || r.headers.get("X-Wiki-Manifest-Source") !== "manifest") throw Error("Incomplete manifest");
   return r.json();
 };

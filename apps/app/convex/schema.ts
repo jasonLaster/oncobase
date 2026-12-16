@@ -675,4 +675,12 @@ export default defineSchema({
       documents: v.array(v.union(v.string(), v.null())), assets: v.array(v.union(v.string(), v.null())) })),
   }).index("by_site", ["siteId"]),
   // --- Publish readiness receipts (end) ---
+  // --- W2 (publish scale): page asset versions. ---
+  // One row per page whose referenced images changed after the page was
+  // published (see convex/lib/pageAssetVersions.ts). The manifest lists the
+  // version for public pages, so the page's body URL moves and readers fetch
+  // the body with the new image hashes. Small rows; absent for most pages.
+  pageAssetVersions: defineTable({ siteId: v.id("sites"), slug: v.string(), version: v.string(), updatedAt: v.number() })
+    .index("by_site_slug", ["siteId", "slug"]),
+  // --- end W2 ---
 });

@@ -131,7 +131,7 @@ test("the full builder ignores a legacy delta and records the fallback reason", 
       runQuery: async (ref: any) => {
         const name = getFunctionName(ref); queries.push(name);
         if (name === "manifestCache:revision") return 2;
-        if (name === "documents:internal_listManifestPage" || name === "documents:internal_listPdfAssetVisibilityPage" || name === "documents:internal_listFileAssetVisibilityPage") return { page: [], isDone: true, continueCursor: null };
+        if (name === "documents:internal_listManifestPage" || name === "documents:internal_listPdfAssetVisibilityPage" || name === "documents:internal_listPageAssetVersionsPage") return { page: [], isDone: true, continueCursor: null };
         throw Error(`Unexpected query ${name}`);
       },
       storage: { store: async () => "full-blob", delete: async () => {} },

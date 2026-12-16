@@ -66,8 +66,10 @@ test("owned publish writes stay in scope, coalesce invalidation, and reject old 
   expect((await site())!.manifestRevision).toBe(13);
   // Each independent write route must mark a fresh run; a preceding document
   // write must not hide a missing asset/backfill marker.
+  // An image changes the manifest only through the page bodies showing it (W2).
   const mutations = [
-    () => t.mutation(api.documents.upsertFileAsset, { siteSlug: "fixture", runId, path: "shared.png", blobUrl: "https://example.test/new.png", sizeBytes: 6 }),
+    () => t.mutation(api.documents.upsertFileAsset, { siteSlug: "fixture", runId, path: "shared.png", blobUrl: "https://example.test/new.png", sizeBytes: 6,
+      contentHash: "image-1", ownerSlugs: ["first"], sensitive: false }),
     () => t.mutation(api.documents.upsertPdfAsset, { siteSlug: "fixture", runId, path: "shared.pdf", blobUrl: "https://example.test/new.pdf", sizeBytes: 6 }),
     () => t.mutation(api.documents.bulkSetContentHash, { siteSlug: "fixture", runId, entries: [{ slug: "first", contentHash: "bulk-changed" }] }),
     () => t.mutation(api.documents.backfillAssetHashes, { siteSlug: "fixture", runId, entries: [{ kind: "file", path: "shared.png", contentHash: "asset-changed", ownerSlugs: ["first"], sensitive: true, sensitiveInclude: ["team"], visibilityHash: "visibility-changed" }] }),
@@ -236,7 +238,8 @@ test("batched asset registration journals each asset and rejects the whole batch
   expect(await t.mutation(api.documents.upsertAssets, { siteSlug: "fixture", runId, assets: [asset("file", "a.png"), asset("pdf", "b.pdf")] })).toEqual({ count: 2 });
   // eslint-disable-next-line no-restricted-syntax -- Test oracle reads the single fixture site's rows.
   const journal = await t.run(ctx => ctx.db.query("publishChanges").collect());
-  expect(journal.map(entry => entry.key).sort()).toEqual(["file:a.png", "pdf:b.pdf"]);
+  // Images are not manifest assets (W2); an image no page owns changes no body.
+  expect(journal.map(entry => entry.key).sort()).toEqual(["pdf:b.pdf"]);
   expect((await t.run(ctx => ctx.db.get(siteId)))!.publishRunChanged).toBe(true);
   await drainScheduled(t);
 });

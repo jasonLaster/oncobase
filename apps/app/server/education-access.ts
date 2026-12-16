@@ -73,6 +73,14 @@ export function educationDocumentsGateway(documents: WikiApiDocumentsGateway): W
       const page = await documents.getBySlug({ slug: args.slug, includeSensitive: false });
       return isPublicEducationPage(page) ? page : null;
     },
+    // Bodies served here are public education pages; their image hashes are
+    // the education-path images the snapshot subset used to list.
+    ...(documents.getPageAssets ? {
+      getPageAssets: async ({ pages }) => {
+        const results = await documents.getPageAssets!({ pages: pages.filter(page => isEducationSlug(page.slug)) });
+        return results.map(result => ({ ...result, hashes: result.hashes.filter(([path]) => isEducationSlug(path)) }));
+      },
+    } : {}),
   };
 }
 

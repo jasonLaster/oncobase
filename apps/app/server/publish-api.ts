@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api.js";
 import { applyPiiRedactions, parseSitePiiPatterns, type PiiPattern } from "@oncobase/wiki-content/pii";
-import { isGlobalManifestAsset, parseWikiManifest } from "@oncobase/wiki-content";
+import { isGlobalManifestAsset, parseWikiManifest, wikiManifestCore } from "@oncobase/wiki-content";
 import { embed } from "./embeddings";
 import { withSiteSlug } from "./reader-access.js";
 import { siteBlobKey } from "./blob";
@@ -493,7 +493,7 @@ async function downloadedEntries(siteSlug: string, snapshot: { url: string; hash
   if (!response.ok) throw new Error("Reader manifest bytes unavailable");
   const raw = await response.json();
   const manifest = parseWikiManifest(raw);
-  const core = { schemaVersion: raw.schemaVersion, siteSlug: raw.siteSlug, scope: raw.scope, compactTree: raw.compactTree, pages: raw.pages, assets: raw.assets };
+  const core = wikiManifestCore(raw);
   const hash = crypto.createHash("sha256").update(JSON.stringify(core)).digest("hex").slice(0, 24);
   if (manifest.siteSlug !== siteSlug || manifest.scope !== "public" || manifest.manifestHash !== snapshot.hash || hash !== manifest.manifestHash) throw new Error("Reader manifest integrity check failed");
   const pages = new Map(manifest.pages.map(doc => [doc.slug, doc.contentHash ?? ""]));

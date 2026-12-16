@@ -1,4 +1,5 @@
 import { buildCompactTreeFromManifest } from "./manifest-tree.ts";
+import { PAGE_ASSET_CANDIDATE_LIMIT, pageImageCandidatePaths } from "./page-assets.ts";
 import type { ManifestSnapshotCache } from "./manifest-snapshot-cache.ts";
 export {
   createManifestSnapshotCache,
@@ -21,10 +22,13 @@ import type {
 } from "./index.ts";
 import {
   compactWikiManifest,
+  isGlobalManifestAsset,
   isListedManifestAsset,
   isManifestFileAssetPath,
   makePublicWikiSessionIdentity,
   parseWikiManifest,
+  readerContentVersion,
+  wikiManifestCore,
   VERSIONED_PRIVATE_CACHE_CONTROL,
   WIKI_MANIFEST_SCHEMA_VERSION,
   WIKI_SESSION_CACHE_VERSION,
@@ -213,7 +217,27 @@ export type AssetVisibilityResult = {
   continueCursor: string | null;
 };
 
+/** A page's asset version and the hashes of the public images it references
+ * and owns (see ./page-assets.ts). */
+export type PageAssetsRecord = {
+  slug: string;
+  version: string | null;
+  hashes: Array<[string, string]>;
+};
+
+export type PageAssetVersionsResult = {
+  page: Array<{ slug: string; version: string }>;
+  isDone: boolean;
+  continueCursor: string | null;
+};
+
 export type WikiApiDocumentsGateway = {
+  /** Asset versions of pages whose images changed after the page was
+   * published, in slug order. Absent from older backends. */
+  listPageAssetVersionsPage?(args: { cursor: string | null; numItems: number }): Promise<PageAssetVersionsResult>;
+  /** Public image hashes for page bodies, from candidate paths the server
+   * parsed out of each body. Only ever called for public pages. */
+  getPageAssets?(args: { pages: Array<{ slug: string; paths: string[] }> }): Promise<PageAssetsRecord[]>;
   listManifestPage(args: {
     cursor: string | null;
     numItems: number;
@@ -257,12 +281,12 @@ export type WikiApiContext = {
   getSessionUser(request: Request): Promise<WikiApiSessionUser | null>;
   access?: WikiApiAccessAdapter;
   manifestPrioritySlugs?: string[];
-  /** List image file assets with their hashes (P11 versioned URLs). This
-   * scans the whole file catalog (~18k rows on a real site), so only the
+  /** List page asset versions (`WikiManifest.assetVersions`). Only the
    * snapshot builder sets it: its output is stored and reused, and signed-in
-   * manifests take public images from that snapshot. Live fallbacks list
-   * PDFs only, and their images stay unversioned. */
-  manifestFileAssets?: boolean;
+   * manifests take them from that snapshot. Live fallbacks omit them; bodies
+   * still carry current image hashes, the reader just learns of image-only
+   * changes at the next snapshot. */
+  manifestAssetVersions?: boolean;
   // Only public-scope snapshots; session responses still compute access live.
   getManifestSnapshot?: () => Promise<{ hash: string; revision?: number; read: () => Promise<BodyInit> } | null>;
   // Per-instance memo keyed by snapshot hash: skips the storage read and the
@@ -589,7 +613,9 @@ async function filterAssetsForUser(
     .map(publicManifestAsset);
 }
 
-type ManifestPages = { pages: WikiManifestPage[]; source: ManifestSource; base?: { hash: string; overlay: WikiManifestPage[] } };
+type ManifestPages = { pages: WikiManifestPage[]; source: ManifestSource; base?: { hash: string; overlay: WikiManifestPage[] };
+  /** Asset versions of the verified public base's pages. */
+  assetVersions?: Array<[string, string]> };
 
 async function listManifestPages(
   context: WikiApiContext,
@@ -641,8 +667,7 @@ function loadVerifiedBase(context: WikiApiContext, snapshot: PublicSnapshot) {
     const json = await new Response(await snapshot.read()).text();
     const raw = JSON.parse(json) as WikiManifest;
     parseWikiManifest(raw);
-    const core = { schemaVersion: raw.schemaVersion, siteSlug: raw.siteSlug, scope: raw.scope,
-      compactTree: raw.compactTree, pages: raw.pages, assets: raw.assets };
+    const core = wikiManifestCore(raw);
     if (raw.siteSlug !== context.siteSlug || raw.scope !== "public" || raw.pages.some(page => page.sensitive) ||
         raw.manifestHash !== snapshot.hash || hashJson(core) !== snapshot.hash) throw new Error("Invalid public base");
     return { raw, bytes: json.length };
@@ -684,7 +709,7 @@ async function sessionManifestPages(context: WikiApiContext, user: WikiApiSessio
       pages.sort((a, b) => a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0);
       // `overlay` is exactly what this user's fresh access query returned; with
       // the base hash it fully determines `pages`.
-      return { pages, source: "snapshot-overlay" as const, base: { hash: snapshot.hash, overlay } };
+      return { pages, source: "snapshot-overlay" as const, base: { hash: snapshot.hash, overlay }, assetVersions: raw.assetVersions };
     } catch {
       try { context.onManifestFallback?.(failure); } catch { /* Telemetry cannot break fallback. */ }
       // Older backends, corrupt snapshots and concurrent publishes use the live oracle.
@@ -775,7 +800,7 @@ async function overlayManifest(context: WikiApiContext, user: WikiApiSessionUser
   if (new Set(pages.map(page => page.slug)).size !== pages.length) throw new Error("Manifest membership changed");
   pages.sort((a, b) => a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0);
   return {
-    pages: { pages, source: "snapshot-overlay", base: { hash: fence.snapshotHash, overlay } },
+    pages: { pages, source: "snapshot-overlay", base: { hash: fence.snapshotHash, overlay }, assetVersions: raw.assetVersions },
     assets: filesSupported
       ? [...assets, ...raw.assets.filter(asset => asset.kind === "file"), ...files.filter(asset => isManifestFileAssetPath(asset.path))]
       : assets,
@@ -934,14 +959,9 @@ async function listAssets(
   };
 
   try {
-    const [pdfs, files] = await Promise.all([
-      listVisibleAssets("pdf", (args) => context.documents.listPdfAssetVisibilityPage(args)),
-      context.manifestFileAssets
-        ? listVisibleAssets("file", (args) => context.documents.listFileAssetVisibilityPage(args))
-        : [],
-    ]);
-    // PDFs first, as before; image files carry hashes for versioned URLs only.
-    const assets = [...pdfs, ...files.filter(asset => isManifestFileAssetPath(asset.path))];
+    // Images are not listed: their hashes travel with page bodies.
+    const assets = (await listVisibleAssets("pdf", (args) => context.documents.listPdfAssetVisibilityPage(args)))
+      .filter(isGlobalManifestAsset);
     return {
       assets: !includeSensitive
         ? assets.map(publicManifestAsset)
@@ -955,6 +975,31 @@ async function listAssets(
     );
     return { assets: [], complete: false };
   }
+}
+
+const ASSET_VERSION_PAGE_SIZE = 1000;
+
+async function listPageAssetVersions(context: WikiApiContext): Promise<Array<[string, string]> | undefined> {
+  const list = context.documents.listPageAssetVersionsPage;
+  if (!list) return undefined;
+  const versions: Array<[string, string]> = [];
+  let cursor: string | null = null;
+  for (;;) {
+    const result: PageAssetVersionsResult = await list({ cursor, numItems: ASSET_VERSION_PAGE_SIZE });
+    for (const row of result.page) versions.push([row.slug, row.version]);
+    if (result.isDone) break;
+    if (!result.continueCursor || result.continueCursor === cursor) throw new Error("Invalid asset version cursor");
+    cursor = result.continueCursor;
+  }
+  return versions;
+}
+
+/** Sorted `[slug, version]` pairs for listed pages only, or undefined. */
+export function versionsForPages(versions: Array<[string, string]> | undefined, pages: Array<{ slug: string }>) {
+  if (!versions?.length) return undefined;
+  const listed = new Set(pages.map(page => page.slug));
+  const kept = versions.filter(([slug]) => listed.has(slug)).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  return kept.length ? kept : undefined;
 }
 
 function parseLimit(url: URL) {
@@ -1175,6 +1220,7 @@ export async function createWikiManifestResponse(
   const includeSensitive = scope === "session" && Boolean(sessionUser);
   let pageResult: Awaited<ReturnType<typeof listManifestPages>>;
   let assets: WikiManifestAsset[];
+  let listedAssetVersions: Array<[string, string]> | undefined;
   let partialManifest = false;
   let fence: WikiManifestState | null = null;
   let overlay: OverlayManifest | null = null;
@@ -1193,7 +1239,7 @@ export async function createWikiManifestResponse(
     assets = overlay.assets;
     fence = overlay.fence;
   } else try {
-    const [nextPageResult, assetResult] = await withTimeout(
+    const [nextPageResult, assetResult, versionResult] = await withTimeout(
       (signal) => {
         const live = cancellableContext(context, signal);
         // Separate phases show which side of the parallel read is the long pole.
@@ -1204,6 +1250,7 @@ export async function createWikiManifestResponse(
         return Promise.all([
           timed("overlay", includeSensitive && sessionUser ? sessionManifestPages(live, sessionUser) : listManifestPages(live, false)),
           timed("assets", listAssets(live, includeSensitive && Boolean(context.access), sessionUser)),
+          !includeSensitive && context.manifestAssetVersions ? listPageAssetVersions(live) : undefined,
         ]);
       },
       MANIFEST_TIMEOUT_MS,
@@ -1211,6 +1258,7 @@ export async function createWikiManifestResponse(
     );
     pageResult = nextPageResult;
     assets = assetResult.assets;
+    listedAssetVersions = versionResult;
     partialManifest = !assetResult.complete;
   } catch (error) {
     context.logger?.warn("[wiki manifest] Full manifest unavailable; using bounded fallback", error);
@@ -1240,18 +1288,21 @@ export async function createWikiManifestResponse(
   // snapshot-overlay rows are the verified public base plus this request's own
   // fresh allowed-pages query, so re-checking them one by one adds nothing.
 
+  // Only versions of pages this response lists; never another scope's slugs.
+  const assetVersions = versionsForPages(pageResult.assetVersions ?? listedAssetVersions, pages);
   const derive = () => {
     const treeStarted = performance.now();
     const compactTree = buildCompactTreeFromManifest(pages, assets.filter(isListedManifestAsset));
     phase("tree", treeStarted);
-    const manifestCore = {
+    const manifestCore = wikiManifestCore({
       schemaVersion: WIKI_MANIFEST_SCHEMA_VERSION,
       siteSlug: context.siteSlug,
       scope,
       compactTree,
       pages,
       assets,
-    };
+      assetVersions,
+    });
     const hashStarted = performance.now();
     const manifestHash = hashJson(manifestCore);
     phase("hash", hashStarted);
@@ -1352,14 +1403,58 @@ async function subsetManifestResponse(
     const started = performance.now();
     const pages = raw.pages.filter(page => subset.includePage(page));
     const assets = raw.assets.filter(asset => subset.includeAsset(asset));
-    const core = { schemaVersion: WIKI_MANIFEST_SCHEMA_VERSION, siteSlug: context.siteSlug, scope: "public" as const,
-      compactTree: buildCompactTreeFromManifest(pages, assets.filter(isListedManifestAsset)), pages, assets };
+    const core = wikiManifestCore({ schemaVersion: WIKI_MANIFEST_SCHEMA_VERSION, siteSlug: context.siteSlug, scope: "public" as const,
+      compactTree: buildCompactTreeFromManifest(pages, assets.filter(isListedManifestAsset)), pages, assets,
+      assetVersions: versionsForPages(raw.assetVersions, pages) });
     const manifest: WikiManifest = { ...core, manifestHash: hashJson(core), generatedAt: raw.generatedAt };
     phase("snapshot-derive", started);
     return manifest;
   };
   return serveDerivedManifest(request, context, { scope: "public", source: `snapshot-${subset.name}`, partial: false, derive,
     key: context.manifestSnapshotCache ? `${context.siteSlug}:${snapshot.hash}:${subset.name}` : null, phase, ...known });
+}
+
+const PAGE_ASSET_BATCH_PAGES = 16;
+const PAGE_ASSET_BATCH_PATHS = 2 * PAGE_ASSET_CANDIDATE_LIMIT;
+
+/**
+ * Public page bodies gain `assetHashes` (their public images' hashes) and
+ * `assetsVersion` (see ./page-assets.ts). Restricted bodies get neither:
+ * their images keep the session manifest's hashes or stay unversioned. A
+ * backend without the lookup, or a failed one, leaves bodies as they were;
+ * their image URLs are then unversioned, which is correct, only less cached.
+ */
+async function withPageAssets(context: WikiApiContext, pages: WikiPageRecord[]): Promise<WikiPageRecord[]> {
+  const lookup = context.documents.getPageAssets;
+  if (!lookup) return pages;
+  const requests = pages.filter((page) => !page.sensitive)
+    .map((page) => ({ slug: page.slug, paths: pageImageCandidatePaths(page.slug, page.content) }));
+  if (requests.length === 0) return pages;
+  const batches: Array<typeof requests> = [];
+  let batch: typeof requests = [], paths = 0;
+  for (const request of requests) {
+    if (batch.length && (batch.length >= PAGE_ASSET_BATCH_PAGES || paths + request.paths.length > PAGE_ASSET_BATCH_PATHS)) {
+      batches.push(batch); batch = []; paths = 0;
+    }
+    batch.push(request); paths += request.paths.length;
+  }
+  batches.push(batch);
+  try {
+    const results = (await Promise.all(batches.map((pages) => lookup({ pages })))).flat();
+    const bySlug = new Map(results.map((result) => [result.slug, result]));
+    return pages.map((page) => {
+      const assets = page.sensitive ? undefined : bySlug.get(page.slug);
+      if (!assets) return page;
+      return {
+        ...page,
+        ...(assets.hashes.length ? { assetHashes: Object.fromEntries(assets.hashes) } : {}),
+        ...(assets.version ? { assetsVersion: assets.version } : {}),
+      };
+    });
+  } catch (error) {
+    context.logger?.warn("[wiki pages] Page asset hashes unavailable", error);
+    return pages;
+  }
 }
 
 export async function createWikiPagesResponse(
@@ -1447,6 +1542,8 @@ export async function createWikiPagesResponse(
     continueCursor = isDone ? null : cursor;
   }
 
+  pages = await withPageAssets(context, pages);
+
   const body: WikiPageBatch = {
     siteSlug: context.siteSlug,
     generatedAt: new Date().toISOString(),
@@ -1460,7 +1557,8 @@ export async function createWikiPagesResponse(
     siteSlug: body.siteSlug,
     scope,
     slugs,
-    pages: pages.map((page) => [page.slug, page.contentHash, page.size]),
+    pages: pages.map((page) => [page.slug, page.contentHash, page.size,
+      ...(page.assetsVersion || page.assetHashes ? [page.assetsVersion ?? null, page.assetHashes ?? null] : [])]),
     unavailable: unavailable.map((page) => [page.slug, page.contentHash, page.size, page.reason]),
     isDone,
     continueCursor,
@@ -1472,7 +1570,7 @@ export async function createWikiPagesResponse(
   const versions = parseVersions(url);
   const versionMatch = versions !== null && slugs.length > 0 && unavailable.length === 0 &&
     versions.length === slugs.length && pages.length === slugs.length &&
-    pages.every((page, index) => page.contentHash !== null && page.contentHash === versions[index]);
+    pages.every((page, index) => page.contentHash !== null && readerContentVersion(page.contentHash, page.assetsVersion) === versions[index]);
   const headers = versionMatch
     ? versionedCacheHeaders(cacheHeaders(scope, etag))
     : { ...cacheHeaders(scope, etag), ...(versions !== null ? { [WIKI_VERSION_HEADER]: "mismatch" } : {}) };

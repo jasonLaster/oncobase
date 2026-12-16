@@ -54,6 +54,9 @@ export function createDocumentsGateway(
       const page = await client.query(api.documents.getBySlug, withSiteSlug(siteSlug, args));
       return page ? redactPageContent(client, siteSlug, page) : null;
     },
+    // Convex may deploy after the app: bodies then go without image hashes.
+    getPageAssets: async ({ pages }) =>
+      (await unlessMissing(client, "pageAssets", () => client.query(api.documents.pageAssets, withSiteSlug(siteSlug, { pages })))) ?? [],
   };
 }
 

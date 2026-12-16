@@ -117,8 +117,9 @@ test("asset upserts match a complete rebuild: hashes, additions, unlisted files 
     getBySlug: async () => null,
   };
   const build = async () => (await createWikiManifestResponse(new Request("https://fixture.test/api/wiki/manifest?scope=public"),
-    { siteSlug: "alpha", documents, manifestFileAssets: true, getSessionUser: async () => null })).json();
+    { siteSlug: "alpha", documents, manifestAssetVersions: true, getSessionUser: async () => null })).json();
   const base = await build();
+  expect(base.assets.map((asset: { path: string }) => asset.path)).toEqual(["b.pdf"]);
   const upsert = (kind: "pdf" | "file", row: Row) => {
     const rows = kind === "pdf" ? pdfs : files;
     const index = rows.findIndex(existing => existing.path === row.path);
@@ -129,9 +130,9 @@ test("asset upserts match a complete rebuild: hashes, additions, unlisted files 
     upsert("pdf", { path: "b.pdf", ownerSlugs: ["home"], sensitive: false, contentHash: "p2" }), // hash change
     upsert("pdf", { path: "a.pdf", ownerSlugs: ["home"], sensitive: false, contentHash: "pa" }), // new, sorts first
     upsert("pdf", { path: "c.pdf", ownerSlugs: ["home"], sensitive: false, contentHash: "pc" }), // new, last PDF
-    upsert("file", { path: "img/a.png", ownerSlugs: ["home"], sensitive: false, contentHash: "fa" }),
+    upsert("file", { path: "img/a.png", ownerSlugs: ["home"], sensitive: false, contentHash: "fa" }), // images are never listed (W2)
     upsert("file", { path: "data.csv", ownerSlugs: ["home"], sensitive: false, contentHash: "csv" }), // never listed
-    upsert("file", { path: "img/b.png", ownerSlugs: [], sensitive: true, contentHash: "f2" }), // now sensitive
+    upsert("file", { path: "img/b.png", ownerSlugs: [], sensitive: true, contentHash: "f2" }),
     upsert("pdf", { path: "secret.pdf", ownerSlugs: [], sensitive: true, contentHash: "s2" }), // stays hidden
   ];
   const patched = JSON.parse((await patchManifestPages(base, "alpha", base.manifestHash, [], updates))!);
@@ -145,4 +146,54 @@ test("asset upserts match a complete rebuild: hashes, additions, unlisted files 
   // A PDF that becomes sensitive leaves the tree.
   const hidden = JSON.parse((await patchManifestPages(rehashed, "alpha", rehashed.manifestHash, [], [upsert("pdf", { path: "c.pdf", ownerSlugs: [], sensitive: true, contentHash: "pc" })]))!);
   expect({ ...hidden, generatedAt: "" }).toEqual({ ...await build(), generatedAt: "" });
+});
+
+test("page asset versions: an image-only change patches exactly like a complete rebuild", async () => {
+  const page = (slug: string) => ({ slug, title: slug, tags: [], description: null, contentHash: "h", sensitive: false, size: 1 });
+  const pages = [page("a"), page("b"), page("c")];
+  const versions: Array<{ slug: string; version: string }> = [];
+  const documents: WikiApiDocumentsGateway = {
+    listManifestPage: async () => ({ page: pages, isDone: true, continueCursor: null }),
+    listPdfAssetVisibilityPage: async () => ({ page: [], isDone: true, continueCursor: null }),
+    listFileAssetVisibilityPage: async () => { throw Error("the builder no longer lists files"); },
+    listPageAssetVersionsPage: async () => ({ page: [...versions].sort((x, y) => x.slug < y.slug ? -1 : 1), isDone: true, continueCursor: null }),
+    listPageWithContent: async () => { throw Error("unexpected fallback"); },
+    listPdfAssetPathsPage: async () => { throw Error("unexpected fallback"); },
+    listFileAssetPathsPage: async () => { throw Error("unexpected fallback"); },
+    getBySlug: async () => null,
+  };
+  const build = async () => (await createWikiManifestResponse(new Request("https://fixture.test/api/wiki/manifest?scope=public"),
+    { siteSlug: "alpha", documents, manifestAssetVersions: true, getSessionUser: async () => null })).json();
+  const strip = (manifest: any) => ({ ...manifest, generatedAt: "" });
+  const base = await build();
+  expect(base.assetVersions).toBeUndefined();
+
+  // An image owned by b and c changes: both are journaled with their new versions.
+  versions.push({ slug: "c", version: "c1" }, { slug: "b", version: "b1" });
+  const stamped = JSON.parse((await patchManifestPages(base, "alpha", base.manifestHash, [{ ...page("b"), assetsVersion: "b1" }, { ...page("c"), assetsVersion: "c1" }]))!);
+  expect(strip(stamped)).toEqual(strip(await build()));
+  expect(stamped.assetVersions).toEqual([["b", "b1"], ["c", "c1"]]);
+  expect(stamped.pages).toEqual(base.pages);
+
+  // A later change to b only; c keeps its version from the base.
+  versions[1] = { slug: "b", version: "b2" };
+  const again = JSON.parse((await patchManifestPages(stamped, "alpha", stamped.manifestHash, [{ ...page("b"), assetsVersion: "b2" }]))!);
+  expect(strip(again)).toEqual(strip(await build()));
+
+  // A page that leaves the public manifest takes its version with it.
+  pages.splice(2, 1);
+  const removed = JSON.parse((await patchManifestPages(again, "alpha", again.manifestHash, [], [], ["c"]))!);
+  expect(strip(removed)).toEqual(strip(await build()));
+  expect(removed.assetVersions).toEqual([["b", "b2"]]);
+});
+
+test("a pre-W2 base listing images patches into the PDF-only shape of a complete rebuild", async () => {
+  const pages = [{ slug: "home", title: "home", tags: [], description: null, contentHash: "h", sensitive: false, size: 1 }];
+  const core = { schemaVersion: 1, siteSlug: "alpha", scope: "public", compactTree: [["f", "home"]], pages,
+    assets: [{ kind: "pdf", path: "a.pdf", contentHash: "p", size: null }, { kind: "file", path: "img/a.png", contentHash: "i", size: null }] };
+  const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 24);
+  const base = { ...core, manifestHash: hash(core), generatedAt: "fixture" };
+  const patched = JSON.parse((await patchManifestPages(base, "alpha", base.manifestHash, [{ ...pages[0]!, contentHash: "h2" }]))!);
+  expect(patched.assets).toEqual([{ kind: "pdf", path: "a.pdf", contentHash: "p", size: null }]);
+  expect(patched.manifestHash).toBe(hash({ ...core, pages: [{ ...pages[0], contentHash: "h2" }], assets: patched.assets }));
 });

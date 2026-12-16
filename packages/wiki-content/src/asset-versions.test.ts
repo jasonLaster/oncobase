@@ -1,10 +1,14 @@
-// P11 for assets: manifests carry stored asset hashes so markdown images and
-// PDF links can use content-addressed `/api/file?...&v=<hash>` URLs.
+// P11 for assets: PDF hashes travel in the manifest; image hashes travel with
+// page bodies, and page asset versions in the manifest move a body's URL when
+// only its images change. Both feed content-addressed `/api/file?...&v=<hash>`.
 import { describe, expect, test } from "bun:test";
-import { isListedManifestAsset, isManifestFileAssetPath, type WikiManifest, type WikiManifestPage } from "./index";
+import { isGlobalManifestAsset, isListedManifestAsset, isManifestFileAssetPath, parseWikiPageBatch, readerContentVersion, type WikiManifest, type WikiManifestPage, type WikiPageBatch } from "./index";
+import { pageImageCandidatePaths } from "./page-assets";
 import {
   createManifestSnapshotCache,
   createWikiManifestResponse,
+  createWikiPagesResponse,
+  type PageAssetsRecord,
   type AssetVisibilityRecord,
   type WikiApiContext,
   type WikiSessionOverlayPage,
@@ -28,7 +32,8 @@ function fixture() {
     { path: "private/scan.png", ownerSlugs: ["private/plan"], sensitive: true, contentHash: "scan-1" },
     { path: "private/notes.txt", ownerSlugs: ["private/plan"], sensitive: true, contentHash: "notes-1" },
   ];
-  const calls = { file: 0 };
+  const calls = { file: 0, pageAssets: 0 };
+  const versions: Array<{ slug: string; version: string }> = [];
   const visible = (rows: Row[], includeSensitive?: boolean) =>
     ({ page: rows.filter(row => includeSensitive || !row.sensitive).map(row => ({ ...row })), isDone: true, continueCursor: null });
   const context: WikiApiContext = {
@@ -42,28 +47,26 @@ function fixture() {
       listFileAssetPathsPage: async () => ({ page: [], isDone: true, continueCursor: null }),
       listPdfAssetVisibilityPage: async ({ includeSensitive }) => visible(pdfs, includeSensitive),
       listFileAssetVisibilityPage: async ({ includeSensitive }) => { calls.file++; return visible(files, includeSensitive); },
+      listPageAssetVersionsPage: async () => ({ page: versions.map(row => ({ ...row })), isDone: true, continueCursor: null }),
       getBySlug: async () => null,
     },
   };
   const build = async () => (await (await createWikiManifestResponse(
     new Request("https://manifest.internal/api/wiki/manifest?scope=public"),
-    { ...context, manifestFileAssets: true },
+    { ...context, manifestAssetVersions: true },
   )).json()) as WikiManifest;
-  return { context, pdfs, files, calls, build };
+  return { context, pdfs, files, calls, versions, build };
 }
 
 const hashes = (manifest: WikiManifest) => Object.fromEntries(manifest.assets.map(asset => [`${asset.kind}:${asset.path}`, asset.contentHash]));
 
 describe("asset hashes in the manifest", () => {
-  test("the snapshot builder lists PDFs and public images with their stored hashes", async () => {
+  test("the snapshot builder lists public PDFs with their stored hashes, and no images", async () => {
     const f = fixture();
     const manifest = await f.build();
-    expect(hashes(manifest)).toEqual({
-      "pdf:sources/one.pdf": "one-pdf-1",
-      "file:wiki/images/chart.png": "chart-1",
-      "file:wiki/images/legacy.jpg": null,
-    });
-    // Images are for versioned URLs only: the file tree still shows PDFs.
+    expect(hashes(manifest)).toEqual({ "pdf:sources/one.pdf": "one-pdf-1" });
+    expect(f.calls.file).toBe(0);
+    expect(manifest.assetVersions).toBeUndefined();
     const tree = JSON.stringify(manifest.compactTree);
     expect(tree).toContain("one");
     expect(tree).not.toContain("chart");
@@ -76,12 +79,15 @@ describe("asset hashes in the manifest", () => {
     expect(hashes(live)).toEqual({ "pdf:sources/one.pdf": "one-pdf-1" });
   });
 
-  test("republishing a changed image changes its hash and the manifest hash", async () => {
+  test("an image change alone leaves the manifest; a page asset version moves it", async () => {
     const f = fixture();
     const before = await f.build();
     f.files[0]!.contentHash = "chart-2";
+    expect((await f.build()).manifestHash).toBe(before.manifestHash);
+    // The writer stamps the image's owners; only listed pages are published.
+    f.versions.push({ slug: "index", version: "v1" }, { slug: "private/plan", version: "v9" });
     const after = await f.build();
-    expect(hashes(after)["file:wiki/images/chart.png"]).toBe("chart-2");
+    expect(after.assetVersions).toEqual([["index", "v1"]]);
     expect(after.manifestHash).not.toBe(before.manifestHash);
   });
 
@@ -97,6 +103,7 @@ describe("asset hashes in the manifest", () => {
 describe("asset hashes in the signed-in overlay", () => {
   async function overlayFixture(options: { files: boolean; onOverlay?: WikiApiContext["onManifestOverlay"] }) {
     const f = fixture();
+    f.versions.push({ slug: "index", version: "v1" });
     const snapshot = await f.build();
     const json = JSON.stringify(snapshot);
     const fence = { manifestRevision: 1, accessRevision: 1, policyVersion: 1, snapshotHash: snapshot.manifestHash, publishing: false };
@@ -144,15 +151,14 @@ describe("asset hashes in the signed-in overlay", () => {
     return { manifest: (await response.json()) as WikiManifest, requests };
   }
 
-  test("PDF hashes, public images from the base and the user's sensitive images", async () => {
+  test("PDF hashes and the user's sensitive images; public image versions come from the base", async () => {
     const { manifest, requests } = await overlayFixture({ files: true });
     expect(hashes(manifest)).toEqual({
       "pdf:private/plan.pdf": "plan-pdf-1",
       "pdf:sources/one.pdf": "one-pdf-1",
-      "file:wiki/images/chart.png": "chart-1",
-      "file:wiki/images/legacy.jpg": null,
       "file:private/scan.png": "scan-1",
     });
+    expect(manifest.assetVersions).toEqual([["index", "v1"]]);
     expect(requests.filter(args => !("read" in args)).map(args => args.files)).toEqual([null, "more"]);
   });
 
@@ -182,9 +188,98 @@ describe("asset hashes in the signed-in overlay", () => {
   });
 });
 
-test("only PDFs are browsable; only images are listed among file assets", () => {
+test("only PDFs are browsable or in the global manifest; images are versioned file assets", () => {
   expect(isListedManifestAsset({ kind: "pdf", path: "a.pdf" })).toBe(true);
   expect(isListedManifestAsset({ kind: "file", path: "a.png" })).toBe(false);
+  expect(isGlobalManifestAsset({ kind: "pdf", path: "a.pdf" })).toBe(true);
+  expect(isGlobalManifestAsset({ kind: "file", path: "a.png" })).toBe(false);
   for (const path of ["a.png", "b/c.JPG", "d.jpeg", "e.webp", "f.svg", "g.gif", "h.avif"]) expect(isManifestFileAssetPath(path)).toBe(true);
   for (const path of ["a.csv", "b.json", "c.txt", "d.pdf", "png"]) expect(isManifestFileAssetPath(path)).toBe(false);
+});
+
+describe("image hashes in page bodies", () => {
+  const body = (slug: string, content: string, sensitive = false) => ({ slug, title: slug, content, tags: [], contentHash: `${slug}-hash`, sensitive });
+  function pagesFixture(lookup?: (pages: Array<{ slug: string; paths: string[] }>) => Promise<PageAssetsRecord[]>) {
+    const requests: Array<Array<{ slug: string; paths: string[] }>> = [];
+    const docs = new Map([
+      ["wiki/a", body("wiki/a", "![chart](images/chart.png) and ![x](https://example.test/x.png) [pdf](one.pdf)")],
+      ["private/plan", body("private/plan", "![scan](scan.png)", true)],
+    ]);
+    const context: WikiApiContext = {
+      siteSlug: "diana",
+      getSessionUser: async () => ({ _id: "reader" }),
+      access: {
+        canUserAccessSlug: async () => true,
+        filterAccessibleSlugs: async (_user, slugs) => slugs.map(slug => ({ slug, allowed: true, hasDocument: true })),
+        getAllowedSlugs: async () => ["private/plan"],
+      },
+      documents: {
+        listManifestPage: async () => ({ page: [], isDone: true, continueCursor: null }),
+        listPageWithContent: async () => ({ page: [...docs.values()], isDone: true, continueCursor: null }),
+        listPdfAssetPathsPage: async () => ({ page: [], isDone: true, continueCursor: null }),
+        listFileAssetPathsPage: async () => ({ page: [], isDone: true, continueCursor: null }),
+        listPdfAssetVisibilityPage: async () => ({ page: [], isDone: true, continueCursor: null }),
+        listFileAssetVisibilityPage: async () => ({ page: [], isDone: true, continueCursor: null }),
+        getBySlug: async ({ slug }) => docs.get(slug) ?? null,
+        getPageAssets: async ({ pages }) => {
+          requests.push(pages);
+          if (lookup) return lookup(pages);
+          return pages.map(page => ({ slug: page.slug, version: "s1", hashes: page.paths.includes("wiki/images/chart.png") ? [["wiki/images/chart.png", "chart-1"]] : [] }));
+        },
+      },
+    };
+    const fetch = async (query: string) => {
+      const response = await createWikiPagesResponse(new Request(`https://test/api/wiki/pages?scope=session&${query}`), context);
+      return { response, batch: parseWikiPageBatch(await response.json()) as WikiPageBatch };
+    };
+    return { context, requests, fetch };
+  }
+
+  test("public bodies carry their images' hashes and asset version; restricted bodies carry neither", async () => {
+    const f = pagesFixture();
+    const { batch } = await f.fetch("slugs=wiki/a,private/plan");
+    const [publicPage, restricted] = batch.pages;
+    expect(publicPage!.assetHashes).toEqual({ "wiki/images/chart.png": "chart-1" });
+    expect(publicPage!.assetsVersion).toBe("s1");
+    expect(restricted!.assetHashes).toBeUndefined();
+    expect(restricted!.assetsVersion).toBeUndefined();
+    // Only the public page is looked up, with only its local image candidates.
+    expect(f.requests).toEqual([[{ slug: "wiki/a", paths: ["images/chart.png", "wiki/images/chart.png"] }]]);
+  });
+
+  test("the long cache needs the body's full reader version", async () => {
+    const f = pagesFixture();
+    const plain = await f.fetch("slugs=wiki/a&v=wiki/a-hash");
+    expect(plain.response.headers.get("X-Wiki-Version")).toBe("mismatch");
+    const full = await f.fetch(`slugs=wiki/a&v=${readerContentVersion("wiki/a-hash", "s1")}`);
+    expect(full.response.headers.get("X-Wiki-Version")).toBe("match");
+    expect(full.response.headers.get("Cache-Control")).toContain("immutable");
+  });
+
+  test("the validator moves when only an image hash moves", async () => {
+    let hash = "chart-1";
+    const f = pagesFixture(async pages => pages.map(page => ({ slug: page.slug, version: null, hashes: [["wiki/images/chart.png", hash]] })));
+    const first = (await f.fetch("slugs=wiki/a")).response.headers.get("ETag");
+    hash = "chart-2";
+    expect((await f.fetch("slugs=wiki/a")).response.headers.get("ETag")).not.toBe(first);
+  });
+
+  test("a failed lookup serves bodies without image hashes", async () => {
+    const f = pagesFixture(async () => { throw new Error("Could not find public function"); });
+    const { response, batch } = await f.fetch("slugs=wiki/a");
+    expect(response.status).toBe(200);
+    expect(batch.pages[0]!.assetHashes).toBeUndefined();
+    expect(batch.pages[0]!.content).toContain("chart");
+  });
+});
+
+test("image candidates resolve the way the reader resolves image sources", () => {
+  expect(pageImageCandidatePaths("notes/topic/index", [
+    "![a](../img/a.png)", "![b](/root/b.JPG)", "<img src=\"c.svg\">", "![[d.webp]]",
+    "![e](/api/file?path=x%2Fe.png)", "![f](data:image/png;base64,AA)", "[doc](g.pdf)", "![h](h.png?raw=1#frag)",
+    "<img data-theme-pair src=\"t-light.png\">",
+  ].join("\n"))).toEqual([
+    "c.svg", "d.webp", "h.png", "img/a.png", "notes/img/a.png", "notes/topic/c.svg", "notes/topic/d.webp", "notes/topic/h.png",
+    "notes/topic/t-dark.png", "notes/topic/t-light.png", "root/b.JPG", "t-dark.png", "t-light.png", "x/e.png",
+  ]);
 });
