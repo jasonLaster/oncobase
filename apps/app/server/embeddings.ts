@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import {
   countEmbeddingTokens,
+  EMBEDDING_MODEL,
   embedWithChunking,
   prepareForEmbedding,
   type EmbeddingsCreate,
@@ -26,7 +27,7 @@ function getClient(): OpenAI {
 
 const createEmbeddings: EmbeddingsCreate = async (input) => {
   const response = await getClient().embeddings.create({
-    model: "text-embedding-3-small",
+    model: EMBEDDING_MODEL,
     input,
   });
   return response.data.map((entry) => entry.embedding);

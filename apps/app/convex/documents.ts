@@ -31,6 +31,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { applyPiiRedactions, parseSitePiiPatterns } from "@oncobase/wiki-content/pii";
 import { archiveBeforeOverwrite, importVersions as importDocumentVersions, listVisibleVersions, versionVisibleWith } from "./lib/documentVersions";
 import { createDocumentAccessCheck } from "./access";
+import { clearEmbeddingJob, enqueueEmbedding } from "./lib/embeddingQueue";
 
 // Multi-tenant scoping: every public function takes an optional
 // `siteSlug` argument. During the Diana migration window, omitting it
@@ -783,6 +784,8 @@ export const upsert = mutation({
           JSON.stringify(cleanedSensitiveInclude) &&
         !existing.deletedAt
       ) {
+        // An unchanged page still heals a missing or stale search vector.
+        await enqueueEmbedding(ctx, existing);
         return { skipped: true };
       }
       // A sensitivity flip is still a page change: the delta re-reads the slug
@@ -804,10 +807,12 @@ export const upsert = mutation({
         deletedAt: undefined,
         updatedAt: Date.now(),
       });
+      // Search vectors catch up after the publish (lib/embeddingQueue.ts).
+      await enqueueEmbedding(ctx, { _id: existing._id, siteId: site.siteId ?? existing.siteId, contentHash, embeddingHash: existing.embeddingHash });
       return { skipped: false };
     }
     await recordPublishChange(ctx, site.site, ownedRun, slug);
-    await insertDocument(ctx, {
+    const documentId = await insertDocument(ctx, {
       ...(site.siteId ? { siteId: site.siteId } : {}),
       slug,
       title,
@@ -821,6 +826,7 @@ export const upsert = mutation({
       sensitive,
       updatedAt: Date.now(),
     });
+    await enqueueEmbedding(ctx, { _id: documentId, siteId: site.siteId ?? undefined, contentHash });
     return { skipped: false };
   },
 });
@@ -1061,6 +1067,8 @@ export const upsertEmbedding = mutation({
     const doc = await findDocBySlug(ctx, site, slug);
     if (!doc) return { found: false };
     await patchDocument(ctx, doc, { embedding, embeddingHash });
+    // The publisher embedded this content itself: its queued job is done.
+    await clearEmbeddingJob(ctx, doc._id, embeddingHash === doc.contentHash ? embeddingHash : undefined);
     return { found: true };
   },
 });

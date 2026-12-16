@@ -627,4 +627,39 @@ export default defineSchema({
     .index("by_site_connection_sort", ["siteId", "connectionId", "sortAt"])
     .index("by_site_resource", ["siteId", "resourceType", "fhirId"])
     .index("by_connection_resource", ["connectionId", "resourceType", "fhirId"]),
+
+  // --- Embedding queue (W3; convex/lib/embeddingQueue.ts) ---
+  // One job per document whose stored embedding is not for its current
+  // content. Small rows so depth/age counts never read document bodies.
+  embeddingJobs: defineTable({
+    documentId: v.id("documents"),
+    siteId: v.id("sites"),
+    contentHash: v.string(),
+    state: v.union(v.literal("pending"), v.literal("running"), v.literal("dead")),
+    attempts: v.number(),
+    // When this content was first queued (lag); pending: not before; running: lease expiry.
+    enqueuedAt: v.number(),
+    runAt: v.number(),
+    lastError: v.optional(v.union(v.literal("rateLimit"), v.literal("auth"), v.literal("timeout"), v.literal("other"))),
+  })
+    .index("by_document", ["documentId"])
+    .index("by_state_runAt", ["state", "runAt"])
+    .index("by_state_enqueued", ["state", "enqueuedAt"]),
+  // Singleton ("worker"): when the worker chain runs next, and OpenAI's last
+  // reported token budget, so consecutive runs pace themselves.
+  embeddingQueueState: defineTable({
+    key: v.literal("worker"),
+    scheduledFor: v.optional(v.number()),
+    rateLimitRemaining: v.optional(v.number()),
+    rateLimitResetAt: v.optional(v.number()),
+  }).index("by_key", ["key"]),
+  // Batch outcomes, kept 7 days (convex/embeddingQueue.ts). Counts only.
+  embeddingQueueEvents: defineTable({
+    startedAt: v.number(), durationMs: v.number(), outcome: v.string(),
+    claimed: v.number(), embedded: v.number(), stale: v.number(), deadLettered: v.number(), tokens: v.number(),
+    failures: v.object({ rateLimit: v.number(), auth: v.number(), timeout: v.number(), other: v.number() }),
+    queueDepth: v.number(), depthCapped: v.optional(v.boolean()), oldestPendingAgeMs: v.number(), deadLetterDepth: v.number(),
+    nextRunInMs: v.optional(v.number()),
+  }).index("by_started", ["startedAt"]),
+  // --- end embedding queue ---
 });
