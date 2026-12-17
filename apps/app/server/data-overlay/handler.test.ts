@@ -412,6 +412,7 @@ test("the index is HTML by default and JSON on request, and escapes manifest tex
   expect(body).toContain('<a href="/inputs/2026-07-14-echo-personalis/data/wgs">Personalis NeXT WGS</a>');
   expect(body).toContain('<a href="/inputs/2026-07-14-echo-personalis/data/immunoid">Personalis ImmunoID NeXT</a>');
   expect(body).toContain('<a href="/inputs/2026-11-23-natera-signatera-altera">Natera Signatera / Altera</a>');
+  expect(body).toContain('<a href="/inputs/2026-12-16-serova">Serova hg38 realignments</a>');
   expect(body).not.toContain("curefirst");
   const json = await t.request("/", { accept: "application/json" });
   expect(json.headers.get("content-type")).toBe("application/json; charset=utf-8");
