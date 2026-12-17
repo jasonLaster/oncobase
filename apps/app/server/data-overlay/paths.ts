@@ -36,6 +36,7 @@ export const LEGACY_PUBLIC_INPUTS: ReadonlyMap<string, string> = new Map([
   ["2026-07-14-echo-personalis/data/wgs", "Personalis NeXT WGS"],
   ["2026-07-14-echo-personalis/data/immunoid", "Personalis ImmunoID NeXT"],
   ["2026-11-23-natera-signatera-altera", "Natera Signatera / Altera"],
+  ["2026-12-16-serova", "Serova hg38 realignments"],
   ["2026-10-02-scrna-seq-kh022", "Single-cell RNA-seq"],
   ["2026-10-09-yuga-snrna-kh022", "Yuga single-nucleus RNA-seq"],
 ]);
