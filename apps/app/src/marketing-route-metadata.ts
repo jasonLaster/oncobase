@@ -74,8 +74,8 @@ export function claimsReasoningRouteMetadata(): SpecialRouteMetadata {
 }
 
 export function claimsQualityRouteMetadata(): SpecialRouteMetadata {
-  const title = "How OnCo checks its claims | Oncobase";
-  const description = "Real mistakes OnCo's checks caught, its eval results with run ids, the gates that block a release, and what checking costs.";
+  const title = "Evals: how OnCo checks its claims | Oncobase";
+  const description = "Why OnCo tests every change against questions with hand-checked answers, the latest result of each eval with its run, and three mistakes the checks caught.";
   return {
     title, description, openGraphTitle: title, openGraphDescription: description,
     openGraphImage: "/oncobase-og.jpg", openGraphType: "website",
