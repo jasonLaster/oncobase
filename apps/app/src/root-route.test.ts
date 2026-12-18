@@ -39,6 +39,7 @@ describe("rootRouteFor", () => {
     expect(rootRouteFor("/design-guide", false, false, "oncobase")).toBe("design-guide");
     expect(rootRouteFor("/claims", false, false, "oncobase")).toBe("claims");
     expect(rootRouteFor("/claims/how-it-works", false, false, "oncobase")).toBe("claims-guide");
+    expect(rootRouteFor("/claims/explorer", false, false, "oncobase")).toBe("claims-explorer");
     expect(rootRouteFor("/claims", false)).toBe("reader");
     expect(rootRouteFor("/claims/how-it-works", false)).toBe("reader");
     expect(rootRouteFor("/compare", false, false, "oncobase")).toBe("compare");

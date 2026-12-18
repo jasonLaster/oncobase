@@ -21,6 +21,7 @@ const PUBLIC_FILES = new Set([
   "compare.md",
   // Summarizes public OnCo records and links to the paper and the pinned source.
   "claims.md",
+  "claims-explorer.md",
   // Re-encoded at a fixed URL for the features page's light/dark compare (ThemeCompare builds the path).
   // Every other landing image is fingerprinted under /assets/ by scripts/optimize-images.ts;
   // sources and capture review: specs/landing-page.md.
@@ -43,6 +44,14 @@ const PUBLIC_FILES = new Set([
   "feature-shots/palette-light.jpg",
   "feature-shots/reader-dark.jpg",
   "feature-shots/reader-light.jpg",
+  // Screenshots of the live OnCo Explorer (onco.jlast.io, public data) for /claims/explorer, captured 18 Dec 2026.
+  "feature-shots/explorer-article-dark.jpg",
+  "feature-shots/explorer-article-light.jpg",
+  "feature-shots/explorer-article-phone-dark.jpg",
+  "feature-shots/explorer-article-phone-light.jpg",
+  "feature-shots/explorer-entity-light.jpg",
+  "feature-shots/explorer-search-dark.jpg",
+  "feature-shots/explorer-search-light.jpg",
 ]);
 
 function files(directory: string, prefix = ""): string[] {

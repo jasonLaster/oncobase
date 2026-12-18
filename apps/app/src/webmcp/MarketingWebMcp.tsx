@@ -5,11 +5,12 @@ import { collectHeadings, useWebMcpTools, webMcpError, type WebMcpTool } from "@
 const DOCS = {
   features: { href: "/features.md", page: "/features", about: "Every Oncobase feature, grouped, with the interface behind each one." },
   claims: { href: "/claims.md", page: "/claims", about: "The Claims engine example, data model and checks." },
+  explorer: { href: "/claims-explorer.md", page: "/claims/explorer", about: "The live OnCo Explorer: claim search, sources, editions, research board, evals and platform." },
   compare: { href: "/compare.md", page: "/compare", about: "How Oncobase compares with other ways to publish a research wiki." },
   overview: { href: "/llms.txt", page: "/", about: "A short overview of Oncobase for AI agents, with links." },
 } as const;
 type DocName = keyof typeof DOCS;
-const PAGES = ["/", "/features", "/claims", "/claims/how-it-works", "/compare"] as const;
+const PAGES = ["/", "/features", "/claims", "/claims/how-it-works", "/claims/explorer", "/compare"] as const;
 
 /** WebMCP tools for the Oncobase marketing pages. */
 export function MarketingWebMcp() {
