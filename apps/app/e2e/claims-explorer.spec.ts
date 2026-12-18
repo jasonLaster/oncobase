@@ -1,11 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import axe from "axe-core";
 import { useMarketingSite } from "./marketing";
+import hubSnapshot from "../src/pages/claims-hub-snapshot.json" with { type: "json" };
+import snapshot from "../src/pages/claims-explorer-snapshot.json" with { type: "json" };
+
+const hub = hubSnapshot.counts;
+const { corpus, sourceCommit } = snapshot;
 
 useMarketingSite();
 
 const PATH = "/claims/explorer";
-const PINNED = "33085788ae81cb294c227434490a7b5d82313398";
+const n = (value: number) => value.toLocaleString("en-US");
 
 async function expectNoAxeViolations(page: Page) {
   await page.addScriptTag({ content: axe.source });
@@ -20,56 +25,53 @@ async function expectNoAxeViolations(page: Page) {
   expect(issues).toEqual([]);
 }
 
-test("the Explorer page shows its pinned figures and the section links reach each section", async ({ page }) => {
+test("the Evidence page shows the corpus counts the Claims overview shows", async ({ page }) => {
+  // The overview's Evidence row and this page read the same Explorer edition.
+  expect([corpus.papers, corpus.trials, corpus.evidenceRows]).toEqual([hub["explorer-papers"], hub["explorer-trials"], hub["explorer-evidence-rows"]]);
   await page.goto(PATH);
-  await expect(page).toHaveTitle("OnCo Explorer | Oncobase");
-  await expect(page.locator("h1")).toContainText("Read the evidence");
-  await expect(page.locator("#search")).toContainText("21 claims");
-  await expect(page.locator("#search li")).toHaveText([
-    "Cancer Breast cancer (all types)", "Subtype Triple-negative (TNBC)", "Drug Pembrolizumab", "Endpoint Overall survival (OS)",
-  ]);
-  await expect(page.locator("#editions dt").first()).toHaveText("#21");
-  await expect(page.locator("#editions")).toContainText("152,693");
-  await expect(page.locator("#research h3")).toHaveText("Will BR.36 publish randomized second-stage outcomes?");
-  await expect(page.locator(".ex-odds strong")).toHaveText("65%");
-  for (const id of ["editions", "platform"]) {
-    await page.evaluate((hash) => { location.hash = hash; }, id);
-    await expect(page.locator(`#${id}-title`)).toBeInViewport();
-  }
+  await expect(page).toHaveTitle("The evidence under every claim | Oncobase");
+  await expect(page.locator("h1")).toHaveText("The evidence under every claim.");
+  await expect(page.getByRole("navigation", { name: "Claims engine pages" }).getByRole("link", { name: "Evidence" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#corpus tbody th")).toHaveText(["Papers", "Results", "Trials", "Drugs", "Cancers", "Targets"]);
+  await expect(page.locator("#corpus .ex-count")).toHaveText(
+    [corpus.papers, corpus.results, corpus.trials, corpus.drugs, corpus.cancers, corpus.targets].map(n),
+  );
+  await expect(page.locator("#trace blockquote")).toContainText("86.6% (95% confidence interval [CI], 84.0 to 88.8)");
+  await expect(page.locator("#start li")).toHaveCount(6);
 });
 
-test("the explanations, grading switch and citation work from the keyboard", async ({ page }) => {
+test("the explanation opens from the keyboard and hovering moves nothing", async ({ page }) => {
   await page.goto(PATH);
-  const info = page.getByRole("button", { name: "How the question becomes filters" });
+  const info = page.getByRole("button", { name: "How the sentence is checked" });
   await info.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("tooltip", { name: "How the question becomes filters" })).toBeVisible();
+  await expect(page.getByRole("tooltip", { name: "How the sentence is checked" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("tooltip", { name: "How the question becomes filters" })).toBeHidden();
+  await expect(page.getByRole("tooltip", { name: "How the sentence is checked" })).toBeHidden();
 
-  const graph = page.locator("#evals tbody tr").last();
-  await expect(graph.locator("td")).toHaveText(["18", "16"]);
-  await page.getByLabel("Any record in the OnCo collection").focus();
-  await page.keyboard.press("ArrowDown");
-  await expect(page.getByLabel("The task’s original allowlist")).toBeChecked();
-  await expect(graph.locator("td")).toHaveText(["11", "8"]);
-
-  const copy = page.getByRole("button", { name: "Copy citation" });
-  await copy.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  const links = page.locator("#corpus td a, #start a");
+  await expect(links).toHaveCount(12);
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const before = await height();
+  for (const link of await links.all()) {
+    await link.scrollIntoViewIfNeeded();
+    const box = await link.boundingBox();
+    await link.hover();
+    expect(await link.boundingBox()).toEqual(box);
+  }
+  expect(await height()).toBe(before);
 });
 
 test("fits a 393px phone with every screenshot loaded", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto(PATH);
-  for (const id of ["search", "sources", "editions", "research", "evals", "platform"]) {
+  for (const id of ["corpus", "trace", "start"]) {
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     await expect(page.locator(`#${id}-title`)).toBeVisible();
   }
   const images = page.locator("main img");
-  await expect(images).toHaveCount(4);
+  await expect(images).toHaveCount(2);
   for (const image of await images.all()) {
     await image.scrollIntoViewIfNeeded();
     await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
@@ -78,29 +80,29 @@ test("fits a 393px phone with every screenshot loaded", async ({ page }) => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(393);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  // The table stacks on a phone, so it never scrolls sideways.
+  expect(await page.locator(".ex-table").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`the Explorer page passes accessibility checks in ${theme} mode`, async ({ page }) => {
+  test(`the Evidence page passes accessibility checks in ${theme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.goto(PATH);
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.locator(`img[src$="-${theme}.jpg"]`).first()).toBeVisible();
-    await expectNoAxeViolations(page);
-    await page.getByLabel("The task’s original allowlist").check();
     await expectNoAxeViolations(page);
   });
 }
 
 test("every link resolves: pages, anchors and files here, pinned sources elsewhere", async ({ page, request }) => {
   await page.goto(PATH);
-  await expect(page.locator("#platform-title")).toBeAttached();
+  await expect(page.locator("#start-title")).toBeAttached();
   const hrefs = await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
   const sources = await page.locator("main img").evaluateAll((imgs) => imgs.map((img) => img.getAttribute("src")!));
   const internal = [...new Set([...hrefs, ...sources].filter((href) => href.startsWith("/") || href.startsWith("#")))];
   const external = [...new Set(hrefs.filter((href) => /^[a-z]+:/i.test(href)))];
   expect(internal.length).toBeGreaterThan(5);
-  expect(external.length).toBeGreaterThan(15);
+  expect(external.length).toBeGreaterThan(12);
 
   for (const href of internal) {
     const [path, hash] = href.split("#");
@@ -113,13 +115,14 @@ test("every link resolves: pages, anchors and files here, pinned sources elsewhe
   for (const href of external) {
     const url = new URL(href);
     expect(url.protocol, href).toBe("https:");
-    expect(["github.com", "onco.jlast.io", "pubmed.ncbi.nlm.nih.gov", "clinicaltrials.gov"], href).toContain(url.hostname);
+    expect(["github.com", "onco.jlast.io", "pubmed.ncbi.nlm.nih.gov"], href).toContain(url.hostname);
     if (url.hostname === "github.com" && url.pathname.startsWith("/jasonLaster/OnCo/")) {
-      // Source links name the pinned OnCo commit (or a full commit SHA), never a moving branch.
-      expect(url.pathname, href).toMatch(new RegExp(`^/jasonLaster/OnCo/(?:(?:blob|tree)/${PINNED}/|commit/[0-9a-f]{40}$)`));
+      // Source links name a full commit SHA, never a moving branch.
+      expect(url.pathname, href).toMatch(/^\/jasonLaster\/OnCo\/(?:blob|tree)\/[0-9a-f]{40}(?:\/|$)/);
     }
   }
+  expect(hrefs.some((href) => href.includes(sourceCommit))).toBe(true);
   const markdown = await request.get("/claims-explorer.md");
   expect(markdown.status()).toBe(200);
-  expect(await markdown.text()).toContain("edition 21");
+  expect(await markdown.text()).toContain("edition 23");
 });

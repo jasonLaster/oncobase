@@ -53,9 +53,9 @@ export function claimsDecisionsRouteMetadata(): SpecialRouteMetadata {
 }
 
 export function claimsExplorerRouteMetadata(): SpecialRouteMetadata {
-  const title = "OnCo Explorer | Oncobase";
+  const title = "The evidence under every claim | Oncobase";
   const description =
-    "Search OnCo’s claims in plain words, read each number in its source passage, cite a hashed edition, and see the research board, evaluations and the move to Convex.";
+    "What OnCo has read so far: 4,348 published papers, the 6,942 trials they report, and the drugs, cancers and targets they name, with 69,584 results that each keep the sentence they came from.";
   return {
     title, description, openGraphTitle: title, openGraphDescription: description,
     openGraphImage: "/oncobase-og.jpg", openGraphType: "website",
