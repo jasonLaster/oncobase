@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isOncobaseHost, siteOrigin } from "../src/site-host";
 import {
+  claimsReasoningRouteMetadata,
   claimsRouteMetadata,
   compareRouteMetadata,
   designGuideMetadata,
@@ -23,6 +24,7 @@ const PAGES: Record<string, () => SpecialRouteMetadata> = {
   "/features": featuresRouteMetadata,
   "/claims": () => claimsRouteMetadata(),
   "/claims/how-it-works": () => claimsRouteMetadata(true),
+  "/claims/reasoning": claimsReasoningRouteMetadata,
   "/design-guide": designGuideMetadata,
   "/compare": compareRouteMetadata,
 };

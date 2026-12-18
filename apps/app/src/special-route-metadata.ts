@@ -68,6 +68,16 @@ export function claimsRouteMetadata(guide = false): SpecialRouteMetadata {
   };
 }
 
+export function claimsReasoningRouteMetadata(): SpecialRouteMetadata {
+  const title = "Reasoning on imperfect evidence | Oncobase";
+  const description = "How OnCo’s Claims engine reasons when no trial matches your situation: claim kinds, typed transfer assumptions, certainty, composed estimates and impact tracing, with real records.";
+  return {
+    title, description, openGraphTitle: title, openGraphDescription: description,
+    openGraphImage: "/oncobase-og.jpg", openGraphType: "website",
+    twitterTitle: title, twitterDescription: description,
+  };
+}
+
 const FEATURES_DESCRIPTION =
   "Everything Oncobase can do: a searchable reader with an outline and file palette, smart tables, an AI chat and semantic search over your own records, role-based privacy with inline redaction, clinical viewers, and an open-source publishing pipeline built for people and agents.";
 

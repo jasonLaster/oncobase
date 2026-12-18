@@ -181,6 +181,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 - [Oncobase](${SITE_URL}/): what it is and who it is for.
 - [Everything Oncobase can do](${SITE_URL}/features.md): every feature, where it lives, and how to call it, in markdown. The same content as the [features page](${SITE_URL}/features).
 - [Claims engine](${SITE_URL}/claims.md): a [worked example](${SITE_URL}/claims) and [technical walkthrough](${SITE_URL}/claims/how-it-works) of the OnCo argument graph.
+- [Reasoning on imperfect evidence](${SITE_URL}/claims-reasoning.md): how the Claims engine handles claim kinds, typed transfer assumptions, certainty, composed estimates and impact tracing, with real records. The same content as [/claims/reasoning](${SITE_URL}/claims/reasoning).
 - [How Oncobase compares](${SITE_URL}/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison page](${SITE_URL}/compare).
 - [Source code and README](${REPO_URL}): MIT licensed.
 - [Diana's knowledge base](${DIANA_URL}/): the first site built on Oncobase.
