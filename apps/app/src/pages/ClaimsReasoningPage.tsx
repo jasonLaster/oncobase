@@ -87,6 +87,7 @@ function MiniGraph() {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string>();
   const current = steps[step];
+  const lit = new Set(current.on);
   const node = nodes.find(x => x.id === picked);
   return (
     <section id="graph" className="ce-explorer lp-browser" aria-labelledby="graph-title">
@@ -105,7 +106,7 @@ function MiniGraph() {
           <div key={col} className="cr-col">
             <span className="cr-col-label">{col}</span>
             {nodes.filter(x => x.col === c).map(x => (
-              <button key={x.id} type="button" className="cr-node" data-on={current.on.includes(x.id)} aria-pressed={picked === x.id}
+              <button key={x.id} type="button" className="cr-node" data-on={lit.has(x.id)} aria-pressed={picked === x.id}
                 aria-controls="graph-notes" onClick={() => setPicked(x.id)}>
                 <span>{x.kind}</span><strong>{x.title}</strong><code>{x.id}</code>
               </button>
