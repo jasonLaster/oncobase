@@ -70,3 +70,15 @@ test("safety findings and statements are real engine records with hashes and dat
   }
   expect(statements.map(s => s.id)).toContain("nice:ta798:7270c819484f");
 });
+
+test("the compiler's witness and program row for PACIFIC agree with the compiled table", () => {
+  const { witness, program } = snapshot.compile;
+  const shown = decide(answerKey(witness.answers as Record<string, string>));
+  expect(shown.find(s => s.id === witness.card)).toEqual({ id: "siii-pacific" });
+  expect(program.rel.map(r => r.length)).toEqual(aid.inputs.map(i => i.options.length));
+  // An "m" answer keeps the option in play; a "d" answer anywhere rules it out.
+  for (const a of all) {
+    const out = aid.inputs.some((input, i) => program.rel[i][input.options.findIndex(([v]) => v === a[input.id])] === "d");
+    expect(decide(answerKey(a)).some(s => s.id === "siii-pacific")).toBe(!out);
+  }
+});

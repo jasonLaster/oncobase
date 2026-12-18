@@ -21,7 +21,7 @@ curl -s -X POST https://expert-gazelle-103.convex.cloud/api/query -H 'content-ty
   -d '{"path":"explorer:overview","args":{},"format":"json"}'
 ```
 
-Re-pinned from 33085788a to 49af03d02 on 18 Dec 2026 to match the /claims overview. Only two figures moved: StatementRecords 4,087 to 4,088 and quotations 5,438 to 5,439.
+The `compile` block and the compiler figures (cards, quotations, questions, largest answer space, throw sites, search budget, compiled safety rules) reproduce, at 49af03d02, the counts that docs/COMPILER.md at 36f4e04d4 reports for 056486323. Re-pinned from 33085788a to 49af03d02 on 18 Dec 2026 to match the /claims overview. Only two figures moved: StatementRecords 4,087 to 4,088 and quotations 5,438 to 5,439.
 
 ## Checked by hand on 18 Dec 2026
 
@@ -46,6 +46,10 @@ import { buildStatementRegistry } from "@/lib/reasoning/statements";
 import { REGULATORY_RECORDS } from "@/data/reasoning/regulatory";
 import { validatePlan } from "@/lib/reasoning/reasoner";
 import { compiledToolConfig } from "@/lib/compiled-decision-tools";
+import { compileSafetyRulePack } from "@/lib/reasoning/safety-rules-compiled";
+import { boardSafetySource } from "@/lib/reasoning/proof-v2";
+import { SEARCH_BUDGET } from "@/lib/reasoning/decision-compiler";
+import { readFileSync } from "node:fs";
 import { HEPATIC_FITNESS_GATES, FITNESS_GATES } from "@/lib/reasoning/safety-fitness";
 import { STATED_CYP3A4_LITE } from "@/components/ReasoningWorkbenchSafetyDdi";
 
@@ -146,6 +150,13 @@ const claimIds = ["nsclc3-nice-ta798-access", "nsclc3-ema-durvalumab-access", "s
 const claims = claimIds.map(id => { const c = g.claims.get(id); return c && { id, kind: c.kind, statement: c.statement, situation: c.situation, evidence: c.evidence.map(e => ({ result: (e as any).result, inference: e.inference, direction: e.direction, quote: e.quote })) }; });
 
 
+// Compiler counts, as in the "compiler" block of docs/ARCHITECTURE.md "Count the graph" (OnCo 36f4e04d4).
+const compiledAids = DECISION_TOOLS.filter(isCompiledTool);
+const compilerSource = readFileSync("src/lib/reasoning/decision-compiler.ts", "utf8");
+const pacificCard = tool.cards.findIndex(c => c.id === "siii-pacific");
+const pacificProgram = (client.logic as any).options.find((o: any) => o.card === pacificCard);
+const widths = tool.inputs.map(i => i.options.length);
+const splitRel = (rel: string) => widths.map((w, i) => rel.slice(widths.slice(0, i).reduce((a, b) => a + b, 0), widths.slice(0, i + 1).reduce((a, b) => a + b, 0)));
 const G = "npx tsx scripts/_claims/build-decisions-snapshot.ts";
 // expr names the computation; public/claims-decisions.md lists it beside each figure.
 const fig = (value: number | string, label: string, _expr: string) => ({ value, label });
@@ -169,6 +180,18 @@ const out = {
     browserGates: fig(browserGatesAll.length, "gate ids in the stated-fact lists the browser mirror screens", "ids of SAFETY_GATES_LITE, HEPATIC_FITNESS_GATES, SCREEN_GATES_LITE, STATED_CYP3A4_LITE, FITNESS_GATES"),
     statementRecords: fig(reg.records.length, "StatementRecords, each identified by the SHA-256 of its text", "buildStatementRegistry(argumentGraph(), DECISION_TOOLS).records.length"),
     statementQuotes: fig(reg.quoteCounts.total, "quotations those records deduplicate", "registry.quoteCounts.total"),
+    compiledCards: fig(compiledAids.reduce((n, t) => n + t.cards.length, 0), "cards across the compiled aids", "compiled.reduce((n, t) => n + t.cards.length, 0)"),
+    compiledQuotes: fig(compiledAids.reduce((n, t) => n + t.cards.reduce((k, c) => k + c.quotes.length, 0), 0), "quotations on those cards", "compiled.reduce((n, t) => n + t.cards.reduce((k, c) => k + c.quotes.length, 0), 0)"),
+    compiledQuestions: fig(compiledAids.reduce((n, t) => n + t.inputs.length, 0), "questions across the compiled aids", "compiled.reduce((n, t) => n + t.inputs.length, 0)"),
+    largestAnswerSpace: fig(Math.max(...compiledAids.map(t => t.compiled!.space)), "combinations of answers in the largest aid", "Math.max(...compiled.map(t => t.compiled.space))"),
+    compilerThrowSites: fig((compilerSource.match(/throw new Error/g) ?? []).length, "compile-time throw sites in decision-compiler.ts", "grep -c 'throw new Error' src/lib/reasoning/decision-compiler.ts"),
+    searchBudget: fig(SEARCH_BUDGET, "steps allowed to the witness search", "SEARCH_BUDGET in decision-compiler.ts"),
+    compiledSafetyRules: fig(compileSafetyRulePack(boardSafetySource(g)).rules.length, "compiled safety rules, not yet run by the board", "compileSafetyRulePack(boardSafetySource(g)).rules.length"),
+    aidQuotes: fig(tool.cards.reduce((k, c) => k + c.quotes.length, 0), "quotations on the stage III lung aid's cards", "tool.cards.reduce((k, c) => k + c.quotes.length, 0)"),
+  },
+  compile: {
+    witness: { card: "siii-pacific", answers: tool.compiled!.witnesses!["siii-pacific"] },
+    program: { card: "siii-pacific", rel: splitRel(pacificProgram.branches[0].rel), branches: pacificProgram.branches.length },
   },
   aid: {
     id: tool.id, model: model.id, title: tool.title, route: `https://onco.jlast.io/tools/${tool.id}/`,

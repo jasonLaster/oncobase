@@ -6,7 +6,7 @@ import { claimsDecisionsRouteMetadata } from "../marketing-route-metadata";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
 import { ClaimsSectionNav } from "./ClaimsSectionNav";
-import { aid, explorer, figures, regulatory, safety, source, statements } from "./claims-decisions-snapshot.json";
+import { aid, compile, explorer, figures, regulatory, safety, source, statements } from "./claims-decisions-snapshot.json";
 import { answerKey, decide, type Answers } from "./claims-decisions";
 import "./marketing-styles";
 import claimsStyles from "./claims.css?inline";
@@ -147,45 +147,51 @@ function Aid({ answers, setAnswers, ild, setIld, shown, clear }: {
   );
 }
 
-function How() {
-  const rows = [
-    ["Applies", "One of the option’s situations matches everything you answered.", "siii-pacific with PD-L1 at 1% or more"],
-    ["Waiting on an answer", "Nothing contradicts it, but a question that decides it is unanswered. OnCo names only the questions that could change the result.", "siii-pacific while PD-L1 is unknown"],
-    ["Does not apply", "Every situation it was studied in contradicts an answer.", "siii-laura without an EGFR mutation"],
-  ];
-  return (
-    <section className="lp-container ce-section" id="how" aria-labelledby="how-title">
-      <div className="lp-section-heading">
-        <span className="ft-kicker">How an option is decided</span>
-        <h2 id="how-title">Each option says who it was studied in.</h2>
-        <p>
-          An option carries the situations its trials enrolled, the claims for and against it, and the options it cannot be combined with.
-          Your answers are matched against those situations, which gives three results, not two.
-        </p>
-      </div>
-      <div className="cd-how">
-        <table className="cd-table">
-          <thead><tr><th scope="col">Result</th><th scope="col">Rule</th><th scope="col">Example</th></tr></thead>
-          <tbody>{rows.map(([r, rule, ex]) => <tr key={r}><th scope="row">{r}</th><td>{rule}</td><td><code>{ex}</code></td></tr>)}</tbody>
-        </table>
-        <div className="ce-code" aria-label="Excerpt of the PACIFIC option and its situation">
-          <span>nsclc-stage3 · one option and its situation</span>
-          <pre><code>{`{ id: "siii-pacific",
-  appliesTo: "nice",
-  conflictsWith: ["siii-gem"] }
+const compilerDoc = "https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/COMPILER.md";
 
-nice = {
-  clinicalStage: ["III"],
-  resectability: ["locally-advanced"],
-  nsclcCrt: ["after-concurrent-stable"],
-  driverAlteration: ["no-egfr-alk"],
-  pdl1TumourCells: ["1-to-49", "50-or-more"] }`}</code></pre>
+function Compiled() {
+  const { witness, program } = compile;
+  // The model's "nice" situation for siii-pacific (nsclc-stage3/situations.ts), as compiled into this row.
+  const situation = [["resectability", "locally-advanced"], ["nsclcCrt", "after-concurrent-stable"], ["driverAlteration", "no-egfr-alk"], ["pdl1TumourCells", "1-to-49, 50-or-more"]];
+  const steps = [
+    ["Questions", "The dimensions on which the options differ become questions. A short config words them; a dimension left unasked must be named.",
+      <Out href={src("src/lib/compiled-decision-tools.ts", "L2427-L2469")}>{aid.inputs.length} questions</Out>],
+    ["Cards", "Each card is one option of the model, quoting its cited sources’ own words; the kernel’s eligibility rule picks which show. A quote not in the source fails the build.",
+      `${aid.cards.length} cards, ${n("aidQuotes")} quotations`],
+    ["Proof", `Each card needs a witness, one set of answers that shows it, found by guided search within ${n("searchBudget")} steps. ${n("compilerThrowSites")} checks stop the build if a slice drifts from its aid.`,
+      `PACIFIC: ${aid.inputs.map(i => witness.answers[i.id as keyof typeof witness.answers]).join(", ")}`],
+    ["Browser", "The page gets an eligibility program as JSON and never loads the graph.",
+      `${n("aidProgramBytes")} bytes`],
+  ] as const;
+  return (
+    <section className="lp-container ce-section" id="compiled" aria-labelledby="compiled-title">
+      <div className="lp-section-heading">
+        <span className="ft-kicker">How an aid is compiled</span>
+        <h2 id="compiled-title">No aid is written by hand.</h2>
+      </div>
+      <div className="cd-compiled">
+        <table className="cd-table">
+          <thead><tr><th scope="col">Step</th><th scope="col">What the compiler does</th><th scope="col">This aid</th></tr></thead>
+          <tbody>{steps.map(([step, what, here]) => <tr key={step}><th scope="row">{step}</th><td>{what}</td><td>{here}</td></tr>)}</tbody>
+        </table>
+        <div className="ce-code cd-program" aria-label="The PACIFIC option's situation in the model and its row in the browser program">
+          <span>siii-pacific in “nice” · m inside, d contradicts, o open</span>
+          <pre><code>
+            {situation.map(([dim, values]) => <span key={dim} className="cd-row">{dim.padEnd(18)}<span>{values}</span></span>)}
+            {aid.inputs.map((input, i) => (
+              <span key={input.id} className="cd-row" data-program={i === 0 || undefined}>
+                {`${input.id.padEnd(11)}${program.rel[i].padEnd(7)}`}<span>{input.options.map(([v]) => v).join(" ")}</span>
+              </span>
+            ))}
+          </code></pre>
         </div>
       </div>
-      <p className="ft-caption cd-links">
-        <Out href={src("src/data/reasoning/nsclc-stage3/decision.ts", "L9-L90")}>The model</Out>
-        <Out href={src("src/lib/reasoning/eligibility.ts", "L255-L271")}>The eligibility rule</Out>
-        <Out href={src("src/lib/reasoning/eligibility.ts", "L351-L362")}>compileLookupTable</Out>
+      <p className="ft-caption">
+        The compiler builds every aid from a decision model. All {n("servedAids")} served aids are compiled: {n("compiledCards")} cards, {n("compiledQuotes")} quotations and {n("compiledQuestions")} questions.
+        The largest has {n("largestAnswerSpace")} combinations of answers. Counted at OnCo {source.commit.slice(0, 9)};{" "}
+        <a href={compilerDoc} {...ext}>the compiler’s documentation</a> reports the same counts at 056486323.{" "}
+        <a href={src("src/lib/reasoning/decision-compiler.ts", "L697")} {...ext}>decision-compiler.ts</a>,{" "}
+        <a href={src("src/data/reasoning/nsclc-stage3/situations.ts", "L14")} {...ext}>the “nice” situation</a>.
       </p>
     </section>
   );
@@ -221,8 +227,7 @@ function Checks() {
         <span className="ft-kicker">Safety checks</span>
         <h2 id="checks-title">Could it help, and can it be given now?</h2>
         <p>
-          The trials say what an option did. Safety checks ask whether it can be given to you, given what has happened before.
-          A check holds an option for review; it does not change the evidence.
+          Trials say what an option did. Safety checks ask whether it can be given to you now, and hold it for review if not.
         </p>
       </div>
       <table className="cd-table lp-browser">
@@ -234,7 +239,7 @@ function Checks() {
         </tbody>
       </table>
       <p className="ft-caption">
-        {n("browserGates")} checks on stated facts run in the browser. Checks over a whole care history or plan run only in OnCo’s engine. The decision aids on onco.jlast.io do not run safety checks yet.
+        {n("browserGates")} checks on stated facts run in the browser; whole histories and plans are checked only in OnCo’s engine. OnCo has also compiled {n("compiledSafetyRules")} safety rules as data, but the board still runs the coded checks, and the aids run none yet.
       </p>
     </section>
   );
@@ -249,11 +254,11 @@ function Local({ choose }: { choose: () => void }) {
         <h2 id="local-title">Same trial, different local answer.</h2>
         <p>
           PACIFIC enrolled people whatever their PD-L1 level. England and Europe limit durvalumab to tumours with PD-L1 on at least 1% of cells.
-          A guideline records US approval without that limit. Each source is stored word for word, with the date it was checked and a hash that changes if the text does.
+          A guideline records US approval without that limit.
         </p>
       </div>
       <table className="cd-table cd-sources lp-browser">
-        <thead><tr><th scope="col">Source</th><th scope="col">What it says</th><th scope="col">Checked</th></tr></thead>
+        <thead><tr><th scope="col">Source</th><th scope="col">What it says</th><th scope="col">Checked, SHA-256</th></tr></thead>
         <tbody>
           {statements.map(s => (
             <tr key={s.id}>
@@ -264,10 +269,8 @@ function Local({ choose }: { choose: () => void }) {
           ))}
         </tbody>
       </table>
-      <p className="cd-try">
-        <button type="button" className="lp-text-link" onClick={choose}>Answer “Below 1%” in the aid</button> to see the NICE option give way to the one outside the European limit.
-      </p>
-      <p className="ft-caption">
+      <p className="ft-caption cd-try">
+        <button type="button" className="lp-text-link" onClick={choose}>Answer “Below 1%” in the aid</button> and the NICE option gives way to the one outside the European limit.{" "}
         No option cites TA798 yet ({ta798.id}); the PACIFIC option rests on NICE NG122, which sets the same limit. The EMA site refused our automated check, so its date is OnCo’s.
       </p>
     </section>
@@ -278,7 +281,6 @@ function Status() {
   const built = [
     ["models", <><a href={`${site}/slices`} {...ext}>{n("decisionModels")} decision models</a> with {n("options")} options</>, "Built"],
     ["slice", <><a href={slice} {...ext}>This model’s slice</a>: {explorer.slice.claims} claims, {explorer.slice.openDefeaters} open challenges</>, "Built"],
-    ["aids", <><a href={`${site}/tools/`} {...ext}>{n("servedAids")} decision aids</a>, all compiled from models, running in the browser</>, "Built"],
     ["statements", <><a href={src("src/lib/reasoning/statements.ts", "L38")} {...ext}>{n("statementRecords")} quoted statements</a> with check dates and hashes</>, "Built"],
     ["country", "Choosing a country on an option to see the local answer", "Not yet"],
     ["appraisals", "Local appraisals such as TA798 feeding options directly", "Not yet"],
@@ -338,7 +340,7 @@ export default function ClaimsDecisionsPage() {
           </section>
           <Aid answers={answers} setAnswers={setAnswers} ild={ild} setIld={setIld} shown={shown}
             clear={() => { setAnswers(START); setIld(false); }} />
-          <How />
+          <Compiled />
           <Checks />
           <Local choose={pickBelowOne} />
           <Status />
