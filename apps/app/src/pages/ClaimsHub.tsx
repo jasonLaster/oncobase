@@ -43,11 +43,8 @@ const steps: { kicker: string; title: string; body: ReactNode }[] = [
     kicker: "The problem", title: "You have to decide on imperfect information.",
     body: <figure className="ce-problem">
       <blockquote><p>
-        You want to make a decision about your care and you want something actionable. There is rarely an obvious
-        thing to do, because there is rarely a large randomized trial for exactly your situation. Even when one exists,
-        you may be weighing other options that have none. So you have to decide on imperfect information. That means
-        modelling benefits under stated assumptions, drawing on evidence from many places, as transparently and with as
-        much structure as possible.
+        There is rarely a large randomized trial for exactly your situation, and the other options may have none.
+        So OnCo models the benefit from the closest evidence, with every assumption stated.
       </p></blockquote>
       <figcaption>Why OnCo’s Claims engine exists</figcaption>
     </figure>,

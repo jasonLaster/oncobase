@@ -2,7 +2,7 @@
 
 ## The problem
 
-> You want to make a decision about your care and you want something actionable. There is rarely an obvious thing to do, because there is rarely a large randomized trial for exactly your situation. Even when one exists, you may be weighing other options that have none. So you have to decide on imperfect information. That means modelling benefits under stated assumptions, drawing on evidence from many places, as transparently and with as much structure as possible.
+> There is rarely a large randomized trial for exactly your situation, and the other options may have none. So OnCo models the benefit from the closest evidence, with every assumption stated.
 
 This page explains how OnCo's Claims engine works. It is not medical advice and does not recommend a treatment.
 
