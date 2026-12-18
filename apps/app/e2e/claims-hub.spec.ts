@@ -21,23 +21,47 @@ async function axeViolations(page: Page) {
   });
 }
 
-test("the overview opens with the problem, a real case, pinned numbers and a map of the Claims pages", async ({ page }) => {
+test("the overview tells one real question, continues with the examples and ends with the pipeline", async ({ page }) => {
   await page.goto("/claims");
   await expect(page.locator("h1")).toHaveText(/rarely a trial for exactly your situation/);
-  await expect(page.locator(".ce-problem blockquote")).toContainText("modelling benefits under stated assumptions");
-  const flow = page.locator(".ce-case-flow > li");
-  await expect(flow).toHaveCount(4);
-  await expect(flow.nth(0)).toContainText("Hazard ratio 0.82");
-  await expect(flow.nth(2)).toContainText("Hazard ratio 1.04");
-  await expect(page.locator(".ce-case-outcome")).toContainText(snapshot.example.card.title);
-  const numbers = page.locator("#numbers dd");
-  await expect(numbers).toHaveText(snapshot.figures.map(({ value }) => value.toLocaleString("en-US")));
-  const cards = page.locator("#built .ce-built a");
-  await expect(cards).toHaveCount(5);
-  await expect(cards.locator("h3")).toHaveText(["Ingestion", "Reasoning", "Decisions", "Explorer", "Quality"]);
-  // The three worked examples still follow, under their own heading.
-  await expect(page.locator("#claims-title")).toHaveText("Trace a claim to its source.");
+  const steps = page.locator(".ce-story-grid li");
+  await expect(steps).toHaveCount(6);
+  await expect(steps.nth(0).locator("blockquote")).toContainText("modelling benefits under stated assumptions");
+  await expect(steps.nth(1)).toContainText("0.82 (95% confidence interval 0.73 to 0.92)");
+  await expect(steps.nth(2)).toContainText("1.04 (95% confidence interval 0.85 to 1.27)");
+  await expect(steps.nth(3)).toContainText(snapshot.example.absence.ongoingTrial);
+  await expect(steps.nth(4)).toContainText(snapshot.example.assumption.kind);
+  await expect(steps.nth(5)).toContainText(snapshot.example.card.title);
+  // The worked examples continue the same story rather than opening a second hero.
+  await expect(page.locator("#claims-title")).toHaveText("Same engine, three more questions.");
+  await expect(page.locator(".ft-hero-band")).toHaveCount(1);
   await expect(page.locator("#graph")).toBeVisible();
+  const stages = page.locator("#built .ce-pipeline a");
+  await expect(stages.locator(".ft-kicker")).toHaveText(["Ingestion", "Reasoning", "Decisions", "Explorer", "Quality"]);
+  const shown = await stages.locator("dd").allTextContents();
+  for (const { value } of snapshot.figures) expect(shown).toContain(value.toLocaleString("en-US"));
+});
+
+test("scrolling through the question builds the picture one step at a time", async ({ page }) => {
+  await page.goto("/claims");
+  const figure = page.locator(".ce-story-figure");
+  const reveal = async (step: number) => page.locator(`.ce-story-grid li[data-step="${step}"]`).evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    scrollBy(0, box.top + box.height / 2 - innerHeight * 0.575);
+  });
+  await reveal(0);
+  await expect(page.locator('.ce-story-grid li[data-active="true"]')).toHaveAttribute("data-step", "0");
+  await expect(figure.locator('.ce-plot-row[data-on="true"]')).toHaveCount(0);
+  for (const [step, rows] of [[1, 1], [2, 2], [3, 3]] as const) {
+    await reveal(step);
+    await expect(figure.locator('.ce-plot-row[data-on="true"]')).toHaveCount(rows);
+  }
+  await reveal(4);
+  await expect(figure.locator(".ce-plot-bridge")).toHaveAttribute("data-on", "true");
+  await reveal(5);
+  await expect(figure.locator(".ce-story-verdict")).toHaveAttribute("data-on", "true");
+  await reveal(1);
+  await expect(figure.locator(".ce-story-verdict")).toHaveAttribute("data-on", "false");
 });
 
 test("the section nav lists every Claims page and marks the current one", async ({ page }) => {
@@ -51,8 +75,8 @@ test("the section nav lists every Claims page and marks the current one", async 
 
 test("every link on the overview resolves", async ({ page }) => {
   await page.goto("/claims");
-  await expect(page.locator("#built .ce-built a")).toHaveCount(5);
-  const hrefs = await page.locator("#claims-main :is(.ce-hub, #case, #numbers, #built) a, nav[aria-label='Claims engine pages'] a")
+  await expect(page.locator("#built .ce-pipeline a")).toHaveCount(5);
+  const hrefs = await page.locator("#claims-main :is(.ce-hub, #case, #built) a, nav[aria-label='Claims engine pages'] a")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
   expect(hrefs.length).toBeGreaterThan(15);
   for (const href of new Set(hrefs)) {
@@ -90,7 +114,7 @@ test("the overview works from the keyboard", async ({ page, browserName }) => {
   await page.getByRole("link", { name: "Follow a real question" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#case-title")).toBeInViewport();
-  const info = page.getByRole("button", { name: "About this assumption" });
+  const info = page.getByRole("button", { name: "The assumption in full" });
   await info.focus();
   await page.keyboard.press(tab);
   await page.keyboard.press(`Shift+${tab}`);
@@ -98,12 +122,10 @@ test("the overview works from the keyboard", async ({ page, browserName }) => {
   await expect(page.getByRole("tooltip")).toContainText(snapshot.example.assumption.statement);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("tooltip")).toHaveCount(0);
-  const record = page.locator(".ce-case-record");
-  await record.locator("summary").focus();
-  await page.keyboard.press("Enter");
-  await expect(record.locator("pre")).toContainText(`bridges: ["${snapshot.example.assumption.bridges}"]`);
-  await page.getByRole("link", { name: /^Ingestion/ }).last().focus();
-  await expect(page.locator("#built a:focus")).toHaveAttribute("href", "/claims/ingestion");
+  const stage = page.locator('#built a[href="/claims/ingestion"]');
+  await stage.focus();
+  await expect(stage.locator(".ce-technical")).toBeVisible();
+  await expect(stage.locator(".ce-technical")).toContainText("logged runs");
 });
 
 test.describe("on a 393px phone", () => {
@@ -112,13 +134,13 @@ test.describe("on a 393px phone", () => {
     await page.goto("/claims");
     await expect(page.locator(".ce-sections")).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-    for (const selector of [".ce-problem", ".ce-case-flow > li", "#numbers dl > div", "#built .ft-card"]) {
+    for (const selector of [".ce-story-figure", ".ce-story-grid li", "#built .ce-pipeline a"]) {
       for (const box of await page.locator(selector).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))) {
         expect(box.x, selector).toBeGreaterThanOrEqual(0);
         expect(box.right, selector).toBeLessThanOrEqual(393);
       }
     }
-    await page.getByRole("button", { name: "About this assumption" }).tap();
+    await page.getByRole("button", { name: "The assumption in full" }).tap();
     await expect(page.getByRole("tooltip")).toBeInViewport({ ratio: 1 });
     // The section nav scrolls sideways instead of wrapping or overflowing the page.
     const strip = page.locator(".ce-sections ul");
@@ -131,7 +153,6 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.goto("/claims");
     await expect(page.locator("h1")).toBeVisible();
-    await page.locator(".ce-case-record summary").click();
     expect(await axeViolations(page)).toEqual([]);
   });
 }

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Braces,
-  Check, CircleAlert, CodeXml, GitBranch, GitFork, Network, ScanSearch, ShieldCheck,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen,
+  Check, CircleAlert, CodeXml, Network, ScanSearch,
 } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
@@ -11,7 +11,7 @@ import { Certainty, ClaimExplorer, Estimates, ExamplePicker, Outcome } from "./C
 import { cases, examples, exampleQuery, onco, resolveTrace, schema, stepsQuery, type ExampleId, type TraceProps } from "./claims-example";
 import { TrialInfo } from "./TrialInfo";
 import { ClaimsGuide } from "./ClaimsGuide";
-import { ClaimsHub } from "./ClaimsHub";
+import { ClaimsBuilt, ClaimsHub } from "./ClaimsHub";
 import { ClaimsSectionNav } from "./ClaimsSectionNav";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
@@ -21,7 +21,7 @@ import hubStyles from "./claims-hub.css?inline";
 
 adoptStyles("claims", styles + hubStyles);
 
-const landingNav = [["graph", "Graph"], ["estimates", "Estimates"], ["certainty", "Certainty"], ["scope", "Applicability"], ["checks", "Checks"]] as const;
+const landingNav = [["case", "Question"], ["graph", "Graph"], ["estimates", "Estimates"], ["certainty", "Certainty"], ["built", "Pipeline"]] as const;
 const stepsNav = [["question", "Question"], ["result", "Result"], ["compare", "Estimates"], ["grade", "Certainty"], ["scope", "Fit"], ["argument", "Graph"]] as const;
 const guideNav = [["model", "Data model"], ["validate", "Validation"], ["impact", "Impact"]] as const;
 
@@ -156,16 +156,16 @@ function ClaimSteps(props: TraceProps) {
 function Landing(props: TraceProps) {
   const { example, onChange, query, steps } = props;
   const guidePath = "/claims/how-it-works" + query;
-  // The overview leads with the problem and a real case; the worked examples follow under their own heading.
+  // The overview tells one real question first; the worked examples continue that story with the same parts.
   const Title = steps ? "h1" : "h2";
   return (
     <>
       {!steps && <ClaimsHub />}
-      <section className={steps ? "ft-hero-band" : "ft-hero-band ce-examples"} aria-labelledby="claims-title">
-        <VillageTexture />
+      <section className={steps ? "ft-hero-band" : "ce-examples"} aria-labelledby="claims-title">
+        {steps && <VillageTexture />}
         <div className="ft-hero lp-container">
-          <div className="ft-kicker ce-kicker"><Network size={17} /> {steps ? "Claims engine" : "Worked examples"} <span aria-hidden="true">·</span> <ExamplePicker example={example} onChange={onChange} /></div>
-          <Title id="claims-title">{steps ? <>Which treatment <span>fits you?</span></> : <>Trace a claim <span>to its source.</span></>}</Title>
+          <div className="ft-kicker ce-kicker"><Network size={17} /> {steps ? "Claims engine" : "Three more questions"} <span aria-hidden="true">·</span> <ExamplePicker example={example} onChange={onChange} /></div>
+          <Title id="claims-title">{steps ? <>Which treatment <span>fits you?</span></> : <>Same engine, <span>three more questions.</span></>}</Title>
           {steps ? <>
             <p className="ft-hero-lede">You need to decide what to do next. A large randomized controlled trial may tell you how one treatment worked for people like you. What if the other option was only studied in a different group?</p>
             <p className="ft-hero-lede">To compare possible benefits and harms, you have to draw on several studies. OnCo helps you build a model that separates what researchers measured from what you need to assume.</p>
@@ -185,36 +185,11 @@ function Landing(props: TraceProps) {
         </div>
       </section>
       {steps ? <ClaimSteps {...props} /> : <ScopeExample key={example} example={example} />}
-      <section className="lp-container ce-section" id="checks" aria-labelledby="checks-title">
-        <div className="lp-section-heading">
-          <span className="ft-kicker"><ShieldCheck size={16} /> Graph checks</span>
-          <h2 id="checks-title">What can the engine check?</h2>
-          <p>
-            OnCo checks the links between results, claims and decisions.
-          </p>
-        </div>
-        <div className="ft-grid">
-          <article className="ft-card">
-            <Braces size={22} />
-            <h3>Where did the number come from?</h3>
-            <p>Trace a number to a result, quotation, search or premise.</p>
-          </article>
-          <article className="ft-card">
-            <GitFork size={22} />
-            <h3>Is the reasoning circular?</h3>
-            <p>Flag any claim that depends on itself, even indirectly.</p>
-          </article>
-          <article className="ft-card">
-            <GitBranch size={22} />
-            <h3>Did a newer result replace this one?</h3>
-            <p>Find claims that rely only on superseded results and the decision cards that cite them.</p>
-          </article>
-        </div>
-      </section>
+      {!steps && <ClaimsBuilt />}
       <section className="ft-cta" aria-labelledby="guide-title">
         <div className="lp-container">
           <h2 id="guide-title">Inside the Claims engine.</h2>
-          <p>Try the checks and trace the impact of a changed result.</p>
+          <p>See the data model, try the checks and trace the impact of a changed result.</p>
           <div className="ft-hero-actions">
             <a className="lp-button" href={guidePath}>Technical walkthrough <ArrowRight size={16} /></a>
             <a className="lp-text-link" href={schema} target="_blank" rel="noopener noreferrer">
