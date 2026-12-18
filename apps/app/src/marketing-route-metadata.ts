@@ -43,8 +43,8 @@ export function claimsRouteMetadata(guide = false): SpecialRouteMetadata {
 }
 
 export function claimsDecisionsRouteMetadata(): SpecialRouteMetadata {
-  const title = "From evidence to a care conversation | Oncobase";
-  const description = "Answer a real OnCo decision aid's questions in your browser and see which options apply, which are ineligible and which turn on a missing result, then the safety checks, local guidance and questions for your team.";
+  const title = "Where the claims meet your options | Oncobase";
+  const description = "Answer a real OnCo decision aid in your browser: see which options apply, which do not and which wait on a missing result, with the safety checks, local guidance and questions for your team.";
   return {
     title, description, openGraphTitle: title, openGraphDescription: description,
     openGraphImage: "/oncobase-og.jpg", openGraphType: "website",

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "bun:test";
 import snapshot from "./claims-decisions-snapshot.json";
+import hub from "./claims-hub-snapshot.json";
 import { answerKey, decide } from "./claims-decisions";
 
 const { aid, figures, engine, safety, statements } = snapshot;
@@ -9,7 +10,13 @@ const all = aid.inputs.reduce<Record<string, string>[]>(
   (out, input) => out.flatMap(a => input.options.map(([value]) => ({ ...a, [input.id]: value }))), [{}]);
 
 test("the snapshot is pinned to one OnCo commit and its figures match its own records", () => {
-  expect(snapshot.source.commit).toBe("33085788ae81cb294c227434490a7b5d82313398");
+  // The same OnCo commit and Explorer edition as the /claims overview (claims-hub-snapshot.json).
+  expect(snapshot.source.commit).toBe(hub.sourceCommit);
+  expect(snapshot.explorer.edition).toBe(hub.editionSeq);
+  expect(figures.decisionModels.value).toBe(hub.figures.find(f => f.id === "decision-models")!.value);
+  expect(figures.options.value).toBe(hub.counts["decision-options"]);
+  expect(snapshot.explorer.decisionModels).toBe(figures.decisionModels.value);
+  expect(snapshot.explorer.slice.id).toBe(aid.model.replace(/-decision$/, ""));
   expect(figures.aidAnswerSets.value).toBe(all.length);
   expect(aid.table.index).toHaveLength(all.length);
   expect(figures.aidDistinctResults.value).toBe(aid.table.rows.length);

@@ -1,11 +1,11 @@
 # Claims decisions snapshot
 
-`src/pages/claims-decisions-snapshot.json` feeds https://oncobase.io/claims/decisions. Every figure on that page is in its `figures` map as data only (value and label); the expression that produced each one is listed in `public/claims-decisions.md` under "How each number was computed" and in the `fig(...)` calls of the script below. Every record (aid, cards, compiled table, engine output, safety findings, StatementRecords, the defeater) is real output of OnCo at commit `33085788ae81cb294c227434490a7b5d82313398` (jasonLaster/OnCo, fork/main on 18 Dec 2026). Nothing in it comes from a patient record.
+`src/pages/claims-decisions-snapshot.json` feeds https://oncobase.io/claims/decisions. Every figure on that page is in its `figures` map as data only (value and label); the expression that produced each one is listed in `public/claims-decisions.md` under "How each number was computed" and in the `fig(...)` calls of the script below. Every record (aid, cards, compiled table, engine output, safety findings, StatementRecords, the defeater) is real output of OnCo at commit `49af03d02432be8b8d74f305b08f19ea49f93534` (jasonLaster/OnCo, fork/main on 18 Dec 2026). Nothing in it comes from a patient record.
 
 ## Regenerate
 
 ```sh
-git -C <OnCo checkout> worktree add --detach /tmp/onco-decisions 33085788ae81cb294c227434490a7b5d82313398
+git -C <OnCo checkout> worktree add --detach /tmp/onco-decisions 49af03d02432be8b8d74f305b08f19ea49f93534
 cp -cR <OnCo checkout>/node_modules /tmp/onco-decisions/node_modules   # a copy, never a symlink
 mkdir -p /tmp/onco-decisions/scripts/_claims
 # save the script below as /tmp/onco-decisions/scripts/_claims/build-decisions-snapshot.ts
@@ -13,6 +13,15 @@ cd /tmp/onco-decisions && npx tsx scripts/_claims/build-decisions-snapshot.ts > 
 ```
 
 The script reads the corpus, compiles the aid, runs `compileLookupTable` and the safety gates, and checks the table against `decideClient(clientTool(tool))` (the program OnCo itself sends to the browser) for all 240 answer sets. It fetches nothing.
+
+The `explorer` block is added after the script runs. It is the `nsclc-stage3` row of `stats.slices`, with `stats.editionSeq`, `stats.commit` and `stats.totalDecisionModels`, from one read of the public Explorer query (edition 23 on 18 Dec 2026):
+
+```sh
+curl -s -X POST https://expert-gazelle-103.convex.cloud/api/query -H 'content-type: application/json' \
+  -d '{"path":"explorer:overview","args":{},"format":"json"}'
+```
+
+Re-pinned from 33085788a to 49af03d02 on 18 Dec 2026 to match the /claims overview. Only two figures moved: StatementRecords 4,087 to 4,088 and quotations 5,438 to 5,439.
 
 ## Checked by hand on 18 Dec 2026
 
@@ -23,7 +32,7 @@ The script reads the corpus, compiles the aid, runs `compileLookupTable` and the
 ## Generator
 
 ```ts
-/* Builds the pinned snapshot for oncobase.io/claims/decisions from OnCo at 33085788a. Read-only; prints JSON. */
+/* Builds the pinned snapshot for oncobase.io/claims/decisions from OnCo at a pinned commit (git HEAD). Read-only; prints JSON. */
 import { execSync } from "node:child_process";
 import { argumentGraph, decisionModels } from "@/data/reasoning";
 import { toolById, enumerateAnswers, clientTool, decideClient, DECISION_TOOLS, isCompiledTool, answerSpace } from "@/lib/decision-tools";

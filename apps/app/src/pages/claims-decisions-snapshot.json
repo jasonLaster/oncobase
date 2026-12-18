@@ -2,9 +2,9 @@
   "asOf": "2026-12-18",
   "source": {
     "repo": "jasonLaster/OnCo",
-    "commit": "33085788ae81cb294c227434490a7b5d82313398",
+    "commit": "49af03d02432be8b8d74f305b08f19ea49f93534",
     "generator": "apps/app/docs/claims-decisions-snapshot.md",
-    "run": "npx tsx scripts/_claims/build-decisions-snapshot.ts (from a detached OnCo worktree at 33085788a)"
+    "run": "npx tsx scripts/_claims/build-decisions-snapshot.ts (from a detached OnCo worktree at 49af03d02)"
   },
   "figures": {
     "decisionModels": {
@@ -56,11 +56,11 @@
       "label": "gate ids in the stated-fact lists the browser mirror screens"
     },
     "statementRecords": {
-      "value": 4087,
+      "value": 4088,
       "label": "StatementRecords, each identified by the SHA-256 of its text"
     },
     "statementQuotes": {
-      "value": 5438,
+      "value": 5439,
       "label": "quotations those records deduplicate"
     }
   },
@@ -978,6 +978,20 @@
       "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8412232/",
       "text": "patients must also have tumours that express PD-L1 on ≥1% of tumour cells (TCs).",
       "checkedOn": "2026-12-11"
+    }
+  },
+  "explorer": {
+    "edition": 23,
+    "dataCommit": "6d316a602fe33799b6aefb56b6e4c2d027e797ed",
+    "decisionModels": 77,
+    "slice": {
+      "id": "nsclc-stage3",
+      "title": "Definitive chemoradiotherapy and consolidation in stage III non-small-cell lung cancer",
+      "claims": 139,
+      "defeaters": 126,
+      "openDefeaters": 16,
+      "cohorts": 29,
+      "bindings": 135
     }
   }
 }
