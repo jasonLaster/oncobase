@@ -345,7 +345,19 @@ const storeGzipBudget = 831_000;
 // ForestPlot hover and touch details add about 2 KiB gzip to its lazy chunk.
 // W1 manifest v3: chunk library, root client and root sync load lazily
 // (~7.8 KiB gzip measured): 4,695,000 -> 4,704,000.
-const lazyGzipBudget = 4_704_000;
+// The Claims marketing pages (/claims and its sections on oncobase.io) leave the
+// reader's lazy pool for their own cap below: readers of a wiki never download
+// them. ClaimsPage measured 18.3 KiB gzip of this pool on main (b6c585a9c), and that
+// allowance moves with it. Registering the six routes adds ~0.3 KiB here (routing
+// glue and the marketing WebMCP page list); local pool 4,574.5 KiB after the move:
+// 4,704,000 -> 4,686,000.
+const lazyGzipBudget = 4_686_000;
+// Claims marketing pages: the /claims overview, its five section pages and the
+// shared claims stylesheet chunk. They load only on oncobase.io's /claims routes,
+// never in the reader. Measured 100.0 KiB gzip (102,400 B) locally; the cap keeps
+// about 3% headroom, since Vercel measures ~0.8 KiB above local builds.
+const claimsMarketingPattern = /^(?:Claims[A-Za-z]*Page|claims)-[\w-]+\.js$/;
+const claimsMarketingGzipBudget = 105_500;
 
 function formatBytes(bytes: number) {
   return `${(bytes / 1024).toFixed(1)} KiB`;
@@ -478,10 +490,23 @@ if (storeGzipBytes > storeGzipBudget) {
   failures.push(`store assets: ${formatBytes(storeGzipBytes)} gzip > ${formatBytes(storeGzipBudget)}`);
 }
 const eagerAssets = assets.filter((asset) => eagerNames.has(asset.name));
-const lazyAssets = assets.filter((asset) => !eagerNames.has(asset.name));
+const claimsMarketingAssets = assets.filter((asset) => !eagerNames.has(asset.name) && claimsMarketingPattern.test(asset.name));
+const lazyAssets = assets.filter((asset) => !eagerNames.has(asset.name) && !claimsMarketingPattern.test(asset.name));
 const eagerGzipBytes = eagerAssets.reduce((sum, asset) => sum + asset.gzipBytes, 0);
 const lazyGzipBytes = lazyAssets.reduce((sum, asset) => sum + asset.gzipBytes, 0);
-const totalGzipBytes = eagerGzipBytes + lazyGzipBytes;
+const claimsMarketingGzipBytes = claimsMarketingAssets.reduce((sum, asset) => sum + asset.gzipBytes, 0);
+const totalGzipBytes = eagerGzipBytes + lazyGzipBytes + claimsMarketingGzipBytes;
+if (claimsMarketingAssets.length === 0) {
+  failures.push(`claims marketing pages: missing chunks matching ${claimsMarketingPattern}`);
+}
+for (const asset of assets) {
+  if (claimsMarketingPattern.test(asset.name) && eagerNames.has(asset.name)) failures.push(`claims marketing pages: ${asset.name} is in the eager import graph`);
+}
+if (claimsMarketingGzipBytes > claimsMarketingGzipBudget) {
+  failures.push(
+    `claims marketing pages: ${formatBytes(claimsMarketingGzipBytes)} gzip > ${formatBytes(claimsMarketingGzipBudget)}`,
+  );
+}
 
 if (eagerGzipBytes > eagerGzipBudget) {
   failures.push(
@@ -497,7 +522,7 @@ if (lazyGzipBytes > lazyGzipBudget) {
 console.log("Wiki Vite bundle budget");
 console.log(
   `dist assets gzip total: ${formatBytes(totalGzipBytes)} ` +
-    `(eager ${formatBytes(eagerGzipBytes)} = paint ${formatBytes(paintGzipBytes)} + store ${formatBytes(storeGzipBytes)} / lazy ${formatBytes(lazyGzipBytes)})`,
+    `(eager ${formatBytes(eagerGzipBytes)} = paint ${formatBytes(paintGzipBytes)} + store ${formatBytes(storeGzipBytes)} / lazy ${formatBytes(lazyGzipBytes)} / claims marketing ${formatBytes(claimsMarketingGzipBytes)})`,
 );
 for (const asset of assets) {
   const marker = classes.paint.has(asset.name) ? "paint" : classes.store.has(asset.name) ? "store" : "lazy ";
