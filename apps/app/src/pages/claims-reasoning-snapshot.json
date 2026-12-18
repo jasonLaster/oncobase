@@ -1,0 +1,909 @@
+{
+ "asOf": "2026-12-18",
+ "source": {
+  "repo": "jasonLaster/OnCo",
+  "commit": "33085788ae81cb294c227434490a7b5d82313398",
+  "script": "apps/app/scripts/claims-reasoning-snapshot.onco.mjs"
+ },
+ "counts": {
+  "claims": 25899,
+  "results": 58424,
+  "defeaters": 25183,
+  "inputs": 920,
+  "decisionModels": 77,
+  "kinds": {
+   "absence": 163,
+   "effect": 4510,
+   "rate": 7427,
+   "safety": 9754,
+   "translation": 102,
+   "prognosis": 2190,
+   "practice": 1753
+  },
+  "typedAssumptions": 81,
+  "typedClaims": 57,
+  "assumptionKinds": {
+   "effect-homogeneity": 47,
+   "endpoint-equivalence": 4,
+   "mechanism": 5,
+   "baseline-exchangeability": 7,
+   "clock-shift": 4,
+   "hazard-shape": 5,
+   "modifier-independence": 3,
+   "exposure-equivalence": 6
+  },
+  "untypedTranslations": 45,
+  "defeatersAimedAtAssumption": 8,
+  "assumptionAuditFindings": 0,
+  "supersededResults": 436,
+  "composedInputs": 4
+ },
+ "transfer": {
+  "claim": {
+   "id": "capecitabine-effect-carries-over-after-io",
+   "kind": "translation",
+   "statement": "After neoadjuvant pembrolizumab, capecitabine's survival benefit is extrapolated from trials without immunotherapy: CREATE-X reported an overall survival hazard ratio of 0.52 without immunotherapy, while retrospective cohorts where neoadjuvant pembrolizumab was absent, unrecorded, or unspecified show mixed overall survival estimates (Strahan hazard ratio 0.66 and Henan adjusted hazard ratio 0.44 favouring capecitabine, versus inconclusive intervals in Tavares overall survival hazard ratio 0.70 and Colombian matched overall survival hazard ratio 0.79).",
+   "premises": [
+    "capecitabine-os-residual-tnbc-without-io",
+    "capecitabine-dfs-residual-tnbc-without-io",
+    "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab"
+   ],
+   "assumptions": [
+    {
+     "id": "ratio-holds-after-io",
+     "kind": "effect-homogeneity",
+     "statement": "Capecitabine's relative effect measured after chemotherapy alone holds after chemotherapy with pembrolizumab, and alongside or after adjuvant pembrolizumab. No randomized result tests this; the effect could be smaller, the same, or larger, and the slice holds nothing that decides which.",
+     "from": [
+      "capecitabine-os-residual-tnbc-without-io",
+      "capecitabine-dfs-residual-tnbc-without-io"
+     ],
+     "bridges": [
+      "neoadjuvantImmunotherapy"
+     ],
+     "carries": "relative-effect",
+     "failsTo": "no-effect",
+     "untestedPer": "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab"
+    },
+    {
+     "id": "dfs-benefit-points-to-survival",
+     "kind": "endpoint-equivalence",
+     "statement": "The disease-free survival premise is read for the direction of capecitabine's effect on survival only: a lower hazard of recurrence, second cancer or death is taken to point the same way as the overall survival ratio, not to give its size.",
+     "from": [
+      "capecitabine-dfs-residual-tnbc-without-io"
+     ],
+     "bridges": [
+      "endpoint"
+     ],
+     "carries": "direction-only",
+     "failsTo": "source-does-not-apply"
+    }
+   ]
+  },
+  "defeater": {
+   "id": "capecitabine-after-io-extrapolation-untested",
+   "target": {
+    "claim": "capecitabine-effect-carries-over-after-io",
+    "assumption": "ratio-holds-after-io"
+   },
+   "kind": "undercutting",
+   "statement": "No randomized trial has tested adjuvant capecitabine after neoadjuvant pembrolizumab; retrospective cohorts where prior pembrolizumab was absent, unrecorded, or unspecified show mixed overall survival estimates across settings.",
+   "basis": {
+    "claim": "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab"
+   },
+   "status": "open"
+  },
+  "statuses": [
+   {
+    "assumption": "ratio-holds-after-io",
+    "status": "contested"
+   },
+   {
+    "assumption": "dfs-benefit-points-to-survival",
+    "status": "unchallenged"
+   }
+  ],
+  "grade": "very-low",
+  "gradeIfResolved": "very-low",
+  "impact": {
+   "assumption": {
+    "claim": "capecitabine-effect-carries-over-after-io",
+    "assumption": "ratio-holds-after-io"
+   },
+   "claims": [
+    "capecitabine-effect-carries-over-after-io",
+    "capecitabine-ratio-carried-to-rcb2-event-free-survival"
+   ],
+   "inputs": [
+    "capecitabine-rcb2-efs-36m-composed"
+   ],
+   "composedInputs": [
+    "capecitabine-rcb2-efs-36m-composed"
+   ],
+   "cards": [
+    "tnbc-after-chemotherapy#capecitabine"
+   ],
+   "options": [
+    "tnbc-residual-adjuvant-decision/opt-tnbc-adjuvant-capecitabine"
+   ],
+   "defeaters": [
+    "capecitabine-after-io-extrapolation-untested"
+   ]
+  }
+ },
+ "adc": {
+  "claim": {
+   "id": "mhrpos-adc-translation",
+   "kind": "translation",
+   "statement": "The separate survival gains against chemotherapy do not establish the benefit of giving these two antibody-drug conjugates in either order.",
+   "premises": [
+    "mhrpos-tdxd-low-os",
+    "mhrpos-sg-os",
+    "mhrpos-no-adc-order"
+   ],
+   "assumptions": [
+    {
+     "id": "sensitivity-unchanged-after-first-conjugate",
+     "kind": "effect-homogeneity",
+     "statement": "Using a trial estimate for the second conjugate assumes that exposure to the first leaves sensitivity unchanged despite both payloads inhibiting topoisomerase I.",
+     "from": [
+      "mhrpos-tdxd-low-os",
+      "mhrpos-sg-os"
+     ],
+     "bridges": [
+      "her2LowStatus"
+     ],
+     "carries": "relative-effect",
+     "failsTo": "smaller-effect",
+     "untestedPer": "mhrpos-no-adc-order"
+    }
+   ]
+  },
+  "defeater": {
+   "id": "mhrpos-shared-payload-class",
+   "target": {
+    "claim": "mhrpos-adc-translation",
+    "assumption": "sensitivity-unchanged-after-first-conjugate"
+   },
+   "kind": "undercutting",
+   "statement": "Different payloads inhibit the same enzyme. Cross-resistance is plausible, but observational outcomes on a later line cannot identify its cause or establish that the second drug will fail.",
+   "basis": {
+    "quote": {
+     "label": "Mai et al., sequential conjugates, abstract",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/40440568/",
+     "text": "Both carry topoisomerase-1-inhibiting payloads, and it is unknown whether these drugs retain activity when used sequentially.",
+     "checkedOn": "2026-12-11"
+    }
+   },
+   "status": "open"
+  },
+  "premises": [
+   {
+    "id": "mhrpos-tdxd-low-os",
+    "kind": "effect",
+    "tier": "moderate"
+   },
+   {
+    "id": "mhrpos-sg-os",
+    "kind": "effect",
+    "tier": "moderate"
+   },
+   {
+    "id": "mhrpos-no-adc-order",
+    "kind": "absence",
+    "tier": "untested"
+   }
+  ],
+  "open": {
+   "tier": "very-low",
+   "start": "moderate",
+   "basis": "premises",
+   "entries": [
+    {
+     "domain": "premise",
+     "steps": 0,
+     "reason": "rests on premises; the weakest, mhrpos-tdxd-low-os, is moderate"
+    },
+    {
+     "domain": "indirectness",
+     "steps": 2,
+     "status": "open",
+     "reason": "contested by effect-homogeneity assumption sensitivity-unchanged-after-first-conjugate across her2LowStatus: Using a trial estimate for the second conjugate assumes that exposure to the first leaves sensitivity unchanged despite both payloads inhibiting topoisomerase I."
+    }
+   ]
+  },
+  "resolved": {
+   "tier": "low",
+   "start": "moderate",
+   "basis": "premises",
+   "entries": [
+    {
+     "domain": "premise",
+     "steps": 0,
+     "reason": "rests on premises; the weakest, mhrpos-tdxd-low-os, is moderate"
+    },
+    {
+     "domain": "indirectness",
+     "steps": 1,
+     "status": "residual",
+     "reason": "carried by effect-homogeneity assumption sensitivity-unchanged-after-first-conjugate across her2LowStatus: Using a trial estimate for the second conjugate assumes that exposure to the first leaves sensitivity unchanged despite both payloads inhibiting topoisomerase I."
+    },
+    {
+     "domain": "note",
+     "steps": 0,
+     "reason": "defeater mhrpos-shared-payload-class on assumption sensitivity-unchanged-after-first-conjugate resolved: Hypothetical, to show the effect on the grade."
+    }
+   ]
+  }
+ },
+ "aimedEffect": [
+  {
+   "id": "capecitabine-after-io-extrapolation-untested",
+   "claim": "capecitabine-effect-carries-over-after-io",
+   "assumption": "ratio-holds-after-io",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "olaparib-after-io-extrapolation-untested",
+   "claim": "olaparib-effect-carries-over-after-io",
+   "assumption": "ratio-holds-after-io",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "mhrpos-co-mutation-ranking",
+   "claim": "mhrpos-dual-translation",
+   "assumption": "effect-independent-of-other-mutation",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "mhrpos-shared-payload-class",
+   "claim": "mhrpos-adc-translation",
+   "assumption": "sensitivity-unchanged-after-first-conjugate",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "low"
+  },
+  {
+   "id": "igbc-nerve-vessel",
+   "claim": "igbc-invasion",
+   "assumption": "nerve-invasion-after-cholecystectomy",
+   "status": "open",
+   "tier": "untested",
+   "tierIfResolved": "untested"
+  },
+  {
+   "id": "igbc-t1b-extrapolation",
+   "claim": "igbc-adjuvant",
+   "assumption": "bilcap-after-incidental-discovery",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "dlbcl-bispecific-cross-trial-caveat",
+   "claim": "dlbcl-bispecific-versus-car-t-indirect",
+   "assumption": "second-line-car-t-as-context",
+   "status": "residual",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "um-later-tebentafusp-no-control",
+   "claim": "um-later-tebentafusp",
+   "assumption": "untreated-effect-holds-after-prior-therapy",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  }
+ ],
+ "certainty": {
+  "claim": "capecitabine-dfs-residual-tnbc-without-io",
+  "statement": "Without neoadjuvant immunotherapy, adjuvant capecitabine for residual triple-negative disease lowered the hazard of recurrence or death in the CREATE-X triple-negative subgroup (hazard ratio 0.58, 95% CI 0.39 to 0.87), while GEICAM/CIBOMA found no difference in its neoadjuvant subgroup (hazard ratio 1.006).",
+  "grade": {
+   "tier": "very-low",
+   "start": "high",
+   "basis": "randomized",
+   "entries": [
+    {
+     "domain": "design",
+     "steps": 0,
+     "reason": "randomized evidence starts high"
+    },
+    {
+     "domain": "risk-of-bias",
+     "steps": 1,
+     "status": "residual",
+     "reason": "every primary line: post-hoc analysis; subgroup not stated as prespecified"
+    },
+    {
+     "domain": "indirectness",
+     "steps": 1,
+     "status": "residual",
+     "reason": "every primary line departs from the claim (clinicalStage, pathologicResponse, phase)"
+    },
+    {
+     "domain": "inconsistency",
+     "steps": 1,
+     "status": "residual",
+     "reason": "2 disputing line(s) of the same or stronger design"
+    }
+   ]
+  }
+ },
+ "supersession": {
+  "chain": [
+   {
+    "id": "olympia-idfs-hr-neoadjuvant-2026",
+    "pmid": "42636977",
+    "estimate": 0.648,
+    "confidenceInterval": {
+     "levelPercent": 95,
+     "lower": 0.508,
+     "upper": 0.823
+    },
+    "endpoint": "Invasive disease-free survival",
+    "group": "Olaparib",
+    "referenceGroup": "Placebo",
+    "supersedes": "olympia-idfs-hr-neoadjuvant-2022",
+    "timeOrigin": "randomization",
+    "cohort": "olympia-neoadjuvant",
+    "followUp": "median 6.1 years",
+    "source": {
+     "section": "full-text",
+     "location": "Figure 2 (subgroup forest plots; values transcribed visually from the figure image of the PMC author manuscript)",
+     "text": "Figure 2A. Subgroup | Olaparib | Placebo (Number of patients with an invasive-disease event/total number) | Stratified hazard ratio for invasive disease-free survival (95% CI) | P value for heterogeneity\nPrior Chemo: Adjuvant | 65/461 | 98/455 | 0.657 (0.479 – 0.897) | 0.94\nNeoadjuvant | 113/460 | 160/460 | 0.648 (0.508 – 0.823)"
+    },
+    "citedBy": [
+     "olaparib-idfs-gbrca-residual-without-io"
+    ]
+   },
+   {
+    "id": "olympia-idfs-hr-neoadjuvant-2022",
+    "pmid": "36228963",
+    "estimate": 0.622,
+    "confidenceInterval": {
+     "levelPercent": 95,
+     "lower": 0.473,
+     "upper": 0.813
+    },
+    "endpoint": "Invasive disease-free survival",
+    "group": "Olaparib",
+    "referenceGroup": "Placebo",
+    "supersedes": "olympia-idfs-hr-neoadjuvant-2021",
+    "timeOrigin": "randomization",
+    "cohort": "olympia-neoadjuvant",
+    "followUp": "median 3.5 years",
+    "source": {
+     "section": "full-text",
+     "location": "Figure 2 (subgroup forest plots; values transcribed visually from the figure image of the PMC author manuscript)",
+     "text": "Figure 2B, invasive disease-free survival. Subgroup | Olaparib | Placebo (No. of patients with an invasive disease event/total no.) | Stratified hazard ratio for invasive disease-free survival (95% CI) | 4-year invasive disease-free survival Olaparib | Placebo\nPrior chemo: Neoadjuvant | 88/460 | 132/460 | 0.622 (0.473-0.813) | 77.0% | 67.6%"
+    },
+    "citedBy": []
+   },
+   {
+    "id": "olympia-idfs-hr-neoadjuvant-2021",
+    "pmid": "34081848",
+    "estimate": 0.56,
+    "confidenceInterval": {
+     "levelPercent": 95,
+     "lower": 0.41,
+     "upper": 0.75
+    },
+    "endpoint": "Invasive disease-free survival",
+    "group": "Olaparib",
+    "referenceGroup": "Placebo",
+    "timeOrigin": "randomization",
+    "cohort": "olympia-neoadjuvant",
+    "followUp": "median 2.5 years",
+    "source": {
+     "section": "full-text",
+     "location": "Figure 2 (subgroup forest plot; values transcribed visually from the figure image of the PMC author manuscript)",
+     "text": "Subgroup | Olaparib | Placebo (no. of patients with an event/total no.) | 3-Yr Invasive Disease-free Survival, % Olaparib | Placebo | Stratified Hazard Ratio for Invasive Disease or Death (95% CI)\nTiming of previous chemotherapy: Neoadjuvant | 70/460 | 117/460 | 82.5 | 68.0 | 0.56 (0.41–0.75)"
+    },
+    "citedBy": []
+   }
+  ]
+ },
+ "composition": {
+  "worked": "capecitabine-rcb2-efs-36m-composed",
+  "baseline": {
+   "id": "keynote-522-efs-36m-rcb2",
+   "pmid": "38369015",
+   "groups": [
+    {
+     "group": "Pembrolizumab plus chemotherapy",
+     "percent": 75.7
+    },
+    {
+     "group": "Placebo plus chemotherapy",
+     "percent": 55.9
+    }
+   ],
+   "endpoint": "Event-free survival",
+   "timeOrigin": "randomization",
+   "cohort": "keynote-522-rcb-2",
+   "followUp": "median 39.1 months",
+   "source": {
+    "section": "full-text",
+    "text": "In the RCB-2 category, 37 of 145 patients (25.5%) in the pembrolizumab group and 35 of 79 patients (44.3%) in the placebo group experienced an EFS event (HR, 0.52 [95% CI, 0.32−0.82]), and the 36-month EFS rates were 75.7% versus 55.9%, respectively (Figure 3C)."
+   }
+  },
+  "ratio": {
+   "id": "create-x-dfs-hr-tnbc",
+   "pmid": "28564564",
+   "estimate": 0.58,
+   "confidenceInterval": {
+    "levelPercent": 95,
+    "lower": 0.39,
+    "upper": 0.87
+   },
+   "endpoint": "Disease-free survival",
+   "group": "Capecitabine",
+   "referenceGroup": "Control (standard postsurgical treatment without capecitabine)",
+   "timeOrigin": "not-stated",
+   "cohort": "create-x-tnbc",
+   "source": {
+    "section": "abstract",
+    "text": "Among patients with triple-negative disease, the rate of disease-free survival was 69.8% in the capecitabine group versus 56.1% in the control group (hazard ratio for recurrence, second cancer, or death, 0.58; 95% CI, 0.39 to 0.87), and the overall survival rate was 78.8% versus 70.3% (hazard ratio for death, 0.52; 95% CI, 0.30 to 0.90)."
+   }
+  }
+ },
+ "compositions": [
+  {
+   "id": "capecitabine-rcb2-efs-36m-composed",
+   "use": "transferability-worked-example",
+   "claim": "capecitabine-ratio-carried-to-rcb2-event-free-survival",
+   "label": "36-month event-free survival in RCB-II after neoadjuvant pembrolizumab with capecitabine added, composed from KEYNOTE-522's pembrolizumab-arm rate and CREATE-X's triple-negative hazard ratio",
+   "derivation": "Under proportional hazards, 100 × 0.757 ^ 0.58 = 85.1; the figure holds only as far as each named assumption holds, and composeEstimate gives its value when each fails.",
+   "standing": "contested",
+   "status": "estimated",
+   "central": 85.1,
+   "scenarios": [
+    {
+     "kind": "assumption-fails",
+     "assumption": "capecitabine-ratio-carried-to-rcb2-event-free-survival/rcb2-rate-stands-for-patient",
+     "failsTo": "source-does-not-apply",
+     "components": [
+      "baseline"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "capecitabine-effect-carries-over-after-io/ratio-holds-after-io",
+     "failsTo": "no-effect",
+     "value": 75.7,
+     "components": [
+      "create-x-dfs-hr-tnbc"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "capecitabine-ratio-carried-to-rcb2-event-free-survival/ratio-holds-in-rcb2",
+     "failsTo": "unknown-direction",
+     "components": [
+      "create-x-dfs-hr-tnbc"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "capecitabine-ratio-carried-to-rcb2-event-free-survival/ratio-reads-as-efs",
+     "failsTo": "smaller-effect",
+     "range": [
+      75.7,
+      85.1
+     ],
+     "components": [
+      "create-x-dfs-hr-tnbc"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "capecitabine-ratio-carried-to-rcb2-event-free-survival/ratio-holds-from-randomization",
+     "failsTo": "unknown-direction",
+     "components": [
+      "create-x-dfs-hr-tnbc"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "capecitabine-ratio-carried-to-rcb2-event-free-survival/create-x-ratio-constant-over-follow-up",
+     "failsTo": "unknown-direction",
+     "components": [
+      "create-x-dfs-hr-tnbc"
+     ]
+    },
+    {
+     "kind": "ratio-interval",
+     "end": "lower",
+     "value": 89.7,
+     "components": [
+      "create-x-dfs-hr-tnbc"
+     ]
+    },
+    {
+     "kind": "ratio-interval",
+     "end": "upper",
+     "value": 78.5,
+     "components": [
+      "create-x-dfs-hr-tnbc"
+     ]
+    }
+   ],
+   "notes": [],
+   "caps": []
+  },
+  {
+   "id": "her2-tdm1-effect-constant-by-rcb",
+   "use": "her2-residual-adjuvant-plan",
+   "claim": "her2-tdm1-ratio-carried-to-rcb2-rfs-10y",
+   "label": "10-year relapse-free survival in HER2-positive RCB-II residual disease with T-DM1, composed from Symmans's trastuzumab-era RCB-II rate (47%) and KATHERINE's final hazard ratio (0.54)",
+   "derivation": "Under proportional hazards, 100 × 0.47 ^ 0.54 = 66.5%. At the two ends of KATHERINE's 95% interval for the ratio (0.44 to 0.66) the figure is 71.7% and 60.8%; that span holds the ratio's sampling error only, not the baseline's, and is not a confidence interval for the composed rate. 47.0% if T-DM1 has no effect in RCB-II; no RCB-specific KATHERINE estimate has been read.",
+   "standing": "conditional",
+   "status": "estimated",
+   "central": 66.5,
+   "scenarios": [
+    {
+     "kind": "assumption-fails",
+     "assumption": "her2-tdm1-ratio-carried-to-rcb2-rfs-10y/symmans-rcb2-baseline-stands-for-patient",
+     "failsTo": "source-does-not-apply",
+     "components": [
+      "baseline"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "her2-tdm1-ratio-carried-to-rcb2-rfs-10y/katherine-ratio-holds-in-rcb2-single-blockade",
+     "failsTo": "no-effect",
+     "value": 47,
+     "components": [
+      "katherine-idfs-hr-itt-2025"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "her2-tdm1-ratio-carried-to-rcb2-rfs-10y/katherine-idfs-reads-as-rfs",
+     "failsTo": "smaller-effect",
+     "range": [
+      47,
+      66.5
+     ],
+     "components": [
+      "katherine-idfs-hr-itt-2025"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "her2-tdm1-ratio-carried-to-rcb2-rfs-10y/katherine-ratio-holds-from-diagnosis",
+     "failsTo": "unknown-direction",
+     "components": [
+      "katherine-idfs-hr-itt-2025"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "her2-tdm1-ratio-carried-to-rcb2-rfs-10y/katherine-ratio-constant-to-10y",
+     "failsTo": "unknown-direction",
+     "components": [
+      "katherine-idfs-hr-itt-2025"
+     ]
+    },
+    {
+     "kind": "ratio-interval",
+     "end": "lower",
+     "value": 71.7,
+     "components": [
+      "katherine-idfs-hr-itt-2025"
+     ]
+    },
+    {
+     "kind": "ratio-interval",
+     "end": "upper",
+     "value": 60.8,
+     "components": [
+      "katherine-idfs-hr-itt-2025"
+     ]
+    }
+   ],
+   "notes": [],
+   "caps": []
+  },
+  {
+   "id": "her2-tdxd-effect-in-ypn0-operable",
+   "use": "her2-residual-adjuvant-plan",
+   "claim": "her2-tdxd-ratio-carried-to-ypn0-operable-idfs-3y",
+   "label": "3-year invasive disease-free survival with T-DXd in operable stage II ypN0 residual disease, composed from KATHERINE's 3-year T-DM1 rate (88.3%) and DESTINY-Breast05's hazard ratio (0.47)",
+   "derivation": "Under proportional hazards, 100 × 0.883 ^ 0.47 = 94.3%. At the two ends of DESTINY-Breast05's 95% interval for the ratio (0.34 to 0.66) the figure is 95.9% and 92.1%; that span holds the ratio's sampling error only, not the baseline's, and is not a confidence interval for the composed rate. 88.3% if T-DXd adds no benefit outside DESTINY-Breast05's ypN+ or inoperable eligibility.",
+   "standing": "contested",
+   "status": "estimated",
+   "central": 94.3,
+   "scenarios": [
+    {
+     "kind": "assumption-fails",
+     "assumption": "her2-tdxd-ratio-carried-to-ypn0-operable-idfs-3y/katherine-tdm1-3y-stands-for-ypn0",
+     "failsTo": "source-does-not-apply",
+     "components": [
+      "baseline"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "her2-tdxd-ratio-carried-to-ypn0-operable-idfs-3y/db05-ratio-holds-in-operable-ypn0",
+     "failsTo": "no-effect",
+     "value": 88.3,
+     "components": [
+      "db05-idfs-hr-itt"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "her2-tdxd-ratio-carried-to-ypn0-operable-idfs-3y/db05-ratio-clock-from-randomization",
+     "failsTo": "unknown-direction",
+     "components": [
+      "db05-idfs-hr-itt"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "her2-tdxd-ratio-carried-to-ypn0-operable-idfs-3y/db05-ratio-constant-to-3y",
+     "failsTo": "unknown-direction",
+     "components": [
+      "db05-idfs-hr-itt"
+     ]
+    },
+    {
+     "kind": "ratio-interval",
+     "end": "lower",
+     "value": 95.9,
+     "components": [
+      "db05-idfs-hr-itt"
+     ]
+    },
+    {
+     "kind": "ratio-interval",
+     "end": "upper",
+     "value": 92.1,
+     "components": [
+      "db05-idfs-hr-itt"
+     ]
+    }
+   ],
+   "notes": [],
+   "caps": []
+  },
+  {
+   "id": "hrpos-input-cdk46-after-olaparib-gbrca",
+   "use": "hr-positive-cdk46-model#choice-and-sequencing",
+   "claim": "hrpos-olaparib-plus-abemaciclib-idfs-7y-gbrca",
+   "label": "7-year invasive disease-free survival with olaparib plus abemaciclib in germline BRCA node-positive residual disease, composed from monarchE's endocrine baseline (70.9%), OlympiA's neoadjuvant hazard ratio (0.648) and monarchE's post-neoadjuvant hazard ratio (0.61)",
+   "derivation": "Under proportional hazards with the two effects multiplying, 100 × 0.709 ^ (0.648 × 0.61) = 87.3%. If the two effects do not multiply, no bound follows, and the figure is given as three scenarios: olaparib's ratio alone 80.0%, abemaciclib's ratio alone 81.1%, and both 87.3% (no RCT exists: hrpos-no-cdk46-after-olaparib-gbrca).",
+   "standing": "contested",
+   "status": "estimated",
+   "central": 87.3,
+   "scenarios": [
+    {
+     "kind": "assumption-fails",
+     "assumption": "hrpos-olaparib-plus-abemaciclib-idfs-7y-gbrca/monarche-7y-endocrine-baseline-stands-for-gbrca-residual",
+     "failsTo": "source-does-not-apply",
+     "components": [
+      "baseline"
+     ]
+    },
+    {
+     "kind": "independence-fails",
+     "assumption": "hrpos-cdk46-after-olaparib-gbrca/olaparib-and-cdk46-effects-add",
+     "failsTo": "smaller-effect",
+     "value": 80,
+     "components": [
+      "olympia-idfs-hr-neoadjuvant-2026"
+     ]
+    },
+    {
+     "kind": "independence-fails",
+     "assumption": "hrpos-cdk46-after-olaparib-gbrca/olaparib-and-cdk46-effects-add",
+     "failsTo": "smaller-effect",
+     "value": 81.1,
+     "components": [
+      "monarche-idfs-hr-nac-2022"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "hrpos-olaparib-plus-abemaciclib-idfs-7y-gbrca/olympia-and-monarche-ratios-hold-across-nodes",
+     "failsTo": "smaller-effect",
+     "range": [
+      70.9,
+      87.3
+     ],
+     "components": [
+      "olympia-idfs-hr-neoadjuvant-2026",
+      "monarche-idfs-hr-nac-2022"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "hrpos-olaparib-plus-abemaciclib-idfs-7y-gbrca/olympia-ratio-constant-to-7y",
+     "failsTo": "unknown-direction",
+     "components": [
+      "olympia-idfs-hr-neoadjuvant-2026"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "hrpos-olaparib-plus-abemaciclib-idfs-7y-gbrca/monarche-nac-clock-from-randomization",
+     "failsTo": "unknown-direction",
+     "components": [
+      "monarche-idfs-hr-nac-2022"
+     ]
+    },
+    {
+     "kind": "assumption-fails",
+     "assumption": "hrpos-olaparib-plus-abemaciclib-idfs-7y-gbrca/monarche-nac-ratio-constant-to-7y",
+     "failsTo": "unknown-direction",
+     "components": [
+      "monarche-idfs-hr-nac-2022"
+     ]
+    },
+    {
+     "kind": "ratio-interval",
+     "end": "lower",
+     "value": 89.9,
+     "components": [
+      "olympia-idfs-hr-neoadjuvant-2026"
+     ]
+    },
+    {
+     "kind": "ratio-interval",
+     "end": "upper",
+     "value": 84.1,
+     "components": [
+      "olympia-idfs-hr-neoadjuvant-2026"
+     ]
+    },
+    {
+     "kind": "ratio-interval",
+     "end": "lower",
+     "value": 90.1,
+     "components": [
+      "monarche-idfs-hr-nac-2022"
+     ]
+    },
+    {
+     "kind": "ratio-interval",
+     "end": "upper",
+     "value": 83.7,
+     "components": [
+      "monarche-idfs-hr-nac-2022"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "code": "shared-participants",
+     "severity": "note",
+     "detail": "monarche-idfs-7y-itt-2026 and monarche-idfs-hr-nac-2022 come from the same people or the same report: their sampling errors are not independent"
+    },
+    {
+     "code": "ci-log-asymmetry",
+     "severity": "note",
+     "detail": "olympia-idfs-hr-neoadjuvant-2026: 0.648 is not the geometric centre of 0.508 and 0.823 at 3 decimal places (it would be 0.6466); no standard error is rebuilt from it"
+    }
+   ],
+   "caps": []
+  }
+ ],
+ "impact": {
+  "create-x-dfs-hr-tnbc": {
+   "direct": [
+    "capecitabine-dfs-residual-tnbc-without-io"
+   ],
+   "transitive": [
+    "capecitabine-effect-carries-over-after-io",
+    "capecitabine-ratio-carried-to-rcb2-event-free-survival"
+   ],
+   "defeaters": [],
+   "cards": [
+    "tnbc-after-chemotherapy#capecitabine"
+   ],
+   "inputs": [
+    "tnbc-card-capecitabine-dfs",
+    "capecitabine-rcb2-efs-36m-composed"
+   ],
+   "trials": [
+    "create-x"
+   ]
+  },
+  "olympia-idfs-hr-neoadjuvant-2026": {
+   "direct": [
+    "olaparib-idfs-gbrca-residual-without-io"
+   ],
+   "transitive": [
+    "olaparib-effect-carries-over-after-io",
+    "hrpos-cdk46-after-olaparib-gbrca",
+    "hrpos-olaparib-plus-abemaciclib-idfs-7y-gbrca"
+   ],
+   "defeaters": [],
+   "cards": [
+    "tnbc-after-chemotherapy#olaparib"
+   ],
+   "inputs": [
+    "tnbc-card-olaparib-idfs-4y",
+    "hrpos-input-cdk46-after-olaparib-gbrca"
+   ],
+   "trials": [
+    "olympia"
+   ]
+  },
+  "mhrpos-tropics-os": {
+   "direct": [
+    "mhrpos-sg-os"
+   ],
+   "transitive": [
+    "mhrpos-adc-translation"
+   ],
+   "defeaters": [],
+   "cards": [],
+   "inputs": [
+    "mhrpos-input-sg-os"
+   ],
+   "trials": [
+    "tropics-02"
+   ]
+  }
+ },
+ "pending": {
+  "note": "Not on fork/main or GitHub as of 2026-12-18. Commits 8121c677a and 3a992d9e7 exist only on the local main branch of the OnCo checkout (merge 18d501010). Shown on the page as a pending change, without source links.",
+  "commits": {
+   "typeAssumptions": "8121c677a282ab0788e729e19004a964a2eb73d9",
+   "rekind": "3a992d9e73a6fef71d698aeb4ac56fe62303202c",
+   "merge": "18d501010"
+  },
+  "command": "In a detached worktree of 18d501010: argumentGraph(); legacyTranslationClaims(g); allAssumptions(g).length; defeaters with target.assumption (inline tsx script)",
+  "counts": {
+   "claims": 25763,
+   "translation": 82,
+   "effect": 4508,
+   "typedAssumptions": 100,
+   "untypedTranslations": 2,
+   "untyped": [
+    "bone-sarcoma-map-choice",
+    "gbpolyp-scope"
+   ],
+   "defeatersAimedAtAssumption": 24
+  },
+  "fromCommitMessages": {
+   "typedIn8121c677a": 23,
+   "aimedIn8121c677a": 16,
+   "rekindedIn3a992d9e7": 20,
+   "newDoubtsFromRekind": 17,
+   "claimsWithNewDoubts": 7
+  }
+ },
+ "provenance": {
+  "counts": "apps/app/scripts/claims-reasoning-snapshot.onco.mjs, run with npx tsx in a detached OnCo worktree at source.commit",
+  "impact": "npx tsx scripts/reasoning/report.ts --impact <result-id> (unmodified OnCo command), embedded verbatim under impact",
+  "backtest": "docs/proposals/indirect-backtest.md at source.commit, written by scripts/reasoning/indirect-backtest.ts --write",
+  "papers": "Each PMID resolved through Europe PMC on 2026-12-18: 28564564 (CREATE-X), 38369015 (KEYNOTE-522 by RCB), 34081848, 36228963, 42636977 (OlympiA cuts), 37633306 (TROPiCS-02), 40440568 (Mai et al.)"
+ },
+ "backtest": {
+  "source": "docs/proposals/indirect-backtest.md",
+  "hazardRatiosWithInterval": 3470,
+  "standardErrorRebuilt": 3324,
+  "refused": 146,
+  "refusedNoLevel": 5,
+  "refusedLogAsymmetry": 136,
+  "refusedInvalid": 5,
+  "withinTrialTriangles": 4,
+  "directInsideIndirect": 4,
+  "seRatioMin": 1.19,
+  "seRatioMax": 1.37,
+  "seRatioMedian": 1.27,
+  "acrossTrialTriangles": 0,
+  "candidatePairs": 6,
+  "candidatePairsContainingOne": 6
+ }
+}

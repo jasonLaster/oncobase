@@ -11,6 +11,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 - [Claims engine](https://oncobase.io/claims.md): an [overview with a real case, counts and three worked examples](https://oncobase.io/claims) and [technical walkthrough](https://oncobase.io/claims/how-it-works) of the OnCo argument graph.
 - [Claims engine: decisions](https://oncobase.io/claims-decisions.md): one real OnCo decision aid, from [eligibility in the browser](https://oncobase.io/claims/decisions) to safety checks, local guidance and questions for clinic.
 - [OnCo Explorer](https://oncobase.io/claims-explorer.md): plain-language claim search, source passages, citable editions, the research board, evaluations and the move to Convex. The same content as the [Explorer page](https://oncobase.io/claims/explorer).
+- [Reasoning on imperfect evidence](https://oncobase.io/claims-reasoning.md): how the Claims engine handles claim kinds, typed transfer assumptions, certainty, composed estimates and impact tracing, with real records. The same content as [/claims/reasoning](https://oncobase.io/claims/reasoning).
 - [How Oncobase compares](https://oncobase.io/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison page](https://oncobase.io/compare).
 - [Source code and README](https://github.com/jasonLaster/oncobase): MIT licensed.
 - [Diana's knowledge base](https://diana-tnbc.com/): the first site built on Oncobase.
