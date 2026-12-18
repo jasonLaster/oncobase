@@ -85,7 +85,7 @@ export function claimsQualityRouteMetadata(): SpecialRouteMetadata {
 
 export function claimsIngestionRouteMetadata(): SpecialRouteMetadata {
   const title = "From a paper to a verified result | Oncobase";
-  const description = "Follow one published paper through OnCo’s ingestion pipeline: selection, reading, extraction, quote verification, audit and the cost ledger.";
+  const description = "How OnCo reads a published paper in full and stores every result with who was studied, what was measured and the sentence it came from, checked by a separate verifier.";
   return {
     title, description, openGraphTitle: title, openGraphDescription: description,
     openGraphImage: "/oncobase-og.jpg", openGraphType: "website",

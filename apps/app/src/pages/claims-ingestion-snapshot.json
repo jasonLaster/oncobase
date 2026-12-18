@@ -2,10 +2,9 @@
  "asOf": "2026-12-18",
  "source": {
   "repo": "jasonLaster/OnCo",
-  "commit": "33085788ae81cb294c227434490a7b5d82313398",
-  "base": "https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398"
+  "commit": "49af03d02432be8b8d74f305b08f19ea49f93534",
+  "base": "https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534"
  },
- "note": "Every figure is computed from OnCo at the pinned commit; each entry in figures names its command, run from the OnCo checkout. The page reads values. Regenerate with apps/app/scripts/claims-ingestion-snapshot.py.",
  "paper": {
   "pmid": "38635241",
   "pmcid": "PMC11190811",
@@ -14,51 +13,14 @@
   "authors": "Tosoian JJ, Zhang Y, Xiao L, et al.",
   "journal": "JAMA Oncology",
   "year": 2024,
-  "license": "CC BY",
-  "resolvedWith": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:38635241%20AND%20SRC:MED&resultType=core&format=json"
+  "license": "CC BY"
  },
  "ledger": {
-  "assign": {
-   "line": 1088,
-   "event": {
-    "event": "assign",
-    "at": "2026-12-18T07:48:44.431Z",
-    "wave": "2026-12-w81",
-    "pool": "453",
-    "pmids": [
-     "38635241",
-     "39886137"
-    ],
-    "base": "1bf538a56fd88ce94a76bb188a44bab93ef35e03",
-    "requested": {
-     "model": "gpt-6.3-astra",
-     "effort": "high"
-    },
-    "briefHash": "649a021f46bee66aaa7cd7667792054ef75512bfedc5b94a4c0cbff423a86ab1",
-    "sources": {
-     "38635241": {
-      "rows": 48,
-      "unparsedTables": 0,
-      "pmcid": "PMC11190811",
-      "sha256": "b611088385c6c0169769b39274e35eae5178d978f5a33347be3ccff37746b5c4",
-      "provider": "pmc-oa-opendata.s3.amazonaws.com",
-      "tables": 2,
-      "supplements": 5
-     },
-     "39886137": {
-      "rows": 21,
-      "unparsedTables": 0,
-      "pmcid": "PMC11235013",
-      "sha256": "439c7f38be22636537b640ac902324368705272e2e6a36e1e183c209c620313e",
-      "provider": "pmc-oa-opendata.s3.amazonaws.com",
-      "tables": 1,
-      "supplements": 0
-     }
-    }
-   }
-  },
+  "line": 1088,
   "runLine": 1090,
-  "mergeLine": 1091
+  "mergeLine": 1091,
+  "wave": "2026-12-w81",
+  "pool": "453"
  },
  "record": {
   "file": "src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json",
@@ -66,940 +28,160 @@
    165,
    200
   ],
-  "value": {
-   "kind": "model-discrimination",
-   "model": "MPS2 without prostate volume",
-   "predictionTask": "Grade group 2 or higher prostate cancer on systematic biopsy",
-   "evaluationPopulation": "NCI EDRN external validation cohort of men referred for prostate biopsy",
-   "evaluationUnit": "patient",
-   "validation": "external",
-   "metric": "auroc",
-   "auroc": 0.81,
-   "confidenceInterval": {
-    "lower": 76.9,
-    "upper": 84.6,
-    "levelPercent": 95
-   },
-   "source": {
-    "section": "full-text",
-    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11190811/",
-    "location": "Results, Overall Study Population",
-    "text": "The AUC values for high-grade cancer were 0.60 (95% CI, 54.7-64.6) for PSA alone, 0.66 (95% CI, 61.1-70.7) for the Prostate Cancer Prevention Trial risk calculator, 0.77 (95% CI, 73.0-81.3) for PHI, 0.76 (95% CI, 71.9-80.3) for the derived multiplex 2-gene model, 0.72 (95% CI, 67.0-76.1) for the derived multiplex 3-gene model, and 0.74 (95% CI, 69.4-78.0) for MPS compared with 0.81 (95% CI, 76.9-84.6) for MPS2 and 0.82 (95% CI, 78.1-85.5) for MPS2+ (eFigure 9 in Supplement 1)."
-   },
-   "n": 743,
-   "endpointDefinition": "The authors report the area as a proportion and its confidence limits on a percentage scale.",
-   "context": {
-    "location": "Results",
-    "text": "Of 813 patients in the validation cohort (eFigure 7 in Supplement 1), qPCR was successful in 743 (91.4%). … Across the clinically pertinent threshold probabilities spanning 5% to 20%, use of the MPS2 models would have provided the highest net clinical benefit across all tests (Figure 3A)."
-   },
-   "development": {
-    "selection": "elastic-net",
-    "chosenOnEvaluationData": false
-   },
-   "decisionCurve": {
-    "thresholdPercentMin": 5,
-    "thresholdPercentMax": 20,
-    "outperforms": "The MPS2 models had the highest estimated net benefit among the tests compared."
-   }
-  }
+  "n": 743,
+  "cohort": "NCI EDRN external validation cohort of men referred for prostate biopsy",
+  "task": "Grade group 2 or higher prostate cancer on systematic biopsy",
+  "model": "MPS2 without prostate volume",
+  "auroc": 0.81,
+  "ci": {
+   "lower": 76.9,
+   "upper": 84.6,
+   "levelPercent": 95
+  },
+  "validation": "external",
+  "chosenOnEvaluationData": false,
+  "location": "Results, Overall Study Population",
+  "context": "Of 813 patients in the validation cohort (eFigure 7 in Supplement 1), qPCR was successful in 743 (91.4%).",
+  "enrolled": 813
  },
- "conflict": {
-  "lines": [
-   519,
-   568
-  ],
-  "note": "The reported negative predictive value is 97%. The printed fraction 219/227 gives 96.48%, which rounds differently in a single step. Both tables give the same percentage."
- },
- "auditAdded": {
+ "check": {
   "lines": [
    5453,
    5478
   ],
-  "value": {
-   "model": "MPS2 without prostate volume",
-   "validation": "cross-validated",
-   "auroc": 0.802,
-   "n": 761,
-   "endpointDefinition": "Area under the curve averaged over repeated cross-validation in the cohort the model was built in. The footnote gives two areas for each model without naming them. The first is the original model's, which eFigure 6 (an image, PDF page 19) prints as a percentage. The second is for a model refitted to the highest grade found on later biopsy or surgery."
-  },
-  "quote": "The AUC of the cross validated models differed by 1% for MPS2 (0.802 vs. 0.792) and 0.1% for MPS2+ (0.821 vs. 0.822)."
+  "quote": "The AUC of the cross validated models differed by 1% for MPS2 (0.802 vs. 0.792) and 0.1% for MPS2+ (0.821 vs. 0.822).",
+  "location": "Supplement 1, eTable 11 footnote, PDF page 13",
+  "match": "matched-supplement",
+  "changed": "0.803",
+  "noMatch": "NO MATCH"
  },
- "verify": {
-  "check": {
-   "location": "Supplement 1, jamaoncol-e240455-s001.pdf, eTable 11, PDF page 13, footnote a",
-   "status": "matched-supplement"
-  }
+ "audit": {
+  "commit": "a4907b61e32094b4fcb03878aa89af23b9364bf5",
+  "title": "Audit Wave 81"
  },
- "waves": [
-  {
-   "wave": "w32",
-   "pools": 6,
-   "verified": 249,
-   "uncachedPerVerified": 2595,
-   "outputPerVerified": 492,
-   "modalUsd": 6.387,
-   "modalUsdPerVerified": 0.02565
-  },
-  {
-   "wave": "w33",
-   "pools": 6,
-   "verified": 312,
-   "uncachedPerVerified": 1924,
-   "outputPerVerified": 358,
-   "modalUsd": 6.775,
-   "modalUsdPerVerified": 0.02172
-  },
-  {
-   "wave": "w34",
-   "pools": 6,
-   "verified": 270,
-   "uncachedPerVerified": 2507,
-   "outputPerVerified": 473,
-   "modalUsd": 4.286,
-   "modalUsdPerVerified": 0.01587
-  },
-  {
-   "wave": "w35",
-   "pools": 6,
-   "verified": 473,
-   "uncachedPerVerified": 1296,
-   "outputPerVerified": 240,
-   "modalUsd": 3.763,
-   "modalUsdPerVerified": 0.00796
-  },
-  {
-   "wave": "w36",
-   "pools": 6,
-   "verified": 252,
-   "uncachedPerVerified": 2226,
-   "outputPerVerified": 384,
-   "modalUsd": 2.754,
-   "modalUsdPerVerified": 0.01093
-  },
-  {
-   "wave": "w37",
-   "pools": 6,
-   "verified": 505,
-   "uncachedPerVerified": 1182,
-   "outputPerVerified": 232,
-   "modalUsd": 2.757,
-   "modalUsdPerVerified": 0.00546
-  },
-  {
-   "wave": "w38",
-   "pools": 8,
-   "verified": 1079,
-   "uncachedPerVerified": 714,
-   "outputPerVerified": 129,
-   "modalUsd": 4.217,
-   "modalUsdPerVerified": 0.00391
-  },
-  {
-   "wave": "w39",
-   "pools": 6,
-   "verified": 576,
-   "uncachedPerVerified": 1055,
-   "outputPerVerified": 193,
-   "modalUsd": 4.222,
-   "modalUsdPerVerified": 0.00733
-  },
-  {
-   "wave": "w40",
-   "pools": 8,
-   "verified": 743,
-   "uncachedPerVerified": 1192,
-   "outputPerVerified": 246,
-   "modalUsd": 5.842,
-   "modalUsdPerVerified": 0.00786
-  },
-  {
-   "wave": "w41",
-   "pools": 4,
-   "verified": 274,
-   "uncachedPerVerified": 1644,
-   "outputPerVerified": 312,
-   "modalUsd": 3.006,
-   "modalUsdPerVerified": 0.01097
-  },
-  {
-   "wave": "w42",
-   "pools": 12,
-   "verified": 1985,
-   "uncachedPerVerified": 636,
-   "outputPerVerified": 120,
-   "modalUsd": 7.309,
-   "modalUsdPerVerified": 0.00368
-  },
-  {
-   "wave": "w43",
-   "pools": 12,
-   "verified": 3729,
-   "uncachedPerVerified": 364,
-   "outputPerVerified": 68,
-   "modalUsd": 7.757,
-   "modalUsdPerVerified": 0.00208
-  },
-  {
-   "wave": "w44",
-   "pools": 12,
-   "verified": 3967,
-   "uncachedPerVerified": 400,
-   "outputPerVerified": 80,
-   "modalUsd": 9.379,
-   "modalUsdPerVerified": 0.00236
-  },
-  {
-   "wave": "w45",
-   "pools": 12,
-   "verified": 2389,
-   "uncachedPerVerified": 675,
-   "outputPerVerified": 151,
-   "modalUsd": 7.879,
-   "modalUsdPerVerified": 0.0033
-  },
-  {
-   "wave": "w46",
-   "pools": 12,
-   "verified": 2834,
-   "uncachedPerVerified": 732,
-   "outputPerVerified": 170,
-   "modalUsd": 3.668,
-   "modalUsdPerVerified": 0.00129
-  },
-  {
-   "wave": "w47",
-   "pools": 12,
-   "verified": 1581,
-   "uncachedPerVerified": 1265,
-   "outputPerVerified": 289,
-   "modalUsd": 4.352,
-   "modalUsdPerVerified": 0.00275
-  },
-  {
-   "wave": "w48",
-   "pools": 12,
-   "verified": 2564,
-   "uncachedPerVerified": 792,
-   "outputPerVerified": 171,
-   "modalUsd": 3.436,
-   "modalUsdPerVerified": 0.00134
-  },
-  {
-   "wave": "w49",
-   "pools": 11,
-   "verified": 1512,
-   "uncachedPerVerified": 1243,
-   "outputPerVerified": 275,
-   "modalUsd": 3.455,
-   "modalUsdPerVerified": 0.00229
-  },
-  {
-   "wave": "w50",
-   "pools": 12,
-   "verified": 2149,
-   "uncachedPerVerified": 906,
-   "outputPerVerified": 218,
-   "modalUsd": 4.376,
-   "modalUsdPerVerified": 0.00204
-  },
-  {
-   "wave": "w51",
-   "pools": 12,
-   "verified": 984,
-   "uncachedPerVerified": 1787,
-   "outputPerVerified": 361,
-   "modalUsd": 3.993,
-   "modalUsdPerVerified": 0.00406
-  },
-  {
-   "wave": "w52",
-   "pools": 4,
-   "verified": 217,
-   "uncachedPerVerified": 2667,
-   "outputPerVerified": 532,
-   "modalUsd": 1.155,
-   "modalUsdPerVerified": 0.00532
-  },
-  {
-   "wave": "w53",
-   "pools": 6,
-   "verified": 122,
-   "uncachedPerVerified": 5708,
-   "outputPerVerified": 1163,
-   "modalUsd": 0.388,
-   "modalUsdPerVerified": 0.00318
-  },
-  {
-   "wave": "w54",
-   "pools": 4,
-   "verified": 360,
-   "uncachedPerVerified": 1938,
-   "outputPerVerified": 629,
-   "modalUsd": 0.175,
-   "modalUsdPerVerified": 0.00049
-  },
-  {
-   "wave": "w55",
-   "pools": 4,
-   "verified": 509,
-   "uncachedPerVerified": 1378,
-   "outputPerVerified": 487,
-   "modalUsd": 0.275,
-   "modalUsdPerVerified": 0.00054
-  },
-  {
-   "wave": "w56",
-   "pools": 4,
-   "verified": 329,
-   "uncachedPerVerified": 2019,
-   "outputPerVerified": 896,
-   "modalUsd": 0.172,
-   "modalUsdPerVerified": 0.00052
-  },
-  {
-   "wave": "w57",
-   "pools": 4,
-   "verified": 237,
-   "uncachedPerVerified": 2504,
-   "outputPerVerified": 950,
-   "modalUsd": 0.172,
-   "modalUsdPerVerified": 0.00072
-  },
-  {
-   "wave": "w58",
-   "pools": 2,
-   "verified": 314,
-   "uncachedPerVerified": 1265,
-   "outputPerVerified": 469,
-   "modalUsd": 0.078,
-   "modalUsdPerVerified": 0.00025
-  },
-  {
-   "wave": "w59",
-   "pools": 2,
-   "verified": 143,
-   "uncachedPerVerified": 4116,
-   "outputPerVerified": 1172,
-   "modalUsd": 0.107,
-   "modalUsdPerVerified": 0.00075
-  },
-  {
-   "wave": "w60",
-   "pools": 2,
-   "verified": 254,
-   "uncachedPerVerified": 1527,
-   "outputPerVerified": 564,
-   "modalUsd": 0.065,
-   "modalUsdPerVerified": 0.00026
-  },
-  {
-   "wave": "w61",
-   "pools": 2,
-   "verified": 186,
-   "uncachedPerVerified": 1967,
-   "outputPerVerified": 750,
-   "modalUsd": 0.071,
-   "modalUsdPerVerified": 0.00038
-  },
-  {
-   "wave": "w62",
-   "pools": 2,
-   "verified": 186,
-   "uncachedPerVerified": 2391,
-   "outputPerVerified": 865,
-   "modalUsd": 0.116,
-   "modalUsdPerVerified": 0.00062
-  },
-  {
-   "wave": "w63",
-   "pools": 2,
-   "verified": 183,
-   "uncachedPerVerified": 2348,
-   "outputPerVerified": 1001,
-   "modalUsd": 0.079,
-   "modalUsdPerVerified": 0.00043
-  },
-  {
-   "wave": "w64",
-   "pools": 2,
-   "verified": 243,
-   "uncachedPerVerified": 2508,
-   "outputPerVerified": 775,
-   "modalUsd": 0.119,
-   "modalUsdPerVerified": 0.00049
-  },
-  {
-   "wave": "w65",
-   "pools": 2,
-   "verified": 374,
-   "uncachedPerVerified": 1394,
-   "outputPerVerified": 456,
-   "modalUsd": 0.126,
-   "modalUsdPerVerified": 0.00034
-  },
-  {
-   "wave": "w66",
-   "pools": 2,
-   "verified": 168,
-   "uncachedPerVerified": 3820,
-   "outputPerVerified": 1453,
-   "modalUsd": 0.072,
-   "modalUsdPerVerified": 0.00043
-  },
-  {
-   "wave": "w67",
-   "pools": 2,
-   "verified": 393,
-   "uncachedPerVerified": 1876,
-   "outputPerVerified": 462,
-   "modalUsd": 0.082,
-   "modalUsdPerVerified": 0.00021
-  },
-  {
-   "wave": "w68",
-   "pools": 2,
-   "verified": 218,
-   "uncachedPerVerified": 1855,
-   "outputPerVerified": 549,
-   "modalUsd": 0.076,
-   "modalUsdPerVerified": 0.00035
-  },
-  {
-   "wave": "w69",
-   "pools": 2,
-   "verified": 337,
-   "uncachedPerVerified": 1094,
-   "outputPerVerified": 331,
-   "modalUsd": 0.091,
-   "modalUsdPerVerified": 0.00027
-  },
-  {
-   "wave": "w70",
-   "pools": 2,
-   "verified": 396,
-   "uncachedPerVerified": 1004,
-   "outputPerVerified": 415,
-   "modalUsd": 0.074,
-   "modalUsdPerVerified": 0.00019
-  },
-  {
-   "wave": "w71",
-   "pools": 2,
-   "verified": 312,
-   "uncachedPerVerified": 1291,
-   "outputPerVerified": 490,
-   "modalUsd": 0.084,
-   "modalUsdPerVerified": 0.00027
-  },
-  {
-   "wave": "w72",
-   "pools": 2,
-   "verified": 232,
-   "uncachedPerVerified": 2052,
-   "outputPerVerified": 864,
-   "modalUsd": 0.126,
-   "modalUsdPerVerified": 0.00054
-  },
-  {
-   "wave": "w73",
-   "pools": 2,
-   "verified": 235,
-   "uncachedPerVerified": 1640,
-   "outputPerVerified": 585,
-   "modalUsd": 0.079,
-   "modalUsdPerVerified": 0.00034
-  },
-  {
-   "wave": "w74",
-   "pools": 2,
-   "verified": 274,
-   "uncachedPerVerified": 2057,
-   "outputPerVerified": 746,
-   "modalUsd": 0.159,
-   "modalUsdPerVerified": 0.00058
-  }
- ],
- "reading": {
-  "command": "npx tsx scripts/reasoning/fulltext-digest.ts --pmid 38635241 --pmcid PMC11190811 [--supplement]",
-  "sections": 18,
-  "tables": [
-   "Table 1, 19 by 11",
-   "Table 2, 29 by 6"
-  ],
-  "figures": 3,
-  "supplements": [
+ "code": {
+  "planner": [
+   "scripts/reasoning/ingestion-ledger.ts",
    [
-    "Supplement 1",
-    "jamaoncol-e240455-s001.pdf",
-    "PDF, 24 pages"
-   ],
-   [
-    "Supplement 2",
-    "jamaoncol-e240455-s002.xlsx",
-    "Spreadsheet"
-   ],
-   [
-    "Supplement 3",
-    "jamaoncol-e240455-s003.xlsx",
-    "Spreadsheet"
-   ],
-   [
-    "Supplement 4",
-    "jamaoncol-e240455-s004.pdf",
-    "PDF, 2 pages"
-   ],
-   [
-    "Supplement 5",
-    "jamaoncol-e240455-s005.pdf",
-    "PDF, 1 page"
+    141,
+    190
    ]
   ],
-  "textPage": {
-   "page": 13,
-   "heading": "eTable 11. Model Coefficients from MPS2 Redevelopment Using Maximum Grade Group From All"
-  },
-  "imagePage": {
-   "page": 19,
-   "heading": "eFigure 6. MPS2 and MPS2+ Cross-Validated Area Under the ROC Curves for High-Grade Prostate",
-   "textLayer": "pdftotext -layout -f 19 -l 19 jamaoncol-e240455-s001.pdf: the caption and legend only; the areas are drawn inside the image"
-  }
- },
- "check": {
-  "command": "npx tsx scripts/reasoning/fulltext-digest.ts --pmid 38635241 --pmcid PMC11190811 --supplement --check \"<span>\"",
-  "match": "Match\tjamaoncol-e240455-s001.pdf p13 (layout)",
-  "changed": "0.803",
-  "noMatch": "NO MATCH",
-  "lineBreak": "pdftotext -layout prints \"(0.821\" at the end of one line and \"vs. 0.822).\" at the start of the next"
- },
- "manuscript": {
-  "pool": "350",
-  "pmid": "38504017",
-  "pmcid": "PMC11384335",
-  "manuscriptId": "NIHMS2015817",
-  "europePmcOpenAccess": "N",
-  "verifiedResults": 56,
-  "ledgerLine": 634
- },
- "audits": {
-  "wave81": {
-   "commit": "a4907b61e32094b4fcb03878aa89af23b9364bf5",
-   "date": "2026-12-18",
-   "title": "Audit Wave 81: add development-cohort accuracy for the 18-gene urine test and say where two HLA survival ratios start",
-   "excerpt": "All 186 quotations that sit only in supplementary files were checked against the publishers' own files and match after whitespace is normalised; each table row was also checked by column, block and page. No result was dropped."
-  },
-  "wave82": {
-   "commit": "8dc74d6b2bafb4ec1e2ebe52a9eb24b8d4c08066",
-   "date": "2026-12-18",
-   "title": "Audit Wave 82: place a bowel cancer hazard ratio on the six-week blood test it belongs to, and mark a blood score as outlook",
-   "pmid": "39164471",
-   "pmcid": "PMC11393307",
-   "paper": "Li X, Liu T, Bacchiocchi A, et al. EMBO Molecular Medicine, 2024",
-   "doi": "10.1038/s44321-024-00115-0",
-   "result": "39164471-crc-dfs",
-   "file": "src/data/paper-results-fulltext-pool455-mrd-2026-12.json",
-   "lines": [
-    1127,
-    1173
-   ],
-   "changes": [
-    [
-     "cohort",
-     "p455-l-crc",
-     "p455-l-crc-landmark"
-    ],
-    [
-     "group",
-     "Postoperative ctDNA detected",
-     "ctDNA detected within six weeks of surgery"
-    ],
-    [
-     "nAnalysed",
-     "32",
-     "28"
-    ],
-    [
-     "timeOrigin",
-     "surgery",
-     "surgery"
-    ]
-   ],
-   "quote": "The post-OP ctDNA positive patients had shorter disease-free survival (DFS) than ctDNA negative patients [hazard ratio (HR), 39.24, 95% confidence interval (CI): 8.00–192.61; log-rank p < 0.0001] (Fig. 4D).",
-   "context": "Of the 32 patients, 26 had plasma samples collected before surgery and 28 had plasma samples collected at landmark (within six weeks after surgery)."
-  }
+  "supplements": [
+   "docs/INGESTION-WORKFLOW.md",
+   [
+    154,
+    163
+   ]
+  ],
+  "schema": [
+   "src/lib/paper-result.ts",
+   [
+    934,
+    979
+   ]
+  ],
+  "verifier": [
+   "scripts/reasoning/verify-fulltext-spans.ts",
+   [
+    255,
+    270
+   ]
+  ]
  },
  "values": {
-  "ledgerRuns": 297,
-  "ledgerPoolRuns": 292,
-  "ledgerOtherRuns": 5,
-  "ledgerRunIds": 289,
-  "ledgerFirstRun": "2026-12-13T06:41:37.303Z",
-  "ledgerLastRun": "2026-12-18T16:22:43.312Z",
-  "ledgerPmids": 585,
-  "ledgerResultsAdded": 38267,
-  "ledgerAssigns": 279,
-  "ledgerWaves": 55,
-  "ledgerMerges": 286,
-  "ledgerDropped": 7,
-  "ledgerDispositions": 12,
-  "ledgerImprove": 13,
-  "ledgerReconstructedRuns": 9,
-  "medianPools": 284,
-  "medianUncachedPerVerified": 1526,
-  "medianOutputPerVerified": 333,
-  "firstBatchAssessed": 261,
-  "firstBatchPassed": 136,
-  "pool453_resultsAdded": 235,
-  "pool453_verifiedResults": 48,
-  "pool453_uncachedInput": 87281,
-  "pool453_outputTokens": 11299,
-  "pool453_uncachedPerVerifiedResult": 1818,
-  "pool453_minutes": 13.61,
-  "pool453_modalMinutes": 3.2,
-  "pool453_toolCalls": 47,
-  "paperWorkerVerified": 40,
-  "paperResults": 135,
-  "paperKind_model-discrimination": 10,
-  "paperKind_diagnostic-accuracy": 119,
-  "paperKind_reported-percentage": 6,
-  "paperFrom_Results": 16,
-  "paperFrom_Table2": 24,
-  "paperFrom_Supplement1": 95,
-  "paperSourceConflicts": 3,
+  "results": 135,
+  "kind_model-discrimination": 10,
+  "kind_diagnostic-accuracy": 119,
+  "kind_reported-percentage": 6,
+  "conflicts": 3,
   "verify_spans": 159,
   "verify_matched": 159,
   "verify_matched_body": 16,
   "verify_matched_table": 48,
   "verify_matched_supplement": 95,
   "verify_mismatch": 0,
-  "verify_in_supplementary_appendix": 0,
-  "pool350_verified": 56,
-  "audit82_source": "cohort, group, nAnalysed, timeOrigin",
-  "corpusJsonFiles": 550,
-  "corpusRows": 68655,
-  "corpusAbstractRows": 3019,
-  "corpusPapers": 2218,
-  "corpusAbstractOnlyPapers": 651,
-  "modalBilledUsd": 487.64,
-  "chartWaves": 43
+  "tables": 2,
+  "supplements": 5
  },
  "figures": [
   {
-   "id": "ledgerRuns",
-   "label": "Recorded worker runs",
-   "value": 297,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(sum(e[\"event\"]==\"run\" for e in ev))'"
-  },
-  {
-   "id": "ledgerPoolRuns",
-   "label": "Runs recorded as ingestion pools",
-   "value": 292,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(sum(e[\"event\"]==\"run\" and e.get(\"kind\",\"pool\")==\"pool\" for e in ev))'"
-  },
-  {
-   "id": "ledgerOtherRuns",
-   "label": "Runs recorded as other tasks (fix, coordinator, research)",
-   "value": 5,
-   "command": "ledgerRuns minus ledgerPoolRuns"
-  },
-  {
-   "id": "ledgerRunIds",
-   "label": "Distinct pool or task ids among runs",
-   "value": 289,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(len({e[\"pool\"] for e in ev if e[\"event\"]==\"run\"}))'"
-  },
-  {
-   "id": "ledgerFirstRun",
-   "label": "First run recorded (UTC)",
-   "value": "2026-12-13T06:41:37.303Z",
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(min(e[\"at\"] for e in ev if e[\"event\"]==\"run\"))'"
-  },
-  {
-   "id": "ledgerLastRun",
-   "label": "Last run recorded (UTC)",
-   "value": "2026-12-18T16:22:43.312Z",
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(max(e[\"at\"] for e in ev if e[\"event\"]==\"run\"))'"
-  },
-  {
-   "id": "ledgerPmids",
-   "label": "Distinct PubMed ids across runs",
-   "value": 585,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(len({p for e in ev if e[\"event\"]==\"run\" for p in e[\"pmids\"]}))'"
-  },
-  {
-   "id": "ledgerResultsAdded",
-   "label": "Results added, summed over runs",
-   "value": 38267,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(sum(e.get(\"resultsAdded\",0) for e in ev if e[\"event\"]==\"run\"))'"
-  },
-  {
-   "id": "ledgerAssigns",
-   "label": "Assign events",
-   "value": 279,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(sum(e[\"event\"]==\"assign\" for e in ev))'"
-  },
-  {
-   "id": "ledgerWaves",
-   "label": "Waves named in assign events",
-   "value": 55,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(len({e[\"wave\"] for e in ev if e[\"event\"]==\"assign\" and e.get(\"wave\")}))'"
-  },
-  {
-   "id": "ledgerMerges",
-   "label": "Merge events",
-   "value": 286,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(sum(e[\"event\"]==\"merge\" for e in ev))'"
-  },
-  {
-   "id": "ledgerDropped",
-   "label": "PubMed ids dropped at merge as duplicates",
-   "value": 7,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(sum(len(e[\"dropped\"]) for e in ev if e[\"event\"]==\"merge\"))'"
-  },
-  {
-   "id": "ledgerDispositions",
-   "label": "Disposition events (blocked, failed, retracted, no results)",
-   "value": 12,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(sum(e[\"event\"]==\"disposition\" for e in ev))'"
-  },
-  {
-   "id": "ledgerImprove",
-   "label": "Process changes logged as improve events",
-   "value": 13,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(sum(e[\"event\"]==\"improve\" for e in ev))'"
-  },
-  {
-   "id": "ledgerReconstructedRuns",
-   "label": "Runs rebuilt after the fact (no verified credit)",
-   "value": 9,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print(sum(1 for e in ev if e[\"event\"]==\"run\" and e.get(\"reconstructed\")))'"
-  },
-  {
-   "id": "medianPools",
-   "label": "Pools in the report's medians",
-   "value": 284,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .medians.pools"
-  },
-  {
-   "id": "medianUncachedPerVerified",
-   "label": "Median uncached input tokens per verified result, per pool",
-   "value": 1526,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .medians.uncachedPerVerifiedResult"
-  },
-  {
-   "id": "medianOutputPerVerified",
-   "label": "Median output tokens per verified result, per pool",
-   "value": 333,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .medians.outputPerVerifiedResult"
-  },
-  {
-   "id": "firstBatchAssessed",
-   "label": "Pools whose first Modal batch could be assessed",
-   "value": 261,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .firstBatch.assessed"
-  },
-  {
-   "id": "firstBatchPassed",
-   "label": "Pools whose first Modal batch passed",
-   "value": 136,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .firstBatch.passed"
-  },
-  {
-   "id": "pool453_resultsAdded",
-   "label": "Pool 453 results added (both papers)",
-   "value": 235,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .rows[] | select(.pool==\"453\") | .resultsAdded"
-  },
-  {
-   "id": "pool453_verifiedResults",
-   "label": "Pool 453 verified results at the worker's gate",
-   "value": 48,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .rows[] | select(.pool==\"453\") | .verifiedResults"
-  },
-  {
-   "id": "pool453_uncachedInput",
-   "label": "Pool 453 uncached input tokens",
-   "value": 87281,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .rows[] | select(.pool==\"453\") | .uncachedInput"
-  },
-  {
-   "id": "pool453_outputTokens",
-   "label": "Pool 453 output tokens",
-   "value": 11299,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .rows[] | select(.pool==\"453\") | .outputTokens"
-  },
-  {
-   "id": "pool453_uncachedPerVerifiedResult",
-   "label": "Pool 453 uncached input tokens per verified result",
-   "value": 1818,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .rows[] | select(.pool==\"453\") | .uncachedPerVerifiedResult"
-  },
-  {
-   "id": "pool453_minutes",
-   "label": "Pool 453 agent minutes",
-   "value": 13.61,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .rows[] | select(.pool==\"453\") | .minutes"
-  },
-  {
-   "id": "pool453_modalMinutes",
-   "label": "Pool 453 Modal minutes",
-   "value": 3.2,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .rows[] | select(.pool==\"453\") | .modalMinutes"
-  },
-  {
-   "id": "pool453_toolCalls",
-   "label": "Pool 453 tool calls",
-   "value": 47,
-   "command": "npx tsx scripts/reasoning/ingestion-ledger.ts report --json (ONCO_LEDGER_SOURCE=file) | .rows[] | select(.pool==\"453\") | .toolCalls"
-  },
-  {
-   "id": "paperWorkerVerified",
-   "label": "Results for PMID 38635241 counted as verified at the worker's gate",
-   "value": 40,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print([e for e in ev if e[\"event\"]==\"run\" and e[\"pool\"]==\"453\"][0][\"verification\"][\"byPmid\"][\"38635241\"])'"
-  },
-  {
-   "id": "paperResults",
+   "id": "results",
    "label": "PaperResult rows for PMID 38635241",
    "value": 135,
-   "command": "git -C <OnCo checkout> show 33085788a:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys,collections; r=json.load(sys.stdin)[\"38635241\"]; print(len(r))'"
+   "command": "git -C <OnCo checkout> show 49af03d02:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys; r=json.load(sys.stdin)[\"38635241\"]; print(len(r))'"
   },
   {
-   "id": "paperKind_model-discrimination",
+   "id": "kind_model-discrimination",
    "label": "Rows of kind model-discrimination",
    "value": 10,
-   "command": "git -C <OnCo checkout> show 33085788a:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys,collections; r=json.load(sys.stdin)[\"38635241\"]; print(sum(x[\"kind\"]==\"model-discrimination\" for x in r))'"
+   "command": "git -C <OnCo checkout> show 49af03d02:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys; r=json.load(sys.stdin)[\"38635241\"]; print(sum(x[\"kind\"]==\"model-discrimination\" for x in r))'"
   },
   {
-   "id": "paperKind_diagnostic-accuracy",
+   "id": "kind_diagnostic-accuracy",
    "label": "Rows of kind diagnostic-accuracy",
    "value": 119,
-   "command": "git -C <OnCo checkout> show 33085788a:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys,collections; r=json.load(sys.stdin)[\"38635241\"]; print(sum(x[\"kind\"]==\"diagnostic-accuracy\" for x in r))'"
+   "command": "git -C <OnCo checkout> show 49af03d02:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys; r=json.load(sys.stdin)[\"38635241\"]; print(sum(x[\"kind\"]==\"diagnostic-accuracy\" for x in r))'"
   },
   {
-   "id": "paperKind_reported-percentage",
+   "id": "kind_reported-percentage",
    "label": "Rows of kind reported-percentage",
    "value": 6,
-   "command": "git -C <OnCo checkout> show 33085788a:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys,collections; r=json.load(sys.stdin)[\"38635241\"]; print(sum(x[\"kind\"]==\"reported-percentage\" for x in r))'"
+   "command": "git -C <OnCo checkout> show 49af03d02:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys; r=json.load(sys.stdin)[\"38635241\"]; print(sum(x[\"kind\"]==\"reported-percentage\" for x in r))'"
   },
   {
-   "id": "paperFrom_Results",
-   "label": "Rows quoted from Results",
-   "value": 16,
-   "command": "git -C <OnCo checkout> show 33085788a:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys,collections; r=json.load(sys.stdin)[\"38635241\"]; print(sum(x[\"source\"][\"location\"].startswith(\"Results\") for x in r))'"
-  },
-  {
-   "id": "paperFrom_Table2",
-   "label": "Rows quoted from Table 2",
-   "value": 24,
-   "command": "git -C <OnCo checkout> show 33085788a:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys,collections; r=json.load(sys.stdin)[\"38635241\"]; print(sum(x[\"source\"][\"location\"].startswith(\"Table 2\") for x in r))'"
-  },
-  {
-   "id": "paperFrom_Supplement1",
-   "label": "Rows quoted from Supplement 1",
-   "value": 95,
-   "command": "git -C <OnCo checkout> show 33085788a:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys,collections; r=json.load(sys.stdin)[\"38635241\"]; print(sum(x[\"source\"][\"location\"].startswith(\"Supplement 1\") for x in r))'"
-  },
-  {
-   "id": "paperSourceConflicts",
+   "id": "conflicts",
    "label": "Rows that keep a second, conflicting printed value",
    "value": 3,
-   "command": "git -C <OnCo checkout> show 33085788a:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys,collections; r=json.load(sys.stdin)[\"38635241\"]; print(sum(\"sourceConflict\" in x for x in r))'"
+   "command": "git -C <OnCo checkout> show 49af03d02:src/data/paper-results-fulltext-pool453-diagnostics-2026-12.json | python3 -c 'import json,sys; r=json.load(sys.stdin)[\"38635241\"]; print(sum(\"sourceConflict\" in x for x in r))'"
   },
   {
    "id": "verify_spans",
    "label": "Verifier checks: spans",
    "value": 159,
-   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, with poppler pdftotext, 2026-12-18) | .totals[\"spans\"]"
+   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, poppler pdftotext, 2026-12-18) | .totals[\"spans\"]"
   },
   {
    "id": "verify_matched",
    "label": "Verifier checks: matched",
    "value": 159,
-   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, with poppler pdftotext, 2026-12-18) | .totals[\"matched\"]"
+   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, poppler pdftotext, 2026-12-18) | .totals[\"matched\"]"
   },
   {
    "id": "verify_matched_body",
    "label": "Verifier checks: matched-body",
    "value": 16,
-   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, with poppler pdftotext, 2026-12-18) | .totals[\"matched-body\"]"
+   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, poppler pdftotext, 2026-12-18) | .totals[\"matched-body\"]"
   },
   {
    "id": "verify_matched_table",
    "label": "Verifier checks: matched-table",
    "value": 48,
-   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, with poppler pdftotext, 2026-12-18) | .totals[\"matched-table\"]"
+   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, poppler pdftotext, 2026-12-18) | .totals[\"matched-table\"]"
   },
   {
    "id": "verify_matched_supplement",
    "label": "Verifier checks: matched-supplement",
    "value": 95,
-   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, with poppler pdftotext, 2026-12-18) | .totals[\"matched-supplement\"]"
+   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, poppler pdftotext, 2026-12-18) | .totals[\"matched-supplement\"]"
   },
   {
    "id": "verify_mismatch",
    "label": "Verifier checks: mismatch",
    "value": 0,
-   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, with poppler pdftotext, 2026-12-18) | .totals[\"mismatch\"]"
+   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, poppler pdftotext, 2026-12-18) | .totals[\"mismatch\"]"
   },
   {
-   "id": "verify_in_supplementary_appendix",
-   "label": "Verifier checks: in-supplementary-appendix",
-   "value": 0,
-   "command": "npx tsx scripts/reasoning/verify-fulltext-spans.ts --pmid 38635241 --json (local, with poppler pdftotext, 2026-12-18) | .totals[\"in-supplementary-appendix\"]"
+   "id": "tables",
+   "label": "Tables in the article XML, as the assign event records",
+   "value": 2,
+   "command": "git -C <OnCo checkout> show 49af03d02:docs/ingestion/ledger.jsonl | sed -n 1088p | jq '.sources[\"38635241\"].tables'"
   },
   {
-   "id": "pool350_verified",
-   "label": "Results verified from the author manuscript PMC11384335 (pool 350)",
-   "value": 56,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ingestion/ledger.jsonl | python3 -c 'import json,sys; ev=[json.loads(l) for l in sys.stdin]; print([e for e in ev if e[\"event\"]==\"run\" and e[\"pool\"]==\"350\"][0][\"verification\"][\"byPmid\"][\"38504017\"])'"
-  },
-  {
-   "id": "audit82_source",
-   "label": "Audit Wave 82 before and after values for 39164471-crc-dfs",
-   "value": "cohort, group, nAnalysed, timeOrigin",
-   "command": "git -C <OnCo checkout> show 8dc74d6b2 -- src/data/paper-results-fulltext-pool455-mrd-2026-12.json"
-  },
-  {
-   "id": "corpusJsonFiles",
-   "label": "Raw JSON result files",
-   "value": 550,
-   "command": "python3 over src/data/*paper-results*.json (raw JSON batches only; results registered in TypeScript are not counted): count files"
-  },
-  {
-   "id": "corpusRows",
-   "label": "Result rows in those files",
-   "value": 68655,
-   "command": "python3 over src/data/*paper-results*.json (raw JSON batches only; results registered in TypeScript are not counted): count rows"
-  },
-  {
-   "id": "corpusAbstractRows",
-   "label": "Rows quoted from an abstract",
-   "value": 3019,
-   "command": "python3 over src/data/*paper-results*.json (raw JSON batches only; results registered in TypeScript are not counted): rows with source.section == \"abstract\""
-  },
-  {
-   "id": "corpusPapers",
-   "label": "Papers (PubMed ids) in those files",
-   "value": 2218,
-   "command": "python3 over src/data/*paper-results*.json (raw JSON batches only; results registered in TypeScript are not counted): distinct keys"
-  },
-  {
-   "id": "corpusAbstractOnlyPapers",
-   "label": "Papers whose every row quotes the abstract",
-   "value": 651,
-   "command": "python3 over src/data/*paper-results*.json (raw JSON batches only; results registered in TypeScript are not counted): papers whose rows are all abstract"
-  },
-  {
-   "id": "modalBilledUsd",
-   "label": "Modal dollars billed, 11 to 17 December (UTC)",
-   "value": 487.64,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ops/trends/series.json | jq '[.days[].modal.billedUsd // 0] | add'"
-  },
-  {
-   "id": "chartWaves",
-   "label": "Waves with verified results in the cost series",
-   "value": 43,
-   "command": "git -C <OnCo checkout> show 33085788a:docs/ops/trends/series.json | jq '[.waves[] | select(.verified)] | length'"
+   "id": "supplements",
+   "label": "Supplementary files, as the assign event records",
+   "value": 5,
+   "command": "git -C <OnCo checkout> show 49af03d02:docs/ingestion/ledger.jsonl | sed -n 1088p | jq '.sources[\"38635241\"].supplements'"
   }
  ]
 }
