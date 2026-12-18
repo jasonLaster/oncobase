@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
-import { claimsReasoningRouteMetadata } from "../special-route-metadata";
+import { claimsReasoningRouteMetadata } from "../marketing-route-metadata";
 import {
   adc, backtest, certainty, citedCut, composition, compositions, counts, cuts, impact, kinds, onco, pending, pubmed, refusals, transfer,
   type Entry, type ImpactId, type Tier,

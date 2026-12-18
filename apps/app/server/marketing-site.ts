@@ -2,18 +2,8 @@ import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isOncobaseHost, siteOrigin } from "../src/site-host";
-import {
-  claimsDecisionsRouteMetadata,
-  claimsExplorerRouteMetadata,
-  claimsReasoningRouteMetadata,
-  claimsQualityRouteMetadata,
-  claimsIngestionRouteMetadata,
-  claimsRouteMetadata,
-  designGuideMetadata,
-  featuresRouteMetadata,
-  oncobaseHomeRouteMetadata,
-  type SpecialRouteMetadata,
-} from "../src/special-route-metadata";
+import type { SpecialRouteMetadata } from "../src/special-route-metadata";
+import { claimsDecisionsRouteMetadata, claimsExplorerRouteMetadata, claimsReasoningRouteMetadata, claimsQualityRouteMetadata, claimsIngestionRouteMetadata, claimsRouteMetadata, designGuideMetadata, featuresRouteMetadata, oncobaseHomeRouteMetadata } from "../src/marketing-route-metadata";
 import { injectHeadMetadata } from "./html-head";
 import { safeStaticPath, staticHeaders } from "./static-files";
 
@@ -38,26 +28,7 @@ const PAGES: Record<string, () => SpecialRouteMetadata> = {
 /** Pages folded into another page on this site. */
 const FOLDED: Record<string, string> = { "/compare": "/features#compare" };
 
-export { isMarketingRequest, requestHost } from "./marketing-host";
-
-const MOVED_PATHS = new Set(["/features", "/compare", "/features.md", "/compare.md"]);
-
-/** On Diana's site, the Oncobase pages (and their markdown twins) that used to live there now live on oncobase.io. */
-export function movedToMarketingSite(request: Request) {
-  if (request.method !== "GET" && request.method !== "HEAD") return null;
-  const url = new URL(request.url);
-  if (!MOVED_PATHS.has(url.pathname)) return null;
-  const origin = siteOrigin("oncobase", { protocol: url.protocol, hostname: url.hostname, port: url.port });
-  return new Response(null, {
-    status: 301,
-    headers: {
-      // Short cache so the move can be reversed quickly.
-      "Cache-Control": "public, max-age=300",
-      Location: `${origin}${url.pathname}${url.search}`,
-      Vary: "Host",
-    },
-  });
-}
+export { isMarketingRequest, movedToMarketingSite, requestHost } from "./marketing-host";
 
 const text = (body: string, init: ResponseInit & { headers?: Record<string, string> } = {}) =>
   new Response(body, {

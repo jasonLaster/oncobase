@@ -1,4 +1,4 @@
-import { isOncobaseHost } from "../src/site-host";
+import { isOncobaseHost, siteOrigin } from "../src/site-host";
 
 /** Preview aliases that should serve the marketing site, from ONCOBASE_SITE_HOSTS (comma separated). */
 function extraHosts() {
@@ -15,4 +15,23 @@ export function requestHost(request: Request) {
 /** Whether this request is for oncobase.io, the marketing site, which has no wiki and no API. */
 export function isMarketingRequest(request: Request) {
   return isOncobaseHost(requestHost(request), extraHosts());
+}
+
+const MOVED_PATHS = new Set(["/features", "/compare", "/features.md", "/compare.md"]);
+
+/** On Diana's site, the Oncobase pages (and their markdown twins) that used to live there now live on oncobase.io. */
+export function movedToMarketingSite(request: Request) {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const url = new URL(request.url);
+  if (!MOVED_PATHS.has(url.pathname)) return null;
+  const origin = siteOrigin("oncobase", { protocol: url.protocol, hostname: url.hostname, port: url.port });
+  return new Response(null, {
+    status: 301,
+    headers: {
+      // Short cache so the move can be reversed quickly.
+      "Cache-Control": "public, max-age=300",
+      Location: `${origin}${url.pathname}${url.search}`,
+      Vary: "Host",
+    },
+  });
 }

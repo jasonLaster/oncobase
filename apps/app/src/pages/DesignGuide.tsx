@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, LockKeyhole } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
-import { designGuideMetadata } from "../special-route-metadata";
+import { designGuideMetadata } from "../marketing-route-metadata";
 import { dianaUrl } from "../site-links";
 import { Thread, VillageScene } from "./VillageScene";
 import { ExampleAnswer } from "./ExampleAnswer";

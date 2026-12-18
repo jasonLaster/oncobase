@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Activity, ArrowRight, Bot, GitBranch, MessageSquare, ShieldCheck, Sparkles } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { dianaUrl } from "../site-links";
-import { oncobaseHomeRouteMetadata } from "../special-route-metadata";
+import { oncobaseHomeRouteMetadata } from "../marketing-route-metadata";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { ExampleAnswer } from "./ExampleAnswer";
 import { PublicHeader } from "./PublicChrome";

@@ -28,7 +28,7 @@ import {
   Users,
   WifiOff,
 } from "lucide-react";
-import { featuresRouteMetadata } from "../special-route-metadata";
+import { featuresRouteMetadata } from "../marketing-route-metadata";
 import { updateClientRouteMetadata } from "../document-title";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";

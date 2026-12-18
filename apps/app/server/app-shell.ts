@@ -9,7 +9,8 @@ import { parseWikiPageBatch, parseWikiSessionIdentity } from "@oncobase/wiki-con
 import { injectHeadMetadata } from "./html-head";
 import { pageDescription, pageSocialImageUrl } from "./page-social-metadata";
 import { safeStaticPath, staticHeaders } from "./static-files";
-import { handleMarketingRequest, isMarketingRequest, movedToMarketingSite } from "./marketing-site";
+// The marketing site's handler and page metadata load only for oncobase.io requests, off the reader's startup path.
+import { isMarketingRequest, movedToMarketingSite } from "./marketing-host";
 import { traceBackendAttributes, traceBackendCache, traceBackendPhase, traceConvexClient } from "./backend-tracing";
 import { isProbePath, probeResponse, shellOutcome, shellPathClass } from "./shell-telemetry";
 import { existsSync, statSync } from "node:fs";
@@ -831,7 +832,10 @@ export function createWikiViteHandler({
     const started = performance.now();
     const { pathname } = new URL(request.url);
     // oncobase.io is a separate, public site on the same deployment: no gate, session, or database.
-    if (isMarketingRequest(request)) return handleMarketingRequest(request, { distDir, indexHtml });
+    if (isMarketingRequest(request)) {
+      const { handleMarketingRequest } = await import("./marketing-site");
+      return handleMarketingRequest(request, { distDir, indexHtml });
+    }
     const moved = movedToMarketingSite(request);
     if (moved) return moved;
     if (isInternalReaderPath(pathname)) return internalReaderNotFound();

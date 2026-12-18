@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Info, Network } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
-import { claimsIngestionRouteMetadata } from "../special-route-metadata";
+import { claimsIngestionRouteMetadata } from "../marketing-route-metadata";
 import { asOf, auditAdded, audits, check, conflict, ledger, manuscript, paper, reading, record, source, values, verify, waves } from "./claims-ingestion-snapshot.json";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";

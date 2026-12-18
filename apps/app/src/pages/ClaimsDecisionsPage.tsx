@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
-import { claimsDecisionsRouteMetadata } from "../special-route-metadata";
+import { claimsDecisionsRouteMetadata } from "../marketing-route-metadata";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
 import { aid, defeater, engine, figures, regulatory, safety, source, statements } from "./claims-decisions-snapshot.json";

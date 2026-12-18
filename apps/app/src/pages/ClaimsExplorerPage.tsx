@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
-import { claimsExplorerRouteMetadata } from "../special-route-metadata";
+import { claimsExplorerRouteMetadata } from "../marketing-route-metadata";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { ThemedImage } from "./LandingShowcase";
 import { PublicHeader } from "./PublicChrome";

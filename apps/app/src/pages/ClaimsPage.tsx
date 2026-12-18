@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
-import { claimsRouteMetadata } from "../special-route-metadata";
+import { claimsRouteMetadata } from "../marketing-route-metadata";
 import { Certainty, ClaimExplorer, Estimates, ExamplePicker, Outcome } from "./ClaimExplorer";
 import { cases, examples, exampleQuery, onco, resolveTrace, schema, stepsQuery, type ExampleId, type TraceProps } from "./claims-example";
 import { TrialInfo } from "./TrialInfo";

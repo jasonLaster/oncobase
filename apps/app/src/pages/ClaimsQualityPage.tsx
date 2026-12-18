@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
-import { claimsQualityRouteMetadata } from "../special-route-metadata";
+import { claimsQualityRouteMetadata } from "../marketing-route-metadata";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
 import { catches, commit, followed, outage, paths, ref, review, rules } from "./claims-quality-data";
