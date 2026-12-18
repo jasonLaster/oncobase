@@ -45,11 +45,17 @@ const PUBLIC_FILES = new Set([
   "claims-docs/explorer.html",
   "claims-docs/evals.html",
   "claims-docs/architecture-1.svg",
+  "claims-docs/architecture-1-dark.svg",
   "claims-docs/argument-graph-1.svg",
+  "claims-docs/argument-graph-1-dark.svg",
   "claims-docs/compiler-1.svg",
+  "claims-docs/compiler-1-dark.svg",
   "claims-docs/evals-1.svg",
+  "claims-docs/evals-1-dark.svg",
   "claims-docs/ingestion-1.svg",
+  "claims-docs/ingestion-1-dark.svg",
   "claims-docs/kernel-1.svg",
+  "claims-docs/kernel-1-dark.svg",
   // Re-encoded at a fixed URL for the features page's light/dark compare (ThemeCompare builds the path).
   // Every other landing image is fingerprinted under /assets/ by scripts/optimize-images.ts;
   // sources and capture review: specs/landing-page.md.

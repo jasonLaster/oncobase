@@ -1,4 +1,4 @@
-import type { ClaimsDocSlug } from "./claims-docs-slugs";
+import type { ClaimsDocSlug } from "./claims-docs-slugs.ts"; // the extension lets scripts/build-claims-docs.mjs import this under plain Node
 
 // OnCo's technical docs, published under /claims/docs on oncobase.io.
 //
@@ -9,7 +9,7 @@ import type { ClaimsDocSlug } from "./claims-docs-slugs";
 /** The OnCo commit the docs are pinned to, and the commit their counts were measured at. */
 export const claimsDocsPin = { commit: "36f4e04d4", measuredAt: "056486323" } as const;
 
-export { claimsDocSlugs, type ClaimsDocSlug } from "./claims-docs-slugs";
+export { claimsDocSlugs, type ClaimsDocSlug } from "./claims-docs-slugs.ts";
 
 export const claimsDocs: readonly { slug: ClaimsDocSlug; source: string; title: string; summary: string }[] = [
   { slug: "architecture", source: "docs/ARCHITECTURE.md", title: "OnCo architecture",

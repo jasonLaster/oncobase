@@ -60,12 +60,23 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.setContent("<!doctype html><html><body></body></html>");
 await page.addScriptTag({ content: readFileSync(path.join(appDir, "../../node_modules/mermaid/dist/mermaid.min.js"), "utf8") });
-await page.evaluate(() => window.mermaid.initialize({
-  startOnLoad: false, theme: "neutral", securityLevel: "strict", htmlLabels: false,
-  flowchart: { htmlLabels: false, curve: "basis" },
-  fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
-}));
-const renderMermaid = (source, id) => page.evaluate(async ([text, svgId]) => (await window.mermaid.render(svgId, text)).svg, [source, id]);
+// Two drawings of each diagram: the neutral theme for light pages, and one in the dark landing palette
+// (landing.css) so a dark page shows no white card.
+const themes = {
+  light: { theme: "neutral" },
+  dark: { theme: "base", themeVariables: {
+    background: "#161625", primaryColor: "#202036", primaryTextColor: "#ececf4", primaryBorderColor: "#4b4b6e",
+    lineColor: "#a0a4b8", textColor: "#ececf4", clusterBkg: "#1b1b2d", clusterBorder: "#3a3a58", titleColor: "#c7c9d9",
+    edgeLabelBackground: "#161625", secondaryColor: "#202036", tertiaryColor: "#1b1b2d", darkMode: true,
+  } },
+};
+const renderMermaid = (source, id, variant) => page.evaluate(async ([text, svgId, options]) => {
+  window.mermaid.initialize({
+    startOnLoad: false, securityLevel: "strict", htmlLabels: false, flowchart: { htmlLabels: false, curve: "basis" },
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif", ...options,
+  });
+  return (await window.mermaid.render(svgId, text)).svg;
+}, [source, id, themes[variant]]);
 /** The node labels of a flowchart, in order, for the image's alt text. */
 const labelsOf = (source) => [...new Set([...source.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]))];
 
@@ -80,7 +91,9 @@ for (const doc of claimsDocs) {
   // Render the diagrams first, since the hast pass is synchronous.
   visit(tree, "code", (node) => { if (node.lang === "mermaid") svgs.push(node.value); });
   const rendered = [];
-  for (const [i, source] of svgs.entries()) rendered.push(await renderMermaid(source, `${doc.slug}-diagram-${i + 1}`));
+  for (const [i, source] of svgs.entries()) {
+    rendered.push({ light: await renderMermaid(source, `${doc.slug}-diagram-${i + 1}`, "light"), dark: await renderMermaid(source, `${doc.slug}-diagram-${i + 1}-dark`, "dark") });
+  }
 
   const hast = await unified().use(remarkRehype, { allowDangerousHtml: true }).use(rehypeRaw).use(rehypeSlug).run(tree);
   visit(hast, "element", (node, i, parent) => {
@@ -94,13 +107,22 @@ for (const doc of claimsDocs) {
       const code = node.children.find((child) => child.tagName === "code");
       if (code?.properties.className?.includes("language-mermaid")) {
         const n = ++diagrams;
-        const file = `${doc.slug}-${n}.svg`;
-        const svg = rendered[n - 1];
-        writeFileSync(path.join(outDir, file), svg);
-        const [, w, h] = svg.match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/) ?? [];
-        const labels = labelsOf(svgs[n - 1]);
+        const files = { light: `${doc.slug}-${n}.svg`, dark: `${doc.slug}-${n}-dark.svg` };
+        for (const variant of ["light", "dark"]) writeFileSync(path.join(outDir, files[variant]), rendered[n - 1][variant]);
+        const [, w, h] = rendered[n - 1].light.match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/) ?? [];
+        const width = Math.round(Number(w)), height = Math.round(Number(h));
+        const alt = `Diagram: ${labelsOf(svgs[n - 1]).join("; ")}.`;
+        // The page shows one of the two images by theme (claims-docs.css); a hidden lazy image is never fetched.
+        const image = (variant) => ({ type: "element", tagName: "img", properties: {
+          className: [`cd-${variant}`], src: `/claims-docs/${files[variant]}`, alt, width, height, loading: "lazy", decoding: "async",
+        }, children: [] });
+        const open = (variant) => ({ type: "element", tagName: "a", properties: {
+          className: [`cd-${variant}`], href: `/claims-docs/${files[variant]}`, target: "_blank", rel: "noopener",
+        }, children: [{ type: "text", value: "Open the diagram full size" }] });
+        // Each diagram fits the column so it reads as a whole; the link opens it at full size for its labels.
         parent.children[i] = { type: "element", tagName: "figure", properties: { className: ["cd-diagram"] }, children: [
-          { type: "element", tagName: "img", properties: { src: `/claims-docs/${file}`, alt: `Diagram: ${labels.join("; ")}.`, width: Math.round(Number(w)), height: Math.round(Number(h)), style: `--min: ${Math.round(Number(w) * 0.7)}px`, loading: "lazy", decoding: "async" }, children: [] },
+          image("light"), image("dark"),
+          { type: "element", tagName: "figcaption", properties: {}, children: [open("light"), open("dark")] },
         ] };
         return "skip";
       }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, FileText } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
@@ -21,6 +21,15 @@ export default function ClaimsDocsPage() {
   const slug = location.pathname.replace(/\/$/, "").split("/claims/docs/")[1] as ClaimsDocSlug | undefined;
   const doc = claimsDocs.find(d => d.slug === slug);
   useEffect(() => { updateClientRouteMetadata(claimsDocsRouteMetadata(doc?.slug)); }, [doc?.slug]);
+  // On a phone the doc list is a sideways strip: start it at the current doc.
+  const side = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const list = side.current, link = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !link || list.scrollWidth <= list.clientWidth) return;
+    const box = list.getBoundingClientRect(), tab = link.getBoundingClientRect();
+    if (tab.left >= box.left && tab.right <= box.right) return;
+    list.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
+  }, [doc?.slug]);
   return (
     <div className="landing-page ft-page ce-page cd-page">
       <div className="ft-root">
@@ -28,7 +37,7 @@ export default function ClaimsDocsPage() {
         <PublicHeader current="claims" />
         <ClaimsSectionNav current="/claims/docs" />
         <main id="docs-main" className="lp-container cd-layout">
-          <nav className="cd-side" aria-label="Claims engine docs">
+          <nav className="cd-side" aria-label="Claims engine docs" ref={side}>
             <a href="/claims/docs" aria-current={doc ? undefined : "page"}>All docs</a>
             {claimsDocs.map(d => (
               <a key={d.slug} href={claimsDocPath(d.slug)} aria-current={d === doc ? "page" : undefined}>{d.title}</a>
