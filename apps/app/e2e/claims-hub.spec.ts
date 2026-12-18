@@ -26,7 +26,7 @@ test("the overview tells one real question, continues with the examples and ends
   await expect(page.locator("h1")).toHaveText(/rarely a trial for exactly your situation/);
   const steps = page.locator(".ce-story-grid li");
   await expect(steps).toHaveCount(6);
-  await expect(steps.nth(0).locator("blockquote")).toContainText("modelling benefits under stated assumptions");
+  await expect(steps.nth(0).locator("blockquote")).toContainText("with every assumption stated");
   await expect(steps.nth(1)).toContainText("0.82 (95% confidence interval 0.73 to 0.92)");
   await expect(steps.nth(2)).toContainText("1.04 (95% confidence interval 0.85 to 1.27)");
   await expect(steps.nth(3)).toContainText(snapshot.example.absence.ongoingTrial);
