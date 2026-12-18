@@ -2,7 +2,7 @@
 
 The text version of [oncobase.io/claims/reasoning](https://oncobase.io/claims/reasoning). Every record and figure comes from [OnCo](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/docs/REASONING.md) at commit 33085788a (18 December 2026). This is not medical advice and it does not recommend a treatment.
 
-You want to make a decision about your care, and you want something you can act on. There is rarely an obvious thing to do, because there is rarely a large randomized trial for exactly your situation. Even when one exists, you may be weighing options that have none. So you decide on imperfect information. That means modelling benefits under stated assumptions, drawing on evidence from many places, as transparently and with as much structure as possible.
+A trial measures one group of people. Your question is about you. OnCo’s reasoning engine writes down every step between the two: how the people studied differ from you, what has to be assumed to carry the result across, and how much each assumption lowers certainty.
 
 One worked chain runs through the page: CREATE-X's triple-negative disease-free survival result (`create-x-dfs-hr-tnbc`, hazard ratio 0.58, 95% CI 0.39 to 0.87, [PubMed 28564564](https://pubmed.ncbi.nlm.nih.gov/28564564/)) supports an effect claim, which a translation claim carries to people who had pembrolizumab before surgery, which a composed estimate then uses.
 

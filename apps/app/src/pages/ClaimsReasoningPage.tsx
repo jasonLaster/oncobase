@@ -377,11 +377,9 @@ export default function ClaimsReasoningPage() {
             <div className="ft-hero lp-container">
               <div className="ft-kicker ce-kicker"><a href="/claims"><ArrowLeft size={16} /> Claims engine</a><span aria-hidden="true">·</span> Reasoning</div>
               <h1 id="reasoning-title">Reasoning when <span>evidence is imperfect.</span></h1>
-              <p className="ft-hero-lede">You want to make a decision about your care, and you want something you can act on. There is rarely an
-                obvious thing to do, because there is rarely a large randomized trial for exactly your situation. Even when one exists, you may be
-                weighing options that have none.</p>
-              <p className="ft-hero-lede">So you decide on imperfect information. That means modelling benefits under stated assumptions, drawing on
-                evidence from many places, as transparently and with as much structure as possible. This page shows how OnCo does that, with real records.</p>
+              <p className="ft-hero-lede">A trial measures one group of people. Your question is about you. OnCo’s reasoning engine writes down
+                every step between the two: how the people studied differ from you, what has to be assumed to carry the result across, and how
+                much each assumption lowers certainty.</p>
               <MiniGraph />
               <p className="ft-caption">Every box is a real record in OnCo at commit 33085788a. This is not medical advice.</p>
             </div>
