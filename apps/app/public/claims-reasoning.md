@@ -1,58 +1,81 @@
-# Reasoning on imperfect evidence
+# Translating trials to your situation
 
-The text version of [oncobase.io/claims/reasoning](https://oncobase.io/claims/reasoning). Every record and figure comes from [OnCo](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/docs/REASONING.md) at commit 33085788a (18 December 2026). This is not medical advice and it does not recommend a treatment.
+The text version of [oncobase.io/claims/reasoning](https://oncobase.io/claims/reasoning). Every record and figure comes from [OnCo](https://github.com/jasonLaster/OnCo/tree/49af03d02432be8b8d74f305b08f19ea49f93534) at commit 49af03d02, the source of Explorer edition 23 (18 December 2026). Record ids link to the live [Explorer](https://onco.jlast.io/claims).
 
-You want to make a decision about your care, and you want something you can act on. There is rarely an obvious thing to do, because there is rarely a large randomized trial for exactly your situation. Even when one exists, you may be weighing options that have none. So you decide on imperfect information. That means modelling benefits under stated assumptions, drawing on evidence from many places, as transparently and with as much structure as possible.
+There is rarely a trial for exactly your situation, so OnCo translates the closest ones. It writes down who was studied, which outcome was measured, and each assumption needed to carry the result over, typed so it can be checked.
 
-One worked chain runs through the page: CREATE-X's triple-negative disease-free survival result (`create-x-dfs-hr-tnbc`, hazard ratio 0.58, 95% CI 0.39 to 0.87, [PubMed 28564564](https://pubmed.ncbi.nlm.nih.gov/28564564/)) supports an effect claim, which a translation claim carries to people who had pembrolizumab before surgery, which a composed estimate then uses.
+- [105 typed assumptions on 80 claims](https://onco.jlast.io/claims?transfer=typed)
+- [24 defeaters aimed at an assumption](https://onco.jlast.io/claims?transfer=contested)
+- [4 planning figures built across trials](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/reasoning/tnbc-residual/compositions.ts#L79-L118)
 
-## 1. Claims, bindings and kinds
+## One translation, as OnCo records it
 
-A claim says what a result means for a situation. A binding records each result's population, endpoint and comparison in a controlled vocabulary, and the graph compares the two on every evidence line. At the pinned commit OnCo holds 25,899 claims: 9,754 safety, 7,427 rate, 4,510 effect, 2,190 prognosis, 1,753 practice, 163 absence and 102 translation.
+No trial has tested capecitabine after surgery for people who had pembrolizumab before it. The closest trial, CREATE-X, enrolled people who had chemotherapy alone.
 
-- An effect claim reads what a trial measured: `capecitabine-dfs-residual-tnbc-without-io`.
-- A translation claim carries a finding to people the trial didn't include and must state its assumption: `capecitabine-effect-carries-over-after-io`.
-- A practice claim quotes a guideline or regulator: `tnbc-ta886-olaparib` quotes NICE TA886.
+1. **Who was studied.** CREATE-X's triple-negative subgroup, with cancer left after chemotherapy without immunotherapy ([`capecitabine-dfs-residual-tnbc-without-io`](https://onco.jlast.io/claims?claimId=capecitabine-dfs-residual-tnbc-without-io), [PubMed 28564564](https://pubmed.ncbi.nlm.nih.gov/28564564/)). Disease-free survival, hazard ratio 0.58 (0.39 to 0.87): "Among patients with triple-negative disease, the rate of disease-free survival was 69.8% in the capecitabine group versus 56.1% in the control group (hazard ratio for recurrence, second cancer, or death, 0.58; 95% CI, 0.39 to 0.87), and the overall survival rate was 78.8% versus 70.3% (hazard ratio for death, 0.52; 95% CI, 0.30 to 0.90)."
+2. **The question.** Does that benefit hold after chemotherapy with pembrolizumab? The translation claim [`capecitabine-effect-carries-over-after-io`](https://onco.jlast.io/claims?claimId=capecitabine-effect-carries-over-after-io) ([source](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/reasoning/tnbc-residual/claims-capecitabine.ts#L148-L189)) carries the result over.
+3. **What it assumes.** Each difference between the trial and the question must be named by a typed assumption, or the audit fails.
 
-Pending, not yet published: commit 3a992d9e7 re-kinds 20 claims from translation to effect claims. Each read a subgroup, an interaction test, a sensitivity analysis or an early data cut from the trial's own results. The change raised 17 doubts on 7 of them. It is on a local branch and not in the pinned source.
+   | id | kind | bridges | carries | failsTo | status |
+   | --- | --- | --- | --- | --- | --- |
+   | `ratio-holds-after-io` | `effect-homogeneity` | `neoadjuvantImmunotherapy` | `relative-effect` | `no-effect` | contested |
+   | `dfs-benefit-points-to-survival` | `endpoint-equivalence` | `endpoint` | `direction-only` | `source-does-not-apply` | unchallenged |
 
-## 2. Typed transfer assumptions
+   "Capecitabine's relative effect measured after chemotherapy alone holds after chemotherapy with pembrolizumab, and alongside or after adjuvant pembrolizumab. No randomized result tests this; the effect could be smaller, the same, or larger, and the slice holds nothing that decides which."
+4. **The doubt on record.** The defeater [`capecitabine-after-io-extrapolation-untested`](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/reasoning/tnbc-residual/defeaters.ts#L84-L91) aims at `ratio-holds-after-io` itself, not at the whole claim, so that assumption is contested: "No randomized trial has tested adjuvant capecitabine after neoadjuvant pembrolizumab; retrospective cohorts where prior pembrolizumab was absent, unrecorded, or unspecified show mixed overall survival estimates across settings."
+5. **What it reaches.** If the assumption changes, [`impactOfAssumption`](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/lib/reasoning/transferability.ts#L305-L314) lists what needs another look: 2 claims (including [`capecitabine-ratio-carried-to-rcb2-event-free-survival`](https://onco.jlast.io/claims?claimId=capecitabine-ratio-carried-to-rcb2-event-free-survival)), the planning figure below, the capecitabine decision card ([`tnbc-after-chemotherapy#capecitabine`](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/decision-tools/tnbc-after-chemotherapy.ts)) and 1 decision option.
 
-The translation claim's assumption `ratio-holds-after-io` is data: kind `effect-homogeneity`, bridges `neoadjuvantImmunotherapy`, carries a `relative-effect`, fails to `no-effect`, and names the search that found no direct test (`no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab`). The defeater [`capecitabine-after-io-extrapolation-untested`](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/src/data/reasoning/tnbc-residual/defeaters.ts#L75-L81) aims at that assumption, so it is contested. The claim grades very low either way, because its own observational lines also grade very low.
+## What the translation is worth
 
-Where an aimed defeater does move a grade: [`mhrpos-adc-translation`](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/src/data/reasoning/metastatic-hrpos/claims-adc.ts#L60-L71) rests on two moderate trials and assumes that exposure to the first antibody-drug conjugate leaves sensitivity to the second unchanged. The open defeater `mhrpos-shared-payload-class` costs two steps (very low). Resolved, the assumption would cost one (low). The defeater quotes [Mai et al.](https://pubmed.ncbi.nlm.nih.gov/40440568/): "Both carry topoisomerase-1-inhibiting payloads, and it is unknown whether these drugs retain activity when used sequentially."
+KEYNOTE-522 measured 36-month event-free survival for people with RCB-II residual disease after pembrolizumab: 75.7% (n 145, [PubMed 38369015](https://pubmed.ncbi.nlm.nih.gov/38369015/)). Carrying CREATE-X's ratio onto it gives a planning figure, [`capecitabine-rcb2-efs-36m-composed`](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/reasoning/tnbc-residual/compositions.ts#L79-L118): 100 × 0.757^0.58 = 85.1%.
 
-At the pinned commit: 81 typed assumptions on 57 claims, 8 defeaters aimed at an assumption, and 45 claims that still state their assumption as one sentence. Pending, not yet published: commit 8121c677a types 23 more and aims 16 more defeaters; with the re-kinding, 2 untyped claims remain (`bone-sarcoma-map-choice`, `gbpolyp-scope`) and 24 defeaters aim at an assumption. Those two record no difference from their premises, so there is nothing to bridge. See [Transferability assumptions](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/docs/TRANSFERABILITY-ASSUMPTIONS.md).
+| If this assumption fails | It falls back to | 36-month figure |
+| --- | --- | --- |
+| All hold | | 85.1% |
+| `ratio-holds-after-io` | no-effect | 75.7% |
+| `ratio-reads-as-efs` | smaller-effect | 75.7–85.1% |
+| `rcb2-rate-stands-for-patient` | source-does-not-apply | No figure |
+| `ratio-holds-in-rcb2` | unknown-direction | No figure |
+| `ratio-holds-from-randomization` | unknown-direction | No figure |
+| `create-x-ratio-constant-over-follow-up` | unknown-direction | No figure |
 
-## 3. Certainty
+Moving the CREATE-X ratio to the ends of its own 95% interval gives 78.5% to 89.7%. That is not a confidence interval for the composed figure. It is a planning input and appears on no decision card.
 
-`capecitabine-dfs-residual-tnbc-without-io` starts high because the evidence is randomized, then loses a step each for risk of bias ("every primary line: post-hoc analysis; subgroup not stated as prespecified"), indirectness ("every primary line departs from the claim (clinicalStage, pathologicResponse, phase)") and inconsistency ("2 disputing line(s) of the same or stronger design"): very low.
+## A doubt on an assumption lowers the grade
 
-When a trial reports again, the later cut supersedes the earlier one. OlympiA's neoadjuvant-subgroup invasive disease-free survival: 0.56 (0.41 to 0.75) at a median 2.5 years ([2021](https://pubmed.ncbi.nlm.nih.gov/34081848/)), 0.622 (0.473 to 0.813) at 3.5 years ([2022](https://pubmed.ncbi.nlm.nih.gov/36228963/)), 0.648 (0.508 to 0.823) at 6.1 years ([2026](https://pubmed.ncbi.nlm.nih.gov/42636977/)). `olaparib-idfs-gbrca-residual-without-io` cites only the 2026 cut. 436 results in the graph are superseded, and a gate stops any claim from resting only on superseded cuts.
+Two trials each showed a survival gain from an antibody-drug conjugate. Nothing tested giving one after the other, so [`mhrpos-adc-translation`](https://onco.jlast.io/claims?claimId=mhrpos-adc-translation) assumes: "Using a trial estimate for the second conjugate assumes that exposure to the first leaves sensitivity unchanged despite both payloads inhibiting topoisomerase I." The defeater [`mhrpos-shared-payload-class`](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/reasoning/metastatic-hrpos/defeaters.ts#L34-L40) quotes [Mai et al.](https://pubmed.ncbi.nlm.nih.gov/40440568/): "Both carry topoisomerase-1-inhibiting payloads, and it is unknown whether these drugs retain activity when used sequentially."
 
-## 4. Composed estimates across trials
+Both premises grade moderate.
 
-`capecitabine-rcb2-efs-36m-composed` composes KEYNOTE-522's 36-month event-free survival in RCB-II (75.7%, [PubMed 38369015](https://pubmed.ncbi.nlm.nih.gov/38369015/)) with CREATE-X's ratio under proportional hazards: 100 × 0.757 ^ 0.58 = 85.1%. If `ratio-holds-after-io` fails, the figure falls to 75.7%. If `ratio-reads-as-efs` fails, it lies between 75.7% and 85.1%. At the ends of CREATE-X's own interval it is 78.5% (0.87) and 89.7% (0.39); these are not a confidence interval of the composed figure. Four other assumptions give no figure if they fail.
+| Defeater | Indirectness | Certainty |
+| --- | --- | --- |
+| Open, as recorded | −2 | Very low |
+| Resolved (what-if) | −1 | Low |
 
-Built and wired in, as planning inputs only (none is on a decision card):
+Of the 24 defeaters aimed at an assumption, this is the only one whose resolution changes its claim's grade. The capecitabine claim stays very low either way, because its own evidence also grades very low.
 
-| Input | Used by | Central | Standing |
-| --- | --- | --- | --- |
-| `capecitabine-rcb2-efs-36m-composed` | `transferability-worked-example` | 85.1% | contested |
-| `her2-tdm1-effect-constant-by-rcb` | `her2-residual-adjuvant-plan` | 66.5% | conditional |
-| `her2-tdxd-effect-in-ypn0-operable` | `her2-residual-adjuvant-plan` | 94.3% | contested |
-| `hrpos-input-cdk46-after-olaparib-gbrca` | `hr-positive-cdk46-model#choice-and-sequencing` | 87.3% | contested |
+## Across the graph
 
-The engine refuses a figure, whatever is assumed, for seven reasons added in Phase 1: `non-proportional-hazards`, `time-specific-ratio`, `surrogate-to-survival`, `interaction-unidentified`, `mechanism-overlap`, `assumption-source-mismatch` and `assumption-scale-mismatch`. With two or more ratios it can move them together to the ends of a joint interval on the log scale. The only live input with two ratios gets none, because OlympiA's 0.648 is not the geometric centre of 0.508 to 0.823. Each of the five ratios carries a `hazard-shape` assumption that fails to "unknown direction".
+[105 typed assumptions on 80 claims](https://onco.jlast.io/claims?transfer=typed), by kind, with OnCo's own [definitions](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/lib/reasoning/argument-schema.ts#L246-L256):
 
-Proposal, not built: an anchored indirect comparison (`bucher-indirect`) is Phase 2 of [the composition algebra proposal](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/docs/proposals/10x-composition-algebra.md). Its [back-test](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/docs/proposals/indirect-backtest.md) rebuilds a standard error for 3,324 of 3,470 cited hazard-ratio intervals; in 4 of 4 within-trial triangles the direct estimate lies inside the indirect interval; the graph holds 0 across-trial triangles; and for all 6 candidate pairs the indirect interval contains 1, which means the trials do not separate the options, not that the options are the same.
+| Kind | Count | Definition |
+| --- | --- | --- |
+| `effect-homogeneity` | 50 | the relative effect is the same in the claim's people as in the source's |
+| `baseline-exchangeability` | 18 | the source's absolute risk stands for the claim's people |
+| `endpoint-equivalence` | 10 | one endpoint stands for another |
+| `exposure-equivalence` | 9 | one dose, schedule, drug or assay stands for another |
+| `mechanism` | 6 | a shared mechanism, not a measured effect, carries it |
+| `hazard-shape` | 5 | the source's survival curve has the shape the claim needs (proportional hazards, a plateau) |
+| `clock-shift` | 4 | moving the time origin does not change what is carried |
+| `modifier-independence` | 3 | two modifiers act independently, so their ratios multiply |
 
-## 5. Impact tracing
+The 4 composed planning inputs:
 
-`npx tsx scripts/reasoning/report.ts --impact create-x-dfs-hr-tnbc` at the pinned commit returns:
+| Input | Central | Standing |
+| --- | --- | --- |
+| `capecitabine-rcb2-efs-36m-composed` | 85.1% | contested |
+| `her2-tdm1-effect-constant-by-rcb` | 66.5% | conditional |
+| `her2-tdxd-effect-in-ypn0-operable` | 94.3% | contested |
+| `hrpos-input-cdk46-after-olaparib-gbrca` | 87.3% | contested |
 
-```json
-{"direct":["capecitabine-dfs-residual-tnbc-without-io"],"transitive":["capecitabine-effect-carries-over-after-io","capecitabine-ratio-carried-to-rcb2-event-free-survival"],"defeaters":[],"cards":["tnbc-after-chemotherapy#capecitabine"],"inputs":["tnbc-card-capecitabine-dfs","capecitabine-rcb2-efs-36m-composed"],"trials":["create-x"]}
-```
-
-The page also pins the reports for `olympia-idfs-hr-neoadjuvant-2026` and `mhrpos-tropics-os`. `impactOfAssumption` on `ratio-holds-after-io` reaches two claims, the composed input, the card `tnbc-after-chemotherapy#capecitabine` and the option `tnbc-residual-adjuvant-decision/opt-tnbc-adjuvant-capecitabine`.
+See [Transferability assumptions](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/docs/TRANSFERABILITY-ASSUMPTIONS.md) and the [technical walkthrough](https://oncobase.io/claims/how-it-works). These examples use public trial records in OnCo. Discuss treatment decisions with your care team.

@@ -64,8 +64,8 @@ export function claimsExplorerRouteMetadata(): SpecialRouteMetadata {
 }
 
 export function claimsReasoningRouteMetadata(): SpecialRouteMetadata {
-  const title = "Reasoning on imperfect evidence | Oncobase";
-  const description = "How OnCo’s Claims engine reasons when no trial matches your situation: claim kinds, typed transfer assumptions, certainty, composed estimates and impact tracing, with real records.";
+  const title = "Translating trials to your situation | Oncobase";
+  const description = "How OnCo carries the closest trials over to your situation: who was studied, which outcome was measured, and each typed assumption, with real records.";
   return {
     title, description, openGraphTitle: title, openGraphDescription: description,
     openGraphImage: "/oncobase-og.jpg", openGraphType: "website",

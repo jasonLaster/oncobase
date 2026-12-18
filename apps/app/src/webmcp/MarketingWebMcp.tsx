@@ -7,7 +7,7 @@ const DOCS = {
   claims: { href: "/claims.md", page: "/claims", about: "The Claims engine example, data model and checks." },
   decisions: { href: "/claims-decisions.md", page: "/claims/decisions", about: "A real OnCo decision aid: eligibility, safety gates, local guidance and questions for clinic." },
   explorer: { href: "/claims-explorer.md", page: "/claims/explorer", about: "The live OnCo Explorer: claim search, sources, editions, research board, evals and platform." },
-  reasoning: { href: "/claims-reasoning.md", page: "/claims/reasoning", about: "How the Claims engine reasons on imperfect evidence: claim kinds, typed assumptions, certainty, composed estimates and impact." },
+  reasoning: { href: "/claims-reasoning.md", page: "/claims/reasoning", about: "How the Claims engine translates the closest trials to your situation: typed assumptions, the doubts aimed at them and the estimates built on them." },
   quality: { href: "/claims-quality.md", page: "/claims/quality", about: "Real catches, eval results, gates and cost curves behind OnCo's claims." },
   ingestion: { href: "/claims-ingestion.md", page: "/claims/ingestion", about: "One paper followed from the ingestion ledger to a verified result." },
   compare: { href: "/compare.md", page: "/features#compare", about: "How Oncobase compares with other ways to publish a research wiki." },

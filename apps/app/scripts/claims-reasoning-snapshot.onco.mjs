@@ -4,20 +4,20 @@
 // pinned commit and prints the figures the page shows, so every number on the page
 // comes from the engine itself:
 //
-//   git -C <onco> worktree add --detach /tmp/onco-33085788a 33085788ae81cb294c227434490a7b5d82313398
-//   cp -cR <onco>/node_modules /tmp/onco-33085788a/node_modules
-//   cp scripts/claims-reasoning-snapshot.onco.mjs /tmp/onco-33085788a/scripts/reasoning/
-//   cd /tmp/onco-33085788a && npx tsx scripts/reasoning/claims-reasoning-snapshot.onco.mjs > snapshot.json
+//   git -C <onco> worktree add --detach /tmp/onco-49af03d02 49af03d02432be8b8d74f305b08f19ea49f93534
+//   cp -cR <onco>/node_modules /tmp/onco-49af03d02/node_modules
+//   cp scripts/claims-reasoning-snapshot.onco.mjs /tmp/onco-49af03d02/scripts/reasoning/
+//   cd /tmp/onco-49af03d02 && npx tsx scripts/reasoning/claims-reasoning-snapshot.onco.mjs > snapshot.json
 //
 // The impact reports are the unmodified OnCo command, run in the same checkout:
 //   npx tsx scripts/reasoning/report.ts --impact <result-id>
 import { execFileSync } from "node:child_process";
-import { argumentGraph, decisionModels } from "../../src/data/reasoning";
+import { argumentData, argumentGraph, decisionModels } from "../../src/data/reasoning";
 import { graph } from "../../src/lib/graph";
 import { cancerParentsFrom } from "../../src/lib/reasoning/argument";
 import { allAssumptions, legacyTranslationClaims } from "../../src/lib/reasoning/transferability";
 
-const COMMIT = "33085788ae81cb294c227434490a7b5d82313398";
+const COMMIT = "49af03d02432be8b8d74f305b08f19ea49f93534";
 const g = argumentGraph().setCancerParents(cancerParentsFrom(graph().kind("cancer")));
 const claims = [...g.claims.values()];
 const count = (items, key) => items.reduce((acc, x) => ((acc[key(x)] = (acc[key(x)] ?? 0) + 1), acc), {});
@@ -80,6 +80,8 @@ console.log(JSON.stringify({
   asOf: "2026-12-18",
   source: { repo: "jasonLaster/OnCo", commit: COMMIT, script: "apps/app/scripts/claims-reasoning-snapshot.onco.mjs" },
   counts: {
+    registryClaims: argumentData.claims.length, registryTypedAssumptions: argumentData.claims.flatMap(c => c.assumptions ?? []).length,
+    registryTypedClaims: argumentData.claims.filter(c => c.assumptions?.length).length,
     claims: claims.length, results: g.results.size, defeaters: g.defeaters.length, inputs: g.inputs.length, decisionModels: decisionModels.length,
     kinds, typedAssumptions: held.length, typedClaims: new Set(held.map(h => h.ref.claim)).size,
     assumptionKinds: count(held, h => h.assumption.kind), untypedTranslations: legacyTranslationClaims(g).length,
