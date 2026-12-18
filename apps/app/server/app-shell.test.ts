@@ -544,7 +544,7 @@ describe("wiki Vite app-shell password gate", () => {
       ["/claims/ingestion", "From a paper to a verified result | Oncobase", "From a paper to a verified result | Oncobase"],
       ["/claims/quality", "How OnCo checks its claims | Oncobase", "How OnCo checks its claims | Oncobase"],
       ["/claims/reasoning", "Reasoning on imperfect evidence | Oncobase", "Reasoning on imperfect evidence | Oncobase"],
-      ["/claims/explorer", "OnCo Explorer | Oncobase", "OnCo Explorer | Oncobase"],
+      ["/claims/explorer", "The evidence under every claim | Oncobase", "The evidence under every claim | Oncobase"],
       ["/claims/decisions", "From evidence to a care conversation | Oncobase", "From evidence to a care conversation | Oncobase"],
       ["/design-guide", "Oncobase design guide", "Oncobase design guide"],
     ] as const) {

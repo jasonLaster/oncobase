@@ -52,9 +52,6 @@ const PUBLIC_FILES = new Set([
   // Screenshots of the live OnCo Explorer (onco.jlast.io, public data) for /claims/explorer, captured 18 Dec 2026.
   "feature-shots/explorer-article-dark.jpg",
   "feature-shots/explorer-article-light.jpg",
-  "feature-shots/explorer-article-phone-dark.jpg",
-  "feature-shots/explorer-article-phone-light.jpg",
-  "feature-shots/explorer-entity-light.jpg",
   "feature-shots/explorer-search-dark.jpg",
   "feature-shots/explorer-search-light.jpg",
 ]);
