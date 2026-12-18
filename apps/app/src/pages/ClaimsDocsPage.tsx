@@ -95,12 +95,16 @@ function Doc({ doc }: { doc: (typeof claimsDocs)[number] }) {
     const controller = new AbortController();
     fetch(`/claims-docs/${doc.slug}.html`, { signal: controller.signal })
       .then(response => { if (!response.ok) throw new Error(String(response.status)); return response.text(); })
-      .then(setHtml, error => { if (!controller.signal.aborted) { console.error(error); setFailed(true); } });
+      .then(setHtml)
+      .catch(error => { if (!controller.signal.aborted) { console.error(error); setFailed(true); } });
     return () => controller.abort();
   }, [doc.slug]);
   // Once the article is in, honour a #section in the address.
   useEffect(() => {
-    if (html && location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+    if (!html || !location.hash) return;
+    let id = location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch { /* a malformed escape: look the id up as written */ }
+    document.getElementById(id)?.scrollIntoView();
   }, [html]);
   return (
     <article className="cd-article" aria-labelledby="doc-title" aria-busy={html === null && !failed}>
