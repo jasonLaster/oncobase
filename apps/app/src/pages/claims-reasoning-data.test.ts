@@ -24,13 +24,6 @@ test("counts match the engine and the hub", () => {
     .toEqual([data.counts.claims, data.counts.typedAssumptions, data.counts.typedClaims]);
 });
 
-test("assumption kinds are the engine's, largest first, and add up", () => {
-  expect(Object.fromEntries(data.assumptionKinds.map(([k, n]) => [k, n]))).toEqual(s.counts.assumptionKinds);
-  const ns = data.assumptionKinds.map(([, n]) => n);
-  expect(ns).toEqual([...ns].sort((a, b) => b - a));
-  expect(ns.reduce((a, b) => a + b, 0)).toBe(data.counts.typedAssumptions);
-});
-
 test("the worked translation is the recorded claim, assumptions, defeater and impact", () => {
   const t = s.transfer;
   expect(data.transfer.claim).toBe(t.claim.id);
@@ -70,7 +63,7 @@ test("the composition and its fallbacks are composeEstimate's", () => {
   }
   const ends = Object.fromEntries(worked.scenarios.filter((x: { kind: string }) => x.kind === "ratio-interval").map((x: { end: string; value: number }) => [x.end, x.value]));
   expect(c.interval as Record<string, number>).toEqual(ends);
-  expect(data.compositions).toEqual(s.compositions.map(({ id, use, central, standing }: Record<string, unknown>) => ({ id, use, central, standing })));
+  expect(s.compositions.length).toBe(data.counts.composedInputs);
 });
 
 test("the defeater that moves a grade is shown with the engine's ledgers", () => {
@@ -88,4 +81,19 @@ test("the defeater that moves a grade is shown with the engine's ledgers", () =>
   // Only this aimed defeater changes its claim's tier when resolved.
   expect(s.aimedEffect.filter((d: { tier: string; tierIfResolved: string }) => d.tier !== d.tierIfResolved).map((d: { id: string }) => d.id)).toEqual([data.adc.defeater.id]);
   expect(s.aimedEffect.length).toBe(data.counts.defeatersAimedAtAssumption);
+});
+
+test("kernel figures are KERNEL.md's measured table, labelled with the commit it was measured at", () => {
+  const k = s.kernel;
+  const t = k.measuredAtTip;
+  expect(data.kernel.measuredAt).toBe(k.source.measuredAt);
+  expect(data.kernel.doc).toContain(k.source.docCommit);
+  expect(data.measured).toEqual({
+    doubts: t["Doubts the program raised from result metadata"], high: t["Tier: high"], moderate: t["Tier: moderate"], low: t["Tier: low"],
+    veryLow: t["Tier: very low"], untested: t["Tier: untested"], ledger: t["Ledger entries"], pairs: t["Option pairs across the 77 decision models"],
+    headToHead: t["Pairs with a head-to-head claim"], incomparable: t["Pairs left incomparable"], gates: t["Safety gates (`SAFETY_GATES`)"],
+  });
+  const m = data.measured;
+  expect(m.high + m.moderate + m.low + m.veryLow + m.untested).toBe(t["Claims graded"]);
+  expect(m.headToHead + m.incomparable).toBe(m.pairs);
 });

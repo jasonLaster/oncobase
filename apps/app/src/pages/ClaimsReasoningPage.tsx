@@ -4,7 +4,7 @@ import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
 import { claimsReasoningRouteMetadata } from "../marketing-route-metadata";
 import {
-  adc, assumptionKinds, claimUrl, commit, composition, compositions, contestedUrl, counts, kindsHref, onco, pubmed, transfer, typedUrl, type Tier,
+  adc, claimUrl, commit, composition, contestedUrl, counts, kernel, measured, onco, pubmed, transfer, typedUrl, type Tier,
 } from "./claims-reasoning-data";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
@@ -147,25 +147,31 @@ function Grade() {
   );
 }
 
-function Graph() {
+function Kernel() {
+  const k = kernel;
   return (
-    <Section id="graph" title="Across the graph" lede="The same fields on every translation, so each one can be counted, filtered and challenged.">
-      <div className="cr-pair">
-        <div className="cr-table">
-          <table>
-            <caption><a href={typedUrl} target="_blank" rel="noopener noreferrer">{counts.typedAssumptions} typed assumptions on {counts.typedClaims} claims</a> · <Out href={kindsHref}>Definitions</Out></caption>
-            <thead><tr><th scope="col">Kind</th><th scope="col">Count</th></tr></thead>
-            <tbody>{assumptionKinds.map(([kind, n, meaning]) => <tr key={kind}><td><code>{kind}</code><small>{meaning}</small></td><td>{n}</td></tr>)}</tbody>
-          </table>
-        </div>
-        <div className="cr-table">
-          <table>
-            <caption><Out href={composition.href}>{counts.composedInputs} composed planning inputs</Out></caption>
-            <thead><tr><th scope="col">Input</th><th scope="col">Central</th><th scope="col">Standing</th></tr></thead>
-            <tbody>{compositions.map(c => <tr key={c.id}><td><code>{c.id}</code></td><td>{c.central}%</td><td>{c.standing}</td></tr>)}</tbody>
-          </table>
-        </div>
+    <Section id="kernel" title="The kernel"
+      lede={<>“Kernel” is a role that several modules under <code>src/lib/reasoning/</code> play, not one file. The only file that
+        carries the word is <a className="cr-rec" href={k.projection} target="_blank" rel="noopener noreferrer"><code>projection.ts</code></a>,
+        “the claim projection kernel”: it computes once what any surface shows about a claim, and grades nothing itself.</>}>
+      <div className="cr-table cr-stack">
+        <table>
+          <caption>Figures measured at OnCo <a href={`https://github.com/jasonLaster/OnCo/commit/${k.measuredAt}`} target="_blank" rel="noopener noreferrer"><code>{k.measuredAt.slice(0, 9)}</code></a>,
+            {" "}as <Out href={k.table}>KERNEL.md</Out> records them.</caption>
+          <thead><tr><th scope="col">Module</th><th scope="col">What it decides</th><th scope="col">At {k.measuredAt.slice(0, 9)}</th></tr></thead>
+          <tbody>
+            {k.modules.map(m => (
+              <tr key={m.name}>
+                <td>{m.name}{m.files.map(([f, href]) => <small key={f}><a className="cr-rec" href={href} target="_blank" rel="noopener noreferrer"><code>{f}</code></a></small>)}</td>
+                <td>{m.does}</td>
+                <td>{m.figure}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
+      <p className="ft-caption">It is deterministic: it calls no language model and puts no number on belief. Where no claim compares two options,
+        it leaves them incomparable instead of ranking them: {measured.incomparable.toLocaleString("en-US")} of {measured.pairs.toLocaleString("en-US")} pairs.</p>
     </Section>
   );
 }
@@ -201,7 +207,7 @@ export default function ClaimsReasoningPage() {
           <Translation />
           <Estimate />
           <Grade />
-          <Graph />
+          <Kernel />
           <section className="ft-cta" aria-labelledby="next-title">
             <div className="lp-container">
               <h2 id="next-title">Read the rules behind each field.</h2>

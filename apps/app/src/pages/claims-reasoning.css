@@ -28,14 +28,13 @@
 .cr-table th { font-size: 13px; font-weight: 620; color: var(--lp-muted); white-space: nowrap; }
 .cr-table :is(th, td) { padding: 10px 16px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--lp-line); }
 .cr-table thead th { border-bottom-color: var(--lp-ink); }
+.cr-table td small + small { margin-top: 0; }
 .cr-table td small { display: block; color: var(--lp-muted); font-size: 13px; line-height: 1.45; margin-top: 2px; }
 .cr-table td:last-child, .cr-table th:last-child { padding-right: 0; }
 .cr-table b { font-variant-numeric: tabular-nums; }
 
 .cr-formula { font-size: clamp(24px, 3vw, 30px); font-variant-numeric: tabular-nums; margin: 0 0 8px; }
 .cr-formula b { color: var(--lp-accent); }
-
-.cr-pair { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: start; }
 
 /* One typed assumption: its fields as a vertical list. */
 .cr-assume { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 6px 0 4px; }
@@ -52,9 +51,20 @@
 .cr-facts a:hover { color: var(--lp-ink); }
 .cr-facts b { display: block; font-size: 30px; color: var(--lp-ink); font-variant-numeric: tabular-nums; }
 
+@media (max-width: 600px) {
+  .cr-stack thead { display: none; }
+  .cr-stack :is(tr, td) { display: block; }
+  .cr-stack tr { padding: 12px 0; border-bottom: 1px solid var(--lp-line); }
+  .cr-stack tbody tr:first-child { border-top: 1px solid var(--lp-ink); }
+  .ce-page .cr-stack td { padding: 0; border: 0; }
+  .cr-stack td:first-child { font-weight: 620; }
+  .cr-stack td:first-child small { display: inline; margin-left: 8px; font-weight: 400; }
+  .cr-stack td + td { margin-top: 4px; }
+  .cr-stack td:last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
+}
 @media (max-width: 800px) {
   .cr-rows > li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .cr-pair, .cr-assume { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .cr-assume { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .cr-facts { grid-template-columns: minmax(0, 1fr); }
   .cr-facts li + li { border-left: 0; border-top: 1px solid var(--lp-line); }
   .cr-facts a { padding: 12px 0; }

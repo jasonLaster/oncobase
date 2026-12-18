@@ -987,5 +987,37 @@
     "tropics-02"
    ]
   }
+ },
+ "kernel": {
+  "source": {
+   "doc": "docs/KERNEL.md",
+   "docCommit": "36f4e04d47e05e76a63b8727974ad7c6ec5d7f08",
+   "lines": "L194-L225",
+   "measuredAt": "056486323fbcdb912168b004e0b5ec84ffcca7f9",
+   "note": "Copied from the doc's 'Measured at the tip' table, which was measured on Modal at 056486323 with the documented graph count."
+  },
+  "measuredAtTip": {
+   "Claims graded": 26879,
+   "Tier: high": 296,
+   "Tier: moderate": 4792,
+   "Tier: low": 9058,
+   "Tier: very low": 10775,
+   "Tier: untested": 1958,
+   "Claims whose grading started high": 14110,
+   "Claims lowered at least one tier": 24211,
+   "Ledger entries": 90077,
+   "Claims resting only on a superseded data cut": 0,
+   "Doubts the program raised from result metadata": 20173,
+   "Claims with at least one open doubt": 14950,
+   "Option pairs across the 77 decision models": 4825,
+   "Pairs with a head-to-head claim": 171,
+   "Pairs left incomparable": 4654,
+   "Stale applicability notes": 15,
+   "Typed-assumption audit issues": 0,
+   "Null strata a positive claim leaves uncited": 169,
+   "Safety gates (`SAFETY_GATES`)": 95,
+   "Pairs of facts that make a situation impossible (`SITUATION_EXCLUSIONS`)": 21
+  },
+  "projectionHeader": "THE CLAIM PROJECTION KERNEL: what a reader is shown about one claim or one decision model, computed in one place."
  }
 }

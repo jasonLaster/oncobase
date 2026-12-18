@@ -21,7 +21,12 @@ test("leads with the translation and its typed assumptions", async ({ page }) =>
   await expect(page.locator("#estimate tbody tr")).toHaveCount(7);
   await expect(page.locator("#estimate tbody tr", { hasText: "ratio-holds-after-io" })).toContainText("75.7%");
   await expect(page.locator("#grade tbody tr")).toHaveText([/Open, as recorded\s*−2\s*Very low/, /Resolved \(what-if\)\s*−1\s*Low/]);
-  await expect(page.locator("#graph tbody").first().locator("tr")).toHaveCount(8);
+  const kernel = page.locator("#kernel tbody tr");
+  await expect(kernel.locator("td:first-child")).toHaveText([/^ArgumentGraph/, /^Reasoner/, /^Eligibility/, /^Board and safety gates/]);
+  await expect(kernel.nth(1)).toContainText("296 high · 4,792 moderate · 9,058 low · 10,775 very low · 1,958 untested, over 90,077 ledger entries");
+  await expect(kernel.nth(3)).toContainText("171 of 4,825 option pairs head to head");
+  await expect(page.locator("#kernel")).toContainText("calls no language model and puts no number on belief");
+  await expect(page.locator("#kernel caption")).toContainText("measured at OnCo 056486323");
 });
 
 test("has no hover-only content and no pills", async ({ page }) => {
@@ -49,7 +54,7 @@ test("fits a 393px phone without sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto(path);
   await expect(page.locator("h1")).toBeVisible();
-  for (const id of ["translation", "estimate", "grade", "graph"]) {
+  for (const id of ["translation", "estimate", "grade", "kernel"]) {
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
@@ -73,8 +78,8 @@ test("every link resolves", async ({ page, request }) => {
       expect(response.status(), href).toBe(200);
       continue;
     }
-    // External sources: OnCo files at the pinned commit, Explorer records, PubMed records and the header's repository link.
-    expect(href, href).toMatch(/^https:\/\/(github\.com\/jasonLaster\/OnCo\/(blob|tree)\/49af03d02432be8b8d74f305b08f19ea49f93534(\/|$)|onco\.jlast\.io\/claims\?(claimId=[\w%-]+|transfer=(typed|contested))$|pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/$|github\.com\/jasonLaster\/oncobase$)/);
+    // External sources: OnCo files at the pinned commit, the kernel doc and its measured commit, Explorer records, PubMed records and the header's repository link.
+    expect(href, href).toMatch(/^https:\/\/(github\.com\/jasonLaster\/OnCo\/(blob|tree)\/49af03d02432be8b8d74f305b08f19ea49f93534(\/|$)|github\.com\/jasonLaster\/OnCo\/blob\/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08\/|github\.com\/jasonLaster\/OnCo\/commit\/056486323fbcdb912168b004e0b5ec84ffcca7f9$|onco\.jlast\.io\/claims\?(claimId=[\w%-]+|transfer=(typed|contested))$|pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/$|github\.com\/jasonLaster\/oncobase$)/);
     if (process.env.CHECK_EXTERNAL_LINKS) {
       const response = await request.get(href.split("#")[0], { maxRedirects: 5 });
       expect(response.ok(), `${href} ${response.status()}`).toBe(true);

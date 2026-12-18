@@ -54,28 +54,19 @@ Both premises grade moderate.
 
 Of the 24 defeaters aimed at an assumption, this is the only one whose resolution changes its claim's grade. The capecitabine claim stays very low either way, because its own evidence also grades very low.
 
-## Across the graph
+## The kernel
 
-[105 typed assumptions on 80 claims](https://onco.jlast.io/claims?transfer=typed), by kind, with OnCo's own [definitions](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/lib/reasoning/argument-schema.ts#L246-L256):
+"Kernel" is a role that several modules under `src/lib/reasoning/` play, not one file. The only file that carries the word is [`projection.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/projection.ts#L11), "the claim projection kernel": it computes once what any surface shows about a claim, and grades nothing itself.
 
-| Kind | Count | Definition |
+Figures measured at OnCo [056486323](https://github.com/jasonLaster/OnCo/commit/056486323fbcdb912168b004e0b5ec84ffcca7f9), as [KERNEL.md](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/KERNEL.md#L194-L225) records them:
+
+| Module | What it decides | At 056486323 |
 | --- | --- | --- |
-| `effect-homogeneity` | 50 | the relative effect is the same in the claim's people as in the source's |
-| `baseline-exchangeability` | 18 | the source's absolute risk stands for the claim's people |
-| `endpoint-equivalence` | 10 | one endpoint stands for another |
-| `exposure-equivalence` | 9 | one dose, schedule, drug or assay stands for another |
-| `mechanism` | 6 | a shared mechanism, not a measured effect, carries it |
-| `hazard-shape` | 5 | the source's survival curve has the shape the claim needs (proportional hazards, a plateau) |
-| `clock-shift` | 4 | moving the time origin does not change what is carried |
-| `modifier-independence` | 3 | two modifiers act independently, so their ratios multiply |
+| ArgumentGraph ([`argument.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/argument.ts)) | Compares each claim with its evidence one dimension at a time and raises its own doubts from each result's metadata. | 20,173 doubts raised |
+| Reasoner ([`reasoner.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/reasoner.ts)) | Grades each claim to a GRADE-style tier and writes a ledger entry, with its cause, for every step down. | 296 high · 4,792 moderate · 9,058 low · 10,775 very low · 1,958 untested, over 90,077 ledger entries |
+| Eligibility ([`decision.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/decision.ts)) | Decides whether an option applies to a person. A dimension nobody stated gives undetermined, never ineligible. | applies · ineligible · undetermined |
+| Board and safety gates ([`tumor-board.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/tumor-board.ts), [`patient-safety.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/patient-safety.ts)) | Decide what may be offered: options are ordered only where a claim compares them head to head, and a gate can withhold one from this person. | 171 of 4,825 option pairs head to head · 95 safety gates |
 
-The 4 composed planning inputs:
-
-| Input | Central | Standing |
-| --- | --- | --- |
-| `capecitabine-rcb2-efs-36m-composed` | 85.1% | contested |
-| `her2-tdm1-effect-constant-by-rcb` | 66.5% | conditional |
-| `her2-tdxd-effect-in-ypn0-operable` | 94.3% | contested |
-| `hrpos-input-cdk46-after-olaparib-gbrca` | 87.3% | contested |
+It is deterministic: it calls no language model and puts no number on belief. Where no claim compares two options, it leaves them incomparable instead of ranking them: 4,654 of 4,825 pairs.
 
 See [Transferability assumptions](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/docs/TRANSFERABILITY-ASSUMPTIONS.md) and the [technical walkthrough](https://oncobase.io/claims/how-it-works). These examples use public trial records in OnCo. Discuss treatment decisions with your care team.

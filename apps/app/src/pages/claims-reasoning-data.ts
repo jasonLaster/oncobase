@@ -16,19 +16,6 @@ export const contestedUrl = `${explorer}?transfer=contested`;
 // Counted the way claims-hub-snapshot.json counts them, so the two pages agree.
 export const counts = { claims: 26481, typedAssumptions: 105, typedClaims: 80, defeatersAimedAtAssumption: 24, composedInputs: 4 };
 
-// Typed assumptions by kind, largest first, each with OnCo's own definition (TRANSFER_KINDS in argument-schema.ts).
-export const assumptionKinds = [
-  ["effect-homogeneity", 50, "the relative effect is the same in the claim's people as in the source's"],
-  ["baseline-exchangeability", 18, "the source's absolute risk stands for the claim's people"],
-  ["endpoint-equivalence", 10, "one endpoint stands for another"],
-  ["exposure-equivalence", 9, "one dose, schedule, drug or assay stands for another"],
-  ["mechanism", 6, "a shared mechanism, not a measured effect, carries it"],
-  ["hazard-shape", 5, "the source's survival curve has the shape the claim needs (proportional hazards, a plateau)"],
-  ["clock-shift", 4, "moving the time origin does not change what is carried"],
-  ["modifier-independence", 3, "two modifiers act independently, so their ratios multiply"],
-] as const;
-export const kindsHref = `${onco}/src/lib/reasoning/argument-schema.ts#L246-L256`;
-
 export type Tier = "high" | "moderate" | "low" | "very-low";
 
 // The worked translation: CREATE-X carried to people who had pembrolizumab before surgery.
@@ -85,13 +72,6 @@ export const composition = {
   interval: { lower: 89.7, upper: 78.5 },
 };
 
-export const compositions = [
-  { id: "capecitabine-rcb2-efs-36m-composed", use: "transferability-worked-example", central: 85.1, standing: "contested" },
-  { id: "her2-tdm1-effect-constant-by-rcb", use: "her2-residual-adjuvant-plan", central: 66.5, standing: "conditional" },
-  { id: "her2-tdxd-effect-in-ypn0-operable", use: "her2-residual-adjuvant-plan", central: 94.3, standing: "contested" },
-  { id: "hrpos-input-cdk46-after-olaparib-gbrca", use: "hr-positive-cdk46-model#choice-and-sequencing", central: 87.3, standing: "contested" },
-];
-
 // The one defeater aimed at an assumption whose resolution changes its claim's grade.
 export const adc = {
   claim: "mhrpos-adc-translation",
@@ -108,3 +88,32 @@ export const adc = {
   open: { tier: "very-low" as Tier, steps: 2 },
   resolved: { tier: "low" as Tier, steps: 1 },
 };
+
+// The reasoning kernel, from docs/KERNEL.md at 36f4e04d4. Its figures were measured at 056486323, a later commit
+// than the rest of this page, so the page labels them with that commit.
+const kernelDocCommit = "36f4e04d47e05e76a63b8727974ad7c6ec5d7f08";
+const lib = `https://github.com/jasonLaster/OnCo/blob/${kernelDocCommit}/src/lib/reasoning`;
+// Copied from the doc's "Measured at the tip" table.
+export const measured = {
+  doubts: 20173, high: 296, moderate: 4792, low: 9058, veryLow: 10775, untested: 1958, ledger: 90077,
+  pairs: 4825, headToHead: 171, incomparable: 4654, gates: 95,
+};
+const n = (value: number) => value.toLocaleString("en-US");
+const m = measured;
+export const kernel = {
+  measuredAt: "056486323fbcdb912168b004e0b5ec84ffcca7f9",
+  doc: `https://github.com/jasonLaster/OnCo/blob/${kernelDocCommit}/docs/KERNEL.md`,
+  table: `https://github.com/jasonLaster/OnCo/blob/${kernelDocCommit}/docs/KERNEL.md#L194-L225`,
+  projection: `${lib}/projection.ts#L11`,
+  modules: [
+    { name: "ArgumentGraph", files: [["argument.ts", `${lib}/argument.ts`]], does: "Compares each claim with its evidence one dimension at a time and raises its own doubts from each result’s metadata.",
+      figure: `${n(m.doubts)} doubts raised` },
+    { name: "Reasoner", files: [["reasoner.ts", `${lib}/reasoner.ts`]], does: "Grades each claim to a GRADE-style tier and writes a ledger entry, with its cause, for every step down.",
+      figure: `${n(m.high)} high · ${n(m.moderate)} moderate · ${n(m.low)} low · ${n(m.veryLow)} very low · ${n(m.untested)} untested, over ${n(m.ledger)} ledger entries` },
+    { name: "Eligibility", files: [["decision.ts", `${lib}/decision.ts`]], does: "Decides whether an option applies to a person. A dimension nobody stated gives undetermined, never ineligible.",
+      figure: "applies · ineligible · undetermined" },
+    { name: "Board and safety gates", files: [["tumor-board.ts", `${lib}/tumor-board.ts`], ["patient-safety.ts", `${lib}/patient-safety.ts`]],
+      does: "Decide what may be offered: options are ordered only where a claim compares them head to head, and a gate can withhold one from this person.",
+      figure: `${n(m.headToHead)} of ${n(m.pairs)} option pairs head to head · ${n(m.gates)} safety gates` },
+  ],
+} as const;
