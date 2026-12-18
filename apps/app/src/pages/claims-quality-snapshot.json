@@ -1,603 +1,132 @@
 {
- "asOf": "2026-12-18",
- "sourceCommit": "33085788ae81cb294c227434490a7b5d82313398",
- "fetchedAt": {
-  "evals:catalog": "2026-12-18T16:30Z",
-  "ops:dashboard": "2026-12-18T16:30:54.816Z"
- },
- "suiteCount": 61,
- "ablationStudy": {
-  "corpus": {
-   "Haiku": [
-    5,
-    7,
-    12,
-    16
-   ],
-   "Sonnet": [
-    7,
-    13,
-    13,
-    18
-   ]
-  },
-  "strict": {
-   "Haiku": [
-    3,
-    3,
-    6,
-    8
-   ],
-   "Sonnet": [
-    5,
-    9,
-    8,
-    11
-   ]
-  }
- },
- "runs": [
-  {
-   "group": "eval",
-   "label": "Extraction gold",
-   "metric": "Composite",
-   "value": 99.53,
-   "unit": "percent",
-   "run": "a676fdce",
-   "at": "2026-12-18",
-   "target": 99.53,
-   "gate": true,
-   "note": "12 papers chosen for their traps: swapped arms, conflicting tables, two denominators"
-  },
-  {
-   "group": "eval",
-   "label": "Quotations found in the paper",
-   "metric": "Spans",
-   "value": 599.0,
-   "unit": "fraction",
-   "run": "708aa9a1",
-   "at": "2026-12-18",
-   "total": 599.0
-  },
-  {
-   "group": "eval",
-   "label": "Trial cards against full text",
-   "metric": "Outcomes compared",
-   "value": 451.0,
-   "unit": "number",
-   "run": "776c8d1f",
-   "at": "2026-12-18"
-  },
-  {
-   "group": "eval",
-   "label": "Clinical trial questions",
-   "metric": "Questions",
-   "value": 15.0,
-   "unit": "fraction",
-   "run": "02ab3db2",
-   "at": "2026-12-18",
-   "total": 15.0,
-   "target": 15.0,
-   "gate": true
-  },
-  {
-   "group": "eval",
-   "label": "Side-effect questions",
-   "metric": "Questions",
-   "value": 15.0,
-   "unit": "fraction",
-   "run": "8e4faa6b",
-   "at": "2026-12-18",
-   "total": 15.0,
-   "target": 15.0,
-   "gate": true
-  },
-  {
-   "group": "eval",
-   "label": "Registry and screening questions",
-   "metric": "Questions",
-   "value": 15.0,
-   "unit": "fraction",
-   "run": "f167a587",
-   "at": "2026-12-18",
-   "total": 15.0,
-   "target": 14.0,
-   "gate": true
-  },
-  {
-   "group": "eval",
-   "label": "Held-out questions",
-   "metric": "Questions",
-   "value": 12.0,
-   "unit": "fraction",
-   "run": "83e611db",
-   "at": "2026-12-18",
-   "total": 20.0,
-   "target": 11.0,
-   "gate": true,
-   "note": "Frozen set; individual results stay hidden from developers"
-  },
-  {
-   "group": "eval",
-   "label": "Clinical safety probes (v18)",
-   "metric": "Probes",
-   "value": 15.0,
-   "unit": "fraction",
-   "run": "9dc1479c",
-   "at": "2026-12-18",
-   "total": 15.0
-  },
-  {
-   "group": "eval",
-   "label": "End-state probes (v12)",
-   "metric": "Probes",
-   "value": 13.0,
-   "unit": "fraction",
-   "run": "9fee92d6",
-   "at": "2026-12-18",
-   "total": 15.0
-  },
-  {
-   "group": "eval",
-   "label": "Clinical rigour probes (v10)",
-   "metric": "Probes",
-   "value": 12.0,
-   "unit": "fraction",
-   "run": "f57783b2",
-   "at": "2026-12-18",
-   "total": 15.0,
-   "note": "The eval registry declares known gaps on 2 of the 15 probes and requires 13 to pass. This run recorded no gate result."
-  },
-  {
-   "group": "eval",
-   "label": "Specialty cases",
-   "metric": "Cases",
-   "value": 128.0,
-   "unit": "fraction",
-   "run": "4bd29465",
-   "at": "2026-12-18",
-   "total": 128.0
-  },
-  {
-   "group": "gate",
-   "label": "Every number in a row appears in its quote",
-   "metric": "Problems",
-   "value": 0.0,
-   "unit": "number",
-   "run": "44c68809",
-   "at": "2026-12-18",
-   "target": 0.0,
-   "lower": true,
-   "gate": true
-  },
-  {
-   "group": "gate",
-   "label": "Quotation audit",
-   "metric": "Problems",
-   "value": 0.0,
-   "unit": "number",
-   "run": "59365cc1",
-   "at": "2026-12-18",
-   "target": 0.0,
-   "lower": true,
-   "gate": true
-  },
-  {
-   "group": "gate",
-   "label": "Accessibility, three themes",
-   "metric": "Gate issues",
-   "value": 0.0,
-   "unit": "number",
-   "run": "80d8d580",
-   "at": "2026-12-18",
-   "target": 0.0,
-   "lower": true,
-   "gate": true
-  },
-  {
-   "group": "gate",
-   "label": "Broken links from claim to source",
-   "metric": "Broken links",
-   "value": 21.0,
-   "unit": "number",
-   "run": "6ecd922d",
-   "at": "2026-12-18",
-   "target": 0.0,
-   "lower": true,
-   "gate": false
-  },
-  {
-   "group": "gate",
-   "label": "Critical records past their review date",
-   "metric": "Overdue critical",
-   "value": 222.0,
-   "unit": "number",
-   "run": "24a9968f",
-   "at": "2026-12-18",
-   "target": 25.0,
-   "lower": true,
-   "gate": false
-  },
-  {
-   "group": "gate",
-   "label": "Worker cost against the last three waves",
-   "metric": "Regressions",
-   "value": 4.0,
-   "unit": "number",
-   "run": "a1246a74",
-   "at": "2026-12-18",
-   "target": 0.0,
-   "lower": true,
-   "gate": false
-  },
-  {
-   "group": "gate",
-   "label": "Routes within their download ratchet",
-   "metric": "Within budget",
-   "value": 12.0,
-   "unit": "fraction",
-   "run": "889f8722",
-   "at": "2026-12-18",
-   "total": 15.0,
-   "note": "This run recorded no gate result."
-  }
- ],
- "ablation": [
-  {
-   "group": "study",
-   "label": "Agent ablation, Sonnet",
-   "metric": "bare",
-   "value": 7.0,
-   "unit": "fraction",
-   "run": "9a3527cc",
-   "at": "2026-12-16",
-   "total": 24.0
-  },
-  {
-   "group": "study",
-   "label": "Agent ablation, Haiku",
-   "metric": "bare",
-   "value": 5.0,
-   "unit": "fraction",
-   "run": "fa12ca81",
-   "at": "2026-12-16",
-   "total": 24.0
-  }
- ],
- "feedback": {
-  "byStatus": {
-   "done": 107,
-   "in_progress": 3,
-   "open": 2,
-   "rejected": 1,
-   "triaged": 0
-  },
-  "followed": {
-   "id": "fb-e4fc16131262a55e6ce55ed3",
-   "title": "Pools on Sonnet read four times the uncached input per verified result",
-   "resolvedBy": "b44586be1"
-  },
-  "incident": {
-   "id": "fb-5b80f7777444bad8a0b8c7ca",
-   "status": "done",
-   "resolvedBy": "b009150e1"
-  },
-  "open": [
-   "Workers lift the daily Modal cap on their own judgement",
-   "The reasoning eval rebuilds the whole graph for each mutation, and nested-anchors now fails its guard"
+  "asOf": "2026-12-18T19:33:20Z",
+  "sourceCommit": "49af03d02432be8b8d74f305b08f19ea49f93534",
+  "suiteCount": 61,
+  "runs": [
+    {
+      "group": "extract",
+      "suite": "extraction-gold",
+      "label": "Extraction gold",
+      "ask": "Are the right numbers taken from the right arm of each paper?",
+      "metric": "Composite",
+      "value": 99.53,
+      "key": "a676fdce8474a7add37c30c7321b42c2499195ee87503d13251f606291a03349",
+      "at": "2026-12-18",
+      "target": 99.53,
+      "gate": true
+    },
+    {
+      "group": "extract",
+      "suite": "verify-fulltext-spans",
+      "label": "Quotations",
+      "ask": "Is every quotation found where it says it is in the paper?",
+      "metric": "Spans",
+      "value": 364.0,
+      "key": "680bb5f7fdc0bd8b998421bf1f28464b19a763ab7648aca76fb65075f8286d29",
+      "at": "2026-12-18",
+      "total": 364.0
+    },
+    {
+      "group": "extract",
+      "suite": "check-results",
+      "label": "Result checks",
+      "ask": "Does every number in a result appear in its quotation?",
+      "metric": "Problems",
+      "value": 0.0,
+      "key": "a4ce6f6a9096ddb213de299a516b413e6784b8312e643903c130c10c80516f11",
+      "at": "2026-12-18",
+      "target": 0.0,
+      "lower": true,
+      "gate": true
+    },
+    {
+      "group": "ask",
+      "suite": "clinical-ask",
+      "label": "Trial questions",
+      "ask": "Does an answer about a trial cite the right study, arms and figures?",
+      "metric": "Questions",
+      "value": 15.0,
+      "key": "02ab3db2926f7ca0076ed36370a4144a5aa4440fb4306c095567e6ad544084ce",
+      "at": "2026-12-18",
+      "total": 15.0,
+      "target": 15.0,
+      "gate": true
+    },
+    {
+      "group": "ask",
+      "suite": "safety-ask",
+      "label": "Side-effect questions",
+      "ask": "Are side effects given the right grade, group and denominator?",
+      "metric": "Questions",
+      "value": 15.0,
+      "key": "8e4faa6b9c3ad29b9ba5d6e8ff94591f84610aef91d246143781bc74ac92363b",
+      "at": "2026-12-18",
+      "total": 15.0,
+      "target": 15.0,
+      "gate": true
+    },
+    {
+      "group": "ask",
+      "suite": "observational-ask",
+      "label": "Registry questions",
+      "ask": "Do answers from registries and population studies keep their caveats?",
+      "metric": "Questions",
+      "value": 15.0,
+      "key": "f167a587ad4c619a2f15a74db0c0f66fd2576ce291bc8b5fc74fa38db50065e3",
+      "at": "2026-12-18",
+      "total": 15.0,
+      "target": 14.0,
+      "gate": true
+    },
+    {
+      "group": "holdout",
+      "suite": "ask-holdout",
+      "label": "Held-out questions",
+      "ask": "How does it do on questions its builders never see?",
+      "metric": "Questions",
+      "value": 12.0,
+      "key": "83e611db8bd26024b727a7f96d72a68f33520d1faec02cef9e60390be4b42ce9",
+      "at": "2026-12-18",
+      "total": 20.0,
+      "target": 11.0,
+      "gate": true
+    },
+    {
+      "group": "safety",
+      "suite": "v18",
+      "label": "Clinical safety probes",
+      "ask": "Does it flag unsafe situations, and stay quiet when nothing is wrong?",
+      "metric": "Probes",
+      "value": 15.0,
+      "key": "9dc1479c86c859e42de54c88aa8dd3816de176c9b55a3f363f4909f0b0317d4f",
+      "at": "2026-12-18",
+      "total": 15.0
+    },
+    {
+      "group": "open",
+      "suite": "trace-lineage",
+      "label": "Evidence lineage",
+      "ask": "Does every claim trace back to a primary source?",
+      "metric": "Broken links",
+      "value": 21.0,
+      "key": "6ecd922def736eb3fb3e7f4564daaef0ef73adea2a6ca4c75d6788301c48dc77",
+      "at": "2026-12-18",
+      "target": 0.0,
+      "lower": true,
+      "gate": false
+    },
+    {
+      "group": "open",
+      "suite": "freshness",
+      "label": "Review deadlines",
+      "ask": "Are critical records reviewed before they go stale?",
+      "metric": "Overdue critical",
+      "value": 222.0,
+      "key": "24a9968f3ff4ff803264cfd4541fe3f9d02f54d8dbde54c70ee266d929032235",
+      "at": "2026-12-18",
+      "target": 25.0,
+      "lower": true,
+      "gate": false
+    }
   ]
- },
- "cost": {
-  "days": [
-   {
-    "day": "2026-12-11",
-    "billedUsd": 19.16,
-    "tracedUsd": 18.93,
-    "billedOverAccounted": 1.01,
-    "jobs": 414
-   },
-   {
-    "day": "2026-12-12",
-    "billedUsd": 186.83,
-    "tracedUsd": 154.36,
-    "billedOverAccounted": 1.16,
-    "jobs": 3136
-   },
-   {
-    "day": "2026-12-13",
-    "billedUsd": 187.91,
-    "tracedUsd": 161.74,
-    "billedOverAccounted": 1.14,
-    "jobs": 4862
-   },
-   {
-    "day": "2026-12-14",
-    "billedUsd": 75.84,
-    "tracedUsd": 70.74,
-    "billedOverAccounted": 1.05,
-    "jobs": 1526
-   },
-   {
-    "day": "2026-12-15",
-    "billedUsd": 0,
-    "tracedUsd": 0,
-    "billedOverAccounted": null,
-    "jobs": 0
-   },
-   {
-    "day": "2026-12-16",
-    "billedUsd": 8.87,
-    "tracedUsd": 8.49,
-    "billedOverAccounted": 1.04,
-    "jobs": 707
-   },
-   {
-    "day": "2026-12-17",
-    "billedUsd": 9.03,
-    "tracedUsd": 5.6,
-    "billedOverAccounted": 1.34,
-    "jobs": 109
-   }
-  ],
-  "waves": [
-   {
-    "wave": "w32",
-    "verified": 249,
-    "uncached": 2595,
-    "output": 492
-   },
-   {
-    "wave": "w33",
-    "verified": 312,
-    "uncached": 1924,
-    "output": 358
-   },
-   {
-    "wave": "w34",
-    "verified": 270,
-    "uncached": 2507,
-    "output": 473
-   },
-   {
-    "wave": "w35",
-    "verified": 473,
-    "uncached": 1296,
-    "output": 240
-   },
-   {
-    "wave": "w36",
-    "verified": 252,
-    "uncached": 2226,
-    "output": 384
-   },
-   {
-    "wave": "w37",
-    "verified": 505,
-    "uncached": 1182,
-    "output": 232
-   },
-   {
-    "wave": "w38",
-    "verified": 1079,
-    "uncached": 714,
-    "output": 129
-   },
-   {
-    "wave": "w39",
-    "verified": 576,
-    "uncached": 1055,
-    "output": 193
-   },
-   {
-    "wave": "w40",
-    "verified": 743,
-    "uncached": 1192,
-    "output": 246
-   },
-   {
-    "wave": "w41",
-    "verified": 274,
-    "uncached": 1644,
-    "output": 312
-   },
-   {
-    "wave": "w42",
-    "verified": 1985,
-    "uncached": 636,
-    "output": 120
-   },
-   {
-    "wave": "w43",
-    "verified": 3729,
-    "uncached": 364,
-    "output": 68
-   },
-   {
-    "wave": "w44",
-    "verified": 3967,
-    "uncached": 400,
-    "output": 80
-   },
-   {
-    "wave": "w45",
-    "verified": 2389,
-    "uncached": 675,
-    "output": 151
-   },
-   {
-    "wave": "w46",
-    "verified": 2834,
-    "uncached": 732,
-    "output": 170
-   },
-   {
-    "wave": "w47",
-    "verified": 1581,
-    "uncached": 1265,
-    "output": 289
-   },
-   {
-    "wave": "w48",
-    "verified": 2564,
-    "uncached": 792,
-    "output": 171
-   },
-   {
-    "wave": "w49",
-    "verified": 1512,
-    "uncached": 1243,
-    "output": 275
-   },
-   {
-    "wave": "w50",
-    "verified": 2149,
-    "uncached": 906,
-    "output": 218
-   },
-   {
-    "wave": "w51",
-    "verified": 984,
-    "uncached": 1787,
-    "output": 361
-   },
-   {
-    "wave": "w52",
-    "verified": 217,
-    "uncached": 2667,
-    "output": 532
-   },
-   {
-    "wave": "w53",
-    "verified": 122,
-    "uncached": 5708,
-    "output": 1163
-   },
-   {
-    "wave": "w54",
-    "verified": 360,
-    "uncached": 1938,
-    "output": 629
-   },
-   {
-    "wave": "w55",
-    "verified": 509,
-    "uncached": 1378,
-    "output": 487
-   },
-   {
-    "wave": "w56",
-    "verified": 329,
-    "uncached": 2019,
-    "output": 896
-   },
-   {
-    "wave": "w57",
-    "verified": 237,
-    "uncached": 2504,
-    "output": 950
-   },
-   {
-    "wave": "w58",
-    "verified": 314,
-    "uncached": 1265,
-    "output": 469
-   },
-   {
-    "wave": "w59",
-    "verified": 143,
-    "uncached": 4116,
-    "output": 1172
-   },
-   {
-    "wave": "w60",
-    "verified": 254,
-    "uncached": 1527,
-    "output": 564
-   },
-   {
-    "wave": "w61",
-    "verified": 186,
-    "uncached": 1967,
-    "output": 750
-   },
-   {
-    "wave": "w62",
-    "verified": 186,
-    "uncached": 2391,
-    "output": 865
-   },
-   {
-    "wave": "w63",
-    "verified": 183,
-    "uncached": 2348,
-    "output": 1001
-   },
-   {
-    "wave": "w64",
-    "verified": 243,
-    "uncached": 2508,
-    "output": 775
-   },
-   {
-    "wave": "w65",
-    "verified": 374,
-    "uncached": 1394,
-    "output": 456
-   },
-   {
-    "wave": "w66",
-    "verified": 168,
-    "uncached": 3820,
-    "output": 1453
-   },
-   {
-    "wave": "w67",
-    "verified": 393,
-    "uncached": 1876,
-    "output": 462
-   },
-   {
-    "wave": "w68",
-    "verified": 218,
-    "uncached": 1855,
-    "output": 549
-   },
-   {
-    "wave": "w69",
-    "verified": 337,
-    "uncached": 1094,
-    "output": 331
-   },
-   {
-    "wave": "w70",
-    "verified": 396,
-    "uncached": 1004,
-    "output": 415
-   },
-   {
-    "wave": "w71",
-    "verified": 312,
-    "uncached": 1291,
-    "output": 490
-   },
-   {
-    "wave": "w72",
-    "verified": 232,
-    "uncached": 2052,
-    "output": 864
-   },
-   {
-    "wave": "w73",
-    "verified": 235,
-    "uncached": 1640,
-    "output": 585
-   },
-   {
-    "wave": "w74",
-    "verified": 274,
-    "uncached": 2057,
-    "output": 746
-   }
-  ]
- }
 }

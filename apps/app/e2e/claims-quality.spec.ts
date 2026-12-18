@@ -18,91 +18,62 @@ async function axeIssues(page: Page) {
   });
 }
 
-test("the quality page shows each catch before and after, with its commit", async ({ page }) => {
+test("the evals page leads with why, then each run linked to the Explorer", async ({ page }) => {
   await page.goto(path);
-  await expect(page).toHaveTitle(/How OnCo checks its claims/);
-  await expect(page.locator("h1")).toHaveText("How we know it’s right.");
-  const cards = page.locator(".cq-catch");
-  await expect(cards).toHaveCount(4);
-  const imid = cards.filter({ hasText: "skin cream" });
-  await expect(imid.locator("blockquote")).toContainText("Blood clot (lenalidomide");
-  await imid.getByRole("button", { name: "After" }).click();
-  await expect(imid.locator("figcaption")).toContainText("|\\\\bimids?\\\\b|");
+  await expect(page).toHaveTitle(/^Evals: how OnCo checks its claims/);
+  await expect(page.locator("h1")).toHaveText("Checked before you read it.");
+  await expect(page.locator(".ce-sections a[aria-current=page]")).toHaveText("Evals");
+  await expect(page.locator(".ft-hero-lede").first()).toContainText("only helps if the evidence is right");
+  const table = page.locator("#results table");
+  await expect(table.locator("tbody tr:not(.cq-group)")).toHaveCount(10);
+  const gold = table.getByRole("row", { name: /Extraction gold/ });
+  await expect(gold).toContainText("99.53%");
+  await expect(gold.getByRole("link")).toHaveAttribute("href", /^https:\/\/onco\.jlast\.io\/evals\/extraction-gold\?run=a676fdce[0-9a-f]{56}$/);
+  await expect(table.getByRole("row", { name: /Held-out questions/ })).toContainText("12 of 20");
+  for (const name of [/Evidence lineage/, /Review deadlines/]) await expect(table.getByRole("row", { name })).toContainText("not met");
+  await expect(table.locator("em")).toHaveCount(2);
+});
+
+test("three catches show the record before and after, with the fixing commit", async ({ page }) => {
+  await page.goto(path);
+  const items = page.locator(".cq-catches > li");
+  await expect(items).toHaveCount(3);
+  const imid = items.filter({ hasText: "skin cream" });
+  await expect(imid.locator(".cq-diff dd").first()).toHaveText("cereblon|imid|immunomodulatory|proteasome");
+  await expect(imid.locator(".cq-diff dd").last()).toHaveText("cereblon|\\bimids?\\b|immunomodulatory|proteasome");
   await expect(imid.getByRole("link", { name: /ee1a75d97/ })).toHaveAttribute("href", /\/commit\/ee1a75d97$/);
-  const panel = cards.filter({ hasText: "wrong group of patients" });
-  await panel.getByRole("button", { name: "After" }).click();
-  await expect(panel.locator("blockquote")).toContainText("28 people with a sample in that window");
+  await expect(items.filter({ hasText: "wrong patients" }).locator("[data-after]")).toContainText("28 people with a sample in that window");
 });
 
-test("eval and gate rows come from the archive, and failing gates say so", async ({ page }) => {
+test("the technical notes open from the keyboard", async ({ page }) => {
   await page.goto(path);
-  const evals = page.locator("#evals table");
-  await expect(evals.getByRole("row", { name: /Extraction gold/ })).toContainText("a676fdce");
-  await expect(evals.getByRole("row", { name: /Held-out questions/ })).toContainText("12 of 20");
-  const gates = page.locator("#gates table");
-  await expect(gates.getByRole("row", { name: /overdue|review date/i })).toContainText("Failing");
-  await expect(gates.getByRole("row", { name: /Broken links/ })).toContainText("21");
-  await expect(page.locator("#gates .ft-caption").first()).toContainText("3 of these gates are failing today");
-  const sonnet = page.locator(".cq-ablation figure").filter({ hasText: "Sonnet" });
-  await expect(sonnet.locator("li b")).toHaveText(["7", "13", "13", "18"]);
-  await page.getByLabel("Each task’s own list").check();
-  await expect(sonnet.locator("li b")).toHaveText(["5", "9", "8", "11"]);
-});
-
-test("the classifier, the charts and the notes work from the keyboard", async ({ page }) => {
-  await page.goto(path);
-  const input = page.getByLabel("A changed file in OnCo");
-  const verdict = page.locator(".cq-classify output");
-  await expect(verdict).toContainText("Ships on its own");
-  await input.fill("src/data/reasoning/her2-residual/decision.ts");
-  await expect(verdict).toContainText("Waits for the owner");
-  await input.fill("docs/TONE.md");
-  await expect(verdict).toContainText("Never gates a deploy");
-
-  const days = page.getByRole("group", { name: /Days, select one/ });
-  await days.getByRole("button").first().focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#cost .cq-readout").first()).toContainText("billed $19.16");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Space");
-  await expect(page.locator("#cost .cq-readout").first()).toContainText("billed $186.83");
-
-  const wave = page.getByRole("slider", { name: "Wave" });
-  await wave.focus();
-  await page.keyboard.press("Home");
-  await expect(page.locator("#cost .cq-readout").last()).toContainText("Wave 32");
-  await page.keyboard.press("End");
-  await expect(page.locator("#cost .cq-readout").last()).toContainText("Wave 74");
-
   const note = page.getByRole("button", { name: "More about Technical detail" }).first();
   await note.focus();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Shift+Tab");
-  await expect(page.locator(".cq-catch [role=tooltip]").first()).toBeVisible();
-  await expect(page.locator(".cq-catch [role=tooltip]").first()).toContainText("check-link-dois.ts");
+  const tip = page.locator(".cq-catches [role=tooltip]").first();
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText("pyrimidine");
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
 });
 
-test("on a 393px phone nothing scrolls sideways and the charts fit", async ({ page }) => {
+test("on a 393px phone nothing scrolls sideways and rows become cards", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto(path);
   await expect(page.locator("h1")).toBeVisible();
-  for (const id of ["catches", "evals", "gates", "loop", "cost"]) {
+  for (const id of ["results", "catches"]) {
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
-  for (const chart of await page.locator(".cq-chart").all()) {
-    const box = await chart.boundingBox();
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(393);
-  }
-  const bars = await page.locator(".cq-bars button").evaluateAll(els => els.map(el => el.getBoundingClientRect().width));
-  expect(bars).toHaveLength(7);
-  for (const width of bars) expect(width).toBeGreaterThan(24);
+  await expect(page.locator("#results thead")).toBeHidden();
+  const box = await page.locator("#results table").boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(393);
 });
 
-test("every link resolves: pages and anchors here, sources pinned to one OnCo commit", async ({ page, request }) => {
+test("every link resolves: pages and anchors here, runs in the Explorer, sources pinned to one OnCo commit", async ({ page, request }) => {
   await page.goto(path);
-  await expect(page.locator(".cq-chart")).toHaveCount(2);
+  await expect(page.locator(".cq-catches > li")).toHaveCount(3);
   const hrefs = await page.locator("a[href]").evaluateAll(els => els.map(el => (el as HTMLAnchorElement).href));
   const origin = new URL(page.url()).origin;
   const internal = [...new Set(hrefs.filter(h => h.startsWith(origin)))];
@@ -117,19 +88,16 @@ test("every link resolves: pages and anchors here, sources pinned to one OnCo co
   }
   const external = [...new Set(hrefs.filter(h => !h.startsWith(origin)))];
   for (const href of external) {
-    expect(href, href).toMatch(/^https:\/\/(github\.com\/jasonLaster\/(OnCo\/(blob\/33085788ae81cb294c227434490a7b5d82313398\/|commit\/[0-9a-f]{9}$))|pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC\d+\/$|github\.com\/[^/]+\/[^/]+\/?$)/);
+    expect(href, href).toMatch(/^https:\/\/(github\.com\/jasonLaster\/(OnCo\/(blob\/49af03d02432be8b8d74f305b08f19ea49f93534\/|commit\/[0-9a-f]{9}$))|onco\.jlast\.io\/evals(\/[a-z0-9-]+\?run=[0-9a-f]{64})?$|pmc\.ncbi\.nlm\.nih\.gov\/articles\/PMC\d+\/$|github\.com\/[^/]+\/[^/]+\/?$)/);
   }
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`the quality page passes accessibility checks in ${theme} mode`, async ({ page }) => {
+  test(`the evals page passes accessibility checks in ${theme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
     expect(await axeIssues(page)).toEqual([]);
-    for (const button of await page.getByRole("button", { name: "After" }).all()) await button.click();
-    await page.getByLabel("Each task’s own list").check();
-    await page.getByLabel("A changed file in OnCo").fill("src/lib/i18n/ui.ts");
     await page.getByRole("button", { name: "More about Technical detail" }).first().focus();
     expect(await axeIssues(page)).toEqual([]);
   });
