@@ -2,40 +2,43 @@
  "asOf": "2026-12-18",
  "source": {
   "repo": "jasonLaster/OnCo",
-  "commit": "33085788ae81cb294c227434490a7b5d82313398",
+  "commit": "49af03d02432be8b8d74f305b08f19ea49f93534",
   "script": "apps/app/scripts/claims-reasoning-snapshot.onco.mjs"
  },
  "counts": {
-  "claims": 25899,
-  "results": 58424,
-  "defeaters": 25183,
+  "registryClaims": 26481,
+  "registryTypedAssumptions": 105,
+  "registryTypedClaims": 80,
+  "claims": 26481,
+  "results": 59357,
+  "defeaters": 25823,
   "inputs": 920,
   "decisionModels": 77,
   "kinds": {
    "absence": 163,
-   "effect": 4510,
-   "rate": 7427,
-   "safety": 9754,
-   "translation": 102,
-   "prognosis": 2190,
+   "effect": 4733,
+   "rate": 7542,
+   "safety": 10016,
+   "translation": 82,
+   "prognosis": 2192,
    "practice": 1753
   },
-  "typedAssumptions": 81,
-  "typedClaims": 57,
+  "typedAssumptions": 105,
+  "typedClaims": 80,
   "assumptionKinds": {
-   "effect-homogeneity": 47,
-   "endpoint-equivalence": 4,
-   "mechanism": 5,
-   "baseline-exchangeability": 7,
+   "effect-homogeneity": 50,
+   "endpoint-equivalence": 10,
+   "mechanism": 6,
+   "exposure-equivalence": 9,
+   "baseline-exchangeability": 18,
    "clock-shift": 4,
    "hazard-shape": 5,
-   "modifier-independence": 3,
-   "exposure-equivalence": 6
+   "modifier-independence": 3
   },
-  "untypedTranslations": 45,
-  "defeatersAimedAtAssumption": 8,
+  "untypedTranslations": 2,
+  "defeatersAimedAtAssumption": 24,
   "assumptionAuditFindings": 0,
-  "supersededResults": 436,
+  "supersededResults": 446,
   "composedInputs": 4
  },
  "transfer": {
@@ -253,6 +256,22 @@
    "tierIfResolved": "very-low"
   },
   {
+   "id": "melanoma-irae-transport",
+   "claim": "chronic-irae-melanoma",
+   "assumption": "melanoma-rate-stands-for-tnbc",
+   "status": "residual",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "wave11i-goodman-chronic-irae-melanoma-extended-limitation",
+   "claim": "wave11i-goodman-chronic-irae-melanoma-extended",
+   "assumption": "melanoma-persistence-stands-for-tnbc",
+   "status": "residual",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
    "id": "mhrpos-co-mutation-ranking",
    "claim": "mhrpos-dual-translation",
    "assumption": "effect-independent-of-other-mutation",
@@ -267,6 +286,62 @@
    "status": "open",
    "tier": "very-low",
    "tierIfResolved": "low"
+  },
+  {
+   "id": "axrt-limit-cells",
+   "claim": "axrt-b51-application",
+   "assumption": "average-effect-holds-across-operation-and-subtype",
+   "status": "residual",
+   "tier": "low",
+   "tierIfResolved": "low"
+  },
+  {
+   "id": "axrt-limit-subtype-transfer",
+   "claim": "axrt-b51-application",
+   "assumption": "average-effect-holds-across-operation-and-subtype",
+   "status": "residual",
+   "tier": "low",
+   "tierIfResolved": "low"
+  },
+  {
+   "id": "bcc-failure-is-not-retreatment",
+   "claim": "bcc-retreatment",
+   "assumption": "clinical-failure-stands-for-further-treatment",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "bcc-schedule-omission",
+   "claim": "bcc-cream-schedule",
+   "assumption": "sins-course-applies-to-superficial-creams",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "bcc-ranking-uncertain",
+   "claim": "bcc-dutch-ranking",
+   "assumption": "ordered-estimates-read-as-ranking",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "mprost-triplet-control",
+   "claim": "mprost-triplet-bridge",
+   "assumption": "docetaxel-still-helps-on-modern-hormone-therapy",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "mprost-card-early-progression",
+   "claim": "mprost-cross-resistance",
+   "assumption": "switch-shortfall-generalises-across-the-class",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
   },
   {
    "id": "igbc-nerve-vessel",
@@ -288,6 +363,62 @@
    "id": "dlbcl-bispecific-cross-trial-caveat",
    "claim": "dlbcl-bispecific-versus-car-t-indirect",
    "assumption": "second-line-car-t-as-context",
+   "status": "residual",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "mm-bcma-ranking",
+   "claim": "mm-bcma-choice",
+   "assumption": "separate-studies-read-side-by-side",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "hcc-no-ranking",
+   "claim": "hcc-indirect-choice",
+   "assumption": "separate-trials-read-side-by-side",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "mst-no-distance-guarantee",
+   "claim": "mst-close",
+   "assumption": "selection-comparable-to-matched-cohort",
+   "status": "residual",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "brt-pembrolizumab-timing-retrospective-series",
+   "claim": "brt-pembrolizumab-timing",
+   "assumption": "radiotherapy-alone-stands-in-for-sequential",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "brt-capecitabine-timing-no-io-cohort",
+   "claim": "brt-capecitabine-timing",
+   "assumption": "cohort-toxicity-carries-after-immunotherapy",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "brt-olaparib-timing-subadjuvant-dose",
+   "claim": "brt-olaparib-timing",
+   "assumption": "subadjuvant-dose-toxicity-carries-to-standard-dose",
+   "status": "open",
+   "tier": "very-low",
+   "tierIfResolved": "very-low"
+  },
+  {
+   "id": "sclc-first-line-indirect",
+   "claim": "sclc-indirect-first-line",
+   "assumption": "separate-trials-read-side-by-side",
    "status": "residual",
    "tier": "very-low",
    "tierIfResolved": "very-low"
@@ -417,11 +548,13 @@
    "groups": [
     {
      "group": "Pembrolizumab plus chemotherapy",
-     "percent": 75.7
+     "percent": 75.7,
+     "n": 145
     },
     {
      "group": "Placebo plus chemotherapy",
-     "percent": 55.9
+     "percent": 55.9,
+     "n": 79
     }
    ],
    "endpoint": "Event-free survival",
@@ -854,56 +987,5 @@
     "tropics-02"
    ]
   }
- },
- "pending": {
-  "note": "Not on fork/main or GitHub as of 2026-12-18. Commits 8121c677a and 3a992d9e7 exist only on the local main branch of the OnCo checkout (merge 18d501010). Shown on the page as a pending change, without source links.",
-  "commits": {
-   "typeAssumptions": "8121c677a282ab0788e729e19004a964a2eb73d9",
-   "rekind": "3a992d9e73a6fef71d698aeb4ac56fe62303202c",
-   "merge": "18d501010"
-  },
-  "command": "In a detached worktree of 18d501010: argumentGraph(); legacyTranslationClaims(g); allAssumptions(g).length; defeaters with target.assumption (inline tsx script)",
-  "counts": {
-   "claims": 25763,
-   "translation": 82,
-   "effect": 4508,
-   "typedAssumptions": 100,
-   "untypedTranslations": 2,
-   "untyped": [
-    "bone-sarcoma-map-choice",
-    "gbpolyp-scope"
-   ],
-   "defeatersAimedAtAssumption": 24
-  },
-  "fromCommitMessages": {
-   "typedIn8121c677a": 23,
-   "aimedIn8121c677a": 16,
-   "rekindedIn3a992d9e7": 20,
-   "newDoubtsFromRekind": 17,
-   "claimsWithNewDoubts": 7
-  }
- },
- "provenance": {
-  "counts": "apps/app/scripts/claims-reasoning-snapshot.onco.mjs, run with npx tsx in a detached OnCo worktree at source.commit",
-  "impact": "npx tsx scripts/reasoning/report.ts --impact <result-id> (unmodified OnCo command), embedded verbatim under impact",
-  "backtest": "docs/proposals/indirect-backtest.md at source.commit, written by scripts/reasoning/indirect-backtest.ts --write",
-  "papers": "Each PMID resolved through Europe PMC on 2026-12-18: 28564564 (CREATE-X), 38369015 (KEYNOTE-522 by RCB), 34081848, 36228963, 42636977 (OlympiA cuts), 37633306 (TROPiCS-02), 40440568 (Mai et al.)"
- },
- "backtest": {
-  "source": "docs/proposals/indirect-backtest.md",
-  "hazardRatiosWithInterval": 3470,
-  "standardErrorRebuilt": 3324,
-  "refused": 146,
-  "refusedNoLevel": 5,
-  "refusedLogAsymmetry": 136,
-  "refusedInvalid": 5,
-  "withinTrialTriangles": 4,
-  "directInsideIndirect": 4,
-  "seRatioMin": 1.19,
-  "seRatioMax": 1.37,
-  "seRatioMedian": 1.27,
-  "acrossTrialTriangles": 0,
-  "candidatePairs": 6,
-  "candidatePairsContainingOne": 6
  }
 }

@@ -6,51 +6,33 @@ useMarketingSite();
 
 const path = "/claims/reasoning";
 
-test("step through the argument and open each section", async ({ page }) => {
+test("leads with the translation and its typed assumptions", async ({ page }) => {
   await page.goto(path);
-  await expect(page).toHaveTitle("Reasoning on imperfect evidence | Oncobase");
-  await expect(page.locator("h1")).toContainText("evidence is imperfect");
-  const steps = page.getByRole("group", { name: "Step through the argument" }).getByRole("button");
-  await expect(steps).toHaveText(["1 Claims", "2 Assumptions", "3 Certainty", "4 Estimates", "5 Impact"]);
-  await steps.nth(1).click();
-  await expect(steps.nth(1)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#graph-notes")).toContainText("typed assumption");
-  await expect(page.locator('.cr-node[data-on="true"]')).toHaveCount(3);
-  await page.locator(".cr-node", { hasText: "capecitabine-after-io-extrapolation-untested" }).click();
-  await expect(page.locator("#graph-notes")).toContainText("Aimed at the assumption itself");
-  await page.getByRole("link", { name: "Read step 2" }).click();
-  await expect(page.locator("#transfer-title")).toBeInViewport();
+  await expect(page).toHaveTitle("Translating trials to your situation | Oncobase");
+  await expect(page.locator("h1")).toHaveText("Translating trials to your situation.");
+  await expect(page.locator(".cr-facts a")).toHaveText([/^105\s*typed assumptions on 80 claims$/, /^24\s*defeaters aimed at an assumption$/, /^4\s*planning figures built across trials$/]);
+  await expect(page.locator(".cr-facts a").first()).toHaveAttribute("href", "https://onco.jlast.io/claims?transfer=typed");
+  await expect(page.locator(".cr-facts a").nth(1)).toHaveAttribute("href", "https://onco.jlast.io/claims?transfer=contested");
+  await expect(page.locator("#translation .cr-rows h3")).toHaveText(["Who was studied", "The question", "What it assumes", "The doubt on record", "What it reaches"]);
+  await expect(page.locator('dd[data-status="contested"]')).toHaveCount(1);
+  await expect(page.getByLabel("Assumption ratio-holds-after-io")).toContainText("neoadjuvantImmunotherapy");
+  await expect(page.getByRole("link", { name: "capecitabine-effect-carries-over-after-io" }))
+    .toHaveAttribute("href", "https://onco.jlast.io/claims?claimId=capecitabine-effect-carries-over-after-io");
+  await expect(page.locator("#estimate tbody tr")).toHaveCount(7);
+  await expect(page.locator("#estimate tbody tr", { hasText: "ratio-holds-after-io" })).toContainText("75.7%");
+  await expect(page.locator("#grade tbody tr")).toHaveText([/Open, as recorded\s*−2\s*Very low/, /Resolved \(what-if\)\s*−1\s*Low/]);
+  await expect(page.locator("#graph tbody").first().locator("tr")).toHaveCount(8);
 });
 
-test("resolving the aimed defeater lifts the grade, and each composed case moves the figure", async ({ page }) => {
-  await page.goto(path + "#transfer");
-  const verdict = page.locator("#transfer .ce-verdict");
-  await expect(verdict).toContainText("Very low certainty");
-  await page.getByLabel("Resolved (hypothetical)").check();
-  await expect(verdict).toContainText("Low certainty");
-  await expect(verdict).toContainText("indirectness −1");
-  await page.getByLabel("Open, as recorded").check();
-  await expect(verdict).toContainText("indirectness −2");
-
-  const cases = page.locator(".cr-cases label");
-  await expect(cases).toHaveCount(8);
-  await cases.filter({ hasText: "ratio-holds-after-io" }).locator("input").check();
-  await expect(page.locator(".cr-scale b")).toHaveCount(1);
-  await cases.filter({ hasText: "ratio-reads-as-efs" }).locator("input").check();
-  await expect(page.locator(".cr-scale u")).toHaveCount(1);
-  await expect(page.locator(".cr-scale b")).toHaveCount(0);
-  await expect(page.locator(".cr-table tbody tr")).toHaveCount(4);
-  await expect(page.locator(".cr-proposal")).toContainText("Proposal.");
-});
-
-test("the impact picker shows each pinned report", async ({ page }) => {
-  await page.goto(path + "#impact");
-  const picker = page.locator("#impact select");
-  await expect(page.locator(".ce-terminal code")).toHaveText("npx tsx scripts/reasoning/report.ts --impact create-x-dfs-hr-tnbc");
-  await expect(page.locator("#impact dd").nth(3).locator("code")).toHaveText(["tnbc-card-capecitabine-dfs", "capecitabine-rcb2-efs-36m-composed"]);
-  await picker.selectOption("mhrpos-tropics-os");
-  await expect(page.locator(".ce-terminal code")).toContainText("--impact mhrpos-tropics-os");
-  await expect(page.locator("#impact dd").nth(2)).toHaveText("None linked");
+test("has no hover-only content and no pills", async ({ page }) => {
+  await page.goto(path);
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.locator("[popover], [role=tooltip]")).toHaveCount(0);
+  const round = await page.locator("main *").evaluateAll(els => els.filter(el => {
+    const r = parseFloat(getComputedStyle(el).borderTopLeftRadius);
+    return r >= 16 && r >= el.getBoundingClientRect().height / 2 && el.getBoundingClientRect().width > el.getBoundingClientRect().height;
+  }).map(el => el.className));
+  expect(round).toEqual([]);
 });
 
 test("works with the keyboard alone", async ({ page }) => {
@@ -58,48 +40,28 @@ test("works with the keyboard alone", async ({ page }) => {
   await expect(page.locator("h1")).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
-  const step = page.getByRole("button", { name: "3 Certainty" });
-  await step.focus();
   await page.keyboard.press("Enter");
-  await expect(step).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(page.locator(".cr-node").first()).toBeFocused();
-  await page.keyboard.press("Space");
-  await expect(page.locator("#graph-notes")).toContainText("CREATE-X");
-  const tip = page.getByRole("button", { name: "More about Kinds and bindings" });
-  await tip.focus();
-  await expect(page.locator("[role=tooltip]", { hasText: "CLAIM_KINDS" })).toBeVisible();
-  await page.getByLabel("Resolved (hypothetical)").focus();
-  await page.keyboard.press("Space");
-  await expect(page.locator("#transfer .ce-verdict")).toContainText("Low certainty");
-  await page.locator("#impact select").focus();
-  // Native select arrow behavior varies by platform. Type ahead to TROPiCS-02.
-  await page.keyboard.press("t");
-  await expect(page.locator(".ce-terminal code")).toContainText("--impact mhrpos-tropics-os");
+  await expect(page.locator(":focus")).toHaveText("Claims engine");
 });
 
 test("fits a 393px phone without sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto(path);
-  for (const id of ["graph", "kinds", "transfer", "certainty", "compose", "impact"]) {
+  await expect(page.locator("h1")).toBeVisible();
+  for (const id of ["translation", "estimate", "grade", "graph"]) {
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
-  const nodes = await page.locator(".cr-node").evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
-  for (const r of nodes) {
-    expect(r.left).toBeGreaterThanOrEqual(0);
-    expect(r.right).toBeLessThanOrEqual(393);
-    expect(r.height).toBeGreaterThanOrEqual(44);
-  }
+  const boxes = await page.locator("main :is(table, dl, blockquote)").evaluateAll(els => els.map(el => el.getBoundingClientRect().right));
+  for (const right of boxes) expect(right).toBeLessThanOrEqual(393);
 });
 
 test("every link resolves", async ({ page, request }) => {
   await page.goto(path);
   await expect(page.locator("h1")).toBeVisible();
   const hrefs = await page.locator("a[href]").evaluateAll(els => [...new Set(els.map(el => (el as HTMLAnchorElement).href))]);
-  expect(hrefs.length).toBeGreaterThan(20);
+  expect(hrefs.length).toBeGreaterThan(15);
   for (const href of hrefs) {
     const url = new URL(href);
     if (url.origin === new URL(page.url()).origin) {
@@ -111,8 +73,8 @@ test("every link resolves", async ({ page, request }) => {
       expect(response.status(), href).toBe(200);
       continue;
     }
-    // External sources: OnCo files at the pinned commit, PubMed records and the header's repository link.
-    expect(href, href).toMatch(/^https:\/\/(github\.com\/jasonLaster\/OnCo\/blob\/33085788ae81cb294c227434490a7b5d82313398\/|pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/$|github\.com\/jasonLaster\/oncobase$)/);
+    // External sources: OnCo files at the pinned commit, Explorer records, PubMed records and the header's repository link.
+    expect(href, href).toMatch(/^https:\/\/(github\.com\/jasonLaster\/OnCo\/(blob|tree)\/49af03d02432be8b8d74f305b08f19ea49f93534(\/|$)|onco\.jlast\.io\/claims\?(claimId=[\w%-]+|transfer=(typed|contested))$|pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/$|github\.com\/jasonLaster\/oncobase$)/);
     if (process.env.CHECK_EXTERNAL_LINKS) {
       const response = await request.get(href.split("#")[0], { maxRedirects: 5 });
       expect(response.ok(), `${href} ${response.status()}`).toBe(true);
@@ -137,10 +99,6 @@ for (const theme of ["dark", "light"] as const) {
       });
       expect(issues).toEqual([]);
     }
-    await check();
-    await page.getByRole("button", { name: "4 Estimates" }).click();
-    await page.getByLabel("Resolved (hypothetical)").check();
-    await page.locator(".cr-cases input").nth(3).check();
     await check();
   });
 }
