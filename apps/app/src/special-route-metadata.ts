@@ -78,6 +78,17 @@ export function claimsDecisionsRouteMetadata(): SpecialRouteMetadata {
   };
 }
 
+export function claimsExplorerRouteMetadata(): SpecialRouteMetadata {
+  const title = "OnCo Explorer | Oncobase";
+  const description =
+    "Search OnCo’s claims in plain words, read each number in its source passage, cite a hashed edition, and see the research board, evaluations and the move to Convex.";
+  return {
+    title, description, openGraphTitle: title, openGraphDescription: description,
+    openGraphImage: "/oncobase-og.jpg", openGraphType: "website",
+    twitterTitle: title, twitterDescription: description,
+  };
+}
+
 const FEATURES_DESCRIPTION =
   "Everything Oncobase can do: a searchable reader with an outline and file palette, smart tables, an AI chat and semantic search over your own records, role-based privacy with inline redaction, clinical viewers, and an open-source publishing pipeline built for people and agents.";
 

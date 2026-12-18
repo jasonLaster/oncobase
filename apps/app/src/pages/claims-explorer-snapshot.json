@@ -1,0 +1,131 @@
+{
+  "asOf": "2026-12-18",
+  "sourceCommit": "33085788ae81cb294c227434490a7b5d82313398",
+  "edition": {
+    "seq": 21,
+    "parentSeq": 20,
+    "recorded": 21,
+    "rows": 152693,
+    "bytes": 149562069,
+    "manifestSha256": "8427ffe4d5e9c43a5d3a701fe5a32cc7dcfe36c4435f30998ba04844c6fca08a",
+    "contentSha256": "af6e9373a650d622ebcb0fecaeed87a79ee07549146aa4568e784e547f8e7bd9",
+    "syncedAt": "2026-12-18T16:09:10.549Z",
+    "dataCommit": "c009b9c9c0e009e9e4922083519a810a64818ad8",
+    "buildCommit": "2b21bf95049c33233fa00304ad83bf0a0a442f66",
+    "history": [
+      [1, 148843],
+      [17, 151401],
+      [18, 152467],
+      [19, 152692],
+      [20, 152692],
+      [21, 152693]
+    ],
+    "kinds": [
+      ["Paper results", 68587],
+      ["Claims", 25899],
+      ["Bindings", 25510],
+      ["Defeaters", 25183],
+      ["Cohorts", 6281],
+      ["Model inputs", 920],
+      ["Consumers", 141],
+      ["Decision models", 77],
+      ["Slices", 72],
+      ["Cohort protocols", 23]
+    ],
+    "entities": 26741,
+    "edges": 394563,
+    "fullTextPapers": 1543,
+    "openDefeaters": 13478,
+    "conflicts": 2436,
+    "conflictPapers": 562
+  },
+  "search": {
+    "query": "overall survival with pembrolizumab in triple-negative breast cancer",
+    "model": "google/gemini-2.5-flash",
+    "filters": [
+      ["Cancer", "Breast cancer (all types)"],
+      ["Subtype", "Triple-negative (TNBC)"],
+      ["Drug", "Pembrolizumab"],
+      ["Endpoint", "Overall survival (OS)"]
+    ],
+    "url": "https://onco.jlast.io/claims?cancer=breast-cancer&subtype=triple-negative&drug=pembrolizumab&endpoint=overall-survival",
+    "claims": 21,
+    "groups": 8,
+    "inDecisionModels": 3,
+    "withOpenDefeaters": 4,
+    "pembrolizumabEdges": 1297
+  },
+  "pinnedEdition": {
+    "seq": 2,
+    "rows": 175109,
+    "entities": 26266,
+    "sourceCommit": "a1dd43e9077b5f06fefd73fafa3c1cacd944cb57",
+    "cutAt": "2026-12-16T20:22:03.075Z"
+  },
+  "research": {
+    "asOf": "2026-12-18",
+    "hash": "01e0ee527d9e09d1e0fc664a59e6e8cf0d12ea7d42a9ebefa13f171c81f8e906",
+    "questions": 36,
+    "bets": 5,
+    "hypotheses": 31,
+    "themes": 10,
+    "forecasts": 20,
+    "forecast": {
+      "id": "br36-readout",
+      "theme": "Blood tests and treatment decisions",
+      "question": "Will BR.36 publish randomized second-stage outcomes?",
+      "probability": 65,
+      "issued": "2026-12-18",
+      "by": "2028-12-31",
+      "resolver": "PubMed and registry results",
+      "yes": "By the deadline an indexed paper or posted results table reports stage-two progression-free or overall survival by randomized group.",
+      "no": "No qualifying public comparison by the deadline. A new concordance analysis alone is insufficient.",
+      "unresolved": "A posted result cannot be assigned to a stage or an arm.",
+      "why": "The registry lists an active study closed to recruitment and defined clinical endpoints. The earlier publication only reports stage one.",
+      "evidence": [
+        {
+          "date": "2023-10-09",
+          "title": "ctDNA response after pembrolizumab in non-small cell lung cancer: phase 2 adaptive trial results.",
+          "publisher": "Nature Medicine · PMID 37814061",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/37814061/",
+          "finding": "The first stage of BR.36 followed 50 people on pembrolizumab. Blood response tracked imaging response imperfectly and was associated with longer survival.",
+          "limitation": "This stage measured agreement. It could not show that changing treatment in response to the test made anyone live longer."
+        },
+        {
+          "date": "2026-07-31",
+          "title": "NCT04093167 · Study of CTDNA Response Adaptive Immuno-Chemotherapy in Lung Cancer",
+          "publisher": "ClinicalTrials.gov",
+          "url": "https://clinicaltrials.gov/study/NCT04093167",
+          "finding": "The second stage compares pembrolizumab with or without added chemotherapy. The July registry entry has no results posted.",
+          "limitation": "Changing the combination addresses intensification. A different comparison would be needed for stopping immunotherapy early."
+        }
+      ]
+    }
+  },
+  "evals": {
+    "measured": "2026-12-16",
+    "tasks": 24,
+    "arms": [
+      ["No tools", "Model alone", [7, 5], [5, 3]],
+      ["Simple RAG", "Paper search and excerpts", [13, 7], [9, 3]],
+      ["Entities", "Catalogue and extracted results", [13, 12], [8, 6]],
+      ["OnCo graph", "Full graph and entities", [18, 16], [11, 8]]
+    ]
+  },
+  "provenance": {
+    "note": "Not imported by the page. Each figure above, where it came from and the command that produced it. Live calls were made once, on 18 December 2026 between 16:30 and 16:33 UTC, against the public Convex deployment expert-gazelle-103 that backs https://onco.jlast.io.",
+    "edition.*, edition.kinds, edition.entities, edition.edges, edition.fullTextPapers, edition.openDefeaters, edition.conflicts, edition.conflictPapers": "curl -sS -X POST https://expert-gazelle-103.convex.cloud/api/query -H 'content-type: application/json' -d '{\"path\":\"explorer:overview\",\"args\":{},\"format\":\"json\"}' > overview.json; then read value.stats (editionSeq, editionManifestSha256, editionContentSha256, syncedAt, commit, totalEntities, totalEdges, fullTextPapers, totalOpenDefeaters, totalConflicts, conflictPapers, evidenceCounts) and value.editions (seq, rows, bytes, parentSeq; 21 entries, seq 1 to 21). The response returned 18 Dec 2026 16:30 UTC.",
+    "edition.recorded": "python3 -c \"import json; print(len(json.load(open('overview.json'))['value']['editions']))\" → 21 (the query returns up to 50).",
+    "edition.history": "value.editions[*].seq and .rows from the same overview.json; seq 1 = 148,843 rows, seq 21 = 152,693 rows.",
+    "edition.buildCommit": "curl -sS https://onco.jlast.io/build-id.txt → 2b21bf95049c33233fa00304ad83bf0a0a442f66 (Explorer build; written by packages/convex-explorer/build-id.ts). git -C onco-reference merge-base --is-ancestor 2b21bf950 33085788a succeeds.",
+    "edition.dataCommit": "value.stats.commit in overview.json → c009b9c9c0e009e9e4922083519a810a64818ad8, an ancestor of 33085788a (4 commits behind it).",
+    "search.filters, search.model": "One real parse in the live Explorer: typed the query into the Claims search box at https://onco.jlast.io/claims and pressed Interpret (aiSearch:parseClaimQuery). The page navigated to search.url and showed 'AI Gateway · google/gemini-2.5-flash'. Screenshot /tmp/claims-explorer-shots/explorer-claims-ai-desktop-dark.png.",
+    "search.claims, search.groups, search.inDecisionModels, search.withOpenDefeaters": "Read from the rendered page after the parse: '1–21 of 21 claims · 8 groups · 3 in decision models · 4 with open defeaters' (document.querySelector('main').innerText), 18 Dec 2026 16:31 UTC.",
+    "search.pembrolizumabEdges": "https://onco.jlast.io/entity/pembrolizumab rendered '1,297 edges' (and '350 of 1,297 edges loaded'); screenshot /tmp/claims-explorer-shots/explorer-entity-desktop-light.png.",
+    "claim and paper result on the page": "git -C onco-reference show 33085788a:src/data/reasoning/tnbc-residual/claims-pembrolizumab.ts (lines 23-40), 33085788a:src/data/paper-results.json (lines 40848-40889), 33085788a:src/data/reasoning/tnbc-residual/defeaters-perioperative.ts (lines 16-23). Quotation checked against the Europe PMC abstract: curl 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:39282906%20AND%20SRC:MED&format=json&resultType=core'.",
+    "pinnedEdition.*": "git -C onco-reference show 33085788a:convex-edition.lock.json (seq, rows, kinds.entity, sourceCommit, cutAt).",
+    "research.*": "curl -sS -X POST https://expert-gazelle-103.convex.cloud/api/query -H 'content-type: application/json' -d '{\"path\":\"researchBoard:current\",\"args\":{},\"format\":\"json\"}' > research.json; questions = len(value.cards) (36), bets/hypotheses = Counter(card.kind) (5/31), themes = len(value.analysis.themes) (10), forecasts = sum(len(theme.forecasts)) (20). The forecast is value.analysis.themes[id=ctdna].forecasts[id=br36-readout]; its evidence is value.cards[6].evidence[id=ctadapt] and [id=br36]. PMID 37814061 checked in Europe PMC (title, journal, 2023-10-09); NCT04093167 checked with curl 'https://clinicaltrials.gov/api/v2/studies/NCT04093167' (same title, last update 2026-07-31, hasResults false).",
+    "evals.*": "git -C onco-reference show 33085788a:docs/evals/AGENT-ABLATION.md, 'Headline Results (Corpus-Verified Citations)' and 'Strict Task-Allowlist Scores'. Each arm is [label, detail, [Sonnet, Haiku] corpus-citation passes, [Sonnet, Haiku] task-allowlist passes] out of 24. The live Explorer page https://onco.jlast.io/evals?suite=agent-ablation showed the same eight corpus-citation and eight allowlist scores on 18 Dec 2026.",
+    "read cost": "git -C onco-reference show 33085788a:docs/ops/reviews/2026-12-18-cost-curves.md lines 395-404: disabled at 11:34 UTC for exceeding the free plan's limits; claim search the main contributor; b009150e1 'about 22% fewer documents read', on main but not yet deployed at that review. The commit itself (git show b009150e1) carries no measurement. A bytes-read figure (11.7% to 21.6%) could not be found in the repository at 33085788a and is not on the page."
+  }
+}

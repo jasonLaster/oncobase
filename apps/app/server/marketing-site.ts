@@ -4,6 +4,7 @@ import path from "node:path";
 import { isOncobaseHost, siteOrigin } from "../src/site-host";
 import {
   claimsDecisionsRouteMetadata,
+  claimsExplorerRouteMetadata,
   claimsRouteMetadata,
   compareRouteMetadata,
   designGuideMetadata,
@@ -25,6 +26,7 @@ const PAGES: Record<string, () => SpecialRouteMetadata> = {
   "/claims": () => claimsRouteMetadata(),
   "/claims/how-it-works": () => claimsRouteMetadata(true),
   "/claims/decisions": claimsDecisionsRouteMetadata,
+  "/claims/explorer": claimsExplorerRouteMetadata,
   "/design-guide": designGuideMetadata,
   "/compare": compareRouteMetadata,
 };
