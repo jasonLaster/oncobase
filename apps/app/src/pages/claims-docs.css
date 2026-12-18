@@ -52,10 +52,15 @@
 .cd-body th { background: var(--lp-soft); font-weight: 650; white-space: nowrap; }
 .cd-body tbody tr:last-child td { border-bottom: 0; }
 .cd-body td[align="right"], .cd-body th[align="right"] { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* Diagrams are static SVG on a light card in both themes. */
-.cd-body .cd-diagram { margin: 20px 0 0; padding: 16px; overflow-x: auto; border: 1px solid var(--lp-line); border-radius: 8px; background: #fff; }
-/* Never below 70% of the drawn size, so labels stay legible; a wider diagram scrolls inside its card. */
-.cd-diagram img { display: block; width: max(100%, var(--min, 0px)); max-width: none; height: auto; }
+
+/* Diagrams are static SVG, drawn once per theme; each page shows the one that matches. They fit the column,
+   and the caption opens the full-size drawing. */
+.cd-body .cd-diagram { margin: 20px 0 0; padding: 16px 16px 12px; border: 1px solid var(--lp-line); border-radius: 8px; background: var(--lp-card); }
+.cd-diagram img { display: block; width: 100%; max-width: max-content; height: auto; margin-inline: auto; }
+.cd-diagram figcaption { margin-top: 10px; font-size: 14px; }
+.cd-diagram .cd-dark, .dark .cd-diagram .cd-light { display: none; }
+.dark .cd-diagram .cd-dark { display: block; }
+.dark .cd-diagram figcaption .cd-dark { display: inline; }
 
 @media (max-width: 900px) {
   .cd-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 24px; }
