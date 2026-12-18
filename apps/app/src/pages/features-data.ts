@@ -183,6 +183,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 - [Claims engine](${SITE_URL}/claims.md): an [overview with a real case, counts and three worked examples](${SITE_URL}/claims) and [technical walkthrough](${SITE_URL}/claims/how-it-works) of the OnCo argument graph.
 - [Claims engine: decisions](${SITE_URL}/claims-decisions.md): one real OnCo decision aid, from [eligibility in the browser](${SITE_URL}/claims/decisions) to safety checks, local guidance and questions for clinic.
 - [Reasoning on imperfect evidence](${SITE_URL}/claims-reasoning.md): how the Claims engine handles claim kinds, typed transfer assumptions, certainty, composed estimates and impact tracing, with real records. The same content as [/claims/reasoning](${SITE_URL}/claims/reasoning).
+- [Claims quality](${SITE_URL}/claims-quality.md): [real catches, eval results, gates and cost curves](${SITE_URL}/claims/quality) behind OnCo’s claims.
 - [How Oncobase compares](${SITE_URL}/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison page](${SITE_URL}/compare).
 - [Source code and README](${REPO_URL}): MIT licensed.
 - [Diana's knowledge base](${DIANA_URL}/): the first site built on Oncobase.
