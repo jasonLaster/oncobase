@@ -109,6 +109,16 @@ export function claimsQualityRouteMetadata(): SpecialRouteMetadata {
   };
 }
 
+export function claimsIngestionRouteMetadata(): SpecialRouteMetadata {
+  const title = "From a paper to a verified result | Oncobase";
+  const description = "Follow one published paper through OnCo’s ingestion pipeline: selection, reading, extraction, quote verification, audit and the cost ledger.";
+  return {
+    title, description, openGraphTitle: title, openGraphDescription: description,
+    openGraphImage: "/oncobase-og.jpg", openGraphType: "website",
+    twitterTitle: title, twitterDescription: description,
+  };
+}
+
 const FEATURES_DESCRIPTION =
   "Everything Oncobase can do: a searchable reader with an outline and file palette, smart tables, an AI chat and semantic search over your own records, role-based privacy with inline redaction, clinical viewers, and an open-source publishing pipeline built for people and agents.";
 

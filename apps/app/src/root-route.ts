@@ -24,6 +24,7 @@ export type RootRoute =
   | "claims-explorer"
   | "claims-reasoning"
   | "claims-quality"
+  | "claims-ingestion"
   | "design-guide"
   | "compare"
   | "not-found"
@@ -43,6 +44,7 @@ export function marketingRouteFor(pathname: string): RootRoute {
   if (pathname === "/claims/explorer") return "claims-explorer";
   if (pathname === "/claims/reasoning") return "claims-reasoning";
   if (pathname === "/claims/quality") return "claims-quality";
+  if (pathname === "/claims/ingestion") return "claims-ingestion";
   if (pathname === "/design-guide") return "design-guide";
   if (pathname === "/compare") return "compare";
   return "not-found";

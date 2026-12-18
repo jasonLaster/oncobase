@@ -26,6 +26,7 @@ const PUBLIC_FILES = new Set([
   "claims-explorer.md",
   "claims-reasoning.md",
   "claims-quality.md",
+  "claims-ingestion.md",
   // Re-encoded at a fixed URL for the features page's light/dark compare (ThemeCompare builds the path).
   // Every other landing image is fingerprinted under /assets/ by scripts/optimize-images.ts;
   // sources and capture review: specs/landing-page.md.

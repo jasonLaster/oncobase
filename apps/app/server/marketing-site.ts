@@ -7,6 +7,7 @@ import {
   claimsExplorerRouteMetadata,
   claimsReasoningRouteMetadata,
   claimsQualityRouteMetadata,
+  claimsIngestionRouteMetadata,
   claimsRouteMetadata,
   compareRouteMetadata,
   designGuideMetadata,
@@ -31,6 +32,7 @@ const PAGES: Record<string, () => SpecialRouteMetadata> = {
   "/claims/explorer": claimsExplorerRouteMetadata,
   "/claims/reasoning": claimsReasoningRouteMetadata,
   "/claims/quality": claimsQualityRouteMetadata,
+  "/claims/ingestion": claimsIngestionRouteMetadata,
   "/design-guide": designGuideMetadata,
   "/compare": compareRouteMetadata,
 };
