@@ -1,7 +1,7 @@
 /* The overview at /claims (ClaimsHub.tsx). Adopted together with claims.css. */
 .ce-hub .ft-hero { padding-bottom: clamp(44px, 5vw, 72px); }
 .ce-hub .ft-hero h1 { max-width: 17ch; margin-inline: auto; }
-.ce-hub .ft-hero-lede { margin-inline: auto; }
+.ce-hub .ft-hero-lede { max-width: 820px; margin-inline: auto; text-wrap: pretty; }
 
 /* One real question: the picture stays put while the steps scroll past it. */
 .ce-story { margin-top: clamp(56px, 7vw, 96px); }

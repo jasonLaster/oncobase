@@ -124,12 +124,14 @@ for (const width of [360, 390, 1440]) {
 
 test("outbound links go only to the repository and credited sources", async ({ page }) => {
   await openFeatures(page);
-  for (const link of await page.locator(".landing-page a[href^='http']").all()) {
+  // The comparison at the end links to the products it names; compare-page.spec.ts checks those.
+  const comparison = "#compare, #choose, #table, #options, #compare-build, #compare-sources";
+  for (const link of await page.locator(`.landing-page a[href^='http']:not(:is(${comparison}) a)`).all()) {
     expect(["github.com", "osteosarc.com", "doi.org", "creativecommons.org", "localhost", "diana-tnbc.com"]).toContain(
       new URL((await link.getAttribute("href"))!).hostname,
     );
   }
-  await expect(page.getByRole("link", { name: "osteosarc.com" })).toHaveAttribute("href", "https://osteosarc.com/");
+  await expect(page.locator("footer").getByRole("link", { name: "osteosarc.com" })).toHaveAttribute("href", "https://osteosarc.com/");
   // The MRI image on this page keeps its CC BY credit.
   await expect(page.locator("footer")).toContainText("CC BY 4.0");
 });

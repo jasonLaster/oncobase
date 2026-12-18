@@ -95,8 +95,8 @@ test("every link on the overview resolves", async ({ page }) => {
         expect(response.status(), href).toBe(200);
       }
     } else {
-      // Outside links name a PubMed record or a file at the pinned OnCo commit; no network call in tests.
-      expect(href, href).toMatch(/^https:\/\/(pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/|github\.com\/jasonLaster\/OnCo\/(blob|tree)\/[0-9a-f]{40})/);
+      // Outside links are the live Explorer's claims, a PubMed record or a file at the pinned OnCo commit; no network call in tests.
+      expect(href, href).toMatch(/^https:\/\/(onco\.jlast\.io\/claims$|pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/|github\.com\/jasonLaster\/OnCo\/(blob|tree)\/[0-9a-f]{40})/);
       if (href.includes("/blob/")) expect(href.startsWith(pinned), href).toBe(true);
     }
   }

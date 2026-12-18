@@ -19,11 +19,7 @@ adoptStyles("claims-decisions", styles);
 
 const onco = `https://github.com/${source.repo}/blob/${source.commit}`;
 const src = (path: string, lines?: string) => `${onco}/${path}${lines ? `#${lines}` : ""}`;
-const nav = [
-  ["models", "Models"], ["eligibility", "Eligibility"], ["safety", "Safety"], ["local", "Local"],
-  ["checklist", "Questions"], ["status", "Status"],
-] as const;
-const n = (key: keyof typeof figures) => Number(figures[key].value).toLocaleString("en-GB");
+ const n = (key: keyof typeof figures) => Number(figures[key].value).toLocaleString("en-GB");
 const cardById = new Map(aid.cards.map(c => [c.id, c]));
 const labelOf = new Map(aid.inputs.map(i => [i.dimension, i.label]));
 // The press release's own scenario (docs/VISION-PRESS-RELEASE.md): unresectable, after concurrent treatment, no
@@ -410,7 +406,7 @@ export default function ClaimsDecisionsPage() {
     <div className="landing-page ft-page ce-page cd-page">
       <div className="ft-root">
         <a className="lp-skip-link" href="#decisions-main">Skip to content</a>
-        <PublicHeader items={nav} navLabel="Decision sections" />
+        <PublicHeader current="claims" />
         <main id="decisions-main">
           <section className="ft-hero-band" aria-labelledby="decisions-title">
             <VillageTexture />

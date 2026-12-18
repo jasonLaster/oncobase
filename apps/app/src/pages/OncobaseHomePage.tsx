@@ -9,11 +9,6 @@ import { PublicHeader } from "./PublicChrome";
 import { REPO_URL } from "./site";
 import "./marketing-styles";
 
-const nav = [
-  ["story", "Our story"],
-  ["agents", "For agents"],
-] as const;
-
 const external = { rel: "noopener noreferrer", target: "_blank" } as const;
 
 const tour = [
@@ -41,7 +36,7 @@ function Hero() {
           <a className="lp-button" href="/features">
             See what it can do <ArrowRight size={16} />
           </a>
-          <a className="lp-text-link" href="/compare">
+          <a className="lp-text-link" href="/features#compare">
             How it compares <ArrowRight size={15} />
           </a>
         </div>
@@ -93,7 +88,7 @@ function Paths() {
           <p>
             Try Notion for sharing with family or Obsidian for notes on your computer.
           </p>
-          <a className="lp-text-link" href="/compare#choose">
+          <a className="lp-text-link" href="/features#choose">
             Compare the options <ArrowRight size={15} />
           </a>
         </article>
@@ -113,7 +108,7 @@ function Paths() {
             For your family or as a company. It’s MIT licensed: take the reader, tables, chat, comments, and viewers, or
             the whole thing.
           </p>
-          <a className="lp-text-link" href="/compare#build">
+          <a className="lp-text-link" href="/features#compare-build">
             What you can reuse <ArrowRight size={15} />
           </a>
         </article>
@@ -196,7 +191,7 @@ function Footer() {
             </a>
             <a href="/features">Features</a>
             <a href="/claims">Claims engine</a>
-            <a href="/compare">Compare</a>
+            <a href="/features#compare">Compare</a>
             <a href={dianaUrl("/")}>Diana’s knowledge base</a>
             <a href="/features.md">For agents</a>
             <a href="/design-guide">Design guide</a>
@@ -225,7 +220,7 @@ export function OncobaseHomePage() {
         <a className="lp-skip-link" href="#oncobase-main">
           Skip to content
         </a>
-        <PublicHeader brand="oncobase" items={nav} navLabel="Page sections" />
+        <PublicHeader brand="oncobase" />
         <main id="oncobase-main">
           <Hero />
           <Story />

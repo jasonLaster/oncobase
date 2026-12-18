@@ -21,10 +21,7 @@ import hubStyles from "./claims-hub.css?inline";
 
 adoptStyles("claims", styles + hubStyles);
 
-const landingNav = [["case", "Question"], ["graph", "Graph"], ["estimates", "Estimates"], ["certainty", "Certainty"], ["built", "Pipeline"]] as const;
-const stepsNav = [["question", "Question"], ["result", "Result"], ["compare", "Estimates"], ["grade", "Certainty"], ["scope", "Fit"], ["argument", "Graph"]] as const;
-const guideNav = [["model", "Data model"], ["validate", "Validation"], ["impact", "Impact"]] as const;
-
+   
 function scopeFor(example: ExampleId) {
   const data = cases[examples[example].key];
   if (data.carbo) {
@@ -221,7 +218,7 @@ export default function ClaimsPage({ guide }: { guide: boolean }) {
     <div className="landing-page ft-page ce-page">
       <div className="ft-root">
         <a className="lp-skip-link" href="#claims-main">Skip to content</a>
-        <PublicHeader items={guide ? guideNav : steps ? stepsNav : landingNav} navLabel="Claims engine sections" />
+        <PublicHeader current="claims" />
         <ClaimsSectionNav current={guide ? "/claims/how-it-works" : "/claims"} />
         <main id="claims-main">
           {guide ? <ClaimsGuide {...props} /> : <Landing {...props} />}

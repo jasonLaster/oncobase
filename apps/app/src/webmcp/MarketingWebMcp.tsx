@@ -10,11 +10,11 @@ const DOCS = {
   reasoning: { href: "/claims-reasoning.md", page: "/claims/reasoning", about: "How the Claims engine reasons on imperfect evidence: claim kinds, typed assumptions, certainty, composed estimates and impact." },
   quality: { href: "/claims-quality.md", page: "/claims/quality", about: "Real catches, eval results, gates and cost curves behind OnCo's claims." },
   ingestion: { href: "/claims-ingestion.md", page: "/claims/ingestion", about: "One paper followed from the ingestion ledger to a verified result." },
-  compare: { href: "/compare.md", page: "/compare", about: "How Oncobase compares with other ways to publish a research wiki." },
+  compare: { href: "/compare.md", page: "/features#compare", about: "How Oncobase compares with other ways to publish a research wiki." },
   overview: { href: "/llms.txt", page: "/", about: "A short overview of Oncobase for AI agents, with links." },
 } as const;
 type DocName = keyof typeof DOCS;
-const PAGES = ["/", "/features", "/claims", "/claims/how-it-works", "/claims/ingestion", "/claims/reasoning", "/claims/decisions", "/claims/explorer", "/claims/quality", "/compare"] as const;
+const PAGES = ["/", "/features", "/claims", "/claims/how-it-works", "/claims/ingestion", "/claims/reasoning", "/claims/decisions", "/claims/explorer", "/claims/quality"] as const;
 
 /** WebMCP tools for the Oncobase marketing pages. */
 export function MarketingWebMcp() {

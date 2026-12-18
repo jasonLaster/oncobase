@@ -169,11 +169,13 @@ export function ClaimsHub() {
           <div className="ft-kicker"><Network size={17} /> Claims engine</div>
           <h1 id="claims-hub-title">There is rarely a trial for <span>exactly your situation.</span></h1>
           <p className="ft-hero-lede">
-            OnCo shows what was measured, what has to be assumed and how certain that leaves you. It explains the
-            evidence. It doesn’t recommend a treatment.
+            OnCo builds claims around your situation by translating the closest published trials. It writes down
+            every step: who was studied, which outcomes were measured, and what has to be assumed to carry the
+            results over to you.
           </p>
           <div className="ft-hero-actions">
-            <a className="lp-button" href="#case">Follow a real question <ArrowDown size={16} /></a>
+            <a className="lp-button" href="https://onco.jlast.io/claims" target="_blank" rel="noopener noreferrer">Explore the claims <ArrowUpRight size={16} /></a>
+            <a className="lp-text-link" href="#case">Follow a real question <ArrowDown size={15} /></a>
           </div>
         </div>
       </section>

@@ -32,8 +32,8 @@ test("the Explorer page shows its pinned figures and the section links reach eac
   await expect(page.locator("#editions")).toContainText("152,693");
   await expect(page.locator("#research h3")).toHaveText("Will BR.36 publish randomized second-stage outcomes?");
   await expect(page.locator(".ex-odds strong")).toHaveText("65%");
-  for (const [id, label] of [["editions", "Editions"], ["platform", "Platform"]] as const) {
-    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: label }).click();
+  for (const id of ["editions", "platform"]) {
+    await page.evaluate((hash) => { location.hash = hash; }, id);
     await expect(page.locator(`#${id}-title`)).toBeInViewport();
   }
 });

@@ -17,22 +17,15 @@ test("the home page says what Oncobase is and sends people on to the details", a
   await expect(page.locator(".ft-subheader")).toHaveCount(0);
   await page.locator(".ob-answer summary").press("Enter");
   await expect(page.locator(".ob-answer blockquote")).toBeVisible();
-  const sections = page.getByRole("navigation", { name: "Main navigation" });
-  for (const [link, heading] of [
-    ["Our story", "#story-title"],
-    ["For agents", "#agents-title"],
-  ]) {
-    await sections.getByRole("link", { name: link, exact: true }).click();
-    await expect(page.locator(heading)).toBeInViewport();
-    await expect(sections.getByRole("link", { name: link, exact: true })).toHaveAttribute("aria-current", "location");
-  }
+  // The header lists the site's pages, not this page's sections.
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link")).toHaveText(["Knowledge Base", "Claims Engine"]);
   // The tour cards open the matching part of the features page, on this site.
   const cards = page.locator(".lp-tour > a");
   await expect(cards).toHaveCount(3);
   for (const card of await cards.all()) expect(await card.getAttribute("href")).toMatch(/^\/features#/);
   // It points most people at something simpler, and says so.
   await expect(page.locator("#paths")).toContainText("Most people don’t need Oncobase");
-  await expect(page.locator("#paths").getByRole("link", { name: /Compare the options/ })).toHaveAttribute("href", "/compare#choose");
+  await expect(page.locator("#paths").getByRole("link", { name: /Compare the options/ })).toHaveAttribute("href", "/features#choose");
   // Diana's site is the live example, on its own domain.
   const example = page.locator("#story").getByRole("link", { name: /Diana’s knowledge base/ });
   expect(new URL((await example.getAttribute("href"))!).origin).not.toBe(new URL(marketingBaseURL).origin);
@@ -41,13 +34,13 @@ test("the home page says what Oncobase is and sends people on to the details", a
 test("the primary links appear on every page of the site, and the logo goes home", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const seen: string[][] = [];
-  for (const path of ["/", "/features", "/claims", "/claims/how-it-works", "/compare", "/design-guide"]) {
+  for (const path of ["/", "/features", "/claims", "/claims/how-it-works", "/design-guide"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
     seen.push(await page.getByRole("navigation", { name: "Main navigation" }).locator("a:not([href^='#'])").allTextContents());
     await expect(page.locator("header").getByRole("link", { name: "Oncobase home" })).toHaveAttribute("href", "/");
   }
-  expect(seen).toEqual(Array(6).fill(["Features", "Compare"]));
+  expect(seen).toEqual(Array(5).fill(["Knowledge Base", "Claims Engine"]));
   await page.getByRole("link", { name: "Oncobase home" }).first().click();
   await expect(page).toHaveURL(/\/$/);
 });
@@ -58,7 +51,7 @@ test("the marketing site never opens the reader, the wiki API, or the database",
     const url = new URL(request.url());
     if (url.pathname.startsWith("/api/") || /WikiViteRoot|StoreHost|vendor-livestore/.test(url.pathname)) requests.push(url.pathname);
   });
-  for (const path of ["/", "/features", "/claims", "/claims/how-it-works", "/compare", "/design-guide"]) {
+  for (const path of ["/", "/features", "/claims", "/claims/how-it-works", "/design-guide"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
   }
@@ -89,7 +82,7 @@ for (const width of [360, 390, 768, 1280, 1440]) {
   test(`the marketing pages have no horizontal scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const overflowing: string[] = [];
-    for (const path of ["/", "/features", "/claims", "/claims/how-it-works", "/compare", "/design-guide"]) {
+    for (const path of ["/", "/features", "/claims", "/claims/how-it-works", "/design-guide"]) {
       await page.goto(path);
       await expect(page.locator("h1").first()).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -128,9 +121,7 @@ test("the mobile menu opens, dismisses and navigates from a single row", async (
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await menu.click();
-  await page.locator(".ob-menu").getByText("Our story").click();
-  await expect(page.locator("#story-title")).toBeInViewport();
-  await expect(page.locator(".ob-menu nav")).toBeHidden();
-  await page.getByRole("link", { name: "Design guide" }).click();
-  await expect(page.locator("h1")).toHaveText("Design guide");
+  await page.locator(".ob-menu").getByText("Claims Engine").click();
+  await expect(page).toHaveURL(/\/claims$/);
+  await expect(page.locator("h1")).toBeVisible();
 });

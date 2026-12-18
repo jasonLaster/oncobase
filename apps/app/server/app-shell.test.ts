@@ -547,7 +547,6 @@ describe("wiki Vite app-shell password gate", () => {
       ["/claims/explorer", "OnCo Explorer | Oncobase", "OnCo Explorer | Oncobase"],
       ["/claims/decisions", "From evidence to a care conversation | Oncobase", "From evidence to a care conversation | Oncobase"],
       ["/design-guide", "Oncobase design guide", "Oncobase design guide"],
-      ["/compare", "How Oncobase compares", "How Oncobase compares"],
     ] as const) {
       test(`serves ${pathname} publicly, indexable, with its own share card and no gate`, async () => {
         const handler = createWikiViteHandler({ client: noDatabase as never, distDir });
@@ -605,9 +604,17 @@ describe("wiki Vite app-shell password gate", () => {
         "User-agent: *\nAllow: /\nSitemap: https://oncobase.io/sitemap.xml\n",
       );
       const sitemap = await (await handler(marketingRequest("/sitemap.xml"))).text();
-      for (const page of ["https://oncobase.io/", "https://oncobase.io/features", "https://oncobase.io/claims", "https://oncobase.io/claims/how-it-works", "https://oncobase.io/compare", "https://oncobase.io/design-guide"]) {
+      for (const page of ["https://oncobase.io/", "https://oncobase.io/features", "https://oncobase.io/claims", "https://oncobase.io/claims/how-it-works", "https://oncobase.io/design-guide"]) {
         expect(sitemap).toContain(`<loc>${page}</loc>`);
       }
+      expect(sitemap).not.toContain("/compare");
+    });
+
+    test("/compare moved into the features page", async () => {
+      const handler = createWikiViteHandler({ client: noDatabase as never, distDir });
+      const response = await handler(marketingRequest("/compare"));
+      expect(response.status).toBe(301);
+      expect(response.headers.get("location")).toBe("https://oncobase.io/features#compare");
     });
 
     test("the API function treats the marketing host as having no API", async () => {

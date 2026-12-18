@@ -1,11 +1,5 @@
-import { useEffect } from "react";
 import { ArrowRight, Check, GitBranch, Minus, Scale, X } from "lucide-react";
-import { compareRouteMetadata } from "../special-route-metadata";
-import { updateClientRouteMetadata } from "../document-title";
-import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { AccordionGroup, AccordionList } from "./FeaturesShowcase";
-import { PublicHeader } from "./PublicChrome";
-import { dianaUrl } from "../site-links";
 import {
   COMPARE_ASOF,
   alsoWorthKnowing,
@@ -27,14 +21,6 @@ import {
 } from "./compare-data";
 import { REPO_URL } from "./site";
 import "./marketing-styles";
-
-const nav = [
-  ["choose", "Which one?"],
-  ["table", "Side by side"],
-  ["options", "Each option"],
-  ["build", "Build your own"],
-  ["sources", "Sources"],
-] as const;
 
 const external = { rel: "noopener noreferrer", target: "_blank" } as const;
 
@@ -61,32 +47,31 @@ function CellView({ cell }: { cell: Cell }) {
   );
 }
 
-function Hero() {
+function Intro() {
   return (
-    <section className="ft-hero-band" aria-labelledby="compare-title">
-      <VillageTexture />
-      <div className="ft-hero lp-container">
+    <section className="ft-group lp-container cp-intro" id="compare" aria-labelledby="compare-title">
+      <div className="lp-section-heading">
         <p className="ft-kicker">
           <Scale size={15} aria-hidden="true" /> An honest comparison
         </p>
-        <h1 id="compare-title">
+        <h2 id="compare-title">
           How <span>Oncobase</span> compares.
-        </h1>
+        </h2>
         <p className="ft-hero-lede">{compareHeroLede}</p>
         <p className="cp-not-sure">{notSure}</p>
         <div className="ft-hero-actions">
           <a className="lp-button" href="#choose">
             Which should I use? <ArrowRight size={16} />
           </a>
-          <a className="lp-text-link" href="#build">
+          <a className="lp-text-link" href="#compare-build">
             I’m building my own <ArrowRight size={15} />
           </a>
         </div>
         <p className="cp-disclosure">{compareDisclosure}</p>
       </div>
-      </section>
-    );
-  }
+    </section>
+  );
+}
 
   function Choose() {
     return (
@@ -235,9 +220,9 @@ function PieceTable({ caption, pieces }: { caption: string; pieces: Piece[] }) {
 
 function Build() {
   return (
-    <section className="ft-group lp-container" id="build" aria-labelledby="build-title">
+    <section className="ft-group lp-container" id="compare-build" aria-labelledby="compare-build-title">
       <div className="lp-section-heading">
-        <h2 id="build-title">Building your own? Start from what exists.</h2>
+        <h2 id="compare-build-title">Building your own? Start from what exists.</h2>
         <p>
           Whether it’s for your family or a company, you don’t have to start from nothing. Oncobase is MIT licensed, so
           you can use it as it is or take the parts you need, and a few other open-source projects cover the rest.
@@ -285,9 +270,9 @@ function Build() {
 
 function Sources() {
   return (
-    <section className="ft-group lp-container" id="sources" aria-labelledby="sources-title">
+    <section className="ft-group lp-container" id="compare-sources" aria-labelledby="compare-sources-title">
       <div className="lp-section-heading">
-        <h2 id="sources-title">Sources and corrections</h2>
+        <h2 id="compare-sources-title">Sources and corrections</h2>
         <p>
           Checked {COMPARE_ASOF} against each product’s own site or repository. If something here is wrong or out of
           date, <a href={`${REPO_URL}/issues`} {...external}>open an issue</a> and we’ll fix it.
@@ -306,77 +291,17 @@ function Sources() {
   );
 }
 
-function Cta() {
+/** The comparison, as the last part of the features page (oncobase.io/features#compare). /compare redirects here. */
+export function CompareSections() {
   return (
-    <section className="ft-cta" aria-labelledby="cta-title">
-      <div className="lp-container">
-        <h2 id="cta-title">See what Oncobase does.</h2>
-        <p>If it sounds like what you need, the features page shows every part of it, and the code is free.</p>
-        <div className="ft-hero-actions">
-          <a className="lp-button" href="/features">
-            Everything Oncobase can do <ArrowRight size={16} />
-          </a>
-          <a className="lp-text-link" href={REPO_URL} {...external}>
-            <GitBranch size={15} /> View the code <ArrowRight size={15} />
-          </a>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className="lp-footer-shell">
-      <div className="ft-footer lp-container">
-        <div className="ft-footer-row">
-          <a className="lp-brand" href="/" aria-label="Oncobase home">
-            <OncobaseBrand />
-          </a>
-          <nav aria-label="Footer">
-            <a href={REPO_URL} {...external}>
-              GitHub
-            </a>
-            <a href="/features">Features</a>
-            <a href={dianaUrl("/")}>Diana’s knowledge base</a>
-            <a href="/compare.md">For agents</a>
-          </nav>
-        </div>
-        <p className="ft-footer-credit">
-          Not medical, legal, or financial advice. Product details as of {COMPARE_ASOF}. Inspired by{" "}
-          <a href="https://osteosarc.com/" {...external}>
-            osteosarc.com
-          </a>
-          .
-        </p>
-      </div>
-    </footer>
-  );
-}
-
-export function ComparePage() {
-  useEffect(() => {
-    updateClientRouteMetadata(compareRouteMetadata());
-  }, []);
-
-  return (
-    <div className="landing-page ft-page" data-test-id="compare-page">
-      <div className="ft-root">
-        <a className="lp-skip-link" href="#compare-main">
-          Skip to content
-        </a>
-        <PublicHeader current="compare" items={nav} navLabel="Comparison sections" />
-        <main id="compare-main">
-          <Hero />
-          <Choose />
-          <Matrix />
-          <Options />
-          <Build />
-          <Sources />
-          <Cta />
-        </main>
-        <Footer />
-      </div>
-    </div>
+    <>
+      <Intro />
+      <Choose />
+      <Matrix />
+      <Options />
+      <Build />
+      <Sources />
+      <p className="cp-asof lp-container">Product details as of {COMPARE_ASOF}. Not medical, legal, or financial advice.</p>
+    </>
   );
 }

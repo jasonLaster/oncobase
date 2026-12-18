@@ -413,8 +413,6 @@ function Pipeline() {
   );
 }
 
-const nav = [["paper", "The paper"], ["pipeline", "Pipeline"], ["limits", "Limits"]] as const;
-
 export default function ClaimsIngestionPage() {
   useEffect(() => {
     updateClientRouteMetadata(claimsIngestionRouteMetadata());
@@ -424,7 +422,7 @@ export default function ClaimsIngestionPage() {
     <div className="landing-page ft-page ce-page ci-page">
       <div className="ft-root">
         <a className="lp-skip-link" href="#ingestion-main">Skip to content</a>
-        <PublicHeader items={nav} navLabel="Ingestion sections" />
+        <PublicHeader current="claims" />
         <main id="ingestion-main">
           <section className="ft-hero-band" aria-labelledby="ingestion-title">
             <VillageTexture />

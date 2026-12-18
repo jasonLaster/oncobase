@@ -230,12 +230,14 @@ test("a disputed estimate stays selected through the model, checks, impact and g
   await expect(page.locator(".ce-scenario")).toContainText("live longer?");
 });
 
-test("section links scroll through one example without switching views", async ({ page }) => {
+test("the header holds only the site links, and section anchors keep one example in view", async ({ page }) => {
   await page.setViewportSize({ width: 890, height: 850 });
   await page.goto("/claims?example=olaparib");
   const links = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(links.getByRole("link")).toHaveText(["Knowledge Base", "Claims Engine"]);
+  await expect(links.getByRole("link", { name: "Claims Engine" })).toHaveAttribute("aria-current", "page");
   for (const id of ["estimates", "certainty", "graph"]) {
-    await links.locator(`a[href="#${id}"]`).click();
+    await page.evaluate((hash) => { location.hash = hash; }, id);
     await expect(page.locator(`#${id}-title`)).toBeInViewport();
     await expect(page.locator("#graph, #estimates, #certainty")).toHaveCount(3);
     await expect(page.getByLabel("Choose a Claims example")).toHaveValue("olaparib");

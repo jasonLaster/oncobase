@@ -186,7 +186,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 - [Reasoning on imperfect evidence](${SITE_URL}/claims-reasoning.md): how the Claims engine handles claim kinds, typed transfer assumptions, certainty, composed estimates and impact tracing, with real records. The same content as [/claims/reasoning](${SITE_URL}/claims/reasoning).
 - [Claims quality](${SITE_URL}/claims-quality.md): [real catches, eval results, gates and cost curves](${SITE_URL}/claims/quality) behind OnCo’s claims.
 - [From a paper to a verified result](${SITE_URL}/claims-ingestion.md): one paper followed through OnCo's ingestion pipeline, the same content as [/claims/ingestion](${SITE_URL}/claims/ingestion).
-- [How Oncobase compares](${SITE_URL}/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison page](${SITE_URL}/compare).
+- [How Oncobase compares](${SITE_URL}/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison on the features page](${SITE_URL}/features#compare).
 - [Source code and README](${REPO_URL}): MIT licensed.
 - [Diana's knowledge base](${DIANA_URL}/): the first site built on Oncobase.
 
@@ -198,7 +198,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 ## Notes for agents
 
 - The reader is a client-rendered web app; most content needs a signed-in session or the site password.
-- The public guides at ${DIANA_URL}/education need no password, and neither do this site's pages (the home page, features, claims, and compare).
+- The public guides at ${DIANA_URL}/education need no password, and neither do this site's pages (the home page, features, and claims).
 - In browsers with WebMCP, every page registers tools (\`document.modelContext\`): search_wiki, read_page, browse, open_page, show_passage and more on the reader; search_education and read_section on education pages; read_docs here.
 `;
 }

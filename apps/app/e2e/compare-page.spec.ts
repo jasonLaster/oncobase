@@ -5,16 +5,19 @@ import { useMarketingSite } from "./marketing";
 
 useMarketingSite();
 
+const SECTIONS = "#compare, #choose, #table, #options, #compare-build, #compare-sources";
+
+/** The comparison is the last part of the features page; /compare redirects there. */
 async function openCompare(page: Page) {
   await page.goto("/compare");
-  await expect(page.locator("#compare-title")).toBeVisible();
+  await expect(page).toHaveURL(/\/features#compare$/);
+  await expect(page.locator("#compare-title")).toBeInViewport();
 }
 
-test("the comparison page answers 'which should I use?' before it sells Oncobase", async ({ page }) => {
+test("the comparison answers 'which should I use?' before it sells Oncobase", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openCompare(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How Oncobase compares.");
-  // The honest nudge and the disclosure sit above the fold's end.
+  await expect(page.locator("#compare-title")).toHaveText("How Oncobase compares.");
   await expect(page.locator(".cp-not-sure")).toContainText("Start with Notion");
   await expect(page.locator(".cp-disclosure")).toContainText("we’re not neutral");
   // Most goals send people to something other than Oncobase.
@@ -22,62 +25,33 @@ test("the comparison page answers 'which should I use?' before it sells Oncobase
   await expect(goalRows).toHaveCount(goals.length);
   const picks = await goalRows.locator(".cp-chip[data-lead]").allTextContents();
   expect(picks.filter((name) => name !== "Oncobase").length).toBeGreaterThan(picks.length / 2);
-  // The header links to every section and tracks the one in view.
-  const navigation = page.getByRole("navigation", { name: "Comparison sections" });
-  for (const [link, heading] of [
-    ["Which one?", "#choose-title"],
-    ["Side by side", "#table-title"],
-    ["Each option", "#options-title"],
-    ["Build your own", "#build-title"],
-    ["Sources", "#sources-title"],
-  ]) {
-    await navigation.getByRole("link", { name: link }).click();
-    await expect(page.locator(heading)).toBeInViewport();
-    await expect(navigation.getByRole("link", { name: link })).toHaveAttribute("aria-current", "location");
-  }
+  // The features sub header links to it and tracks it.
+  const navigation = page.locator("header").getByRole("navigation", { name: "Feature groups" });
+  await navigation.getByRole("link", { name: "Read" }).click();
+  await navigation.getByRole("link", { name: "Compare", exact: true }).click();
+  await expect(page.locator("#compare-title")).toBeInViewport();
+  await expect(navigation.getByRole("link", { name: "Compare", exact: true })).toHaveAttribute("aria-current", "location");
+  // Its own links stay inside the page.
+  await page.locator("#compare").getByRole("link", { name: /building my own/ }).click();
+  await expect(page.locator("#compare-build-title")).toBeInViewport();
 });
 
-test("the primary header is the same on features and compare, with a sub header for each page's sections", async ({ page }) => {
+test("the primary header is Knowledge Base and Claims Engine, with the features sections under it", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  const primary = async (path: string) => {
-    await page.goto(path);
-    await expect(page.locator("h1").first()).toBeVisible();
-    const nav = page.getByRole("navigation", { name: "Main navigation" });
-    return {
-      links: await nav.getByRole("link").allTextContents(),
-      current: await nav.locator("[aria-current='page']").allTextContents(),
-    };
-  };
-  const features = await primary("/features");
-  const compare = await primary("/compare");
-  expect(features.links).toEqual(["Features", "Compare"]);
-  expect(compare.links).toEqual(features.links);
-  expect(features.current).toEqual(["Features"]);
-  expect(compare.current).toEqual(["Compare"]);
-  // The sub header lists this page's sections and sits below the primary row.
-  const sub = page.getByRole("navigation", { name: "Comparison sections" });
+  await page.goto("/features");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav.getByRole("link")).toHaveText(["Knowledge Base", "Claims Engine"]);
+  await expect(nav.locator("[aria-current='page']")).toHaveText(["Knowledge Base"]);
+  const sub = page.locator("header").getByRole("navigation", { name: "Feature groups" });
   const primaryBox = (await page.locator(".ft-primary").boundingBox())!;
   const subBox = (await sub.boundingBox())!;
   expect(subBox.y).toBeGreaterThanOrEqual(primaryBox.y + primaryBox.height - 1);
   // On a phone the primary links join the sub header's one scrolling row, so the header stays two rows tall.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
-  await expect(sub.getByRole("link", { name: "Features" })).toBeVisible();
-  await expect(sub.getByRole("link", { name: "Compare" })).toHaveAttribute("aria-current", "page");
+  await expect(nav).toBeHidden();
+  await expect(sub.getByRole("link", { name: "Claims Engine" })).toBeVisible();
+  await expect(sub.getByRole("link", { name: "Knowledge Base" })).toHaveAttribute("aria-current", "page");
   expect((await page.locator(".ft-header").boundingBox())!.height).toBeLessThanOrEqual(112);
-});
-
-test("the logo goes to the home page from the header and the footer", async ({ page }) => {
-  for (const path of ["/features", "/compare"]) {
-    await page.goto(path);
-    await expect(page.locator("h1").first()).toBeVisible();
-    for (const scope of [page.locator("header"), page.locator("footer")]) {
-      await expect(scope.getByRole("link", { name: "Oncobase home" })).toHaveAttribute("href", "/");
-    }
-  }
-  await page.goto("/compare");
-  await page.locator("header").getByRole("link", { name: "Oncobase home" }).click();
-  await expect(page).toHaveURL(/\/$/);
 });
 
 test("the table covers every product and keeps the Oncobase column in view", async ({ page }) => {
@@ -113,12 +87,12 @@ test("every product and reusable piece is listed, with options collapsed until o
   await expect(page.locator("#options").getByRole("button", { expanded: true })).toHaveCount(1);
   await expect(options.first()).toContainText("Great at");
   for (const piece of [...oncobasePieces, ...otherOpenSource]) {
-    await expect(page.locator("#build").getByRole("link", { name: piece.name })).toBeVisible();
+    await expect(page.locator("#compare-build").getByRole("link", { name: piece.name })).toBeVisible();
   }
 });
 
 for (const width of [360, 390, 1440]) {
-  test(`the comparison page has no horizontal scroll at ${width}px`, async ({ page }) => {
+  test(`the features page with the comparison has no horizontal scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await openCompare(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -141,12 +115,12 @@ test("outbound links go only to the products and sources it names", async ({ pag
     "localhost",
     "diana-tnbc.com",
   ];
-  for (const link of await page.locator(".landing-page a[href^='http']").all()) {
+  for (const link of await page.locator(SECTIONS).locator("a[href^='http']").all()) {
     expect(allowed).toContain(new URL((await link.getAttribute("href"))!).hostname);
   }
   // Every link that opens a new tab does so safely. (The link to Diana's site stays in this tab.)
   const unsafe = await page
-    .locator(".landing-page a[href^='http'][target='_blank']")
+    .locator(SECTIONS).locator("a[href^='http'][target='_blank']")
     .evaluateAll((links) => links.filter((link) => link.getAttribute("rel") !== "noopener noreferrer").map((link) => link.getAttribute("href")));
   expect(unsafe).toEqual([]);
 });

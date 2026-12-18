@@ -34,20 +34,21 @@ export function useActiveSection(ids: readonly string[]) {
   return active;
 }
 
-export type PublicPage = "features" | "compare";
+export type PublicPage = "claims" | "features";
 
-/** oncobase.io's primary row. It never changes between that site's pages. */
+/** oncobase.io's primary row. It never changes between that site's pages. The features page (which
+ * now holds the comparison too) is labelled Knowledge Base. */
 const primaryPages: { id: PublicPage; href: string; label: string }[] = [
-  { id: "features", href: "/features", label: "Features" },
-  { id: "compare", href: "/compare", label: "Compare" },
+  { id: "features", href: "/features", label: "Knowledge Base" },
+  { id: "claims", href: "/claims", label: "Claims Engine" },
 ];
 
 /**
  * The header the public pages share, with one branding per site.
  *
- * - Features and Compare have two rows. Home and the guide use a single row. The primary row (brand, Features, Compare, theme, GitHub) is the
- *   same on every page; the sub header below it lists the sections of the current page and tracks the one
- *   in view. On phones the primary links join the sub header's single scrolling row, pinned at its left
+ * - The primary row (brand, Knowledge Base, Claims Engine, theme, GitHub) is the same on every page. The Claims
+ *   pages show only that row. The features page adds a sub header below it that lists its sections and
+ *   tracks the one in view. Home and the guide use the single row too; their sections are not in the header. On phones the primary links join the sub header's single scrolling row, pinned at its left
  *   edge, so the header stays two rows tall.
  * - Diana's knowledge base is its own brand and has one row: the brand, the sections of the page
  *   (tracking the one in view), the theme toggle, and Sign in. It carries no Oncobase links up top. The
@@ -58,14 +59,14 @@ export function PublicHeader({
   action = "github",
   current,
   navLabel,
-  items,
+  items = [],
 }: {
   /** Diana's knowledge base (the landing page) or Oncobase (features and compare). */
   brand?: "diana" | "oncobase";
   action?: "github" | "sign-in";
   current?: PublicPage;
-  navLabel: string;
-  items: readonly (readonly [string, string])[];
+  navLabel?: string;
+  items?: readonly (readonly [string, string])[];
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const active = useActiveSection(items.map(([id]) => id));
@@ -116,7 +117,8 @@ export function PublicHeader({
       </header>
     );
   }
-  const compact = !current;
+  // One row (with a menu on phones) unless the page has sections to list under the primary row.
+  const compact = !current || items.length === 0;
   function closeMenu() {
     if (menu.current) menu.current.open = false;
   }

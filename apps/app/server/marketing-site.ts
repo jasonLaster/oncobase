@@ -9,7 +9,6 @@ import {
   claimsQualityRouteMetadata,
   claimsIngestionRouteMetadata,
   claimsRouteMetadata,
-  compareRouteMetadata,
   designGuideMetadata,
   featuresRouteMetadata,
   oncobaseHomeRouteMetadata,
@@ -19,7 +18,7 @@ import { injectHeadMetadata } from "./html-head";
 import { safeStaticPath, staticHeaders } from "./static-files";
 
 /**
- * oncobase.io is the Oncobase marketing site: home, features, claims, compare and design guides, with no wiki, no
+ * oncobase.io is the Oncobase marketing site: home, features (with the comparison), claims and design guides, with no wiki, no
  * sign-in, and no API. It shares a deployment with Diana's knowledge base and answers by host, so
  * this handler runs before the password gate, the reader session, and the database are involved.
  */
@@ -34,8 +33,10 @@ const PAGES: Record<string, () => SpecialRouteMetadata> = {
   "/claims/quality": claimsQualityRouteMetadata,
   "/claims/ingestion": claimsIngestionRouteMetadata,
   "/design-guide": designGuideMetadata,
-  "/compare": compareRouteMetadata,
 };
+
+/** Pages folded into another page on this site. */
+const FOLDED: Record<string, string> = { "/compare": "/features#compare" };
 
 export { isMarketingRequest, requestHost } from "./marketing-host";
 
@@ -96,6 +97,13 @@ export async function handleMarketingRequest(
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`,
       { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600", Vary: "Host" } },
     );
+  }
+  const folded = FOLDED[url.pathname];
+  if (folded) {
+    return new Response(null, {
+      status: 301,
+      headers: { "Cache-Control": "public, max-age=300", Location: `${url.origin}${folded}`, Vary: "Host" },
+    });
   }
   // There is no API here: no wiki, no sign-in, no telemetry.
   if (url.pathname.startsWith("/api/")) return text("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });

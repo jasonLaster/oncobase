@@ -18,8 +18,7 @@ import styles from "./claims-reasoning.css?inline";
 adoptStyles("claims", claims);
 adoptStyles("claims-reasoning", styles);
 
-const nav = [["graph", "Overview"], ["kinds", "Claims"], ["transfer", "Assumptions"], ["certainty", "Certainty"], ["compose", "Estimates"], ["impact", "Impact"]] as const;
-const doc = `${onco}/docs/TRANSFERABILITY-ASSUMPTIONS.md`;
+ const doc = `${onco}/docs/TRANSFERABILITY-ASSUMPTIONS.md`;
 const proposal = `${onco}/docs/proposals/10x-composition-algebra.md`;
 const n = (value: number) => value.toLocaleString("en-US");
 
@@ -369,7 +368,7 @@ export default function ClaimsReasoningPage() {
     <div className="landing-page ft-page ce-page">
       <div className="ft-root">
         <a className="lp-skip-link" href="#claims-main">Skip to content</a>
-        <PublicHeader items={nav} navLabel="Reasoning sections" />
+        <PublicHeader current="claims" />
         <main id="claims-main">
           <section className="ft-hero-band" aria-labelledby="reasoning-title">
             <VillageTexture />

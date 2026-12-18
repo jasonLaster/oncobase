@@ -16,8 +16,7 @@ import styles from "./claims-quality.css?inline";
 adoptStyles("claims", claims);
 adoptStyles("claims-quality", styles);
 
-const nav = [["catches", "Catches"], ["evals", "Evals"], ["gates", "Gates"], ["loop", "Improvement"], ["cost", "Cost"]] as const;
-const out = { target: "_blank", rel: "noopener noreferrer" } as const;
+ const out = { target: "_blank", rel: "noopener noreferrer" } as const;
 type Run = (typeof runs)[number];
 
 /** The ⓘ pattern from the other Claims pages: the plain idea stays in the text, the detail opens on demand. */
@@ -416,7 +415,7 @@ export default function ClaimsQualityPage() {
     <div className="landing-page ft-page ce-page cq-page">
       <div className="ft-root">
         <a className="lp-skip-link" href="#claims-main">Skip to content</a>
-        <PublicHeader items={nav} navLabel="Quality sections" />
+        <PublicHeader current="claims" />
         <main id="claims-main">
           <section className="ft-hero-band" aria-labelledby="quality-title">
             <VillageTexture />

@@ -99,9 +99,11 @@ const ClaimsReasoningPage = lazy(() => import("./pages/ClaimsReasoningPage"));
 const ClaimsQualityPage = lazy(() => import("./pages/ClaimsQualityPage"));
 const ClaimsIngestionPage = lazy(() => import("./pages/ClaimsIngestionPage"));
 const DesignGuide = lazy(() => import("./pages/DesignGuide"));
-const ComparePage = lazy(() =>
-  import("./pages/ComparePage").then((module) => ({ default: module.ComparePage })),
-);
+/** /compare moved into the features page. The marketing server answers it with a 301; this covers dev and client navigation. */
+function CompareMoved() {
+  useEffect(() => window.location.replace("/features#compare"), []);
+  return null;
+}
 // Agent tools for the marketing pages, only where the browser exposes WebMCP.
 const MarketingWebMcp = lazy(() =>
   import("./webmcp/MarketingWebMcp").then((module) => ({ default: module.MarketingWebMcp })),
@@ -141,7 +143,7 @@ function RootRouteBoundary() {
     case "claims-quality": return <><ClaimsQualityPage /><MarketingAgentTools /></>;
     case "claims-ingestion": return <><ClaimsIngestionPage /><MarketingAgentTools /></>;
     case "design-guide": return <DesignGuide />;
-    case "compare": return <><ComparePage /><MarketingAgentTools /></>;
+    case "compare": return <CompareMoved />;
     case "not-found": return <><MarketingNotFound /><MarketingAgentTools /></>;
     case "terms": return <TermsAndConditionsPage />;
     case "pathology": return <PathologyViewerPage />;

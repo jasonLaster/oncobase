@@ -37,6 +37,7 @@ import { images } from "../assets/images";
 import { RedactionDemo, ResponsiveImage, RoleDemo, ThemedImage } from "./LandingShowcase";
 import { CallDemo } from "./CallDemo";
 import { CommentsDemo } from "./CommentsDemo";
+import { CompareSections } from "./ComparePage";
 import {
   AccordionGroup,
   AccordionList,
@@ -81,6 +82,7 @@ const nav = [
   ["speed", "Speed"],
   ["details", "Details"],
   ["build", "Build"],
+  ["compare", "Compare"],
 ] as const;
 
 function SectionHeading({ id, icon, note }: { id: SectionId; icon: ReactNode; note?: string }) {
@@ -1128,9 +1130,6 @@ function Cta() {
           <a className="lp-text-link" href={dianaUrl("/")}>
             See Diana’s knowledge base <ArrowRight size={15} />
           </a>
-          <a className="lp-text-link" href="/compare">
-            How it compares <ArrowRight size={15} />
-          </a>
         </div>
       </div>
     </section>
@@ -1150,7 +1149,7 @@ function Footer() {
               GitHub
             </a>
             <a href={dianaUrl("/")}>Diana’s knowledge base</a>
-            <a href="/compare">Compare</a>
+            <a href="#compare">Compare</a>
             <a href="/features.md">For agents</a>
           </nav>
         </div>
@@ -1197,6 +1196,7 @@ export function FeaturesPage() {
           <Details />
           <Build />
           <AllFeatures />
+          <CompareSections />
           <Cta />
         </main>
         <Footer />

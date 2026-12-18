@@ -22,8 +22,7 @@ adoptStyles("claims-explorer", styles);
 const sha = "33085788ae81cb294c227434490a7b5d82313398";
 const onco = `https://github.com/jasonLaster/OnCo/blob/${sha}`;
 const live = "https://onco.jlast.io";
-const nav = [["search", "Search"], ["sources", "Sources"], ["editions", "Editions"], ["research", "Research"], ["evals", "Evals"], ["platform", "Platform"]] as const;
-const n = (value: number) => value.toLocaleString("en-US");
+ const n = (value: number) => value.toLocaleString("en-US");
 const day = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function Out({ href, children, className = "lp-text-link" }: { href: string; children: ReactNode; className?: string }) {
@@ -440,7 +439,7 @@ export default function ClaimsExplorerPage() {
     <div className="landing-page ft-page ce-page ex-page">
       <div className="ft-root">
         <a className="lp-skip-link" href="#explorer-main">Skip to content</a>
-        <PublicHeader items={nav} navLabel="Explorer sections" />
+        <PublicHeader current="claims" />
         <main id="explorer-main">
           <section className="ft-hero-band" aria-labelledby="explorer-title">
             <VillageTexture />
