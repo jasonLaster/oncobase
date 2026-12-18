@@ -10,11 +10,12 @@ const DOCS = {
   reasoning: { href: "/claims-reasoning.md", page: "/claims/reasoning", about: "How the Claims engine translates the closest trials to your situation: typed assumptions, the doubts aimed at them and the estimates built on them." },
   quality: { href: "/claims-quality.md", page: "/claims/quality", about: "Real catches, eval results, gates and cost curves behind OnCo's claims." },
   ingestion: { href: "/claims-ingestion.md", page: "/claims/ingestion", about: "One paper followed from the ingestion ledger to a verified result." },
+  docs: { href: "/claims-docs.md", page: "/claims/docs", about: "OnCo's technical docs (architecture, argument graph, reasoning kernel, decision compiler, ingestion, Explorer, evals), each with its own markdown file listed here." },
   compare: { href: "/compare.md", page: "/features#compare", about: "How Oncobase compares with other ways to publish a research wiki." },
   overview: { href: "/llms.txt", page: "/", about: "A short overview of Oncobase for AI agents, with links." },
 } as const;
 type DocName = keyof typeof DOCS;
-const PAGES = ["/", "/features", "/claims", "/claims/how-it-works", "/claims/ingestion", "/claims/reasoning", "/claims/decisions", "/claims/explorer", "/claims/quality"] as const;
+const PAGES = ["/", "/features", "/claims", "/claims/how-it-works", "/claims/ingestion", "/claims/reasoning", "/claims/decisions", "/claims/explorer", "/claims/quality", "/claims/docs"] as const;
 
 /** WebMCP tools for the Oncobase marketing pages. */
 export function MarketingWebMcp() {

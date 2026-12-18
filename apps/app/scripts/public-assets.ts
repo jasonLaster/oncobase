@@ -27,6 +27,29 @@ const PUBLIC_FILES = new Set([
   "claims-reasoning.md",
   "claims-quality.md",
   "claims-ingestion.md",
+  // OnCo's public technical docs for /claims/docs, rendered by scripts/build-claims-docs.mjs from the public
+  // OnCo repository at the pinned commit (src/claims-docs-routes.ts). Each was read for patient data before publishing.
+  "claims-docs.md",
+  "claims-docs-architecture.md",
+  "claims-docs-argument-graph.md",
+  "claims-docs-kernel.md",
+  "claims-docs-compiler.md",
+  "claims-docs-ingestion.md",
+  "claims-docs-explorer.md",
+  "claims-docs-evals.md",
+  "claims-docs/architecture.html",
+  "claims-docs/argument-graph.html",
+  "claims-docs/kernel.html",
+  "claims-docs/compiler.html",
+  "claims-docs/ingestion.html",
+  "claims-docs/explorer.html",
+  "claims-docs/evals.html",
+  "claims-docs/architecture-1.svg",
+  "claims-docs/argument-graph-1.svg",
+  "claims-docs/compiler-1.svg",
+  "claims-docs/evals-1.svg",
+  "claims-docs/ingestion-1.svg",
+  "claims-docs/kernel-1.svg",
   // Re-encoded at a fixed URL for the features page's light/dark compare (ThemeCompare builds the path).
   // Every other landing image is fingerprinted under /assets/ by scripts/optimize-images.ts;
   // sources and capture review: specs/landing-page.md.

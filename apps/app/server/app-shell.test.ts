@@ -546,6 +546,8 @@ describe("wiki Vite app-shell password gate", () => {
       ["/claims/reasoning", "Translating trials to your situation | Oncobase", "Translating trials to your situation | Oncobase"],
       ["/claims/explorer", "The evidence under every claim | Oncobase", "The evidence under every claim | Oncobase"],
       ["/claims/decisions", "Where the claims meet your options | Oncobase", "Where the claims meet your options | Oncobase"],
+      ["/claims/docs", "Claims engine docs | Oncobase", "Claims engine docs | Oncobase"],
+      ["/claims/docs/kernel", "The reasoning kernel · Claims engine docs | Oncobase", "The reasoning kernel · Claims engine docs | Oncobase"],
       ["/design-guide", "Oncobase design guide", "Oncobase design guide"],
     ] as const) {
       test(`serves ${pathname} publicly, indexable, with its own share card and no gate`, async () => {
@@ -604,7 +606,7 @@ describe("wiki Vite app-shell password gate", () => {
         "User-agent: *\nAllow: /\nSitemap: https://oncobase.io/sitemap.xml\n",
       );
       const sitemap = await (await handler(marketingRequest("/sitemap.xml"))).text();
-      for (const page of ["https://oncobase.io/", "https://oncobase.io/features", "https://oncobase.io/claims", "https://oncobase.io/claims/how-it-works", "https://oncobase.io/design-guide"]) {
+      for (const page of ["https://oncobase.io/", "https://oncobase.io/features", "https://oncobase.io/claims", "https://oncobase.io/claims/how-it-works", "https://oncobase.io/claims/docs", "https://oncobase.io/claims/docs/compiler", "https://oncobase.io/design-guide"]) {
         expect(sitemap).toContain(`<loc>${page}</loc>`);
       }
       expect(sitemap).not.toContain("/compare");

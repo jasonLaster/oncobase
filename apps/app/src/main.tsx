@@ -98,6 +98,7 @@ const ClaimsExplorerPage = lazy(() => import("./pages/ClaimsExplorerPage"));
 const ClaimsReasoningPage = lazy(() => import("./pages/ClaimsReasoningPage"));
 const ClaimsQualityPage = lazy(() => import("./pages/ClaimsQualityPage"));
 const ClaimsIngestionPage = lazy(() => import("./pages/ClaimsIngestionPage"));
+const ClaimsDocsPage = lazy(() => import("./pages/ClaimsDocsPage"));
 const DesignGuide = lazy(() => import("./pages/DesignGuide"));
 /** /compare moved into the features page. The marketing server answers it with a 301; this covers dev and client navigation. */
 function CompareMoved() {
@@ -142,6 +143,7 @@ function RootRouteBoundary() {
     case "claims-reasoning": return <><ClaimsReasoningPage /><MarketingAgentTools /></>;
     case "claims-quality": return <><ClaimsQualityPage /><MarketingAgentTools /></>;
     case "claims-ingestion": return <><ClaimsIngestionPage /><MarketingAgentTools /></>;
+    case "claims-docs": return <><ClaimsDocsPage /><MarketingAgentTools /></>;
     case "design-guide": return <DesignGuide />;
     case "compare": return <CompareMoved />;
     case "not-found": return <><MarketingNotFound /><MarketingAgentTools /></>;

@@ -8,6 +8,7 @@ export const claimsSections = [
   { path: "/claims/explorer", label: "Evidence" },
   { path: "/claims/quality", label: "Evals" },
   { path: "/claims/how-it-works", label: "How it works" },
+  { path: "/claims/docs", label: "Docs" },
 ] as const;
 
 export type ClaimsSectionPath = (typeof claimsSections)[number]["path"];

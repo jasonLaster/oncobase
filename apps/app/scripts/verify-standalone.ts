@@ -82,7 +82,7 @@ try {
 
   // oncobase.io is a separate public site on the same deployment: its marketing pages need no password, and
   // there is no wiki or API there. On Diana's host the old Oncobase pages redirect to it.
-  for (const marketingPath of ["/", "/features", "/claims", "/claims/how-it-works", "/claims/ingestion", "/claims/quality", "/claims/reasoning", "/claims/explorer", "/claims/decisions", "/compare"]) {
+  for (const marketingPath of ["/", "/features", "/claims", "/claims/how-it-works", "/claims/ingestion", "/claims/quality", "/claims/reasoning", "/claims/explorer", "/claims/decisions", "/claims/docs", "/claims/docs/kernel", "/compare"]) {
     const marketingResponse = await fetch(`${origin}${marketingPath}`, { redirect: "manual", headers: { Host: "oncobase.io" } });
     if (marketingResponse.status !== 200) {
       throw new Error(`oncobase.io${marketingPath} should be public, got ${marketingResponse.status}`);

@@ -195,6 +195,7 @@ export default function ClaimsIngestionPage() {
               <div className="ft-hero-actions">
                 <a className="lp-button" href="/claims/reasoning">Reasoning <ArrowRight size={16} /></a>
                 <a className="lp-text-link" href="/claims/how-it-works">How it works <ArrowRight size={16} /></a>
+                <a className="lp-text-link" href="/claims/docs/ingestion">Ingestion docs <ArrowRight size={16} /></a>
               </div>
             </div>
           </section>
