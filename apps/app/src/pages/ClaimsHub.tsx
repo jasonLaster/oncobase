@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowDown, ArrowUpRight, Info, Network } from "lucide-react";
 import { asOf, counts, editionSeq, example, figures, sourceCommit } from "./claims-hub-snapshot.json";
 import { suiteCount as qualitySuites } from "./claims-quality-snapshot.json";
@@ -96,36 +96,44 @@ const steps: { kicker: string; title: string; body: ReactNode }[] = [
   },
 ];
 
-// Hazard ratios on a log axis from 0.6 to 1.4.
+// Hazard ratios on a log axis from 0.6 to 1.4, as a percentage of the track.
 const at = (hr: number) => (Math.log(hr / 0.6) / Math.log(1.4 / 0.6)) * 100;
-function Row({ on, tone, label, r }: { on: boolean; tone: string; label: string; r?: Estimate }) {
-  return (
-    <div className="ce-plot-row" data-on={on} data-tone={tone}>
-      <span>{label}</span>
-      <div>{r
-        ? <i style={{ left: `${at(r.lower)}%`, width: `${at(r.upper) - at(r.lower)}%` }}>
-          <b style={{ left: `${((at(r.estimate) - at(r.lower)) / (at(r.upper) - at(r.lower))) * 100}%` }} />
-        </i>
-        : <em>Not reported yet</em>}</div>
-    </div>
-  );
-}
+const span = (r: Estimate) => ({ left: `${at(r.lower)}%`, width: `${at(r.upper) - at(r.lower)}%` });
+const mark = (r: Estimate) => ({ left: `${((at(r.estimate) - at(r.lower)) / (at(r.upper) - at(r.lower))) * 100}%` });
 
+/**
+ * Every row and label has its place from the start, so the figure never changes height as steps reveal it: a step
+ * only draws an interval, a placeholder or the assumed carry-over into a row that is already there.
+ */
 function StoryFigure({ step }: { step: number }) {
   return (
     <div className="ce-story-figure" aria-hidden="true">
-      <p>Would oxaliplatin help a fit person aged 70 or older with stage III colon cancer live longer?</p>
-      <div className="ce-plot" data-on={step >= 1}>
-        <div className="ce-plot-null" style={{ left: `${at(1)}%` }}><span>No difference</span></div>
-        <Row on={step >= 1} tone="measured" label="Stage III, two trials" r={premise} />
-        <Row on={step >= 2} tone="doubt" label="Aged 70 or older" r={doubt} />
-        <Row on={step >= 3} tone="missing" label="A trial in people over 70" />
-        <div className="ce-plot-bridge" data-on={step >= 4}>Assumed: the benefit carries over</div>
+      <div className="ce-plot-head">
+        <span>Hazard ratio for death</span>
+        <span className="ce-story-verdict" data-on={step >= 5}>
+          Certainty <span className="ce-meter"><b /><i /><i /><i /></span> <strong>Very low</strong>
+        </span>
+      </div>
+      <div className="ce-plot">
+        <div className="ce-plot-null" style={{ "--at": at(1) } as CSSProperties}><span>No difference</span></div>
+        <div className="ce-plot-row" data-on={step >= 1} data-tone="measured">
+          <span>Stage III</span>
+          <div><i style={span(premise)}><b style={mark(premise)} /></i></div>
+        </div>
+        <div className="ce-plot-row" data-on={step >= 2} data-tone="doubt">
+          <span>Aged 70+</span>
+          <div><i style={span(doubt)}><b style={mark(doubt)} /></i></div>
+        </div>
+        <div className="ce-plot-row" data-on={step >= 3} data-tone={step >= 4 ? "assumed" : "missing"}>
+          <span>Trial in 70+</span>
+          <div>
+            <em data-on={step === 3}>Not reported yet</em>
+            <i className="ce-plot-assumed" data-on={step >= 4} style={span(premise)}><b style={mark(premise)} /></i>
+          </div>
+        </div>
         <div className="ce-plot-axis"><span>← Favors oxaliplatin</span><span>Favors leaving it out →</span></div>
       </div>
-      <div className="ce-story-verdict" data-on={step >= 5}>
-        Certainty <span className="ce-meter"><b /><i /><i /><i /></span> <strong>Very low</strong>
-      </div>
+      <p className="ce-plot-note" data-on={step >= 4}>Dashed: stage III result, assumed to carry over</p>
     </div>
   );
 }
@@ -134,16 +142,20 @@ function Story() {
   const [step, setStep] = useState(0);
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    // The step crossing a band just below the middle of the screen drives the picture.
+    // The step whose heading crosses a band around the middle of the screen drives the picture.
+    // Watching each step's heading, not the whole step, keeps the heading clear of the sticky figure on a phone.
     const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) if (entry.isIntersecting) setStep(Number((entry.target as HTMLElement).dataset.step));
-    }, { rootMargin: "-55% 0px -40% 0px" });
-    list.current?.querySelectorAll("li").forEach(li => observer.observe(li));
+      for (const entry of entries) {
+        if (entry.isIntersecting) setStep(Number(entry.target.closest<HTMLElement>("li")?.dataset.step ?? 0));
+      }
+    }, { rootMargin: "-50% 0px -42% 0px" });
+    list.current?.querySelectorAll("h3").forEach(heading => observer.observe(heading));
     return () => observer.disconnect();
   }, []);
   return (
     <section className="lp-container ce-story" id="case" aria-labelledby="case-title">
       <h2 id="case-title" className="ce-story-title">One real question, <span>step by step.</span></h2>
+      <p className="ce-story-question">Would oxaliplatin help a fit person aged 70 or older with stage III colon cancer live longer?</p>
       <div className="ce-story-grid" data-step={step}>
         <StoryFigure step={step} />
         <ol ref={list}>
