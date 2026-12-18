@@ -8,7 +8,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 
 - [Oncobase](https://oncobase.io/): what it is and who it is for.
 - [Everything Oncobase can do](https://oncobase.io/features.md): every feature, where it lives, and how to call it, in markdown. The same content as the [features page](https://oncobase.io/features).
-- [Claims engine](https://oncobase.io/claims.md): a [worked example](https://oncobase.io/claims) and [technical walkthrough](https://oncobase.io/claims/how-it-works) of the OnCo argument graph.
+- [Claims engine](https://oncobase.io/claims.md): an [overview with a real case, counts and three worked examples](https://oncobase.io/claims) and [technical walkthrough](https://oncobase.io/claims/how-it-works) of the OnCo argument graph.
 - [How Oncobase compares](https://oncobase.io/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison page](https://oncobase.io/compare).
 - [Source code and README](https://github.com/jasonLaster/oncobase): MIT licensed.
 - [Diana's knowledge base](https://diana-tnbc.com/): the first site built on Oncobase.

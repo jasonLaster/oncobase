@@ -1,0 +1,258 @@
+{
+  "asOf": "2026-12-18",
+  "sourceCommit": "33085788ae81cb294c227434490a7b5d82313398",
+  "editionSeq": 21,
+  "figures": [
+    {
+      "id": "full-text-papers",
+      "value": 1543,
+      "label": "papers with full-text results",
+      "detail": "Papers with at least one result whose source location is in the body of the paper, not the abstract."
+    },
+    {
+      "id": "results",
+      "value": 68587,
+      "label": "results extracted",
+      "detail": "PaperResult rows: one reported estimate, rate or test, each stored with the sentence it came from."
+    },
+    {
+      "id": "claims",
+      "value": 25899,
+      "label": "claims",
+      "detail": "Effect, rate, safety, prognosis, practice, absence and translation claims across 72 slices."
+    },
+    {
+      "id": "typed-assumptions",
+      "value": 81,
+      "label": "typed assumptions",
+      "detail": "Named, checkable assumptions on 57 claims, each saying what it carries across and what the claim falls back to if it fails."
+    },
+    {
+      "id": "decision-models",
+      "value": 77,
+      "label": "decision models",
+      "detail": "77 models with 834 options between them. Each option lists the claims for and against it."
+    },
+    {
+      "id": "eval-commands",
+      "value": 25,
+      "label": "evaluation commands",
+      "detail": "Scripts named eval.ts or eval-*.ts in scripts/reasoning, excluding tests. Each one reruns a fixed set of checks."
+    }
+  ],
+  "counts": {
+    "claims-with-typed-assumptions": 57,
+    "decision-options": 834,
+    "ledger-runs": 297,
+    "ledger-pmids": 585,
+    "ledger-results-added": 38267,
+    "ledger-first-run": "2026-12-13T06:41:37.303Z",
+    "ledger-last-run": "2026-12-18T16:22:43.312Z",
+    "explorer-evidence-rows": 152693
+  },
+  "example": {
+    "premise": {
+      "estimate": 0.82,
+      "lower": 0.73,
+      "upper": 0.92,
+      "pmid": "39231393",
+      "people": "3,059 people with stage III colon cancer in MOSAIC and NSABP C-07"
+    },
+    "doubt": {
+      "estimate": 1.04,
+      "lower": 0.85,
+      "upper": 1.27,
+      "pmid": "23733765"
+    },
+    "assumption": {
+      "id": "stage-iii-benefit-in-older-patients",
+      "kind": "effect-homogeneity",
+      "statement": "Assumes the non-significant age-by-treatment interaction in ACCENT reflects limited power and competing non-cancer deaths rather than true loss of oxaliplatin efficacy in fit people aged 70 or older; no dedicated randomized trial in older patients has yet reported survival.",
+      "from": "colon-oxaliplatin-os-stage3",
+      "bridges": "ageBand",
+      "carries": "relative-effect",
+      "failsTo": "no-effect",
+      "untestedPer": "colon-no-reported-rct-oxaliplatin-dedicated-older-stage3"
+    },
+    "absence": {
+      "path": "src/data/reasoning/colon-adjuvant/claims-practice-and-absence.ts#L145-L160",
+      "ongoingTrial": "NCT06888843"
+    },
+    "claim": {
+      "id": "colon-oxaliplatin-translation-to-older",
+      "path": "src/data/reasoning/colon-adjuvant/claims-practice-and-absence.ts#L161-L191"
+    },
+    "card": {
+      "title": "If oxaliplatin is not suitable: six months of a single fluoropyrimidine",
+      "path": "src/data/decision-tools/colorectal-adjuvant-chemotherapy.ts#L94-L105"
+    }
+  },
+  "provenance": {
+    "explorer": {
+      "deployment": "expert-gazelle-103",
+      "query": "explorer:overview",
+      "editionSeq": 21,
+      "syncedAt": "2026-12-18T16:09:10.549Z",
+      "syncCommit": "c009b9c9c0e009e9e4922083519a810a64818ad8",
+      "note": "c009b9c9c is an ancestor of 33085788a. Between them only src/data/spikes changed, and the edition's claim, result, binding, defeater and decision-model totals equal the Git counts below."
+    },
+    "example": {
+      "card": {
+        "tool": "colorectal-adjuvant-chemotherapy",
+        "id": "no-oxaliplatin",
+        "title": "If oxaliplatin is not suitable: six months of a single fluoropyrimidine",
+        "path": "src/data/decision-tools/colorectal-adjuvant-chemotherapy.ts#L94-L105",
+        "consumer": "src/data/reasoning/colon-adjuvant/index.ts#L41-L46"
+      },
+      "claim": {
+        "id": "colon-oxaliplatin-translation-to-older",
+        "kind": "translation",
+        "path": "src/data/reasoning/colon-adjuvant/claims-practice-and-absence.ts#L161-L191",
+        "statement": "Offering oxaliplatin to a fit patient aged 70 or older with stage III colon cancer assumes the stage III overall survival benefit seen across all ages carries over despite ACCENT's null pooled estimate in older patients (overall survival hazard ratio 1.04, 95% CI 0.85 to 1.27).",
+        "grade": "very-low"
+      },
+      "assumption": {
+        "id": "stage-iii-benefit-in-older-patients",
+        "kind": "effect-homogeneity",
+        "statement": "Assumes the non-significant age-by-treatment interaction in ACCENT reflects limited power and competing non-cancer deaths rather than true loss of oxaliplatin efficacy in fit people aged 70 or older; no dedicated randomized trial in older patients has yet reported survival.",
+        "from": "colon-oxaliplatin-os-stage3",
+        "bridges": "ageBand",
+        "carries": "relative-effect",
+        "failsTo": "no-effect",
+        "untestedPer": "colon-no-reported-rct-oxaliplatin-dedicated-older-stage3"
+      },
+      "premise": {
+        "id": "colon-oxaliplatin-os-stage3",
+        "path": "src/data/reasoning/colon-adjuvant/claims-oxaliplatin.ts#L35-L51",
+        "grade": "high",
+        "result": "accent-oxaliplatin-os-hr-stage3-2024",
+        "pmid": "39231393",
+        "paper": "Chibaudel B et al. J Clin Oncol 2024. doi:10.1200/jco.24.00394",
+        "quote": "0.82 for stage III (95% CI, 0.73 to 0.92; P = .001)",
+        "estimate": 0.82,
+        "lower": 0.73,
+        "upper": 0.92,
+        "people": "3,059 people with stage III colon cancer in MOSAIC and NSABP C-07"
+      },
+      "doubt": {
+        "id": "colon-oxaliplatin-older",
+        "path": "src/data/reasoning/colon-adjuvant/claims-oxaliplatin.ts#L71-L88",
+        "grade": "very-low",
+        "result": "accent-oxaliplatin-os-hr-age70-2013",
+        "pmid": "23733765",
+        "paper": "McCleary NJ et al. J Clin Oncol 2013. doi:10.1200/jco.2013.49.6638",
+        "quote": "the stratified point estimates suggested limited benefit from the addition of oxaliplatin in elderly patients (DFS hazard ratio [HR], 0.94; 95% CI, 0.78 to 1.13; OS HR, 1.04; 95% CI, 0.85 to 1.27)",
+        "estimate": 1.04,
+        "lower": 0.85,
+        "upper": 1.27,
+        "people": "People aged 70 or older with stage II or III colon cancer in three ACCENT trials"
+      },
+      "absence": {
+        "id": "colon-no-reported-rct-oxaliplatin-dedicated-older-stage3",
+        "path": "src/data/reasoning/colon-adjuvant/claims-practice-and-absence.ts#L145-L160",
+        "ongoingTrial": "NCT06888843"
+      }
+    },
+    "howToRun": {
+      "registry": "From the OnCo root at sourceCommit: node --import tsx --input-type=module -e 'import {createRequire} from \"node:module\"; const require = createRequire(process.cwd() + \"/package.json\"); const {argumentData, decisionModels} = require(\"./src/data/reasoning\"); const {paperResults} = require(\"./src/data/paper-results\"); console.log(<expression>)'",
+      "explorer": "curl -fsS -X POST https://expert-gazelle-103.convex.cloud/api/query -H 'content-type: application/json' -d '{\"path\":\"explorer:overview\",\"args\":{},\"format\":\"json\"}' | jq '.value.stats.<field>'",
+      "ledger": "From the OnCo root at sourceCommit: jq -s '<filter>' docs/ingestion/ledger.jsonl"
+    },
+    "commands": {
+      "full-text-papers": {
+        "source": "explorer",
+        "command": ".value.stats.fullTextPapers"
+      },
+      "results": {
+        "source": "registry",
+        "command": "Object.values(paperResults).flat().length"
+      },
+      "claims": {
+        "source": "registry",
+        "command": "argumentData.claims.length"
+      },
+      "typed-assumptions": {
+        "source": "registry",
+        "command": "argumentData.claims.flatMap(c => c.assumptions ?? []).length"
+      },
+      "decision-models": {
+        "source": "registry",
+        "command": "[decisionModels.length, decisionModels.reduce((n, m) => n + m.options.length, 0)]"
+      },
+      "eval-commands": {
+        "source": "shell",
+        "command": "ls scripts/reasoning | grep -E '^eval(-.*)?\\.ts$' | grep -v '\\.test\\.ts$' | wc -l"
+      },
+      "claims-with-typed-assumptions": {
+        "source": "registry",
+        "command": "argumentData.claims.filter(c => c.assumptions?.length).length",
+        "value": 57
+      },
+      "decision-options": {
+        "source": "registry",
+        "command": "decisionModels.reduce((n, m) => n + m.options.length, 0)",
+        "value": 834
+      },
+      "slices": {
+        "source": "registry",
+        "command": "require(\"./src/data/reasoning\").namedSlices.length",
+        "value": 72
+      },
+      "ledger-runs": {
+        "source": "ledger",
+        "command": "[.[] | select(.event == \"run\")] | length",
+        "value": 297
+      },
+      "ledger-pools": {
+        "source": "ledger",
+        "command": "[.[] | select(.event == \"run\") | .pool] | unique | length",
+        "value": 289
+      },
+      "ledger-pmids": {
+        "source": "ledger",
+        "command": "[.[] | select(.event == \"run\") | .pmids[]?] | unique | length",
+        "value": 585
+      },
+      "ledger-results-added": {
+        "source": "ledger",
+        "command": "[.[] | select(.event == \"run\") | .resultsAdded // 0] | add",
+        "value": 38267
+      },
+      "ledger-first-run": {
+        "source": "ledger",
+        "command": "[.[] | select(.event == \"run\")] | min_by(.at).at",
+        "value": "2026-12-13T06:41:37.303Z"
+      },
+      "ledger-last-run": {
+        "source": "ledger",
+        "command": "[.[] | select(.event == \"run\")] | max_by(.at).at",
+        "value": "2026-12-18T16:22:43.312Z"
+      },
+      "explorer-entities": {
+        "source": "explorer",
+        "command": ".value.stats.totalEntities",
+        "value": 26741
+      },
+      "explorer-evidence-rows": {
+        "source": "explorer",
+        "command": ".value.stats.totalEvidenceRows",
+        "value": 152693
+      },
+      "full-text-papers-git": {
+        "source": "registry",
+        "command": "Object.values(paperResults).filter(rows => rows.some(r => r.source?.location && !/^abstract\\b/i.test(r.source.location))).length",
+        "note": "Counts PMID keys in paperResults. The Explorer's 1,543 counts paper entities, the definition in docs/ARCHITECTURE.md, so the strip uses that figure.",
+        "value": 1544
+      },
+      "grades": {
+        "source": "registry",
+        "command": "require(\"./src/lib/reasoning/reasoner\").gradeClaim(require(\"./src/data/reasoning\").argumentGraph(), \"<claim id>\").tier",
+        "results": {
+          "colon-oxaliplatin-os-stage3": "high",
+          "colon-oxaliplatin-older": "very-low",
+          "colon-oxaliplatin-translation-to-older": "very-low"
+        }
+      }
+    }
+  }
+}

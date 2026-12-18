@@ -60,7 +60,7 @@ export function claimsRouteMetadata(guide = false): SpecialRouteMetadata {
   const title = guide ? "Inside the Claims engine | Oncobase" : "Claims engine | Oncobase";
   const description = guide
     ? "Explore the data model, validation rules and impact analysis behind a clinical claim in OnCo’s argument graph."
-    : "Explore capecitabine, olaparib and carboplatin in OnCo’s argument graph. Inspect the sources, uncertainty and assumptions behind each claim.";
+    : "How OnCo’s Claims engine models treatment evidence when no trial matches your situation: one real case, what has been built and three worked examples.";
   return {
     title, description, openGraphTitle: title, openGraphDescription: description,
     openGraphImage: "/oncobase-og.jpg", openGraphType: "website",

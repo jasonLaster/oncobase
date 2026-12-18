@@ -11,12 +11,15 @@ import { Certainty, ClaimExplorer, Estimates, ExamplePicker, Outcome } from "./C
 import { cases, examples, exampleQuery, onco, resolveTrace, schema, stepsQuery, type ExampleId, type TraceProps } from "./claims-example";
 import { TrialInfo } from "./TrialInfo";
 import { ClaimsGuide } from "./ClaimsGuide";
+import { ClaimsHub } from "./ClaimsHub";
+import { ClaimsSectionNav } from "./ClaimsSectionNav";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
 import "./marketing-styles";
 import styles from "./claims.css?inline";
+import hubStyles from "./claims-hub.css?inline";
 
-adoptStyles("claims", styles);
+adoptStyles("claims", styles + hubStyles);
 
 const landingNav = [["graph", "Graph"], ["estimates", "Estimates"], ["certainty", "Certainty"], ["scope", "Applicability"], ["checks", "Checks"]] as const;
 const stepsNav = [["question", "Question"], ["result", "Result"], ["compare", "Estimates"], ["grade", "Certainty"], ["scope", "Fit"], ["argument", "Graph"]] as const;
@@ -153,13 +156,16 @@ function ClaimSteps(props: TraceProps) {
 function Landing(props: TraceProps) {
   const { example, onChange, query, steps } = props;
   const guidePath = "/claims/how-it-works" + query;
+  // The overview leads with the problem and a real case; the worked examples follow under their own heading.
+  const Title = steps ? "h1" : "h2";
   return (
     <>
-      <section className="ft-hero-band" aria-labelledby="claims-title">
+      {!steps && <ClaimsHub />}
+      <section className={steps ? "ft-hero-band" : "ft-hero-band ce-examples"} aria-labelledby="claims-title">
         <VillageTexture />
         <div className="ft-hero lp-container">
-          <div className="ft-kicker ce-kicker"><Network size={17} /> Claims engine <span aria-hidden="true">·</span> <ExamplePicker example={example} onChange={onChange} /></div>
-          <h1 id="claims-title">{steps ? <>Which treatment <span>fits you?</span></> : <>Trace a claim <span>to its source.</span></>}</h1>
+          <div className="ft-kicker ce-kicker"><Network size={17} /> {steps ? "Claims engine" : "Worked examples"} <span aria-hidden="true">·</span> <ExamplePicker example={example} onChange={onChange} /></div>
+          <Title id="claims-title">{steps ? <>Which treatment <span>fits you?</span></> : <>Trace a claim <span>to its source.</span></>}</Title>
           {steps ? <>
             <p className="ft-hero-lede">You need to decide what to do next. A large randomized controlled trial may tell you how one treatment worked for people like you. What if the other option was only studied in a different group?</p>
             <p className="ft-hero-lede">To compare possible benefits and harms, you have to draw on several studies. OnCo helps you build a model that separates what researchers measured from what you need to assume.</p>
@@ -241,6 +247,7 @@ export default function ClaimsPage({ guide }: { guide: boolean }) {
       <div className="ft-root">
         <a className="lp-skip-link" href="#claims-main">Skip to content</a>
         <PublicHeader items={guide ? guideNav : steps ? stepsNav : landingNav} navLabel="Claims engine sections" />
+        <ClaimsSectionNav current={guide ? "/claims/how-it-works" : "/claims"} />
         <main id="claims-main">
           {guide ? <ClaimsGuide {...props} /> : <Landing {...props} />}
         </main>
