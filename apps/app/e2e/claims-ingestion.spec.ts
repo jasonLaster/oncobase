@@ -1,12 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import axe from "axe-core";
+import hub from "../src/pages/claims-hub-snapshot.json" with { type: "json" };
+import snapshot from "../src/pages/claims-ingestion-snapshot.json" with { type: "json" };
 import { useMarketingSite } from "./marketing";
 
 useMarketingSite();
 
-const stages = ["selection", "reading", "extraction", "verification", "audit", "ledger"];
 const onco = "https://github.com/jasonLaster/OnCo/";
-const pinned = "33085788ae81cb294c227434490a7b5d82313398";
+const pinned = snapshot.source.commit;
+const num = (value: number) => value.toLocaleString("en-US");
 
 async function axeViolations(page: Page) {
   await page.addScriptTag({ content: axe.source });
@@ -19,81 +21,68 @@ async function axeViolations(page: Page) {
   });
 }
 
-test("step through the pipeline with the keyboard and break a verified quote", async ({ page }) => {
+test("the page shows the overview's counts, one paper in five steps and the record translation reads", async ({ page }) => {
   await page.goto("/claims/ingestion");
   await expect(page).toHaveTitle("From a paper to a verified result | Oncobase");
-  const tabs = page.getByRole("tab");
-  await expect(tabs).toHaveCount(6);
-  await tabs.first().focus();
-  await expect(page.getByRole("tabpanel")).toContainText('"pool": "453"');
-  for (const stage of stages.slice(1)) {
-    await page.keyboard.press("ArrowRight");
-    await expect(page).toHaveURL(new RegExp(`stage=${stage}`));
-    await expect(page.getByRole("tab", { selected: true })).toBeFocused();
-  }
-  await page.keyboard.press("Home");
-  await expect(page.getByRole("tab", { name: /Selection/ })).toHaveAttribute("aria-selected", "true");
+  // Same commit and counts as the /claims overview, each linked to its Explorer data.
+  expect(pinned).toBe(hub.sourceCommit);
+  const totals = page.locator(".ci-totals > div");
+  await expect(totals.locator("dd:not(.ci-data)")).toHaveText([
+    num(hub.figures.find(f => f.id === "full-text-papers")!.value),
+    num(hub.figures.find(f => f.id === "results")!.value),
+    num(hub.counts["ledger-runs"]),
+  ]);
+  for (const link of await totals.locator("a").all()) await expect(link).toHaveAttribute("href", /^https:\/\/onco\.jlast\.io\/(catalog\?kind=paper|ingest)$/);
+  const steps = page.locator("#steps tbody tr");
+  await expect(steps.locator("th")).toHaveText(["1Select", "2Read", "3Extract", "4Verify", "5Audit"]);
+  await expect(steps.nth(2)).toContainText(`${snapshot.values.results} results`);
+  await expect(steps.nth(3)).toContainText(`${snapshot.values.verify_matched} of ${snapshot.values.verify_spans} found`);
+  for (const row of await steps.all()) await expect(row.locator("td a").first()).toHaveAttribute("href", /^https:\/\/github\.com\/jasonLaster\/OnCo\//);
+  const fields = page.locator("#record tbody tr");
+  await expect(fields).toHaveCount(4);
+  await expect(fields.first()).toContainText(`${snapshot.record.n} men`);
+});
 
-  await page.goto("/claims/ingestion?stage=extraction");
-  await page.getByLabel("Uncertainty").check();
-  await expect(page.locator(".ci-line[data-on]").first()).toContainText("confidenceInterval");
-  await page.getByLabel("Time origin").check();
-  await expect(page.locator(".ci-line[data-on]")).toHaveCount(0);
-  await expect(page.locator(".ci-field-note")).toContainText("has no clock");
-
-  await page.getByRole("button", { name: "Next: Verification" }).click();
+test("break a verified quote with the keyboard, and nothing else on the page moves", async ({ page }) => {
+  await page.goto("/claims/ingestion");
   const verdict = page.locator(".ci-verdict");
   await expect(verdict).toContainText("matched-supplement");
-  const breakIt = page.getByRole("button", { name: "Change 0.802 to 0.803" });
-  await breakIt.focus();
+  const toggle = page.getByRole("button", { name: "Change 0.802 to 0.803" });
+  await toggle.focus();
+  const box = await page.locator(".ci-check").boundingBox();
   await page.keyboard.press("Enter");
   await expect(verdict).toContainText("NO MATCH");
-  await expect(page.locator(".ci-quote mark")).toHaveText("0.803");
+  await expect(page.locator(".ci-check mark")).toHaveText("0.803");
+  await expect(page.getByRole("button", { name: "Restore 0.802" })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.locator(".ci-check").boundingBox()).toEqual(box);
   await page.keyboard.press("Enter");
   await expect(verdict).toContainText("matched-supplement");
-
-  await page.goto("/claims/ingestion?stage=ledger");
-  const slider = page.getByRole("slider", { name: "Wave" });
-  await slider.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".ci-readout").first()).toContainText("w33");
-  await page.keyboard.press("End");
-  await expect(page.locator(".ci-readout").last()).toContainText("w74");
-  await page.getByText("Show the data as a table").click();
-  await expect(page.locator(".ci-table-wrap tbody tr")).toHaveCount(43);
 });
 
 test("fits a 393px phone without sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
-  for (const stage of stages) {
-    await page.goto(`/claims/ingestion?stage=${stage}`);
-    await expect(page.getByRole("tabpanel")).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-    const small = await page.getByRole("tab").evaluateAll(els => els.filter(el => el.getBoundingClientRect().height < 44).length);
-    expect(small).toBe(0);
-  }
+  await page.goto("/claims/ingestion");
+  await expect(page.locator("#steps tbody tr")).toHaveCount(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  expect((await page.locator(".ci-check button").boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`every stage passes accessibility checks in ${theme} mode`, async ({ page }) => {
-    test.setTimeout(120_000);
+  test(`passes accessibility checks in ${theme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-    for (const stage of stages) {
-      await page.goto(`/claims/ingestion?stage=${stage}`);
-      await expect(page.locator("h1")).toBeVisible();
-      for (const details of await page.locator("details").all()) await details.evaluate(el => { (el as HTMLDetailsElement).open = true; });
-      expect(await axeViolations(page)).toEqual([]);
-    }
+    await page.goto("/claims/ingestion");
+    await expect(page.locator("h1")).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+    await page.getByRole("button", { name: "Change 0.802 to 0.803" }).click();
+    expect(await axeViolations(page)).toEqual([]);
   });
 }
 
 test("every link resolves: site pages answer and source links are pinned", async ({ page, request }) => {
   const hrefs = new Set<string>();
-  for (const stage of stages) {
-    await page.goto(`/claims/ingestion?stage=${stage}`);
-    await expect(page.getByRole("tabpanel")).toBeVisible();
-    for (const href of await page.locator("a[href]").evaluateAll(els => els.map(el => (el as HTMLAnchorElement).href))) hrefs.add(href);
-  }
+  await page.goto("/claims/ingestion");
+  await expect(page.locator("#steps tbody tr")).toHaveCount(5);
+  for (const href of await page.locator("a[href]").evaluateAll(els => els.map(el => (el as HTMLAnchorElement).href))) hrefs.add(href);
   const origin = new URL(page.url()).origin;
   const internal = [...hrefs].filter(h => h.startsWith(origin)).map(h => h.split("#")[0]);
   expect(internal).toContain(`${origin}/claims-ingestion.md`);
@@ -104,7 +93,7 @@ test("every link resolves: site pages answer and source links are pinned", async
   const external = [...hrefs].filter(h => !h.startsWith(origin));
   for (const href of external) {
     expect(href, href).toMatch(/^https:\/\//);
-    if (href.startsWith(onco)) expect(href, href).toMatch(new RegExp(`/(blob|tree|commit)/(${pinned}|[0-9a-f]{40})`));
+    if (href.startsWith(onco)) expect(href, href).toMatch(new RegExp(`/(blob|tree)/${pinned}/|/commit/[0-9a-f]{40}$`));
   }
   // Network checks of third-party links run on request, so a remote outage cannot fail CI.
   if (process.env.CLAIMS_CHECK_EXTERNAL_LINKS === "1") {
