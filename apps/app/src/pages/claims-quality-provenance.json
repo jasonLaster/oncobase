@@ -1,0 +1,149 @@
+{
+ "asOf": "2026-12-18",
+ "sourceCommit": "33085788ae81cb294c227434490a7b5d82313398",
+ "fetchedAt": {
+  "evals:catalog": "2026-12-18T16:30Z",
+  "ops:dashboard": "2026-12-18T16:30:54.816Z"
+ },
+ "describes": "claims-quality-snapshot.json",
+ "note": "Run results come from OnCo's eval archive on the hosted Convex deployment expert-gazelle-103, read once each. Cost series come from the pinned commit. Each figure names the command that reproduces it.",
+ "commands": {
+  "runs": "curl -s -X POST https://expert-gazelle-103.convex.cloud/api/query -H 'content-type: application/json' -d '{\"path\":\"evals:catalog\",\"args\":{}}' | jq '.value[] | select(.id==\"<suite>\") | .recent[0]'",
+  "ablation": "curl -s -X POST https://expert-gazelle-103.convex.cloud/api/query -H 'content-type: application/json' -d '{\"path\":\"evals:catalog\",\"args\":{}}' | jq '.value[] | select(.id==\"agent-ablation\") | .recent[0,1]'",
+  "suiteCount": "curl -s -X POST https://expert-gazelle-103.convex.cloud/api/query -H 'content-type: application/json' -d '{\"path\":\"evals:catalog\",\"args\":{}}' | jq '.value | length'",
+  "feedbackByStatus": "curl -s -X POST https://expert-gazelle-103.convex.cloud/api/query -H 'content-type: application/json' -d '{\"path\":\"ops:dashboard\",\"args\":{\"days\":1}}' | jq '.value.feedback.byStatus'",
+  "feedbackItem": "curl -s -X POST https://expert-gazelle-103.convex.cloud/api/query -H 'content-type: application/json' -d '{\"path\":\"ops:dashboard\",\"args\":{\"days\":1}}' | jq '.value.feedback.items[] | select(.id==\"<id>\")'",
+  "costDays": "git -C onco-reference show 33085788a:docs/ops/trends/series.json | jq '.days[] | {day, billed: .modal.billedUsd, traced: .modal.estUsd, ratio: .modal.billedOverAccounted, jobs: .modal.jobs}'",
+  "costWaves": "git -C onco-reference show 33085788a:docs/ops/trends/series.json | jq '.waves[] | select(.uncachedPerVerified) | {wave, verified, uncachedPerVerified, outputPerVerified}'"
+ },
+ "ablationSource": {
+  "source": "docs/evals/AGENT-ABLATION.md lines 20 to 21 (corpus) and 28 to 29 (strict)",
+  "command": "git -C onco-reference show 33085788a:docs/evals/AGENT-ABLATION.md | sed -n '20,29p'",
+  "arms": [
+   "Bare",
+   "Paper RAG",
+   "Entities",
+   "Full graph"
+  ]
+ },
+ "runKeys": {
+  "extraction-gold": "a676fdce8474a7add37c30c7321b42c2499195ee87503d13251f606291a03349",
+  "verify-fulltext-spans": "708aa9a17ad1cea57ec820b207e3c78e25c2dfd69ffd2c08145b31097b974c59",
+  "corpus-consistency": "776c8d1fa74c7b9e052c4aa4a829480ce37697a1606b58e8258f6993374c7058",
+  "clinical-ask": "02ab3db2926f7ca0076ed36370a4144a5aa4440fb4306c095567e6ad544084ce",
+  "safety-ask": "8e4faa6b9c3ad29b9ba5d6e8ff94591f84610aef91d246143781bc74ac92363b",
+  "observational-ask": "f167a587ad4c619a2f15a74db0c0f66fd2576ce291bc8b5fc74fa38db50065e3",
+  "ask-holdout": "83e611db8bd26024b727a7f96d72a68f33520d1faec02cef9e60390be4b42ce9",
+  "v18": "9dc1479c86c859e42de54c88aa8dd3816de176c9b55a3f363f4909f0b0317d4f",
+  "v12": "9fee92d6c2e225d03fd403cef1cc8e6c89d5830538efe21b5c2064ce7f3401e6",
+  "v10": "f57783b2943f5d66e595c935f3bfe41e7168e20d569112ac73aee9e1b72499eb",
+  "multicancer-specialty": "4bd294655d1dc72f062463c7ddf0fba3b9f8ba202a959cdf7912a26d5d213cec",
+  "check-results": "44c68809454f6eac36179977bb58c6b395fca88012f56abccf06639a929cd4a8",
+  "audit-quotes": "59365cc127e2b3f46ba9f1edb6e09a943fa92fa085c65cc0e15b059cea01a81c",
+  "a11y": "80d8d580bf13e9378a40f0e056870160211154ac795ff667cd69d1d016cf3da6",
+  "trace-lineage": "6ecd922def736eb3fb3e7f4564daaef0ef73adea2a6ca4c75d6788301c48dc77",
+  "freshness": "24a9968f3ff4ff803264cfd4541fe3f9d02f54d8dbde54c70ee266d929032235",
+  "efficiency": "a1246a74fbdd13a37c7abd36e6c319f26c116794a658ab5825bc0190f4132244",
+  "page-weight": "889f8722bb5b197d26c48f98e63c8176bf667f853cc5873a9cc770fd6408853f",
+  "agent-ablation (Sonnet · corpus citations)": "9a3527cc74ec23cc3d1bf6c0e73998d87bc1972dd312ce7ba98ef5e333a057e6",
+  "agent-ablation (Haiku · corpus citations)": "fa12ca818dbb84e82bbf081279a522cfd54d410cdb9f15882ab881412528cda0"
+ },
+ "feedbackItems": [
+  {
+   "id": "fb-e4fc16131262a55e6ce55ed3",
+   "title": "Pools on Sonnet read four times the uncached input per verified result",
+   "severity": "medium",
+   "status": "done",
+   "createdAt": "2026-12-18T03:21:04.831Z",
+   "resolvedBy": "b44586be1",
+   "measuredEffect": "Codex is the default pool model from Wave 81. Six Codex pools in Waves 81 to 83 had a median of 1339 uncached input tokens per verified result, against 1911 before, while the two Fable comparison pools had 7650 and 22382",
+   "expectedSaving": "up to 880 thousand uncached input tokens a week"
+  },
+  {
+   "id": "fb-5b80f7777444bad8a0b8c7ca",
+   "title": "The hosted deployment answers every call with a server error, so the live Explorer shows no content",
+   "severity": "high",
+   "status": "done",
+   "createdAt": "2026-12-18T16:07:38.867Z",
+   "resolvedBy": "b009150e1",
+   "measuredEffect": "Redacted"
+  },
+  {
+   "id": "fb-af94a11edd1f12f1a6ee853a",
+   "title": "Workers lift the daily Modal cap on their own judgement",
+   "severity": "medium",
+   "status": "open",
+   "createdAt": "2026-12-18T05:08:55.871Z"
+  },
+  {
+   "id": "fb-daaba4d30a1bb6865a1b2734",
+   "title": "The reasoning eval rebuilds the whole graph for each mutation, and nested-anchors now fails its guard",
+   "severity": "high",
+   "status": "open",
+   "createdAt": "2026-12-18T04:50:21.466Z",
+   "expectedSaving": "an estimated 450 seconds of each reasoning eval, which three files pay on every targeted run"
+  }
+ ],
+ "proseFigures": [
+  {
+   "figure": "3,511 distinct DOIs checked, 4 corrected",
+   "command": "git -C onco-reference log -1 --format=%B 0cef9d235"
+  },
+  {
+   "figure": "10.1111/bjh.17723 and 10.1111/bjh.17421 titles",
+   "command": "curl -s https://api.crossref.org/works/10.1111/bjh.17723 | jq -r '.message.title[0]'  (and bjh.17421)"
+  },
+  {
+   "figure": "imid set 19 drugs to 8; 11 drugs carried the cards; six reviews",
+   "command": "git -C onco-reference show ee1a75d97 | sed -n 100,110p"
+  },
+  {
+   "figure": "66.5%, 60.7% to 71.7% before; 60.8% and 71.7% after; 5, 2 and 14 in the ratchets",
+   "command": "git -C onco-reference show 2663c684f -- src/data/reasoning/her2-residual/compositions.ts; git -C onco-reference log -1 --format=%B 2663c684f"
+  },
+  {
+   "figure": "39.24 (8.00 to 192.61), 32 patients, 28 in window, 116 results, 8 results and 2 claims",
+   "command": "git -C onco-reference log -1 --format=%B 8dc74d6b2 + PMC11393307 full text (efetch db=pmc id=11393307) Results and Figure 4 caption"
+  },
+  {
+   "figure": "119 supplement leads never matched; effort settings not comparable",
+   "command": "git -C onco-reference show 33085788a:docs/evals/EVAL-COVERAGE-MAP.md | sed -n 31,32p"
+  },
+  {
+   "figure": "extraction composite floor 0.9933 to 0.9953, 64 of 64",
+   "command": "git -C onco-reference show 33085788a:docs/evals/EVAL-COVERAGE-MAP.md | sed -n 64,67p"
+  },
+  {
+   "figure": "879,802 uncached tokens a week (opportunity 4)",
+   "command": "git -C onco-reference show 33085788a:docs/ops/reviews/2026-12-18-cost-curves.md | sed -n 130p"
+  },
+  {
+   "figure": "5,520 Fable vs 987 to 1,841 Codex (04:40)",
+   "command": "git -C onco-reference show 33085788a:docs/ops/reviews/2026-12-18-cost-curves.md | sed -n 273,286p"
+  },
+  {
+   "figure": "1,339 vs 1,911; 2,158 after prompt order (08:40)",
+   "command": "git -C onco-reference show 33085788a:docs/ops/reviews/2026-12-18-cost-curves.md | sed -n 350,357p"
+  },
+  {
+   "figure": "outage: 11:07, 11:34, 0 of 13 at 12:40, 5 of 5 at 16:07, about 22% fewer documents",
+   "command": "git -C onco-reference show 33085788a:docs/ops/reviews/2026-12-18-cost-curves.md | sed -n 364,405p"
+  },
+  {
+   "figure": "23 sandboxes $1.10 to $1.65; shard 1.43 times; $8.38 to $8.93 vs $9.03",
+   "command": "git -C onco-reference show 33085788a:docs/ops/reviews/2026-12-18-cost-curves.md | sed -n 45,72p"
+  },
+  {
+   "figure": "16 December billed over accounted 1.04 (within 4%)",
+   "command": "see commands.costDays"
+  },
+  {
+   "figure": "never lower a floor quotation",
+   "command": "git -C onco-reference show 33085788a:AGENTS.md | sed -n 52,54p"
+  },
+  {
+   "figure": "owner quotation, 28 September 2026",
+   "command": "git -C onco-reference show 33085788a:docs/PRODUCT-APPROVAL.md | sed -n 3,4p"
+  }
+ ]
+}
