@@ -1,0 +1,983 @@
+{
+  "asOf": "2026-12-18",
+  "source": {
+    "repo": "jasonLaster/OnCo",
+    "commit": "33085788ae81cb294c227434490a7b5d82313398",
+    "generator": "apps/app/docs/claims-decisions-snapshot.md",
+    "run": "npx tsx scripts/_claims/build-decisions-snapshot.ts (from a detached OnCo worktree at 33085788a)"
+  },
+  "figures": {
+    "decisionModels": {
+      "value": 77,
+      "label": "decision models"
+    },
+    "options": {
+      "value": 834,
+      "label": "options across all models"
+    },
+    "unionOptions": {
+      "value": 93,
+      "label": "options written on more than one situation branch"
+    },
+    "conflictOptions": {
+      "value": 359,
+      "label": "options that name an option they cannot be combined with"
+    },
+    "prerequisiteOptions": {
+      "value": 47,
+      "label": "options with a prerequisite treatment"
+    },
+    "uncertaintyOptions": {
+      "value": 267,
+      "label": "options that cite an open question no trial has answered"
+    },
+    "servedAids": {
+      "value": 76,
+      "label": "decision aids served, all compiled from decision models"
+    },
+    "aidAnswerSets": {
+      "value": 240,
+      "label": "complete answer sets in the stage III lung aid"
+    },
+    "aidDistinctResults": {
+      "value": 45,
+      "label": "distinct ordered results in its compiled table"
+    },
+    "aidTableMismatches": {
+      "value": 0,
+      "label": "answer sets where the table and OnCo's browser program disagree"
+    },
+    "aidProgramBytes": {
+      "value": 1635,
+      "label": "bytes of the eligibility program OnCo sends for this aid"
+    },
+    "browserGates": {
+      "value": 44,
+      "label": "gate ids in the stated-fact lists the browser mirror screens"
+    },
+    "statementRecords": {
+      "value": 4087,
+      "label": "StatementRecords, each identified by the SHA-256 of its text"
+    },
+    "statementQuotes": {
+      "value": 5438,
+      "label": "quotations those records deduplicate"
+    }
+  },
+  "aid": {
+    "id": "nsclc-stage3-decision",
+    "model": "nsclc-stage3-decision",
+    "title": "Chemotherapy and radiotherapy for stage III non-small-cell lung cancer and what comes next",
+    "route": "https://onco.jlast.io/tools/nsclc-stage3-decision/",
+    "inputs": [
+      {
+        "id": "surgery",
+        "dimension": "resectability",
+        "label": "Can surgery remove the cancer?",
+        "options": [
+          [
+            "no",
+            "No, the team says it is locally advanced and cannot be removed"
+          ],
+          [
+            "yes",
+            "Yes, it can be removed"
+          ],
+          [
+            "unknown",
+            "Not known yet"
+          ]
+        ]
+      },
+      {
+        "id": "treatment",
+        "dimension": "nsclcCrt",
+        "label": "Where are you with chemotherapy and radiotherapy?",
+        "hint": "For the options after treatment, check with your team that chemotherapy included a platinum drug and the scans showed no growth or spread.",
+        "options": [
+          [
+            "planning",
+            "Planning to have them together"
+          ],
+          [
+            "together",
+            "Finished both together, with no growth or spread"
+          ],
+          [
+            "separate",
+            "Finished one after the other, with no growth or spread"
+          ],
+          [
+            "progressed",
+            "The cancer grew or spread"
+          ],
+          [
+            "unknown",
+            "Not known yet"
+          ]
+        ]
+      },
+      {
+        "id": "driver",
+        "dimension": "driverAlteration",
+        "label": "EGFR or ALK result",
+        "hint": "EGFR here means exon 19 deletion or L858R. Other drivers such as ROS1 or KRAS are not asked.",
+        "options": [
+          [
+            "egfr",
+            "EGFR exon 19 deletion or L858R"
+          ],
+          [
+            "alk",
+            "ALK rearrangement"
+          ],
+          [
+            "neither",
+            "Tested, neither found"
+          ],
+          [
+            "unknown",
+            "Not tested or not known"
+          ]
+        ]
+      },
+      {
+        "id": "pdl1",
+        "dimension": "pdl1TumourCells",
+        "label": "PD-L1 tumour proportion score",
+        "options": [
+          [
+            "high",
+            "50% or more"
+          ],
+          [
+            "mid",
+            "1% to 49%"
+          ],
+          [
+            "negative",
+            "Below 1%"
+          ],
+          [
+            "unknown",
+            "Not known yet"
+          ]
+        ]
+      }
+    ],
+    "labels": [
+      "Can surgery remove the cancer?",
+      "Where are you with chemotherapy and radiotherapy?",
+      "EGFR or ALK result",
+      "PD-L1 tumour proportion score"
+    ],
+    "cards": [
+      {
+        "id": "siii-review-pathway",
+        "title": "Review suitability for durvalumab after definitive chemoradiotherapy",
+        "meaning": "Check operability, concurrent treatment and absence of progression before applying the survival result. Against it: Check molecular results before extrapolating the overall benefit.",
+        "source": "PubMed 35108059, Results",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9015199/",
+        "drugs": [],
+        "conflictsWith": []
+      },
+      {
+        "id": "siii-review-egfr",
+        "title": "Confirm the EGFR variant and review osimertinib after definitive chemoradiotherapy",
+        "meaning": "Check the exact variant, unresectability and absence of progression after treatment. Against it: The interim survival result remains uncertain.",
+        "source": "PubMed 38828946, abstract",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/38828946/",
+        "drugs": [],
+        "conflictsWith": []
+      },
+      {
+        "id": "siii-pacific",
+        "title": "Durvalumab after concurrent platinum chemoradiotherapy within the NICE indication",
+        "meaning": "Survival improved versus placebo in the overall trial. Progression or death occurred later. NICE requires tumour staining at or above its threshold. Against it: Symptomatic lung inflammation occurred in both groups. The small EGFR-mutant subgroup had no clear survival benefit. Check the driver result before applying the overall finding. Below the NICE tumour staining threshold, the survival benefit was uncertain. It is an alternative to the other options at this step, not given with them.",
+        "source": "PubMed 35108059, Results",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9015199/",
+        "drugs": [
+          "durvalumab"
+        ],
+        "conflictsWith": [
+          "siii-gem"
+        ]
+      },
+      {
+        "id": "siii-low",
+        "title": "Durvalumab after concurrent chemoradiotherapy below the European tumour staining threshold",
+        "meaning": "A guideline records United States approval after concurrent chemoradiotherapy with no tumour staining threshold. Against it: Outside the European indication. The subgroup estimate leaves benefit uncertain. The exploratory interval also includes no effect on progression. Symptomatic lung inflammation occurred in both groups. It is an alternative to the other options at this step, not given with them.",
+        "source": "Pan-Asian adapted ESMO guideline, ESMO Open 2026, recommendation 5f",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13839690/",
+        "drugs": [
+          "durvalumab"
+        ],
+        "conflictsWith": [
+          "siii-gem"
+        ]
+      },
+      {
+        "id": "siii-laura",
+        "title": "Osimertinib after definitive platinum chemoradiotherapy for a qualifying EGFR mutation",
+        "meaning": "Longer time without progression than with placebo. Against it: The interim analysis could not establish longer survival. Severe adverse events and radiation pneumonitis were more frequent.",
+        "source": "PubMed 38828946, abstract",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/38828946/",
+        "drugs": [
+          "osimertinib"
+        ],
+        "conflictsWith": []
+      },
+      {
+        "id": "siii-early",
+        "title": "Start durvalumab with concurrent chemoradiotherapy and continue afterwards",
+        "meaning": "No result in the graph supports this option for these answers. Against it: No significant improvement in progression-free survival over placebo. No demonstrated survival advantage. More people stopped treatment because of adverse events. Fatal events occurred in both arms.",
+        "source": "PubMed 41082707, abstract",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/41082707/",
+        "drugs": [
+          "durvalumab"
+        ],
+        "conflictsWith": []
+      },
+      {
+        "id": "siii-standard",
+        "title": "Standard-dose thoracic radiation with carboplatin and paclitaxel",
+        "meaning": "Survival was longer with the standard dose. It is an alternative to the other options at this step, not given with them.",
+        "source": "PubMed 25601342, Results",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/25601342/",
+        "drugs": [
+          "carboplatin",
+          "paclitaxel"
+        ],
+        "conflictsWith": [
+          "siii-high"
+        ]
+      },
+      {
+        "id": "siii-high",
+        "title": "Escalated thoracic radiation dose with carboplatin and paclitaxel",
+        "meaning": "No result in the graph supports this option for these answers. Against it: Survival was shorter with the higher dose. It is an alternative to the other options at this step, not given with them.",
+        "source": "PubMed 25601342, Results",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/25601342/",
+        "drugs": [
+          "carboplatin",
+          "paclitaxel"
+        ],
+        "conflictsWith": [
+          "siii-standard"
+        ]
+      },
+      {
+        "id": "siii-sequential",
+        "title": "Durvalumab after sequential chemoradiotherapy",
+        "meaning": "Progression-free survival improved in the combined population. Against it: The sequential subgroup alone was inconclusive. Overall survival was immature. Severe events occurred on both arms. It is an alternative to the other options at this step, not given with them.",
+        "source": "PubMed 41354932, Results, Efficacy",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12696894/",
+        "drugs": [
+          "durvalumab"
+        ],
+        "conflictsWith": [
+          "siii-gem"
+        ]
+      },
+      {
+        "id": "siii-gem",
+        "title": "Sugemalimab after concurrent or sequential chemoradiotherapy in the Chinese trial",
+        "meaning": "Longer time without progression across both schedules combined. Against it: Severe treatment-related events were more frequent. It is an alternative to the other options at this step, not given with them.",
+        "source": "PubMed 35038429, abstract",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/35038429/",
+        "drugs": [
+          "sugemalimab"
+        ],
+        "conflictsWith": [
+          "siii-sequential",
+          "siii-pacific",
+          "siii-low"
+        ]
+      },
+      {
+        "id": "siii-alk",
+        "title": "Investigational alectinib consolidation for ALK-rearranged disease",
+        "meaning": "A retrospective comparison found longer time without progression with ALK inhibitor tablets, mostly alectinib, than with durvalumab. No randomised trial has reported. Against it: Severe treatment-related side effects were more often reported than with durvalumab in the same small study.",
+        "source": "Nassar and colleagues, consolidation ALK inhibitor study",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/39260522/",
+        "drugs": [
+          "alectinib"
+        ],
+        "conflictsWith": []
+      }
+    ],
+    "questions": [
+      "Can surgery remove my cancer? Who has reviewed my scans?",
+      "How do my EGFR, ALK and PD-L1 results affect treatment after radiotherapy?",
+      "What symptoms of lung inflammation should I report, and whom should I call?"
+    ],
+    "notes": [
+      "A card asking your team to review a treatment can appear even if surgery is possible or the cancer has grown. It lists checks to make before considering that treatment.",
+      "Some cards describe treatments still being studied. Ask which are available where you live."
+    ],
+    "incomparable": [
+      [
+        "siii-pacific",
+        "siii-gem"
+      ],
+      [
+        "siii-low",
+        "siii-gem"
+      ],
+      [
+        "siii-sequential",
+        "siii-gem"
+      ]
+    ],
+    "table": {
+      "rows": [
+        "0,1,5,6,7",
+        "0,5,6,7",
+        "0,5,6,7,1?2",
+        "0,1,4",
+        "0,10",
+        "0,2,9",
+        "0,3,9",
+        "0,9,2?3,3?3",
+        "0,1?2,2?2,4?2,9?2,10?2",
+        "0,1?2,3?2,4?2,9?2,10?2",
+        "0,1?2,2?2.3,3?2.3,4?2,9?2,10?2",
+        "0,8,9",
+        "0,1?2,4?2,8?2,9?2,10?2",
+        "0,1",
+        "0",
+        "0,1?2",
+        "0,1,4?1,5?1,6?1,7?1",
+        "0,5?1,6?1,7?1,10?1",
+        "0,2?1,5?1,6?1,7?1,8?1,9?1",
+        "0,3?1,5?1,6?1,7?1,8?1,9?1",
+        "0,2?1.3,3?1.3,5?1,6?1,7?1,8?1,9?1",
+        "0,1?2,2?1.2,4?1.2,5?1,6?1,7?1,8?1.2,9?1.2,10?1.2",
+        "0,1?2,3?1.2,4?1.2,5?1,6?1,7?1,8?1.2,9?1.2,10?1.2",
+        "0,1?2,2?1.2.3,3?1.2.3,4?1.2,5?1,6?1,7?1,8?1.2,9?1.2,10?1.2",
+        "0,1,5?0,6?0,7?0",
+        "0,5?0,6?0,7?0",
+        "0,1?2,5?0,6?0,7?0",
+        "0,1,4?0",
+        "0,10?0",
+        "0,2?0,9?0",
+        "0,3?0,9?0",
+        "0,2?0.3,3?0.3,9?0",
+        "0,1?2,2?0.2,4?0.2,9?0.2,10?0.2",
+        "0,1?2,3?0.2,4?0.2,9?0.2,10?0.2",
+        "0,1?2,2?0.2.3,3?0.2.3,4?0.2,9?0.2,10?0.2",
+        "0,8?0,9?0",
+        "0,1?2,4?0.2,8?0.2,9?0.2,10?0.2",
+        "0,1,4?0.1,5?0.1,6?0.1,7?0.1",
+        "0,5?0.1,6?0.1,7?0.1,10?0.1",
+        "0,2?0.1,5?0.1,6?0.1,7?0.1,8?0.1,9?0.1",
+        "0,3?0.1,5?0.1,6?0.1,7?0.1,8?0.1,9?0.1",
+        "0,2?0.1.3,3?0.1.3,5?0.1,6?0.1,7?0.1,8?0.1,9?0.1",
+        "0,1?2,2?0.1.2,4?0.1.2,5?0.1,6?0.1,7?0.1,8?0.1.2,9?0.1.2,10?0.1.2",
+        "0,1?2,3?0.1.2,4?0.1.2,5?0.1,6?0.1,7?0.1,8?0.1.2,9?0.1.2,10?0.1.2",
+        "0,1?2,2?0.1.2.3,3?0.1.2.3,4?0.1.2,5?0.1,6?0.1,7?0.1,8?0.1.2,9?0.1.2,10?0.1.2"
+      ],
+      "index": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        6,
+        7,
+        8,
+        8,
+        9,
+        10,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        11,
+        11,
+        11,
+        11,
+        12,
+        12,
+        12,
+        12,
+        13,
+        13,
+        13,
+        13,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        15,
+        15,
+        15,
+        15,
+        16,
+        16,
+        16,
+        16,
+        17,
+        17,
+        17,
+        17,
+        18,
+        18,
+        19,
+        20,
+        21,
+        21,
+        22,
+        23,
+        13,
+        13,
+        13,
+        13,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        15,
+        15,
+        15,
+        15,
+        13,
+        13,
+        13,
+        13,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        15,
+        15,
+        15,
+        15,
+        13,
+        13,
+        13,
+        13,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        15,
+        15,
+        15,
+        15,
+        13,
+        13,
+        13,
+        13,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        15,
+        15,
+        15,
+        15,
+        13,
+        13,
+        13,
+        13,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        15,
+        15,
+        15,
+        15,
+        24,
+        24,
+        24,
+        24,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25,
+        25,
+        26,
+        26,
+        26,
+        26,
+        27,
+        27,
+        27,
+        27,
+        28,
+        28,
+        28,
+        28,
+        29,
+        29,
+        30,
+        31,
+        32,
+        32,
+        33,
+        34,
+        27,
+        27,
+        27,
+        27,
+        28,
+        28,
+        28,
+        28,
+        35,
+        35,
+        35,
+        35,
+        36,
+        36,
+        36,
+        36,
+        13,
+        13,
+        13,
+        13,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        14,
+        15,
+        15,
+        15,
+        15,
+        37,
+        37,
+        37,
+        37,
+        38,
+        38,
+        38,
+        38,
+        39,
+        39,
+        40,
+        41,
+        42,
+        42,
+        43,
+        44
+      ]
+    }
+  },
+  "engine": {
+    "patient": {
+      "cancer": "nsclc",
+      "clinicalStage": [
+        "III"
+      ],
+      "resectability": [
+        "locally-advanced"
+      ],
+      "nsclcCrt": [
+        "after-concurrent-stable"
+      ]
+    },
+    "lite": [
+      {
+        "option": "siii-review-pathway",
+        "eligibility": "applies",
+        "missingDimensions": []
+      },
+      {
+        "option": "siii-review-egfr",
+        "eligibility": "undetermined",
+        "missingDimensions": [
+          "driverAlteration"
+        ]
+      },
+      {
+        "option": "siii-pacific",
+        "eligibility": "undetermined",
+        "missingDimensions": [
+          "driverAlteration",
+          "pdl1TumourCells"
+        ]
+      },
+      {
+        "option": "siii-low",
+        "eligibility": "undetermined",
+        "missingDimensions": [
+          "driverAlteration",
+          "pdl1TumourCells"
+        ]
+      },
+      {
+        "option": "siii-laura",
+        "eligibility": "undetermined",
+        "missingDimensions": [
+          "driverAlteration"
+        ]
+      },
+      {
+        "option": "siii-early",
+        "eligibility": "ineligible",
+        "missingDimensions": []
+      },
+      {
+        "option": "siii-standard",
+        "eligibility": "ineligible",
+        "missingDimensions": []
+      },
+      {
+        "option": "siii-high",
+        "eligibility": "ineligible",
+        "missingDimensions": []
+      },
+      {
+        "option": "siii-sequential",
+        "eligibility": "ineligible",
+        "missingDimensions": []
+      },
+      {
+        "option": "siii-gem",
+        "eligibility": "undetermined",
+        "missingDimensions": [
+          "driverAlteration"
+        ]
+      },
+      {
+        "option": "siii-alk",
+        "eligibility": "undetermined",
+        "missingDimensions": [
+          "driverAlteration"
+        ]
+      }
+    ]
+  },
+  "safety": {
+    "browser": {
+      "stated": {
+        "cancer": "nsclc",
+        "clinicalStage": [
+          "III"
+        ],
+        "priorIld": [
+          "history-of-ild"
+        ]
+      },
+      "alerts": [
+        {
+          "option": "siii-pacific",
+          "gate": "ild-checkpoint",
+          "severity": "warning",
+          "drugs": [
+            "durvalumab"
+          ],
+          "basis": "Pneumonitis is a recognised immune-related toxicity of checkpoint inhibitors; a history of ILD or pneumonitis needs review before one is given."
+        },
+        {
+          "option": "siii-low",
+          "gate": "ild-checkpoint",
+          "severity": "warning",
+          "drugs": [
+            "durvalumab"
+          ],
+          "basis": "Pneumonitis is a recognised immune-related toxicity of checkpoint inhibitors; a history of ILD or pneumonitis needs review before one is given."
+        },
+        {
+          "option": "siii-laura",
+          "gate": "ild-labelled",
+          "severity": "warning",
+          "drugs": [
+            "osimertinib"
+          ],
+          "basis": "Interstitial lung disease or pneumonitis is a labelled warning of EGFR tyrosine kinase inhibitors, the CDK4/6 inhibitors, alpelisib, gemcitabine, bleomycin, everolimus, methotrexate, carmustine and busulfan, sometimes fatal. Their US labels say so (DailyMed, read 2026-12-12). \"Non-infectious pneumonitis is a class effect of rapamycin derivatives.\" (Afinitor, everolimus, 5.1). \"Methotrexate-induced pulmonary toxicity including acute or chronic interstitial pneumonitis and irreversible or fatal cases can occur at all dose levels.\" (Methotrexate Injection, 5.10). \"Carmustine for Injection causes dose-related pulmonary toxicity.\" and \"Delayed pulmonary toxicity can occur years after treatment, and can result in death\" (Carmustine for Injection, boxed warning). \"Bronchopulmonary dysplasia with pulmonary fibrosis is a rare but serious complication following chronic busulfan therapy.\" (Busulfex, busulfan, 5.6). A history of ILD or pneumonitis needs a pulmonary review and a plan for monitoring before one is started."
+        },
+        {
+          "option": "siii-early",
+          "gate": "ild-checkpoint",
+          "severity": "warning",
+          "drugs": [
+            "durvalumab"
+          ],
+          "basis": "Pneumonitis is a recognised immune-related toxicity of checkpoint inhibitors; a history of ILD or pneumonitis needs review before one is given."
+        },
+        {
+          "option": "siii-sequential",
+          "gate": "ild-checkpoint",
+          "severity": "warning",
+          "drugs": [
+            "durvalumab"
+          ],
+          "basis": "Pneumonitis is a recognised immune-related toxicity of checkpoint inhibitors; a history of ILD or pneumonitis needs review before one is given."
+        },
+        {
+          "option": "siii-gem",
+          "gate": "ild-checkpoint",
+          "severity": "warning",
+          "drugs": [
+            "sugemalimab"
+          ],
+          "basis": "Pneumonitis is a recognised immune-related toxicity of checkpoint inhibitors; a history of ILD or pneumonitis needs review before one is given."
+        }
+      ]
+    },
+    "plan": {
+      "events": [
+        {
+          "id": "dx",
+          "kind": "diagnosis",
+          "effectiveAt": "2025-01-01",
+          "cancerId": "dlbcl"
+        },
+        {
+          "id": "a",
+          "kind": "treatment-start",
+          "effectiveAt": "2025-01-01",
+          "drugs": [
+            "doxorubicin"
+          ]
+        },
+        {
+          "id": "a-end",
+          "kind": "treatment-stop",
+          "effectiveAt": "2025-01-20",
+          "cumulativeDoseMgPerM2": 450,
+          "reason": "planned-completion"
+        },
+        {
+          "id": "b",
+          "kind": "treatment-start",
+          "effectiveAt": "2025-01-25",
+          "drugs": [
+            "doxorubicin"
+          ]
+        },
+        {
+          "id": "b-end",
+          "kind": "treatment-stop",
+          "effectiveAt": "2025-02-01",
+          "reason": "intolerance"
+        }
+      ],
+      "cumulative": {
+        "unit": "mg/m²",
+        "total": "unknown",
+        "knownTotal": 450,
+        "hasUnknownCourses": true,
+        "unknownCourseIds": [
+          "b-end"
+        ]
+      },
+      "doseFloors": [
+        "priorDoxorubicinMgM2"
+      ],
+      "findings": [
+        {
+          "gate": "anthracycline-cumulative",
+          "severity": "hold",
+          "drugs": [
+            "doxorubicin"
+          ],
+          "detail": "Recorded cumulative anthracycline exposure meets the review threshold. Recorded totals include 450 mg/m² doxorubicin-equivalent. Review heart risk and consider an anthracycline-free alternative before giving doxorubicin."
+        }
+      ]
+    },
+    "validatePlan": {
+      "selected": [
+        "siii-pacific",
+        "siii-gem"
+      ],
+      "patient": {
+        "cancer": "nsclc",
+        "clinicalStage": [
+          "III"
+        ],
+        "resectability": [
+          "locally-advanced"
+        ],
+        "nsclcCrt": [
+          "after-concurrent-stable"
+        ],
+        "driverAlteration": [
+          "no-egfr-alk"
+        ],
+        "pdl1TumourCells": [
+          "1-to-49"
+        ]
+      },
+      "valid": false,
+      "issues": [
+        {
+          "option": "siii-pacific",
+          "kind": "conflict",
+          "severity": "error",
+          "detail": "siii-pacific and siii-gem exclude each other"
+        },
+        {
+          "option": "siii-pacific",
+          "kind": "open-defeater",
+          "severity": "warning",
+          "detail": "open defeater lung-card-chemoradiation-not-chemoradiotherapy"
+        },
+        {
+          "option": "siii-gem",
+          "kind": "open-defeater",
+          "severity": "warning",
+          "detail": "open defeater siii-gem-pfs-survival-limit"
+        }
+      ]
+    }
+  },
+  "statements": [
+    {
+      "id": "nice:ta798:7270c819484f",
+      "issuer": "nice",
+      "jurisdiction": "UK",
+      "documentId": "ta798",
+      "sourceKind": "appraisal",
+      "url": "https://www.nice.org.uk/guidance/ta798/chapter/1-Recommendations",
+      "checkedOn": "2026-12-11",
+      "text": "on 1% or more of cells and whose disease has not progressed after platinum-based chemoradiation, only if: they have had concurrent platinum-based chemoradiation",
+      "sha256": "7270c819484f859d401cf51e4c1eb7c99027c7c5554435edf5cc568906ac9707",
+      "label": "NICE TA798",
+      "claims": [
+        "nsclc3-nice-ta798-access"
+      ],
+      "cards": []
+    },
+    {
+      "id": "ema:ema-europa-eu-en-medicines-human-epar-imfinzi:af7b6d731676",
+      "issuer": "ema",
+      "jurisdiction": "EU",
+      "documentId": "ema-europa-eu-en-medicines-human-epar-imfinzi",
+      "sourceKind": "regulatory-label",
+      "url": "https://www.ema.europa.eu/en/medicines/human/EPAR/imfinzi",
+      "checkedOn": "2026-12-12",
+      "text": "whose tumours express PD-L1 on ≥ 1% of tumour cells and whose disease has not progressed following platinum based chemoradiation therapy",
+      "sha256": "af7b6d731676e5d19b70eeb75af7d680673c2eaf0f3b068f0a9a05211bd101a7",
+      "label": "EMA Imfinzi, EPAR",
+      "claims": [
+        "nsclc3-ema-durvalumab-access"
+      ],
+      "cards": []
+    },
+    {
+      "id": "nice:ng122:1-6-18:3a0e9d366eb7",
+      "issuer": "nice",
+      "jurisdiction": "UK",
+      "documentId": "ng122",
+      "section": "1.6.18",
+      "sourceKind": "guideline",
+      "url": "https://www.nice.org.uk/guidance/ng122/chapter/Management",
+      "checkedOn": "2026-12-11",
+      "text": "Durvalumab is recommended as an option for treating locally advanced unresectable NSCLC with PD-L1 expression on 1% or more of tumour cells if disease has not progressed after concurrent platinum-based chemoradiotherapy.",
+      "sha256": "3a0e9d366eb72d469c8fdb045f414e75d2bf95101791825bd87fdcaa94c788f9",
+      "label": "NICE NG122, recommendation 1.6.18",
+      "claims": [
+        "nsclc-ng122-durvalumab-after-chemoradiotherapy"
+      ],
+      "cards": [
+        "nsclc-stage3-decision#siii-pacific",
+        "lung-early-stage#chemoradiotherapy-if-declining-surgery",
+        "lung-early-stage#chemoradiotherapy-then-durvalumab"
+      ]
+    },
+    {
+      "id": "esmo:pmc13839690:dea5b9f8c92f",
+      "issuer": "esmo",
+      "jurisdiction": "EU",
+      "documentId": "pmc13839690",
+      "sourceKind": "guideline",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13839690/",
+      "checkedOn": "2026-12-11",
+      "text": "Durvalumab consolidation for 1 year (initiated within 42 days after the end of CRT) is recommended after concurrent CRT in patients with EGFR wild-type, stage III NSCLC without disease progression [I, A; ESMO-MCBS v2.0 score: 4; FDA approved, EMA approved for PD-L1 TC ≥1%].",
+      "sha256": "dea5b9f8c92f2de1cb9cab39a47e8fde013aed50cbaed92fc99028df0673edfd",
+      "label": "Pan-Asian adapted ESMO guideline, ESMO Open 2026, recommendation 5f",
+      "claims": [
+        "siii-us-practice"
+      ],
+      "cards": [
+        "nsclc-stage3-decision#siii-low"
+      ]
+    }
+  ],
+  "regulatory": [
+    {
+      "id": "nice-ta798-2022-06-22",
+      "authority": "NICE",
+      "identifier": "TA798",
+      "status": "optimized",
+      "effectiveDate": "2022-06-22",
+      "checkedOn": "2026-12-11",
+      "affectedToolCards": []
+    }
+  ],
+  "defeater": {
+    "id": "siii-ema",
+    "kind": "undercutting",
+    "status": "residual",
+    "target": {
+      "claim": "wave9h-pacific-pfs-hr-claim"
+    },
+    "statement": "The European indication requires tumour staining on at least one percent of cells, although PACIFIC enrolled people regardless of staining.",
+    "quote": {
+      "label": "Paz-Ares and colleagues on the European restriction in PACIFIC",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8412232/",
+      "text": "patients must also have tumours that express PD-L1 on ≥1% of tumour cells (TCs).",
+      "checkedOn": "2026-12-11"
+    }
+  }
+}

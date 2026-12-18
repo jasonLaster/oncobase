@@ -68,6 +68,16 @@ export function claimsRouteMetadata(guide = false): SpecialRouteMetadata {
   };
 }
 
+export function claimsDecisionsRouteMetadata(): SpecialRouteMetadata {
+  const title = "From evidence to a care conversation | Oncobase";
+  const description = "Answer a real OnCo decision aid's questions in your browser and see which options apply, which are ineligible and which turn on a missing result, then the safety checks, local guidance and questions for your team.";
+  return {
+    title, description, openGraphTitle: title, openGraphDescription: description,
+    openGraphImage: "/oncobase-og.jpg", openGraphType: "website",
+    twitterTitle: title, twitterDescription: description,
+  };
+}
+
 const FEATURES_DESCRIPTION =
   "Everything Oncobase can do: a searchable reader with an outline and file palette, smart tables, an AI chat and semantic search over your own records, role-based privacy with inline redaction, clinical viewers, and an open-source publishing pipeline built for people and agents.";
 
