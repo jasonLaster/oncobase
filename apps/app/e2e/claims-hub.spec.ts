@@ -49,9 +49,9 @@ test("the overview tells one real question, continues with the examples and ends
 test("scrolling through the question builds the picture one step at a time", async ({ page }) => {
   await page.goto("/claims");
   const figure = page.locator(".ce-story-figure");
-  const reveal = async (step: number) => page.locator(`.ce-story-grid li[data-step="${step}"]`).evaluate((el) => {
-    const box = el.getBoundingClientRect();
-    scrollBy(0, box.top + box.height / 2 - innerHeight * 0.575);
+  // A step becomes active when its heading crosses the band just below the middle of the viewport.
+  const reveal = async (step: number) => page.locator(`.ce-story-grid li[data-step="${step}"] h3`).evaluate((el) => {
+    scrollBy(0, el.getBoundingClientRect().top - innerHeight * 0.54);
   });
   await reveal(0);
   await expect(page.locator('.ce-story-grid li[data-active="true"]')).toHaveAttribute("data-step", "0");
@@ -61,7 +61,8 @@ test("scrolling through the question builds the picture one step at a time", asy
     await expect(figure.locator('.ce-plot-row[data-on="true"]')).toHaveCount(rows);
   }
   await reveal(4);
-  await expect(figure.locator(".ce-plot-bridge")).toHaveAttribute("data-on", "true");
+  await expect(figure.locator(".ce-plot-assumed")).toHaveAttribute("data-on", "true");
+  await expect(figure.locator(".ce-plot-note")).toHaveAttribute("data-on", "true");
   await reveal(5);
   await expect(figure.locator(".ce-story-verdict")).toHaveAttribute("data-on", "true");
   await reveal(1);
@@ -152,6 +153,24 @@ test.describe("on a 393px phone", () => {
     // The section nav scrolls sideways instead of wrapping or overflowing the page.
     const strip = page.locator(".ce-sections ul");
     expect(await strip.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  });
+
+  test("each step's heading stays fully visible below the pinned chart while that step is active", async ({ page }) => {
+    await page.goto("/claims");
+    const figure = page.locator(".ce-story-figure");
+    const before = (await figure.boundingBox())!.height;
+    expect(before).toBeLessThan(260);
+    for (let step = 0; step < 6; step++) {
+      const heading = page.locator(`.ce-story-grid li[data-step="${step}"] h3`);
+      await heading.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - innerHeight * 0.54));
+      await expect(page.locator('.ce-story-grid li[data-active="true"]')).toHaveAttribute("data-step", String(step));
+      const chart = await figure.evaluate((el) => el.getBoundingClientRect().toJSON());
+      const text = await heading.evaluate((el) => el.getBoundingClientRect().toJSON());
+      expect(text.top, `step ${step}`).toBeGreaterThanOrEqual(chart.bottom);
+      expect(text.bottom, `step ${step}`).toBeLessThanOrEqual(852);
+      // Revealing a step fills the chart in place: it never grows or shrinks.
+      expect(chart.height, `step ${step}`).toBeCloseTo(before, 0);
+    }
   });
 });
 

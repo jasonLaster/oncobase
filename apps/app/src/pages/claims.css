@@ -498,42 +498,52 @@
   }
 }
 
-/* Links between the Claims pages (ClaimsSectionNav.tsx), under the site header: flat tabs, the current one underlined. */
-.ce-sections { margin-top: 4px; }
-.ce-sections ul { display: flex; gap: 24px; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--lp-line); }
+/* Links between the Claims pages (ClaimsSectionNav.tsx): a full-width band of flat tabs right under the site header,
+   in the header's own colour, its tabs on the page's left edge. The current page is underlined; nothing is a pill. */
+.ce-sections { background: #f8f9fa; border-bottom: 1px solid var(--lp-line); }
+.dark .ce-sections { background: #161625; }
+.ce-sections ul { display: flex; gap: 26px; margin-block: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.ce-sections ul::-webkit-scrollbar { display: none; }
 .ce-sections a {
   display: inline-flex;
   align-items: center;
-  min-height: 48px;
+  min-height: 46px;
   margin-bottom: -1px;
   border-bottom: 2px solid transparent;
   color: var(--lp-muted);
-  font-size: 15px;
-  font-weight: 560;
+  font-size: 14px;
+  font-weight: 550;
   white-space: nowrap;
 }
 .ce-sections a:hover { color: var(--lp-ink); }
-.ce-sections a:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; border-radius: 4px; }
-.ce-sections a[aria-current="page"] { color: var(--lp-accent); border-bottom-color: var(--lp-accent); }
-@media (max-width: 800px) { .ce-sections ul { gap: 18px; } .ce-sections a { font-size: 14px; } }
+.ce-sections a:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: -2px; border-radius: 4px; }
+.ce-sections a[aria-current="page"] { color: var(--lp-ink); font-weight: 650; border-bottom-color: var(--lp-accent); }
+@media (max-width: 800px) {
+  .ce-sections ul { gap: 20px; }
+  /* The strip scrolls sideways; a fade on the right says there is more. */
+  .ce-sections ul { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; }
+}
 
 /* /claims: the worked examples in one panel. A question toggle, its patient and question, then tabs. */
-.ce-page .ce-engine { max-width: 1040px; margin: clamp(32px, 3.5vw, 52px) auto 0; text-align: left; border-radius: 18px; }
-.ce-engine-head { display: grid; gap: 8px; padding: 20px 26px; border-bottom: 1px solid var(--lp-line); }
+.ce-page .ce-engine { max-width: none; margin: clamp(28px, 3vw, 44px) 0 0; text-align: left; border-radius: 14px; }
+.ce-engine-head { display: grid; gap: 10px; padding: 22px 24px 20px; border-bottom: 1px solid var(--lp-line); }
 .ce-engine-head .ft-kicker { margin: 0; justify-content: flex-start; }
 .ce-page .ce-engine .ce-scenario { display: block; padding: 0; border: 0; margin: 0; max-width: 72ch; }
-.ce-tabs { display: flex; gap: 4px; }
-.ce-tabs { padding: 0 18px; border-bottom: 1px solid var(--lp-line); overflow-x: auto; }
-.ce-tabs button {
-  min-height: 48px; padding: 0 14px; margin-bottom: -1px;
-  border-bottom: 2px solid transparent; color: var(--lp-muted); font-size: 15px; font-weight: 600;
-}
-.ce-tabs button[aria-selected="true"] { border-bottom-color: var(--lp-accent); color: var(--lp-accent); }
-.ce-tabs button:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: -2px; }
+/* The views switch in a small segmented control; the current view's own controls sit at the right of the same row. */
+.ce-tabs { display: flex; align-items: center; gap: 2px; width: max-content; margin: 14px 24px; padding: 3px; border-radius: 8px; background: var(--lp-soft); }
+.ce-tabs button { min-height: 34px; padding: 0 14px; border-radius: 6px; color: var(--lp-muted); font-size: 14px; font-weight: 600; }
+.ce-tabs button:hover { color: var(--lp-ink); }
+.ce-tabs button[aria-selected="true"] { background: var(--lp-card); color: var(--lp-ink); box-shadow: 0 1px 2px rgb(var(--lp-shadow) / .18), 0 0 0 1px var(--lp-line); }
+.ce-tabs button:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 1px; }
+.ce-engine [role="tabpanel"] { position: relative; border-top: 1px solid var(--lp-line); }
+/* The tab already names the view, so the view's heading is kept for screen readers only. */
+.ce-engine .ce-toolbar h2 { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; white-space: nowrap; pointer-events: none; }
+.ce-engine .ce-toolbar { position: absolute; right: 24px; bottom: calc(100% + 1px); min-height: 0; height: 62px; padding: 0; border: 0; justify-content: flex-end; }
 /* Each view keeps its own toolbar, but the panel is the frame. */
 .ce-page .ce-engine .ce-explorer { margin: 0; max-width: none; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .ce-engine .ft-caption { padding: 0 24px 18px; margin: 0; }
 @media (max-width: 800px) {
-  .ce-engine-head { padding: 16px 18px; }
-  .ce-tabs { padding: 0 8px; }
+  .ce-engine-head { padding: 16px 16px 14px; }
+  .ce-tabs { margin: 12px 16px; }
+  .ce-engine .ce-toolbar { position: static; height: auto; padding: 10px 16px; justify-content: flex-start; border-bottom: 1px solid var(--lp-line); }
 }
