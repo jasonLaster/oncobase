@@ -62,6 +62,59 @@
     "statementQuotes": {
       "value": 5439,
       "label": "quotations those records deduplicate"
+    },
+    "compiledCards": {
+      "value": 943,
+      "label": "cards across the compiled aids"
+    },
+    "compiledQuotes": {
+      "value": 2571,
+      "label": "quotations on those cards"
+    },
+    "compiledQuestions": {
+      "value": 378,
+      "label": "questions across the compiled aids"
+    },
+    "largestAnswerSpace": {
+      "value": 2488320,
+      "label": "combinations of answers in the largest aid"
+    },
+    "compilerThrowSites": {
+      "value": 64,
+      "label": "compile-time throw sites in decision-compiler.ts"
+    },
+    "searchBudget": {
+      "value": 2000000,
+      "label": "steps allowed to the witness search"
+    },
+    "compiledSafetyRules": {
+      "value": 198,
+      "label": "compiled safety rules, not yet run by the board"
+    },
+    "aidQuotes": {
+      "value": 31,
+      "label": "quotations on the stage III lung aid's cards"
+    }
+  },
+  "compile": {
+    "witness": {
+      "card": "siii-pacific",
+      "answers": {
+        "surgery": "no",
+        "treatment": "together",
+        "driver": "neither",
+        "pdl1": "high"
+      }
+    },
+    "program": {
+      "card": "siii-pacific",
+      "rel": [
+        "mdo",
+        "dmddo",
+        "ddmo",
+        "mmdo"
+      ],
+      "branches": 1
     }
   },
   "aid": {

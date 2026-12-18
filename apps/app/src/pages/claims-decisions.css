@@ -54,16 +54,20 @@
 .cd-table .lp-text-link { display: inline; color: var(--lp-accent); font-weight: 600; }
 .cd-page :is(td, th, p) svg { display: inline; vertical-align: -2px; }
 
-.cd-how { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-.cd-how .cd-table { border: 1px solid var(--lp-line); background: var(--lp-card); }
-.cd-how .ce-code { margin: 0; border-radius: 16px; font-size: 13px; }
+.cd-compiled { display: grid; gap: 18px; }
+.cd-compiled .cd-table { border: 1px solid var(--lp-line); background: var(--lp-card); }
+.cd-compiled tbody th { width: 14%; }
+.cd-compiled td:last-child { width: 26%; color: var(--lp-ink); }
+.cd-compiled .ce-code { margin: 0; border-radius: 16px; font-size: 13px; }
+.cd-compiled pre { white-space: pre-wrap; margin-top: 12px; }
+.cd-row { display: block; }
+.cd-row[data-program] { margin-top: 1.4em; }
 
 .cd-sources tbody th span { display: block; font-size: 13px; font-weight: 400; color: var(--lp-muted); text-transform: capitalize; }
 .cd-sources td:nth-child(2) { color: var(--lp-ink); overflow-wrap: anywhere; }
 .cd-sources td:last-child { width: 15%; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cd-sources td:last-child code { display: block; color: var(--lp-muted); font-size: 12px; }
-.cd-page .cd-try { margin-top: 16px; color: var(--lp-muted); font-size: 16px; }
-.cd-try button.lp-text-link { color: var(--lp-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; min-height: 40px; }
+.cd-try button.lp-text-link { display: inline; font: inherit; color: var(--lp-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; min-height: 24px; }
 
 .cd-status td { color: var(--lp-ink); }
 .cd-status td a { color: var(--lp-accent); font-weight: 600; }
@@ -71,10 +75,11 @@
 .cd-status td[data-state="Not yet"] { color: var(--ce-amber); }
 
 @media (max-width: 860px) {
-  .cd-aid, .cd-how { grid-template-columns: minmax(0, 1fr); }
+  .cd-aid { grid-template-columns: minmax(0, 1fr); }
   .cd-questions { border-right: 0; border-bottom: 1px solid var(--lp-line); }
 }
 @media (max-width: 600px) {
+  .cd-row > span { display: block; padding-left: 2ch; color: #b5baff; }
   .cd-page .cd-questions fieldset { margin: 14px 16px; }
   .cd-results, .cd-checklist h3 { padding-inline: 16px; }
   .cd-checklist ol { padding: 10px 16px 14px 34px; }

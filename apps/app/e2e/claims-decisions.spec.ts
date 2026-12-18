@@ -96,7 +96,7 @@ test("every link on the decisions page resolves", async ({ page, request }) => {
     }
     // External sources are not fetched in CI. Pin their shape instead.
     expect(url.protocol, href).toBe("https:");
-    if (url.hostname === "github.com") expect(url.pathname, href).toMatch(/^\/jasonLaster\/(OnCo\/(blob|tree)\/49af03d02432be8b8d74f305b08f19ea49f93534(\/|$)|oncobase$)/);
+    if (url.hostname === "github.com") expect(url.pathname, href).toMatch(/^\/jasonLaster\/(OnCo\/(blob|tree)\/(49af03d02432be8b8d74f305b08f19ea49f93534|36f4e04d47e05e76a63b8727974ad7c6ec5d7f08)(\/|$)|oncobase$)/);
     else if (url.hostname === "onco.jlast.io") expect(url.pathname, href).toMatch(/^\/(slices|tools)(\/|$)/);
     else expect(["pubmed.ncbi.nlm.nih.gov", "europepmc.org", "pmc.ncbi.nlm.nih.gov", "www.nice.org.uk", "www.ema.europa.eu", "onco.jlast.io", "doi.org"], href).toContain(url.hostname);
   }
