@@ -182,8 +182,10 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 - [Everything Oncobase can do](${SITE_URL}/features.md): every feature, where it lives, and how to call it, in markdown. The same content as the [features page](${SITE_URL}/features).
 - [Claims engine](${SITE_URL}/claims.md): an [overview with a real case, counts and three worked examples](${SITE_URL}/claims) and [technical walkthrough](${SITE_URL}/claims/how-it-works) of the OnCo argument graph.
 - [Claims engine: decisions](${SITE_URL}/claims-decisions.md): one real OnCo decision aid, from [eligibility in the browser](${SITE_URL}/claims/decisions) to safety checks, local guidance and questions for clinic.
+- [OnCo Explorer](${SITE_URL}/claims-explorer.md): plain-language claim search, source passages, citable editions, the research board, evaluations and the move to Convex. The same content as the [Explorer page](${SITE_URL}/claims/explorer).
 - [Reasoning on imperfect evidence](${SITE_URL}/claims-reasoning.md): how the Claims engine handles claim kinds, typed transfer assumptions, certainty, composed estimates and impact tracing, with real records. The same content as [/claims/reasoning](${SITE_URL}/claims/reasoning).
 - [Claims quality](${SITE_URL}/claims-quality.md): [real catches, eval results, gates and cost curves](${SITE_URL}/claims/quality) behind OnCo’s claims.
+- [From a paper to a verified result](${SITE_URL}/claims-ingestion.md): one paper followed through OnCo's ingestion pipeline, the same content as [/claims/ingestion](${SITE_URL}/claims/ingestion).
 - [How Oncobase compares](${SITE_URL}/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison page](${SITE_URL}/compare).
 - [Source code and README](${REPO_URL}): MIT licensed.
 - [Diana's knowledge base](${DIANA_URL}/): the first site built on Oncobase.
