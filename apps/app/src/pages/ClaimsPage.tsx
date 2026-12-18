@@ -7,7 +7,7 @@ import {
 import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
 import { claimsRouteMetadata } from "../marketing-route-metadata";
-import { Certainty, ClaimExplorer, Estimates, ExamplePicker, Outcome } from "./ClaimExplorer";
+import { Certainty, ClaimExplorer, Estimates, ExamplePicker, Outcome, Scenario } from "./ClaimExplorer";
 import { cases, examples, exampleQuery, onco, resolveTrace, schema, stepsQuery, type ExampleId, type TraceProps } from "./claims-example";
 import { TrialInfo } from "./TrialInfo";
 import { ClaimsGuide } from "./ClaimsGuide";
@@ -21,7 +21,6 @@ import hubStyles from "./claims-hub.css?inline";
 
 adoptStyles("claims", styles + hubStyles);
 
-   
 function scopeFor(example: ExampleId) {
   const data = cases[examples[example].key];
   if (data.carbo) {
@@ -150,6 +149,59 @@ function ClaimSteps(props: TraceProps) {
   );
 }
 
+const engineTabs = [["graph", "Graph"], ["estimates", "Estimates"], ["certainty", "Certainty"]] as const;
+type EngineTab = (typeof engineTabs)[number][0];
+const isEngineTab = (id: string): id is EngineTab => engineTabs.some(([tab]) => tab === id);
+
+/** The worked examples in one panel: pick a question, then switch between its graph, estimates and certainty. */
+function Engine(props: TraceProps) {
+  const [tab, setTab] = useState<EngineTab>("graph");
+  // #graph, #estimates and #certainty still link here: they open their tab.
+  useEffect(() => {
+    const open = () => {
+      const id = location.hash.slice(1);
+      if (!isEngineTab(id)) return;
+      setTab(id);
+      requestAnimationFrame(() => document.getElementById("engine")?.scrollIntoView());
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
+  function onKeyDown(event: React.KeyboardEvent) {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const index = (engineTabs.findIndex(([id]) => id === tab) + step + engineTabs.length) % engineTabs.length;
+    setTab(engineTabs[index][0]);
+    document.getElementById(`engine-tab-${engineTabs[index][0]}`)?.focus();
+  }
+  return (
+    <div id="engine" className="ce-engine lp-browser">
+      <div className="ce-engine-head">
+        <span className="ft-kicker ce-kicker"><Network size={16} /> Example <span aria-hidden="true">·</span> <ExamplePicker example={props.example} onChange={props.onChange} /></span>
+        <Scenario example={props.example} data={props.data} />
+      </div>
+      <div className="ce-tabs" role="tablist" aria-label="Engine views">
+        {engineTabs.map(([id, label]) => (
+          <button type="button" role="tab" key={id} id={`engine-tab-${id}`} aria-selected={tab === id}
+            aria-controls={`engine-panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} onKeyDown={onKeyDown}>{label}</button>
+        ))}
+      </div>
+      <div role="tabpanel" id="engine-panel-graph" aria-labelledby="engine-tab-graph" hidden={tab !== "graph"}>
+        <ClaimExplorer key={props.example} {...props} />
+        <p className="ft-caption">OnCo’s authors interpret each result. Select one to read the paper.</p>
+      </div>
+      <div role="tabpanel" id="engine-panel-estimates" aria-labelledby="engine-tab-estimates" hidden={tab !== "estimates"}>
+        <Estimates {...props} />
+      </div>
+      <div role="tabpanel" id="engine-panel-certainty" aria-labelledby="engine-tab-certainty" hidden={tab !== "certainty"}>
+        <Certainty data={props.data} />
+      </div>
+    </div>
+  );
+}
+
 function Landing(props: TraceProps) {
   const { example, onChange, query, steps } = props;
   const guidePath = "/claims/how-it-works" + query;
@@ -161,7 +213,7 @@ function Landing(props: TraceProps) {
       <section className={steps ? "ft-hero-band" : "ce-examples"} aria-labelledby="claims-title">
         {steps && <VillageTexture />}
         <div className="ft-hero lp-container">
-          <div className="ft-kicker ce-kicker"><Network size={17} /> {steps ? "Claims engine" : "Three more questions"} <span aria-hidden="true">·</span> <ExamplePicker example={example} onChange={onChange} /></div>
+          <div className="ft-kicker ce-kicker"><Network size={17} /> {steps ? <>Claims engine <span aria-hidden="true">·</span> <ExamplePicker example={example} onChange={onChange} /></> : "Three more questions"}</div>
           <Title id="claims-title">{steps ? <>Which treatment <span>fits you?</span></> : <>Same engine, <span>three more questions.</span></>}</Title>
           {steps ? <>
             <p className="ft-hero-lede">You need to decide what to do next. A large randomized controlled trial may tell you how one treatment worked for people like you. What if the other option was only studied in a different group?</p>
@@ -174,14 +226,11 @@ function Landing(props: TraceProps) {
                 <CodeXml size={18} /> Technical walkthrough <ArrowRight size={16} />
               </a>
             </div>
-            <ClaimExplorer key={example} {...props} />
-            <p className="ft-caption">OnCo’s authors interpret each result. Select one to read the paper.</p>
-            <Estimates {...props} />
-            <Certainty data={props.data} />
+            <Engine {...props} />
           </>}
         </div>
       </section>
-      {steps ? <ClaimSteps {...props} /> : <ScopeExample key={example} example={example} />}
+      {steps && <ClaimSteps {...props} />}
       {!steps && <ClaimsBuilt />}
       <section className="ft-cta" aria-labelledby="guide-title">
         <div className="lp-container">

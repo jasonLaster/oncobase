@@ -197,6 +197,11 @@ export function Outcome({ example, data, trial, chooseResult }: TraceProps) {
   </div> : <span className="ce-fixed-outcome">{data.endpoint}</span>;
 }
 
+/** One worked example's patient and clinical question, as a single description. */
+export function Scenario({ example, data }: Pick<TraceProps, "example" | "data">) {
+  return <p className="ce-scenario" aria-live="polite">{examples[example].background} <strong>{data.question}</strong></p>;
+}
+
 export function ClaimExplorer(props: TraceProps & { children?: ReactNode }) {
   const { example, data, trial, chooseResult, children, steps, query } = props;
   const [current, setCurrent] = useState("claim");
@@ -240,10 +245,6 @@ export function ClaimExplorer(props: TraceProps & { children?: ReactNode }) {
 
   return (
     <section id="graph" className="ce-explorer lp-browser" aria-labelledby="graph-title">
-      {!guide && !steps && <div className="ce-scenario" aria-live="polite">
-        <div><span className="ce-label"><FileText size={16} /> Example patient</span>{examples[example].background}</div>
-        <div><span className="ce-label"><CircleHelp size={16} /> Clinical question</span><strong>{data.question}</strong></div>
-      </div>}
       <div className="ce-toolbar">
         <h2 id="graph-title"><GitFork size={19} aria-hidden="true" /> {guide ? "Evidence line" : "Evidence graph"}</h2>
         {(!steps || guide) && <Outcome {...props} />}

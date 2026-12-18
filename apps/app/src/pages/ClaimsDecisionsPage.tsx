@@ -8,6 +8,7 @@ import { adoptStyles } from "../lazy-styles";
 import { claimsDecisionsRouteMetadata } from "../marketing-route-metadata";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
+import { ClaimsSectionNav } from "./ClaimsSectionNav";
 import { aid, defeater, engine, figures, regulatory, safety, source, statements } from "./claims-decisions-snapshot.json";
 import { answerKey, decide, type Answers } from "./claims-decisions";
 import "./marketing-styles";
@@ -407,6 +408,7 @@ export default function ClaimsDecisionsPage() {
       <div className="ft-root">
         <a className="lp-skip-link" href="#decisions-main">Skip to content</a>
         <PublicHeader current="claims" />
+        <ClaimsSectionNav current="/claims/decisions" />
         <main id="decisions-main">
           <section className="ft-hero-band" aria-labelledby="decisions-title">
             <VillageTexture />

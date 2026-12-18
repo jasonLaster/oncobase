@@ -89,63 +89,27 @@
 /* The worked examples continue the story without a second hero. */
 .ce-page .ce-examples { margin-top: clamp(40px, 6vw, 88px); }
 
-/* What has been built: three stages in a row and two layers across them. */
-.ce-pipeline { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 36px; margin: 0; padding: 0; list-style: none; }
-.ce-pipeline li { position: relative; display: flex; grid-column: span 2; }
-.ce-pipeline li:nth-child(-n+2)::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: -24px;
-  width: 12px;
-  height: 12px;
-  border-top: 2px solid var(--lp-accent);
-  border-right: 2px solid var(--lp-accent);
-  transform: translateY(-50%) rotate(45deg);
-}
-.ce-pipeline li[data-layer] { grid-column: span 3; }
-.ce-pipeline a {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  padding: 24px;
-  color: inherit;
-  background: var(--lp-card);
-  border: 1px solid var(--lp-line);
-  border-top: 4px solid var(--lp-accent);
-  border-radius: 16px;
-  transition: border-color .2s, box-shadow .2s, transform .2s;
-}
-.ce-pipeline [data-layer] a {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 2px 24px;
-  padding-block: 18px;
-  border-top-width: 1px;
-  border-left: 4px solid var(--lp-accent);
-  background: color-mix(in srgb, var(--lp-soft) 55%, var(--lp-card));
-}
-.ce-pipeline [data-layer] dl { grid-row: 1 / span 2; grid-column: 2; margin: 0; }
-.ce-pipeline [data-layer] .ce-technical { grid-column: 1 / -1; }
-.ce-pipeline a:hover, .ce-pipeline a:focus-visible { border-color: var(--lp-accent); box-shadow: 0 10px 32px rgb(var(--lp-shadow) / .12); transform: translateY(-2px); }
-.ce-pipeline a:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; }
-.ce-pipeline .ft-kicker { margin: 0; }
-.ce-pipeline strong { font-size: 22px; font-weight: 620; letter-spacing: -.02em; }
-.ce-pipeline dl { display: flex; gap: 12px 24px; margin: 10px 0 0; }
-.ce-pipeline dl div { display: flex; flex-direction: column-reverse; }
-.ce-pipeline dd { margin: 0; font-size: clamp(26px, 2.6vw, 36px); font-weight: 620; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.ce-pipeline dt { max-width: 15ch; font-size: 13px; line-height: 1.35; color: var(--lp-muted); }
-.ce-technical { font-size: 14px; line-height: 1.5; color: var(--lp-muted); }
-@media (hover: hover) {
-  .ce-technical { max-height: 0; overflow: hidden; opacity: 0; transition: max-height .3s, opacity .3s; }
-  .ce-pipeline a:is(:hover, :focus-visible) .ce-technical { max-height: 6em; opacity: 1; }
-}
+/* What has been built: one row per part. Nothing moves on hover. */
+.ce-built-wrap { overflow-x: auto; border-radius: 16px; }
+.ce-built-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 15px; line-height: 1.5; }
+.ce-built-table th, .ce-built-table td { padding: 18px 20px; vertical-align: top; border-bottom: 1px solid var(--lp-line); }
+.ce-built-table tbody tr:last-child > * { border-bottom: 0; }
+.ce-built-table thead th { padding-block: 12px; font-size: 13px; font-weight: 600; color: var(--lp-muted); background: color-mix(in srgb, var(--lp-soft) 55%, var(--lp-card)); }
+.ce-built-table tbody th { width: 17%; font-weight: 400; }
+.ce-built-table tbody th a { display: block; font-size: 18px; font-weight: 650; letter-spacing: -.015em; color: var(--lp-accent); }
+.ce-built-table tbody th a:hover, .ce-built-table ul a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ce-built-table tbody th span { font-size: 14px; color: var(--lp-muted); }
+.ce-built-table td:nth-child(2) { color: var(--lp-muted); }
+.ce-built-table td:nth-child(3) { width: 26%; }
+.ce-built-table dl { display: grid; gap: 8px; margin: 0; }
+.ce-built-table dd { margin: 0; font-size: 24px; font-weight: 620; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ce-built-table dt { font-size: 13px; color: var(--lp-muted); }
+.ce-built-table ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; white-space: nowrap; }
+.ce-built-table ul a { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; color: var(--lp-accent); font-weight: 600; }
 .ce-built .ft-caption { margin-top: 18px; text-align: left; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ce-story-figure *, .ce-pipeline *, .ce-pipeline a { transition: none !important; }
+  .ce-story-figure * { transition: none !important; }
 }
 @media (max-width: 900px) {
   .ce-story-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -157,10 +121,13 @@
   .ce-story-verdict { margin-top: 12px; }
   .ce-story-grid li { min-height: 58vh; padding-left: 18px; }
   .ce-story-grid li:first-child { justify-content: flex-start; padding-top: 32px; }
-  .ce-pipeline { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .ce-pipeline li, .ce-pipeline li[data-layer] { grid-column: auto; }
-  .ce-pipeline li:nth-child(4) { margin-top: 8px; }
-  .ce-pipeline li:nth-child(-n+2)::after { top: auto; right: auto; bottom: -22px; left: 50%; transform: translateX(-50%) rotate(135deg); }
-  .ce-pipeline [data-layer] a { grid-template-columns: minmax(0, 1fr); }
-  .ce-pipeline [data-layer] dl { grid-row: auto; grid-column: auto; }
+  /* Phones: each row becomes a card. */
+  .ce-built-table thead { display: none; }
+  .ce-built-table, .ce-built-table tbody, .ce-built-table tr, .ce-built-table th, .ce-built-table td { display: block; width: auto !important; }
+  .ce-built-table tr { padding: 18px 18px 14px; border-bottom: 1px solid var(--lp-line); }
+  .ce-built-table tbody tr:last-child { border-bottom: 0; }
+  .ce-built-table th, .ce-built-table td { padding: 0; border: 0; }
+  .ce-built-table td { margin-top: 10px; }
+  .ce-built-table dl { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .ce-built-table ul { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 }

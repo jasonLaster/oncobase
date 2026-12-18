@@ -7,6 +7,7 @@ import { claimsIngestionRouteMetadata } from "../marketing-route-metadata";
 import { asOf, auditAdded, audits, check, conflict, ledger, manuscript, paper, reading, record, source, values, verify, waves } from "./claims-ingestion-snapshot.json";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
+import { ClaimsSectionNav } from "./ClaimsSectionNav";
 import { CostCharts } from "./ClaimsIngestionChart";
 import "./marketing-styles";
 import claimsStyles from "./claims.css?inline";
@@ -423,6 +424,7 @@ export default function ClaimsIngestionPage() {
       <div className="ft-root">
         <a className="lp-skip-link" href="#ingestion-main">Skip to content</a>
         <PublicHeader current="claims" />
+        <ClaimsSectionNav current="/claims/ingestion" />
         <main id="ingestion-main">
           <section className="ft-hero-band" aria-labelledby="ingestion-title">
             <VillageTexture />

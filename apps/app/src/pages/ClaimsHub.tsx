@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUpRight, Info, Network } from "lucide-react";
 import { asOf, counts, editionSeq, example, figures, sourceCommit } from "./claims-hub-snapshot.json";
+import { suiteCount as qualitySuites } from "./claims-quality-snapshot.json";
 import { VillageTexture } from "./LandingBrands";
 
 const onco = `https://github.com/jasonLaster/OnCo/blob/${sourceCommit}`;
@@ -184,45 +185,58 @@ export function ClaimsHub() {
   );
 }
 
+const explorer = "https://onco.jlast.io";
 const stages = [
   { path: "/claims/ingestion", title: "Ingestion", plain: "Read the papers",
     numbers: [[figure("full-text-papers"), "papers with full-text results"], [figure("results"), "results, each with its source sentence"]],
-    technical: `Worker pools added ${number(counts["ledger-results-added"])} results from ${number(counts["ledger-pmids"])} papers in ${number(counts["ledger-runs"])} logged runs, ${day(counts["ledger-first-run"])} to ${day(counts["ledger-last-run"])}.` },
+    technical: `Worker pools added ${number(counts["ledger-results-added"])} results from ${number(counts["ledger-pmids"])} papers in ${number(counts["ledger-runs"])} logged runs, ${day(counts["ledger-first-run"])} to ${day(counts["ledger-last-run"])}.`,
+    data: [["Paper catalog", `${explorer}/catalog?kind=paper`], ["Ingest queue", `${explorer}/ingest`]] },
   { path: "/claims/reasoning", title: "Reasoning", plain: "Turn results into claims",
     numbers: [[figure("claims"), "claims"], [figure("typed-assumptions"), "typed assumptions"]],
-    technical: `Each claim cites results that support or dispute it. Typed assumptions on ${number(counts["claims-with-typed-assumptions"])} claims bridge gaps and lower the grade.` },
+    technical: `Each claim cites results that support or dispute it. Typed assumptions on ${number(counts["claims-with-typed-assumptions"])} claims bridge gaps and lower the grade.`,
+    data: [["Claims viewer", `${explorer}/claims`]] },
   { path: "/claims/decisions", title: "Decisions", plain: "Weigh the options",
     numbers: [[figure("decision-models"), "decision models"], [number(counts["decision-options"]), "options"]],
-    technical: "Each option lists the situations it applies to, the claims for and against it and the absence claims behind its open questions." },
-  { path: "/claims/explorer", title: "Explorer", plain: "Browse all of it", layer: true,
-    numbers: [[number(counts["explorer-evidence-rows"]), `evidence rows in edition ${editionSeq}`]],
-    technical: "A read-only app over numbered Convex editions of the corpus." },
-  { path: "/claims/quality", title: "Quality", plain: "Check all of it", layer: true,
-    numbers: [[figure("eval-commands"), "evaluation commands"]],
-    technical: "Gold extraction cases, corpus consistency, held-out questions and clinical safety probes." },
+    technical: "Each option lists the situations it applies to, the claims for and against it and the absence claims behind its open questions.",
+    data: [["Reasoning slices", `${explorer}/slices`]] },
+  { path: "/claims/explorer", title: "Evidence", plain: "Compile the evidence",
+    numbers: [[number(counts["explorer-papers"]), "papers"], [number(counts["explorer-trials"]), "trials"]],
+    technical: `Published trial papers and the trials, drugs, cancers and targets they name, compiled into one corpus. Every result keeps the sentence it came from. Explorer edition ${editionSeq} holds ${number(counts["explorer-evidence-rows"])} evidence rows.`,
+    data: [["Catalog", `${explorer}/catalog`], ["Editions", `${explorer}/editions`]] },
+  { path: "/claims/quality", title: "Evals", plain: "Test the answers",
+    numbers: [[number(qualitySuites), "eval suites"], [figure("eval-commands"), "evaluation commands"]],
+    technical: "A page that is confidently wrong is the worst thing OnCo can ship. Each eval is a fixed set of questions with hand-checked answers: are results extracted and quoted from the right place, do answers about trials, side effects and registries hold up, and do safety probes catch unsafe advice?",
+    data: [["Evals", `${explorer}/evals`]] },
 ];
 
-/** What has been built: a pipeline of three stages with two layers across it. Each links to its own page. */
+/** What has been built: one row per part, with its counts and where its data lives in the OnCo Explorer. */
 export function ClaimsBuilt() {
   return (
     <section className="lp-container ce-section ce-built" id="built" aria-labelledby="built-title">
       <div className="lp-section-heading">
         <span className="ft-kicker">What’s been built</span>
         <h2 id="built-title">From papers <span>to decisions.</span></h2>
-        <p>Every example on this page runs through the same pipeline. Hover or focus a part for the technical detail.</p>
+        <p>Every example on this page runs through the same parts. Each row links to its page here and to its data in the OnCo Explorer.</p>
       </div>
-      <ol className="ce-pipeline">
-        {stages.map(({ path, title, plain, numbers, technical, layer }) => (
-          <li key={path} data-layer={layer}>
-            <a href={path}>
-              <span className="ft-kicker">{title}</span>
-              <strong>{plain}</strong>
-              <dl>{numbers.map(([value, unit]) => <div key={unit}><dt>{unit}</dt><dd>{value}</dd></div>)}</dl>
-              <span className="ce-technical">{technical}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
+      <div className="ce-built-wrap lp-browser">
+        <table className="ce-built-table">
+          <thead>
+            <tr><th scope="col">Part</th><th scope="col">What it does</th><th scope="col">Counts</th><th scope="col">Data</th></tr>
+          </thead>
+          <tbody>
+            {stages.map(({ path, title, plain, numbers, technical, data }) => (
+              <tr key={path}>
+                <th scope="row"><a href={path}>{title}</a><span>{plain}</span></th>
+                <td>{technical}</td>
+                <td><dl>{numbers.map(([value, unit]) => <div key={unit}><dd>{value}</dd><dt>{unit}</dt></div>)}</dl></td>
+                <td><ul>{data.map(([label, href]) => (
+                  <li key={href}><a href={href} target="_blank" rel="noopener noreferrer">{label} <ArrowUpRight size={14} /></a></li>
+                ))}</ul></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="ft-caption">
         Counted on {day(asOf + "T12:00:00Z", true)} from{" "}
         <a href={`https://github.com/jasonLaster/OnCo/tree/${sourceCommit}`} target="_blank" rel="noopener noreferrer">OnCo at {sourceCommit.slice(0, 9)}</a>{" "}

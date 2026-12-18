@@ -7,6 +7,7 @@ import { adoptStyles } from "../lazy-styles";
 import { claimsQualityRouteMetadata } from "../marketing-route-metadata";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
+import { ClaimsSectionNav } from "./ClaimsSectionNav";
 import { catches, commit, followed, outage, paths, ref, review, rules } from "./claims-quality-data";
 import { ablation, ablationStudy, cost, feedback, runs, suiteCount } from "./claims-quality-snapshot.json";
 import "./marketing-styles";
@@ -416,6 +417,7 @@ export default function ClaimsQualityPage() {
       <div className="ft-root">
         <a className="lp-skip-link" href="#claims-main">Skip to content</a>
         <PublicHeader current="claims" />
+        <ClaimsSectionNav current="/claims/quality" />
         <main id="claims-main">
           <section className="ft-hero-band" aria-labelledby="quality-title">
             <VillageTexture />

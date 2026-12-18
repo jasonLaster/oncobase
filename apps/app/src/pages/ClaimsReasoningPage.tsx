@@ -11,6 +11,7 @@ import {
 } from "./claims-reasoning-data";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { PublicHeader } from "./PublicChrome";
+import { ClaimsSectionNav } from "./ClaimsSectionNav";
 import "./marketing-styles";
 import claims from "./claims.css?inline";
 import styles from "./claims-reasoning.css?inline";
@@ -369,6 +370,7 @@ export default function ClaimsReasoningPage() {
       <div className="ft-root">
         <a className="lp-skip-link" href="#claims-main">Skip to content</a>
         <PublicHeader current="claims" />
+        <ClaimsSectionNav current="/claims/reasoning" />
         <main id="claims-main">
           <section className="ft-hero-band" aria-labelledby="reasoning-title">
             <VillageTexture />

@@ -36,10 +36,14 @@ test("the overview tells one real question, continues with the examples and ends
   await expect(page.locator("#claims-title")).toHaveText("Same engine, three more questions.");
   await expect(page.locator(".ft-hero-band")).toHaveCount(1);
   await expect(page.locator("#graph")).toBeVisible();
-  const stages = page.locator("#built .ce-pipeline a");
-  await expect(stages.locator(".ft-kicker")).toHaveText(["Ingestion", "Reasoning", "Decisions", "Explorer", "Quality"]);
-  const shown = await stages.locator("dd").allTextContents();
+  const rows = page.locator("#built tbody tr");
+  await expect(rows.locator("th a")).toHaveText(["Ingestion", "Reasoning", "Decisions", "Evidence", "Evals"]);
+  const shown = await rows.locator("dd").allTextContents();
   for (const { value } of snapshot.figures) expect(shown).toContain(value.toLocaleString("en-US"));
+  // Every row links to where its data lives in the OnCo Explorer.
+  for (const row of await rows.all()) {
+    await expect(row.locator("td a").first()).toHaveAttribute("href", /^https:\/\/onco\.jlast\.io\//);
+  }
 });
 
 test("scrolling through the question builds the picture one step at a time", async ({ page }) => {
@@ -75,7 +79,7 @@ test("the section nav lists every Claims page and marks the current one", async 
 
 test("every link on the overview resolves", async ({ page }) => {
   await page.goto("/claims");
-  await expect(page.locator("#built .ce-pipeline a")).toHaveCount(5);
+  await expect(page.locator("#built tbody th a")).toHaveCount(5);
   const hrefs = await page.locator("#claims-main :is(.ce-hub, #case, #built) a, nav[aria-label='Claims engine pages'] a")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
   expect(hrefs.length).toBeGreaterThan(15);
@@ -95,8 +99,8 @@ test("every link on the overview resolves", async ({ page }) => {
         expect(response.status(), href).toBe(200);
       }
     } else {
-      // Outside links are the live Explorer's claims, a PubMed record or a file at the pinned OnCo commit; no network call in tests.
-      expect(href, href).toMatch(/^https:\/\/(onco\.jlast\.io\/claims$|pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/|github\.com\/jasonLaster\/OnCo\/(blob|tree)\/[0-9a-f]{40})/);
+      // Outside links are the live Explorer's views, a PubMed record or a file at the pinned OnCo commit; no network call in tests.
+      expect(href, href).toMatch(/^https:\/\/(onco\.jlast\.io\/(claims|catalog(\?kind=paper)?|ingest|slices|editions|evals)$|pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/|github\.com\/jasonLaster\/OnCo\/(blob|tree)\/[0-9a-f]{40})/);
       if (href.includes("/blob/")) expect(href.startsWith(pinned), href).toBe(true);
     }
   }
@@ -122,10 +126,13 @@ test("the overview works from the keyboard", async ({ page, browserName }) => {
   await expect(page.getByRole("tooltip")).toContainText(snapshot.example.assumption.statement);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("tooltip")).toHaveCount(0);
-  const stage = page.locator('#built a[href="/claims/ingestion"]');
-  await stage.focus();
-  await expect(stage.locator(".ce-technical")).toBeVisible();
-  await expect(stage.locator(".ce-technical")).toContainText("logged runs");
+  // The technical detail is always shown, so hovering or focusing a row moves nothing.
+  const row = page.locator("#built tbody tr").first();
+  const before = (await row.boundingBox())!;
+  await row.locator("th a").focus();
+  await row.hover();
+  await expect(row).toContainText("logged runs");
+  expect((await row.boundingBox())!.height).toBe(before.height);
 });
 
 test.describe("on a 393px phone", () => {
@@ -134,7 +141,7 @@ test.describe("on a 393px phone", () => {
     await page.goto("/claims");
     await expect(page.locator(".ce-sections")).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-    for (const selector of [".ce-story-figure", ".ce-story-grid li", "#built .ce-pipeline a"]) {
+    for (const selector of [".ce-story-figure", ".ce-story-grid li", "#built tbody tr"]) {
       for (const box of await page.locator(selector).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))) {
         expect(box.x, selector).toBeGreaterThanOrEqual(0);
         expect(box.right, selector).toBeLessThanOrEqual(393);

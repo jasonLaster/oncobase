@@ -10,6 +10,7 @@ import { claimsExplorerRouteMetadata } from "../marketing-route-metadata";
 import { OncobaseBrand, VillageTexture } from "./LandingBrands";
 import { ThemedImage } from "./LandingShowcase";
 import { PublicHeader } from "./PublicChrome";
+import { ClaimsSectionNav } from "./ClaimsSectionNav";
 // Only these keys are bundled; `provenance` (the command behind each figure) stays in the JSON file.
 import { asOf, edition, evals, pinnedEdition, research, search } from "./claims-explorer-snapshot.json";
 import "./marketing-styles";
@@ -440,6 +441,7 @@ export default function ClaimsExplorerPage() {
       <div className="ft-root">
         <a className="lp-skip-link" href="#explorer-main">Skip to content</a>
         <PublicHeader current="claims" />
+        <ClaimsSectionNav current="/claims/explorer" />
         <main id="explorer-main">
           <section className="ft-hero-band" aria-labelledby="explorer-title">
             <VillageTexture />

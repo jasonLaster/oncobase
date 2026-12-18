@@ -18,10 +18,6 @@ test("the Features tour opens a public claim with a source and a technical walkt
   await expect(page.locator("#estimates button[aria-pressed=true]")).toHaveCount(0);
   await expect(page.locator('[data-node="translation"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#node-notes")).toContainText("assumes the relative effect carries over");
-  await page.getByLabel("Chemotherapy with pembrolizumab").check();
-  await expect(page.locator(".ce-verdict")).toContainText("An assumption is required");
-  await page.getByLabel("Chemotherapy alone").check();
-  await expect(page.locator(".ce-verdict")).toContainText("Prior treatment matches");
   await page.getByRole("link", { name: "Technical walkthrough" }).first().click();
   await expect(page).toHaveURL(/\/claims\/how-it-works$/);
   await expect(page.locator(".ce-model")).toContainText("randomized-subgroup");
@@ -47,8 +43,6 @@ test("switch examples in place and keep the selection across pages", async ({ pa
   await page.getByRole("link", { name: "Explore the graph" }).click();
   await expect(menu).toHaveValue("carboplatin");
   await expect(page.locator(".ce-sources")).toContainText("BrighTNess");
-  await page.getByLabel("Add carboplatin and veliparib").check();
-  await expect(page.locator(".ce-verdict")).toContainText("Two drugs changed");
   await expect(page.locator("#certainty .ce-tier")).toHaveText(["High", "Moderate", "Low"]);
   await menu.selectOption("capecitabine");
   await expect(page.locator(".ce-sources")).toContainText("CREATE-X");
@@ -65,13 +59,16 @@ test("follow a disputed subgroup across sections without double-counting its tri
   await expect(page.locator('[data-node="result"]')).toHaveCount(4);
   await page.locator("#graph").getByRole("button", { name: /Preoperative subgroup/ }).click();
   await expect(page.getByRole("link", { name: "Read paper" })).toHaveAttribute("href", /PMC6968797\/#f3$/);
+  await page.getByRole("tab", { name: "Estimates" }).click();
   await expect(page.locator("#estimate-notes")).toContainText("interval includes 1");
   await expect(page.locator(".ce-estimates button[aria-pressed=true]")).toHaveAccessibleName(/1.006/);
   await expect(page.locator("#node-notes")).toContainText("also count in the full trial");
   await expect(page.locator("#certainty .ce-tier")).toHaveText(["High", "Moderate", "Low", "Very low"]);
   await expect(page).toHaveURL(/result=geicam-ciboma-dfs-hr-neoadjuvant/);
+  await page.getByRole("tab", { name: "Graph" }).click();
   await outcome.selectOption("os");
   await expect(page).toHaveURL(/result=geicam-ciboma-os-hr-itt/);
+  await page.getByRole("tab", { name: "Estimates" }).click();
   await expect(page.locator("#estimates button[aria-pressed=true]")).toHaveAccessibleName(/Full trial/);
   await expect(page.locator("#certainty")).toContainText("overall survival");
 });
@@ -129,13 +126,16 @@ for (const width of [320, 393, 800, 801, 1440]) {
     }
     await page.locator('[data-node="option"]').click();
     await expect(page.locator("#node-notes")).toContainText("benefits, harms");
-    const sections = page.locator("#graph, #estimates, #certainty");
-    await expect(sections.locator("h2")).toHaveText(["Evidence graph", "Trial estimates", "Certainty"]);
-    const bounds = await sections.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
-    expect(bounds[0].bottom).toBeLessThan(bounds[1].top);
-    expect(bounds[1].bottom).toBeLessThan(bounds[2].top);
-    await expect(page.getByRole("group", { name: "Evidence view" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "JSON" })).toHaveCount(0);
+    // The graph, estimates and certainty are tabs of one panel; one shows at a time.
+    const tabs = page.getByRole("tablist", { name: "Engine views" }).getByRole("tab");
+    await expect(tabs).toHaveText(["Graph", "Estimates", "Certainty"]);
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Tab");
+    await tabs.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.nth(1)).toBeFocused();
+    await expect(page.locator("#estimates")).toBeVisible();
+    await expect(graph).toBeHidden();
     await page.locator("#estimates button[aria-pressed]").first().click();
     await expect(graph.locator("[data-node][aria-pressed=true]")).toContainText("CREATE-X");
     await expect(page.locator("#estimate-notes")).toContainText("below 1");
@@ -164,8 +164,11 @@ for (const theme of ["dark", "light"] as const) {
       await checkPage();
       if (path !== "/claims/how-it-works") {
         await page.getByLabel("Outcome", { exact: true }).selectOption("dfs");
+        const tab = page.getByRole("tab", { name: "Estimates" });
+        if (await tab.count()) await tab.click();
         await page.locator("#estimates button[aria-pressed]").last().click();
-        await page.getByLabel("Chemotherapy with pembrolizumab").check();
+        // The applicability check is in the step-by-step view only.
+        if (path.includes("steps")) await page.getByLabel("Chemotherapy with pembrolizumab").check();
       } else {
         await page.getByRole("checkbox").first().check();
       }

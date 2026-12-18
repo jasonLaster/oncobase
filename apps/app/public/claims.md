@@ -12,30 +12,30 @@ Pages: [Overview](https://oncobase.io/claims), [Ingestion](https://oncobase.io/c
 
 A fit person aged 70 or older has had surgery for stage III colon cancer. Would adding oxaliplatin to their chemotherapy help them live longer?
 
-- **Measured.** In 3,059 people with stage III colon cancer in MOSAIC and NSABP C-07, the overall survival hazard ratio for adding oxaliplatin was 0.82 (95% confidence interval 0.73 to 0.92) ([ACCENT pooled analysis, Chibaudel et al., J Clin Oncol 2024, PMID 39231393](https://pubmed.ncbi.nlm.nih.gov/39231393/)). OnCo grades this claim ([`colon-oxaliplatin-os-stage3`](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/src/data/reasoning/colon-adjuvant/claims-oxaliplatin.ts#L35-L51)) high.
-- **Doubt.** In people aged 70 or older across three ACCENT trials, the abstract reports "OS HR, 1.04; 95% CI, 0.85 to 1.27", and "statistically significant interactions were not observed between treatment arm and age" ([McCleary et al., J Clin Oncol 2013, PMID 23733765](https://pubmed.ncbi.nlm.nih.gov/23733765/)). OnCo grades this claim ([`colon-oxaliplatin-older`](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/src/data/reasoning/colon-adjuvant/claims-oxaliplatin.ts#L71-L88)) very low.
-- **Missing.** OnCo's searches of PubMed and ClinicalTrials.gov on 11 December 2026 found one randomized trial in people aged 70 to 90, NCT06888843, recruiting with no posted results ([absence claim](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/src/data/reasoning/colon-adjuvant/claims-practice-and-absence.ts#L145-L160)).
-- **Assumed.** The [translation claim](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/src/data/reasoning/colon-adjuvant/claims-practice-and-absence.ts#L161-L191) `colon-oxaliplatin-translation-to-older` holds the typed assumption `stage-iii-benefit-in-older-patients`: kind `effect-homogeneity`, from `colon-oxaliplatin-os-stage3`, bridges `ageBand`, carries `relative-effect`, fails to `no-effect`, untested per the absence claim above. Its grade is very low.
-- **Used.** The decision card "[If oxaliplatin is not suitable: six months of a single fluoropyrimidine](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/src/data/decision-tools/colorectal-adjuvant-chemotherapy.ts#L94-L105)" in the colorectal adjuvant chemotherapy tool [cites this claim](https://github.com/jasonLaster/OnCo/blob/33085788ae81cb294c227434490a7b5d82313398/src/data/reasoning/colon-adjuvant/index.ts#L41-L46).
+- **Measured.** In 3,059 people with stage III colon cancer in MOSAIC and NSABP C-07, the overall survival hazard ratio for adding oxaliplatin was 0.82 (95% confidence interval 0.73 to 0.92) ([ACCENT pooled analysis, Chibaudel et al., J Clin Oncol 2024, PMID 39231393](https://pubmed.ncbi.nlm.nih.gov/39231393/)). OnCo grades this claim ([`colon-oxaliplatin-os-stage3`](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/reasoning/colon-adjuvant/claims-oxaliplatin.ts#L35-L51)) high.
+- **Doubt.** In people aged 70 or older across three ACCENT trials, the abstract reports "OS HR, 1.04; 95% CI, 0.85 to 1.27", and "statistically significant interactions were not observed between treatment arm and age" ([McCleary et al., J Clin Oncol 2013, PMID 23733765](https://pubmed.ncbi.nlm.nih.gov/23733765/)). OnCo grades this claim ([`colon-oxaliplatin-older`](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/reasoning/colon-adjuvant/claims-oxaliplatin.ts#L71-L88)) very low.
+- **Missing.** OnCo's searches of PubMed and ClinicalTrials.gov on 11 December 2026 found one randomized trial in people aged 70 to 90, NCT06888843, recruiting with no posted results ([absence claim](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/reasoning/colon-adjuvant/claims-practice-and-absence.ts#L145-L160)).
+- **Assumed.** The [translation claim](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/reasoning/colon-adjuvant/claims-practice-and-absence.ts#L161-L191) `colon-oxaliplatin-translation-to-older` holds the typed assumption `stage-iii-benefit-in-older-patients`: kind `effect-homogeneity`, from `colon-oxaliplatin-os-stage3`, bridges `ageBand`, carries `relative-effect`, fails to `no-effect`, untested per the absence claim above. Its grade is very low.
+- **Used.** The decision card "[If oxaliplatin is not suitable: six months of a single fluoropyrimidine](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/decision-tools/colorectal-adjuvant-chemotherapy.ts#L94-L105)" in the colorectal adjuvant chemotherapy tool [cites this claim](https://github.com/jasonLaster/OnCo/blob/49af03d02432be8b8d74f305b08f19ea49f93534/src/data/reasoning/colon-adjuvant/index.ts#L41-L46).
 
 ## Numbers
 
-Counted on 18 December 2026 from [OnCo at 33085788a](https://github.com/jasonLaster/OnCo/tree/33085788ae81cb294c227434490a7b5d82313398) and OnCo Explorer edition 21 (synced 2026-12-18T16:09Z). The commands are pinned in the page's snapshot file, `apps/app/src/pages/claims-hub-snapshot.json` in the Oncobase repository.
+Counted on 18 December 2026 from [OnCo at 49af03d02](https://github.com/jasonLaster/OnCo/tree/49af03d02432be8b8d74f305b08f19ea49f93534) and OnCo Explorer edition 23 (synced 2026-12-18T19:01Z). The commands are pinned in the page's snapshot file, `apps/app/src/pages/claims-hub-snapshot.json` in the Oncobase repository.
 
-- 1,543 papers with full-text results (Explorer `explorer:overview`, `fullTextPapers`)
-- 68,587 results extracted (`Object.values(paperResults).flat().length`)
-- 25,899 claims (`argumentData.claims.length`)
-- 81 typed assumptions on 57 claims (`argumentData.claims.flatMap(c => c.assumptions ?? []).length`)
+- 1,545 papers with full-text results (Explorer `explorer:overview`, `fullTextPapers`)
+- 69,584 results extracted (`Object.values(paperResults).flat().length`)
+- 26,481 claims (`argumentData.claims.length`)
+- 105 typed assumptions on 80 claims (`argumentData.claims.flatMap(c => c.assumptions ?? []).length`)
 - 77 decision models with 834 options (`decisionModels.length`)
 - 25 evaluation commands (`ls scripts/reasoning | grep -E '^eval(-.*)?\.ts$' | grep -v '\.test\.ts$' | wc -l`)
 
 ## What's been built
 
-- [Ingestion](https://oncobase.io/claims/ingestion): agents read trial papers and record each reported result with the sentence it came from. The ingestion ledger logs 297 runs that added 38,267 results from 585 papers between 13 and 18 December 2026.
-- [Reasoning](https://oncobase.io/claims/reasoning): when a trial doesn't match the question, the gap is written down as a typed assumption. 81 typed assumptions on 57 claims.
-- [Decisions](https://oncobase.io/claims/decisions): each decision model lists options, the evidence for and against each one and the questions still open. 77 decision models with 834 options.
-- [Explorer](https://oncobase.io/claims/explorer): a read-only app over a Convex read model of the corpus. Edition 21 holds 152,693 evidence rows.
-- [Quality](https://oncobase.io/claims/quality): 25 evaluation commands rerun fixed questions and checks.
+- [Ingestion](https://oncobase.io/claims/ingestion): agents read trial papers and record each reported result with the sentence it came from. The ingestion ledger logs 306 runs that added 38,999 results from 684 papers between 13 and 18 December 2026. Data: [paper catalog](https://onco.jlast.io/catalog?kind=paper), [ingest queue](https://onco.jlast.io/ingest).
+- [Reasoning](https://oncobase.io/claims/reasoning): when a trial doesn't match the question, the gap is written down as a typed assumption. 105 typed assumptions on 80 claims. Data: [claims viewer](https://onco.jlast.io/claims).
+- [Decisions](https://oncobase.io/claims/decisions): each decision model lists options, the evidence for and against each one and the questions still open. 77 decision models with 834 options. Data: [reasoning slices](https://onco.jlast.io/slices).
+- [Evidence](https://oncobase.io/claims/explorer): published trial papers and the trials, drugs, cancers and targets they name, compiled into one corpus: 4,348 papers and 6,942 trials. Every result keeps the sentence it came from. Explorer edition 23 holds 155,775 evidence rows. Browse it in the [OnCo Explorer catalog](https://onco.jlast.io/catalog).
+- [Evals](https://oncobase.io/claims/quality): a page that is confidently wrong is the worst thing OnCo can ship. Each eval is a fixed set of questions with hand-checked answers: are results extracted and quoted from the right place, do answers about trials, side effects and registries hold up, and do safety probes catch unsafe advice? The archive holds 61 eval suites, and OnCo has 25 evaluation commands. See the [Explorer evals](https://onco.jlast.io/evals).
 
 ## Worked examples
 

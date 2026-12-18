@@ -5,8 +5,8 @@ export const claimsSections = [
   { path: "/claims/ingestion", label: "Ingestion" },
   { path: "/claims/reasoning", label: "Reasoning" },
   { path: "/claims/decisions", label: "Decisions" },
-  { path: "/claims/explorer", label: "Explorer" },
-  { path: "/claims/quality", label: "Quality" },
+  { path: "/claims/explorer", label: "Evidence" },
+  { path: "/claims/quality", label: "Evals" },
   { path: "/claims/how-it-works", label: "How it works" },
 ] as const;
 

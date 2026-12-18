@@ -1,31 +1,31 @@
 {
   "asOf": "2026-12-18",
-  "sourceCommit": "33085788ae81cb294c227434490a7b5d82313398",
-  "editionSeq": 21,
+  "sourceCommit": "49af03d02432be8b8d74f305b08f19ea49f93534",
+  "editionSeq": 23,
   "figures": [
     {
       "id": "full-text-papers",
-      "value": 1543,
+      "value": 1545,
       "label": "papers with full-text results",
       "detail": "Papers with at least one result whose source location is in the body of the paper, not the abstract."
     },
     {
       "id": "results",
-      "value": 68587,
+      "value": 69584,
       "label": "results extracted",
       "detail": "PaperResult rows: one reported estimate, rate or test, each stored with the sentence it came from."
     },
     {
       "id": "claims",
-      "value": 25899,
+      "value": 26481,
       "label": "claims",
       "detail": "Effect, rate, safety, prognosis, practice, absence and translation claims across 72 slices."
     },
     {
       "id": "typed-assumptions",
-      "value": 81,
+      "value": 105,
       "label": "typed assumptions",
-      "detail": "Named, checkable assumptions on 57 claims, each saying what it carries across and what the claim falls back to if it fails."
+      "detail": "Named, checkable assumptions on 80 claims, each saying what it carries across and what the claim falls back to if it fails."
     },
     {
       "id": "decision-models",
@@ -41,14 +41,16 @@
     }
   ],
   "counts": {
-    "claims-with-typed-assumptions": 57,
+    "claims-with-typed-assumptions": 80,
     "decision-options": 834,
-    "ledger-runs": 297,
-    "ledger-pmids": 585,
-    "ledger-results-added": 38267,
+    "ledger-runs": 306,
+    "ledger-pmids": 684,
+    "ledger-results-added": 38999,
     "ledger-first-run": "2026-12-13T06:41:37.303Z",
-    "ledger-last-run": "2026-12-18T16:22:43.312Z",
-    "explorer-evidence-rows": 152693
+    "ledger-last-run": "2026-12-18T18:50:42.546Z",
+    "explorer-evidence-rows": 155775,
+    "explorer-papers": 4348,
+    "explorer-trials": 6942
   },
   "example": {
     "premise": {
@@ -91,10 +93,10 @@
     "explorer": {
       "deployment": "expert-gazelle-103",
       "query": "explorer:overview",
-      "editionSeq": 21,
-      "syncedAt": "2026-12-18T16:09:10.549Z",
-      "syncCommit": "c009b9c9c0e009e9e4922083519a810a64818ad8",
-      "note": "c009b9c9c is an ancestor of 33085788a. Between them only src/data/spikes changed, and the edition's claim, result, binding, defeater and decision-model totals equal the Git counts below."
+      "editionSeq": 23,
+      "syncedAt": "2026-12-18T19:01:12.844Z",
+      "syncCommit": "6d316a602fe33799b6aefb56b6e4c2d027e797ed",
+      "note": "6d316a602 is the parent of 49af03d02. Between them only 466 papers' version notes and two unsourced grades changed (8 files), and the edition's claim, result and decision-model totals (26,481; 69,584; 77) equal the Git counts below."
     },
     "example": {
       "card": {
@@ -186,7 +188,7 @@
       "claims-with-typed-assumptions": {
         "source": "registry",
         "command": "argumentData.claims.filter(c => c.assumptions?.length).length",
-        "value": 57
+        "value": 80
       },
       "decision-options": {
         "source": "registry",
@@ -201,22 +203,22 @@
       "ledger-runs": {
         "source": "ledger",
         "command": "[.[] | select(.event == \"run\")] | length",
-        "value": 297
+        "value": 306
       },
       "ledger-pools": {
         "source": "ledger",
         "command": "[.[] | select(.event == \"run\") | .pool] | unique | length",
-        "value": 289
+        "value": 298
       },
       "ledger-pmids": {
         "source": "ledger",
         "command": "[.[] | select(.event == \"run\") | .pmids[]?] | unique | length",
-        "value": 585
+        "value": 684
       },
       "ledger-results-added": {
         "source": "ledger",
         "command": "[.[] | select(.event == \"run\") | .resultsAdded // 0] | add",
-        "value": 38267
+        "value": 38999
       },
       "ledger-first-run": {
         "source": "ledger",
@@ -226,23 +228,23 @@
       "ledger-last-run": {
         "source": "ledger",
         "command": "[.[] | select(.event == \"run\")] | max_by(.at).at",
-        "value": "2026-12-18T16:22:43.312Z"
+        "value": "2026-12-18T18:50:42.546Z"
       },
       "explorer-entities": {
         "source": "explorer",
         "command": ".value.stats.totalEntities",
-        "value": 26741
+        "value": 26745
       },
       "explorer-evidence-rows": {
         "source": "explorer",
         "command": ".value.stats.totalEvidenceRows",
-        "value": 152693
+        "value": 155775
       },
       "full-text-papers-git": {
         "source": "registry",
         "command": "Object.values(paperResults).filter(rows => rows.some(r => r.source?.location && !/^abstract\\b/i.test(r.source.location))).length",
         "note": "Counts PMID keys in paperResults. The Explorer's 1,543 counts paper entities, the definition in docs/ARCHITECTURE.md, so the strip uses that figure.",
-        "value": 1544
+        "value": 1546
       },
       "grades": {
         "source": "registry",
@@ -252,6 +254,16 @@
           "colon-oxaliplatin-older": "very-low",
           "colon-oxaliplatin-translation-to-older": "very-low"
         }
+      },
+      "explorer-papers": {
+        "source": "explorer",
+        "command": ".value.stats.entityCounts[] | select(.kind == \"paper\") | .count",
+        "value": 4348
+      },
+      "explorer-trials": {
+        "source": "explorer",
+        "command": ".value.stats.entityCounts[] | select(.kind == \"trial\") | .count",
+        "value": 6942
       }
     }
   }
