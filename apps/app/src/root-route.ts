@@ -1,3 +1,4 @@
+import { claimsDocSlugs } from "./claims-docs-slugs";
 import { isEducationPathname } from "./education-access";
 import { isEducationHubPathname } from "./education-routes";
 import type { SiteKind } from "./site-host";
@@ -25,6 +26,7 @@ export type RootRoute =
   | "claims-reasoning"
   | "claims-quality"
   | "claims-ingestion"
+  | "claims-docs"
   | "design-guide"
   | "compare"
   | "not-found"
@@ -45,6 +47,7 @@ export function marketingRouteFor(pathname: string): RootRoute {
   if (pathname === "/claims/reasoning") return "claims-reasoning";
   if (pathname === "/claims/quality") return "claims-quality";
   if (pathname === "/claims/ingestion") return "claims-ingestion";
+  if (pathname === "/claims/docs" || claimsDocSlugs.some(slug => pathname === `/claims/docs/${slug}`)) return "claims-docs";
   if (pathname === "/design-guide") return "design-guide";
   if (pathname === "/compare") return "compare";
   return "not-found";

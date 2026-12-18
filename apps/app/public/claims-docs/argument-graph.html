@@ -1,0 +1,328 @@
+
+<p>A paper may measure time from randomisation while a claim describes time from surgery. Even when
+both use the same endpoint, a reader needs to know where each clock started. OnCo records the result,
+the claim and the reasoning that connects them separately. That lets a program flag a change of clock,
+a different population or a later report that replaces an earlier estimate.</p>
+<p>This page describes the records. <a href="/claims/docs/kernel">The reasoning kernel</a> describes the program that reads
+them, and <a href="/claims/docs/compiler">the decision compiler</a> describes how decision aids are built from them.
+<a href="/claims/docs/architecture">System architecture</a> places all three in the whole system.</p>
+<h2 id="the-parts">The parts</h2>
+<figure class="cd-diagram"><img src="/claims-docs/argument-graph-1.svg" alt="Diagram: Paper result: one estimate, quoted; Binding: population, endpoint, arms; Cohort: who, nested in whom; Evidence line: supports or disputes, with an inference; Quoted guideline or label; Claim: a proposition about a situation; Typed assumption; Defeater: open, resolved or residual; Decision option; Absence claim: dated searches; Decision model; Model input: one number in use; Consumer: tool card." width="1328" height="802" style="--min: 930px" loading="lazy" decoding="async"></figure>
+<p>A <strong>slice</strong> groups the claims, evidence and decision models for one subject, such as residual
+triple-negative breast cancer or first treatment of pancreatic cancer. Each slice is a folder under
+<a href="https://github.com/jasonLaster/OnCo/tree/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/reasoning" target="_blank" rel="noopener noreferrer">src/data/reasoning/</a>. The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/reasoning/index.ts" target="_blank" rel="noopener noreferrer">registry</a> lists the
+slices, appends what each <a href="/claims/docs/ingestion">ingestion pool</a> added to them, validates every record and builds
+one graph over all of them.</p>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/schemas.ts" target="_blank" rel="noopener noreferrer">schemas.ts</a> exposes the validators without loading the corpus or
+running the kernel. Its <code>SliceSchema</code> describes the collections before the protocol join.
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/argument-schema.ts" target="_blank" rel="noopener noreferrer">argument-schema.ts</a> defines the records below.
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/decision-schema.ts" target="_blank" rel="noopener noreferrer">decision-schema.ts</a> defines models and options.
+The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/convex/STORAGE.md#what-identifies-a-record" target="_blank" rel="noopener noreferrer">Convex store</a> imports these same validators.</p>
+<ul>
+<li>A <strong>result</strong> keeps the paper's wording and source span. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/paper-result.ts" target="_blank" rel="noopener noreferrer">PaperResultSchema</a>
+allows an <code>id</code>, <code>cohort</code>, <code>timeOrigin</code> and a <code>supersedes</code> link to an earlier estimate. The registry's
+<code>citableResults()</code> indexes rows with ids and rejects an id used by two papers.</li>
+<li>A <strong>situation</strong> describes a population in a <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/situation.ts" target="_blank" rel="noopener noreferrer">controlled vocabulary</a>
+of dimensions, such as stage, receptor status or prior treatment. An omitted dimension places no
+restriction on the population. A <strong>binding</strong> records the result's population, endpoint and comparison
+in that vocabulary. It can express alternative populations, a regimen, a measurement interval or an
+assay. Leave a dimension open when the source is silent.</li>
+<li>A <strong>cohort</strong> identifies the people behind a result. <code>containedIn</code> names one or more parent cohorts.
+<code>overlapsWith</code> records partial overlap. Separate papers can report on the same people.</li>
+<li>A <strong>claim</strong> states a proposition about a situation. Its kind is effect, prognosis, rate, safety,
+absence, practice or translation.</li>
+<li>An <strong>evidence line</strong> cites one result or one quotation. It says whether it supports or disputes the
+claim, names the inference (for example <code>randomized-comparison</code>, <code>single-arm</code> or <code>guideline</code>) and
+carries one applicability note for each way its source departs from the claim.</li>
+<li>An <strong>absence claim</strong> records the dated searches, their queries, how many records they returned and
+what reading them showed. <code>ongoingTrials</code> can name studies that may answer the question.</li>
+<li>A <strong>translation claim</strong> carries an estimate into another setting. It names its premises and the
+<strong>typed assumptions</strong> that do the carrying: what kind of transfer each is, which differences it
+bridges, what scale of the source survives and what follows if it is false.
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/TRANSFERABILITY-ASSUMPTIONS.md" target="_blank" rel="noopener noreferrer">Transferability assumptions</a> is the reference.</li>
+<li>A <strong>defeater</strong> records a reason to doubt a claim, a result, a line or a typed assumption. Its kind is
+rebutting, undermining or undercutting, and it cites a basis. Its status is <code>open</code> if unanswered,
+<code>resolved</code> with a stated resolution, or <code>residual</code> if accepted and still present.</li>
+<li>A <strong>model input</strong> names one number that a card prints or a planning model needs. Its basis is a
+claim, an explicit judgement (<code>judgment</code>) or <code>unsourced</code>. A <strong>composition</strong> on an input builds a
+figure from a landmark rate and hazard ratios under named assumptions.</li>
+<li>A <strong>decision model</strong> lists options for one situation. Each option gives the situations in
+<code>appliesTo</code>, arguments for and against it that cite claims, and uncertainties backed by absence
+claims. <code>requiresPrior</code> and <code>conflictsWith</code> describe sequencing constraints.</li>
+<li>A <strong>consumer</strong> links a card of a hand-written decision tool to its claims. A card of a
+<a href="/claims/docs/compiler">compiled aid</a> reaches its claims through the option it shows.</li>
+<li><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/patterns.ts" target="_blank" rel="noopener noreferrer">Argument patterns</a> supply shared defaults for a trial's evidence
+lines and checks for missing parts of an argument.</li>
+</ul>
+<h3 id="cohort-protocols-and-enrolment-envelopes">Cohort protocols and enrolment envelopes</h3>
+<p>Keep three questions separate. Whom does the claim describe? Whom did the protocol admit?
+Who actually enrolled? A cohort's <strong>enrolment envelope</strong> records quoted protocol limits on age,
+performance status, brain metastases, kidney function and heart function. Its optional <code>enrolled</code>
+fields describe the people represented in the report.</p>
+<p>A cohort can carry its own envelope. For shared limits, a row in
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/reasoning/enrolment-envelopes-pool-closure-2026-12.ts" target="_blank" rel="noopener noreferrer">cohortProtocols</a> names a trial,
+the cohorts and the envelope. During assembly, <code>protocolCohorts()</code> parses the cohorts, looks up
+each id and checks that it belongs to the trial and has no envelope yet. A missing cohort, a trial
+mismatch or a second envelope stops assembly. The join preserves the distinction between authored
+cohort rows and the separate protocol records.</p>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/enrolment-envelope.ts" target="_blank" rel="noopener noreferrer">enrolment-envelope.ts</a> fills missing bounds from the
+parent chain. With several parents it inherits a bound only where all parents agree. Each criterion
+can be <code>inside</code>, <code>outside</code>, <code>unknown</code> when the available facts cannot decide it, or <code>not-stated</code>
+when the protocol bound is missing. A missing bound cannot establish a match. This check describes
+how closely a situation fits the study population. It leaves option eligibility unchanged.</p>
+<h2 id="what-the-program-computes">What the program computes</h2>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/argument.ts" target="_blank" rel="noopener noreferrer">ArgumentGraph</a> holds the records and answers questions about them.
+<a href="/claims/docs/kernel">The reasoning kernel</a> covers each computation. In brief:</p>
+<ul>
+<li><strong>Gaps.</strong> It compares each claim with the binding of every result it cites, dimension by dimension,
+and reports where the people, treatments, endpoint, clock or assay differ.</li>
+<li><strong>Doubts.</strong> It raises its own objections from a result's metadata, such as an interval that includes
+no effect, a post hoc subgroup, an immature analysis or a later data cut.</li>
+<li><strong>Standing and certainty.</strong> It counts the doubts on a claim by status and grades the claim to a
+tier, with a ledger entry for every step down.</li>
+<li><strong>Decisions.</strong> It evaluates each option's eligibility in three values, compares options only where a
+claim compares them head to head, and checks a proposed sequence against prerequisites and exclusions.</li>
+</ul>
+<h3 id="lineage">Lineage</h3>
+<p>To check a figure on a card, start with the card's tool and card ids. Follow the claim to its
+premises, doubts and supporting or disputing lines. For a result, compare the estimate with the
+verbatim source span, cohort, paper and trial. For a quotation, inspect the statement, its issuer
+and the hash of its normalised text. An absence claim leads to the searches that looked for evidence.</p>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/lineage.ts" target="_blank" rel="noopener noreferrer">lineage.ts</a> builds this tree for a card, option, input, claim or
+figure. Repeated claims become references and cycles are reported. The audit distinguishes a path
+that reaches a source from a number found verbatim in it. A derived value still needs an explanation.
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/lineage-export.ts" target="_blank" rel="noopener noreferrer">lineage-export.ts</a> prepares compact files for the static site.
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/proof.ts" target="_blank" rel="noopener noreferrer">proof.ts</a> reduces the same walk to hashes of every statement and span
+under an output and folds them into one root, so a third party can check an output without trusting OnCo.
+A proof covers OnCo's stored copy of a span. It does not show that the source still prints it.</p>
+<h2 id="the-gates">The gates</h2>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/gates.test.ts" target="_blank" rel="noopener noreferrer">gates.test.ts</a> holds 89 tests. The registry also fails at load
+when a record does not parse. Together they enforce the following rules, among others.</p>
+<ul>
+<li>Every claim, defeater, binding and cohort has a distinct id. Cited results resolve and have
+bindings. Cohort links, corpus references and card ids resolve.</li>
+<li>Claims rest on evidence, premises, a stated assumption or a search. Premises contain no cycles.</li>
+<li>No claim relies entirely on superseded estimates.</li>
+<li>Numbers in a claim come from a cited result, quotation, premise or search.</li>
+<li>Each required gap has an applicability note. Notes must address a current gap or recognised doubt.
+A narrower population left uncovered by other evidence is advisory.</li>
+<li>Non-advisory doubts on randomised lines must be answered or explicitly accepted. Observational
+lines can retain open doubts.</li>
+<li>Every difference between a typed translation claim and a premise it carries from is bridged by an
+assumption, and no assumption bridges a difference that is not there. No absolute figure crosses an
+assumption that carries a relative effect.</li>
+<li>A composed estimate prints no interval or percentage that <code>composeEstimate</code> did not produce.</li>
+<li>Every decision model resolves its claims, drugs, cancers and conflicts.</li>
+</ul>
+<p>Several rules are ratchets: a count that may fall and may not rise. The test names carry the count and
+the date it was set, for example the two translation claims still stated as an untyped sentence.</p>
+<h2 id="measured-at-the-tip">Measured at the tip</h2>
+<p>Measured on Modal at <code>056486323</code> on 18 December 2026 with the
+<a href="/claims/docs/architecture#count-the-graph">graph count</a>, except where another command is named.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="cd-table"><table><thead><tr><th>Measure</th><th align="right">Count</th></tr></thead><tbody><tr><td>Slices, each with at least one decision model</td><td align="right">72</td></tr><tr><td>Paper results, all rows</td><td align="right">70,579</td></tr><tr><td>Paper results with an id, so a claim can cite them</td><td align="right">60,338</td></tr><tr><td>Distinct results cited by an evidence line</td><td align="right">26,283</td></tr><tr><td>Bindings</td><td align="right">26,493</td></tr><tr><td>Cohorts</td><td align="right">6,731</td></tr><tr><td>Cohorts with an enrolment envelope after the protocol join</td><td align="right">66</td></tr><tr><td>Claims</td><td align="right">26,879</td></tr><tr><td>Claims by kind: safety, rate, effect, prognosis, practice, absence, translation</td><td align="right">10,177 · 7,607 · 4,875 · 2,222 · 1,753 · 163 · 82</td></tr><tr><td>Evidence lines</td><td align="right">29,208</td></tr><tr><td>Evidence lines citing a result, and quoting a guideline or label</td><td align="right">26,882 · 2,326</td></tr><tr><td>Evidence lines that support, and that dispute</td><td align="right">28,947 · 261</td></tr><tr><td>Dated searches recorded on claims</td><td align="right">360</td></tr><tr><td>Typed assumptions, on 80 claims</td><td align="right">105</td></tr><tr><td>Claims still stating an assumption as a sentence</td><td align="right">2</td></tr><tr><td>Defeaters</td><td align="right">26,220</td></tr><tr><td>Defeaters by status: open, residual, resolved</td><td align="right">13,775 · 12,411 · 34</td></tr><tr><td>Defeaters by kind: undercutting, undermining, rebutting</td><td align="right">25,320 · 891 · 9</td></tr><tr><td>Model inputs</td><td align="right">920</td></tr><tr><td>Model inputs by basis: claim, unsourced, judgement</td><td align="right">881 · 24 · 15</td></tr><tr><td>Model inputs with a composition</td><td align="right">4</td></tr><tr><td>Decision models</td><td align="right">77</td></tr><tr><td>Decision options</td><td align="right">834</td></tr><tr><td>Distinct claims cited by decision options</td><td align="right">2,236</td></tr><tr><td>Situation dimensions in the vocabulary</td><td align="right">373</td></tr><tr><td>Typed endpoints</td><td align="right">70</td></tr><tr><td>Gate tests (<code>grep -c "^ *it(" src/lib/reasoning/gates.test.ts</code>)</td><td align="right">89</td></tr></tbody></table></div>
+<p>Most claims and defeaters come from ingestion. A pool writes one claim per reading of a result and one
+defeater naming that reading's limitation, which is why defeaters are nearly as many as claims and
+almost all undercutting. The 2,236 claims that decision options cite are the hand-reviewed core.</p>
+<p>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/reasoning/trace-lineage.ts" target="_blank" rel="noopener noreferrer">lineage audit</a> at the same commit traced all 26,879 claims,
+834 options, 881 claim-backed inputs and 943 tool cards to a raw source. It found 58,721 of 59,457
+printed figures word for word in a span, quote or search and 715 only in a structured field. It reported
+21 figures as unverified, in claims added by pools 440 to 442, so the audit exited with an error at
+this commit.</p>
+<h2 id="tools">Tools</h2>
+<p>Run corpus checks on Modal from the repository root. The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/reasoning/trace-lineage.ts" target="_blank" rel="noopener noreferrer">lineage command</a>
+works backwards from an output. The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/reasoning/report.ts" target="_blank" rel="noopener noreferrer">impact report</a> works forwards
+from a result.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="cd-table"><table><thead><tr><th>Question</th><th>Command</th></tr></thead><tbody><tr><td>Where did a card's claims come from?</td><td><code>npx tsx scripts/reasoning/trace-lineage.ts --card &#x3C;toolId>:&#x3C;cardId></code></td></tr><tr><td>Where did this number come from?</td><td><code>npx tsx scripts/reasoning/trace-lineage.ts --figure &#x3C;claimId>:&#x3C;number></code></td></tr><tr><td>Which paths have broken links?</td><td><code>npx tsx scripts/reasoning/trace-lineage.ts --audit</code></td></tr><tr><td>What would change if a result changed?</td><td><code>npx tsx scripts/reasoning/report.ts --impact &#x3C;result-id></code></td></tr><tr><td>Which notes or answers does a claim still need?</td><td><code>npx tsx scripts/reasoning/lint.ts [prefix]</code></td></tr><tr><td>What is each claim's standing?</td><td><code>npx tsx scripts/reasoning/report.ts</code></td></tr><tr><td>Which doubts, earlier cuts or inputs need review?</td><td><code>npx tsx scripts/reasoning/report.ts --stale</code></td></tr><tr><td>How do the options stand?</td><td><code>npx tsx scripts/reasoning/report.ts --decisions</code></td></tr><tr><td>Which argument patterns have missing parts?</td><td><code>npx tsx scripts/reasoning/patterns.ts [pattern]</code></td></tr><tr><td>Do extracted results validate before merge?</td><td><code>npx tsx scripts/reasoning/check-results.ts &#x3C;file.json></code></td></tr><tr><td>What supports a model input?</td><td><code>npx tsx scripts/reasoning/inputs.ts [use]</code></td></tr></tbody></table></div>
+<p>A claim-backed input is <code>traceable</code> when the claim carries the values or a <code>derivation</code> explains them
+and the supporting chain has no open doubts or defeaters. The scorecard can mark an input
+<code>contested</code> when an open doubt or defeater affects the evidence, including a related result from the
+same cohort, trial or paper. An <code>unsourced-value</code> needs a check against the population and analysis
+that produced the figure.</p>
+<h2 id="writing-a-claim">Writing a claim</h2>
+<p>State the situation the reader is asking about. Cite the latest data cut and run the lint check.
+For each difference, say what the source measured and where its clock started. If a number is missing
+from the evidence, extract the result first. If the search found no answer, record the search in an
+absence claim. State any assumption needed to carry evidence over from another setting.</p>
+<h2 id="combining-estimates">Combining estimates</h2>
+<p>Keep each estimate with its model, population and time origin. For example, if a model for
+lymphovascular invasion already adjusts for residual cancer burden, multiplying its estimate by
+a separate slope for residual cancer burden can count the same information twice.
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/reasoner.ts" target="_blank" rel="noopener noreferrer">The overlap check</a> flags shared adjustments.
+Check the starting point too. A rate measured from randomisation answers a different question
+from one measured from surgery.</p>
+<p>An assumption that carries an estimate to another setting can be typed, so the program checks what
+it bridges, grades it and can ask what happens if it fails. A composed estimate combines a baseline
+rate with hazard ratios under named assumptions. Both are described in
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/TRANSFERABILITY-ASSUMPTIONS.md" target="_blank" rel="noopener noreferrer">Transferability assumptions</a>.</p>
+<p>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/REASONING-STRATEGY-REVIEW.md" target="_blank" rel="noopener noreferrer">strategy review</a> of 11 December 2026 records the pilot that chose
+this design.</p>

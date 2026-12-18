@@ -186,6 +186,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 - [Translating trials to your situation](${SITE_URL}/claims-reasoning.md): how the Claims engine carries the closest trials over to your situation with typed assumptions, the doubts aimed at them and the estimates built on them, with real records. The same content as [/claims/reasoning](${SITE_URL}/claims/reasoning).
 - [Claims evals](${SITE_URL}/claims-quality.md): [the latest eval results and mistakes the checks caught](${SITE_URL}/claims/quality) behind OnCo’s claims.
 - [From a paper to a verified result](${SITE_URL}/claims-ingestion.md): one paper followed through OnCo's ingestion pipeline, the same content as [/claims/ingestion](${SITE_URL}/claims/ingestion).
+- [Claims engine docs](${SITE_URL}/claims-docs.md): OnCo's technical documentation (architecture, the argument graph, the reasoning kernel, the decision compiler, ingestion, the Explorer and the evaluation registry), pinned to one OnCo commit, each also served as markdown. The same content as [/claims/docs](${SITE_URL}/claims/docs).
 - [How Oncobase compares](${SITE_URL}/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison on the features page](${SITE_URL}/features#compare).
 - [Source code and README](${REPO_URL}): MIT licensed.
 - [Diana's knowledge base](${DIANA_URL}/): the first site built on Oncobase.

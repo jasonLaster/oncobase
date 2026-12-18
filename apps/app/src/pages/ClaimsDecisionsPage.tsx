@@ -351,6 +351,7 @@ export default function ClaimsDecisionsPage() {
                 <a href="/claims">Claims engine</a>
                 <a href="/claims/how-it-works">How it works</a>
                 <a href="/claims-decisions.md">For agents</a>
+                <a href="/claims/docs/compiler">The decision compiler</a>
                 <a href={src("docs/REASONING.md")} {...ext}><BookOpen size={15} /> OnCo documentation</a>
               </nav>
             </div>

@@ -1,3 +1,4 @@
+import { claimsDocs, type ClaimsDocSlug } from "./claims-docs-routes";
 // Share cards and titles for oncobase.io's pages. They live apart from special-route-metadata.ts so the
 // reader's HTML handler, which imports that module at startup, never loads them; the marketing handler
 // is a lazy import (server/app-shell.ts).
@@ -76,6 +77,18 @@ export function claimsReasoningRouteMetadata(): SpecialRouteMetadata {
 export function claimsQualityRouteMetadata(): SpecialRouteMetadata {
   const title = "Evals: how OnCo checks its claims | Oncobase";
   const description = "Why OnCo tests every change against questions with hand-checked answers, the latest result of each eval with its run, and three mistakes the checks caught.";
+  return {
+    title, description, openGraphTitle: title, openGraphDescription: description,
+    openGraphImage: "/oncobase-og.jpg", openGraphType: "website",
+    twitterTitle: title, twitterDescription: description,
+  };
+}
+
+/** /claims/docs and /claims/docs/<slug>. Only the docs' titles and summaries reach this module, never their text. */
+export function claimsDocsRouteMetadata(slug?: ClaimsDocSlug): SpecialRouteMetadata {
+  const doc = claimsDocs.find(d => d.slug === slug);
+  const title = doc ? `${doc.title} · Claims engine docs | Oncobase` : "Claims engine docs | Oncobase";
+  const description = doc?.summary ?? "OnCo's technical documentation: architecture, the argument graph, the reasoning kernel, the decision compiler, ingestion, the Explorer and the evaluation registry.";
   return {
     title, description, openGraphTitle: title, openGraphDescription: description,
     openGraphImage: "/oncobase-og.jpg", openGraphType: "website",

@@ -214,6 +214,7 @@ export default function ClaimsReasoningPage() {
               <div className="ft-hero-actions">
                 <a className="lp-button" href="/claims/how-it-works">Technical walkthrough <ArrowRight size={16} /></a>
                 <Out href={`${onco}/docs/TRANSFERABILITY-ASSUMPTIONS.md`}>Transferability assumptions</Out>
+                <a className="lp-text-link" href="/claims/docs/kernel">The reasoning kernel <ArrowRight size={16} /></a>
               </div>
             </div>
           </section>

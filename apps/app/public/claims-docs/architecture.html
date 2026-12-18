@@ -1,0 +1,518 @@
+
+<p>OnCo is a public oncology reference in which every figure can be traced to the sentence of the paper,
+label or guideline it was read from. This page is the map. Each part has one document of its own, and
+the <a href="#measured-scale">measured scale</a> table at the end gives the size of each part with the command
+that counts it.</p>
+<h2 id="the-parts">The parts</h2>
+<figure class="cd-diagram"><img src="/claims-docs/architecture-1.svg" alt="Diagram: Papers, labels, guidelines, registries; Ledger: assign, run, merge; Extraction pools; Span verifier; Catalogue entities; Paper results; Argument graph: bindings, cohorts, claims, defeaters, decision models; Reasoning kernel: gaps, doubts, grades, eligibility, comparison; Decision compiler; Static site and API; Decision aids; Convex store and editions; Explorer." width="2229" height="483" style="--min: 1560px" loading="lazy" decoding="async"></figure>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="cd-table"><table><thead><tr><th>Part</th><th>What it is</th><th>Document</th></tr></thead><tbody><tr><td>Catalogue</td><td>Typed records for cancers, drugs, trials, papers and 17 other kinds, with links checked in both directions.</td><td>This page, <a href="#from-a-record-to-a-page">From a record to a page</a></td></tr><tr><td>Paper results</td><td>One row per reported estimate, with the verbatim source span it was read from.</td><td><a href="/claims/docs/ingestion">Ingestion</a></td></tr><tr><td>Argument graph</td><td>Bindings, cohorts, claims, evidence lines, typed assumptions, defeaters, model inputs and decision models.</td><td><a href="/claims/docs/argument-graph">The argument graph</a></td></tr><tr><td>Reasoning kernel</td><td>The program that reads the graph: applicability gaps, doubts, certainty grades, eligibility, option comparison and safety gates.</td><td><a href="/claims/docs/kernel">The reasoning kernel</a></td></tr><tr><td>Decision compiler</td><td>Turns a decision model into an interactive decision aid whose cards quote their sources.</td><td><a href="/claims/docs/compiler">The decision compiler</a></td></tr><tr><td>Ingestion</td><td>Pools of papers assigned through a ledger, extracted, verified against the source text and merged.</td><td><a href="/claims/docs/ingestion">Ingestion</a></td></tr><tr><td>Convex store</td><td>Revisions, changesets and immutable editions of the same records, plus the Explorer read model.</td><td><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/convex/README.md" target="_blank" rel="noopener noreferrer">Convex overview</a></td></tr><tr><td>Explorer</td><td>A separate client that reads the Convex store through public queries.</td><td><a href="/claims/docs/explorer">How the Explorer reads Convex</a></td></tr><tr><td>Evaluations</td><td>Probe suites with floors that only rise, and an archive of every run.</td><td><a href="/claims/docs/evals">Evaluation registry</a></td></tr><tr><td>Ask</td><td>Deterministic question answering over the catalogue and the graph.</td><td><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/ASK.md" target="_blank" rel="noopener noreferrer">Ask OnCo</a></td></tr></tbody></table></div>
+<h2 id="as-built">As built</h2>
+<ol>
+<li><strong>Convex is the source of truth for content.</strong> The owner decided this on 16 December 2026. Content means
+the catalogue entities (kind <code>entity</code>), the full-text result rows (<code>paper-result</code>), the argument graph
+(<code>claim</code>, <code>defeater</code>, <code>binding</code>, <code>cohort</code>, <code>decision-model</code>, <code>model-input</code>, <code>consumer</code>, <code>slice</code> and
+<code>cohort-protocol</code>), the ingestion ledger and operations telemetry. Convex checks each body against the
+schemas this repository defines (<code>EntitySchema</code>, <code>PaperResultSchema</code>, <code>GRAPH_SCHEMAS</code>) and records each
+export as an immutable edition (<code>dataEditions</code>) with SHA-256 manifest and content hashes.
+The ledger still defaults to the file <code>docs/ingestion/ledger.jsonl</code> (<code>ONCO_LEDGER_SOURCE=file</code>).
+Its switch is tracked on the same status page.</li>
+<li><strong>Git holds the software and one pin.</strong> Code, Zod schemas, tests, the interface, documentation and
+<code>convex-edition.lock.json</code>, which names the edition a build reads.</li>
+<li><strong>The static site</strong> is a Next.js export (<code>next.config.ts</code>: <code>output: "export"</code>). Content pages make
+no database call in the browser. With <code>ONCO_CONTENT_SOURCE=convex-edition</code> the build reads the pinned
+edition. Without it the build reads the content modules under <code>src/data/</code>, which is the default.</li>
+<li><strong>The Explorer</strong> (<code>packages/convex-explorer/</code>) is a separate Vite app. It reads only public Convex
+queries and two public actions (an article reader and a query parser), and it ships no corpus. A hosted deployment serves it at
+<code>onco.jlast.io</code>. See <a href="#what-is-live">what is live</a>.</li>
+<li><strong>One static page crosses the line:</strong> <code>/admin/ops/</code> reads <code>ops:dashboard</code> in the browser when
+<code>NEXT_PUBLIC_OPS_CONVEX_URL</code> is set, and the committed snapshot <code>public/ops-dashboard.json</code> otherwise.</li>
+<li><strong>The Convex tooling has one runtime.</strong> The command-line tools in <code>packages/convex-mirror/src/</code> and
+the Explorer in <code>packages/convex-explorer/</code> run on Bun and TypeScript.</li>
+</ol>
+<p><strong>The switchover is not finished.</strong> Records are still edited in the content modules under <code>src/data/</code>, and
+both the static build and the Explorer sync read them from the checkout. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/convex/CUTOVER.md" target="_blank" rel="noopener noreferrer">Cutover status</a>
+lists what has landed, with the evidence for each line, and what still waits.</p>
+<h3 id="from-a-record-to-a-page">From a record to a page</h3>
+<p>By default, <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/index.ts" target="_blank" rel="noopener noreferrer">the corpus entry point</a> supplies <code>ALL_INPUTS</code>. With the edition
+flag set, <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/convex-edition.ts" target="_blank" rel="noopener noreferrer">the loader</a> checks the local files against the
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/convex-edition.lock.json" target="_blank" rel="noopener noreferrer">pin</a> and supplies the entities, paper results and argument graph inputs.
+The loader makes no network request. A missing or invalid cache stops the build.</p>
+<p>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/schema.ts" target="_blank" rel="noopener noreferrer">entity schema</a> re-exports <code>KINDS</code>, <code>KIND_META</code> and <code>REL_FIELDS</code> from
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/kinds.ts" target="_blank" rel="noopener noreferrer">kinds.ts</a>. They define the record types, how to name them and which fields
+link records. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/graph.ts" target="_blank" rel="noopener noreferrer">graph.ts</a> validates the records, rejects duplicate ids and
+dangling references, and builds indexes by id and kind. It derives backlinks from outgoing links.</p>
+<p>The <a href="/claims/docs/argument-graph">argument graph</a> connects reported results to claims and decision options.
+A single paper entity can have many result rows. A claim can draw on several results.
+These graphs answer different questions, so their counts stay separate.</p>
+<p>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/package.json" target="_blank" rel="noopener noreferrer">build scripts</a> run <code>build:api</code> before <code>next build</code>.
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/build-api.ts" target="_blank" rel="noopener noreferrer">build-api.ts</a> writes the catalogue, per-record files, schema and metadata
+under <code>public/api/v1/</code>. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/build-reasoning-api.ts" target="_blank" rel="noopener noreferrer">build-reasoning-api.ts</a> writes the graded
+claims and decision models, <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/build-lineage-api.ts" target="_blank" rel="noopener noreferrer">build-lineage-api.ts</a> the provenance files
+and <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/build-ask.ts" target="_blank" rel="noopener noreferrer">build-ask.ts</a> the <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/ASK.md" target="_blank" rel="noopener noreferrer">Ask</a> index. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/next.config.ts" target="_blank" rel="noopener noreferrer">Next.js</a> exports
+the pages and assets to <code>out/</code>. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/vercel.json" target="_blank" rel="noopener noreferrer">vercel.json</a> sets caching and cross-origin headers for
+the <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/ACCESS.md" target="_blank" rel="noopener noreferrer">static API</a>.</p>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/ship.sh" target="_blank" rel="noopener noreferrer">The release script</a> runs checks, pushes the commit, requests a remote build
+and verifies the live release. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/change-class.ts" target="_blank" rel="noopener noreferrer">The classifier</a> reports product and
+data changes for <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/PRODUCT-APPROVAL.md" target="_blank" rel="noopener noreferrer">releases</a> and rejects product changes in data-only jobs.
+The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-mirror/src/edition-cutover.ts" target="_blank" rel="noopener noreferrer">edition command</a> and
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-mirror/src/explorer-sync.ts" target="_blank" rel="noopener noreferrer">Explorer sync</a> run separately from the release.
+Publishing an edition in Convex does not change the pin in Git.</p>
+<h3 id="what-a-browser-reads">What a browser reads</h3>
+<p>On the static site, browsers read exported pages and static API files with either build input.
+Decision aids run in the browser from a compiled <a href="/claims/docs/compiler#what-the-browser-receives">eligibility program</a>,
+so they never load the graph.</p>
+<p>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/README.md" target="_blank" rel="noopener noreferrer">Explorer</a> subscribes to public Convex queries for the
+catalogue, claims, slices, conflicts, editions, the ingest queue, the research board, the evaluation
+archive and operations. The <a href="/claims/docs/explorer">query guide</a> lists each one with its limits.</p>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/components/OpsDashboard.tsx" target="_blank" rel="noopener noreferrer">OpsDashboard</a> passes <code>NEXT_PUBLIC_OPS_CONVEX_URL</code> to
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/ops-dashboard.ts" target="_blank" rel="noopener noreferrer">loadOps</a>. If configured, the browser tries <code>ops:dashboard</code>.
+If the setting is absent or the query fails, it reads <code>public/ops-dashboard.json</code>.
+A live response can also use the dated snapshot for missing effort, trend or evaluation sections.
+If both sources fail, the <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/ops/README.md" target="_blank" rel="noopener noreferrer">dashboard</a> reports the failure.</p>
+<h3 id="what-is-live">What is live</h3>
+<p>Checked on 18 December 2026 at about 12:00 PM PT with the commands under <a href="#read-the-sync">Read the sync</a>.</p>
+<ul>
+<li><code>https://onco.jlast.io/build-id.txt</code> returned <code>f947af7b3</code>, an ancestor of the commit measured below.
+No file under <code>packages/convex-explorer/</code> changed between the two.</li>
+<li>The deployment that page reads reported published edition 23, synced from commit <code>6d316a602</code> at
+11:01 AM PT the same day. The <a href="#measured-scale">second column</a> of the table gives its totals.</li>
+<li>The static export was not checked from this fork. Its build still reads <code>src/data/</code> by default.</li>
+</ul>
+<h2 id="measured-scale">Measured scale</h2>
+<p>The Git column was measured on Modal at <code>056486323</code> on 18 December 2026. The Explorer column is the
+hosted sync of <code>6d316a602</code>, read from the public query the same day. The Explorer was 34 commits behind the
+Git column, most of them ingestion, so the two differ. Each row names its command.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="cd-table"><table><thead><tr><th>Measure</th><th align="right">Git <code>056486323</code></th><th align="right">Explorer sync <code>6d316a602</code></th><th>Command</th></tr></thead><tbody><tr><td><strong>All entities</strong></td><td align="right">26,765</td><td align="right">26,745</td><td><a href="#validate-entities"><code>npm run validate</code></a>, <a href="#read-the-sync">overview</a></td></tr><tr><td>Entity kinds</td><td align="right">21</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>trial</code></td><td align="right">6,950</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>paper</code></td><td align="right">4,360</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>term</code></td><td align="right">2,244</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>institution</code></td><td align="right">2,186</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>company</code></td><td align="right">1,812</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>drug</code></td><td align="right">1,770</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>target</code></td><td align="right">1,718</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>person</code></td><td align="right">1,684</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>idea</code></td><td align="right">1,274</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>technology</code></td><td align="right">972</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>cancer</code></td><td align="right">476</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>journal</code></td><td align="right">261</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>protocol</code></td><td align="right">243</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>collection</code></td><td align="right">214</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>year</code></td><td align="right">180</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>pathway</code></td><td align="right">110</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>biomarker</code></td><td align="right">104</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>pairing</code></td><td align="right">86</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>bottleneck</code></td><td align="right">56</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>roadmap</code></td><td align="right">45</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td>Entity · <code>section</code></td><td align="right">20</td><td align="right">not read</td><td><a href="#validate-entities"><code>npm run validate</code></a></td></tr><tr><td><strong>All evidence rows</strong></td><td align="right">158,147</td><td align="right">155,775</td><td><a href="#count-the-git-corpus">Git count</a>, <a href="#read-the-sync">overview</a></td></tr><tr><td>Evidence · <code>paper-result</code></td><td align="right">70,579</td><td align="right">not read</td><td><a href="#count-the-git-corpus">Git count</a></td></tr><tr><td>Evidence · <code>claim</code></td><td align="right">26,879</td><td align="right">not read</td><td><a href="#count-the-git-corpus">Git count</a></td></tr><tr><td>Evidence · <code>binding</code></td><td align="right">26,493</td><td align="right">not read</td><td><a href="#count-the-git-corpus">Git count</a></td></tr><tr><td>Evidence · <code>defeater</code></td><td align="right">26,220</td><td align="right">not read</td><td><a href="#count-the-git-corpus">Git count</a></td></tr><tr><td>Evidence · <code>cohort</code></td><td align="right">6,731</td><td align="right">not read</td><td><a href="#count-the-git-corpus">Git count</a></td></tr><tr><td>Evidence · <code>model-input</code></td><td align="right">920</td><td align="right">not read</td><td><a href="#count-the-git-corpus">Git count</a></td></tr><tr><td>Evidence · <code>consumer</code></td><td align="right">141</td><td align="right">not read</td><td><a href="#count-the-git-corpus">Git count</a></td></tr><tr><td>Evidence · <code>decision-model</code></td><td align="right">77</td><td align="right">not read</td><td><a href="#count-the-git-corpus">Git count</a></td></tr><tr><td>Evidence · <code>slice</code></td><td align="right">72</td><td align="right">72</td><td><a href="#count-the-git-corpus">Git count</a>, <a href="#read-the-sync">overview</a></td></tr><tr><td>Evidence · <code>cohort-protocol</code></td><td align="right">35</td><td align="right">not read</td><td><a href="#count-the-git-corpus">Git count</a></td></tr><tr><td>Explorer edges</td><td align="right">394,778</td><td align="right">394,625</td><td><a href="#count-the-git-corpus">Git count</a>, <a href="#read-the-sync">overview</a></td></tr><tr><td>Papers with any result</td><td align="right">2,385</td><td align="right">not read</td><td><a href="#count-the-graph">Graph count</a></td></tr><tr><td>Papers with full-text results</td><td align="right">1,557</td><td align="right">1,545</td><td><a href="#count-the-git-corpus">Git count</a>, <a href="#read-the-sync">overview</a></td></tr><tr><td>Results with a source conflict</td><td align="right">2,529</td><td align="right">2,444</td><td><a href="#count-the-git-corpus">Git count</a>, <a href="#read-the-sync">overview</a></td></tr><tr><td>Distinct PMIDs with conflicts</td><td align="right">580</td><td align="right">568</td><td><a href="#count-the-git-corpus">Git count</a>, <a href="#read-the-sync">overview</a></td></tr><tr><td>Open defeaters</td><td align="right">13,775</td><td align="right">13,698</td><td><a href="#count-the-git-corpus">Git count</a>, <a href="#read-the-sync">overview</a></td></tr></tbody></table></div>
+<p>Add the entity kinds to reproduce the entity total and the evidence kinds to reproduce the evidence
+total. The remaining measures describe the same records and should stay out of both sums.
+"Not read" means this refresh did not read that breakdown from the hosted deployment.</p>
+<ul>
+<li><strong>Edges</strong> count outgoing links and incoming references after deduplication and the per-entity cap
+in <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-mirror/src/explorer-sync.ts" target="_blank" rel="noopener noreferrer">buildEdgesForEntity</a>. A relationship can
+appear from both ends.</li>
+<li><strong>Full text</strong> counts paper entities with a result whose source location is present and does not
+start with the word “abstract”, ignoring case. This count says nothing about which files are archived.</li>
+<li><strong>Conflicts</strong> count result rows with a <code>sourceConflict.note</code> and the distinct PubMed identifiers
+(PMIDs) for those rows. <strong>Open defeaters</strong> count records with <code>status</code> equal to <code>open</code>.</li>
+</ul>
+<p>The concept documents carry the counts for their own part, measured at the same commit:
+<a href="/claims/docs/argument-graph#measured-at-the-tip">graph</a>, <a href="/claims/docs/kernel#measured-at-the-tip">kernel</a>,
+<a href="/claims/docs/compiler#measured-at-the-tip">compiler</a> and <a href="/claims/docs/ingestion#measured-at-the-tip">ingestion</a>.</p>
+<h3 id="validate-entities">Validate entities</h3>
+<p>Run <code>npm run validate</code> on Modal at the Git commit in the table.
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/validate.ts" target="_blank" rel="noopener noreferrer">validate.ts</a> prints the total and the count for each entity kind.</p>
+<h3 id="read-the-sync">Read the sync</h3>
+<p>With <code>VITE_CONVEX_URL</code> set to the public query origin of the deployment, read the totals from
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-mirror/convex/explorer.js" target="_blank" rel="noopener noreferrer">explorer:overview</a>. Check <code>commit</code> and <code>syncedAt</code>
+before comparing. The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-mirror/src/explorer-sync.ts" target="_blank" rel="noopener noreferrer">status command</a>
+<code>bun run packages/convex-mirror/src/explorer-sync.ts status</code> prints selected totals.</p>
+<pre><code class="language-sh">curl -fsS https://onco.jlast.io/build-id.txt
+curl -fsS -X POST "$VITE_CONVEX_URL/api/query" -H 'content-type: application/json' \
+  -d '{"path":"explorer:overview","args":{},"format":"json"}' \
+  | jq '{tip: .value.tip, stats: (.value.stats | del(.slices))}'
+</code></pre>
+<h3 id="count-the-git-corpus">Count the Git corpus</h3>
+<details>
+<summary>Reproduce the table on Modal from the repository root, without writing to Convex</summary>
+<p>Load the reasoning registry before counting paper results so the contributions from ingestion pools
+are present. The command uses the same collection names and edge builder as the sync.</p>
+<pre><code class="language-sh">node --import tsx --input-type=module -e '
+import {createRequire} from "node:module"
+const require = createRequire(import.meta.url)
+const {namedSlices, argumentData, decisionModels} = require("./src/data/reasoning")
+const {cohortProtocols} = require("./src/data/reasoning/enrolment-envelopes-pool-closure-2026-12")
+const {paperResults} = require("./src/data/paper-results")
+const {graph, outgoing} = require("./src/lib/graph")
+const {buildEdgesForEntity} = await import("./packages/convex-mirror/src/explorer-sync.ts")
+const {COLLECTIONS} = require("./packages/convex-mirror/convex/lib/collections")
+const g = graph(), entities = {}, evidence = {}, results = Object.values(paperResults).flat()
+let edges = 0, fullTextPapers = 0
+for (const e of g.entities) {
+  entities[e.kind] = (entities[e.kind] ?? 0) + 1
+  const incoming = [...g.incoming(e.id).values()].flat()
+  edges += buildEdgesForEntity(e.id, outgoing(e), incoming, id => g.get(id)).capped.length
+  if (e.kind === "paper" &#x26;&#x26; paperResults[e.pmid]?.some(r => r.source?.location &#x26;&#x26; !/^abstract\b/i.test(r.source.location))) fullTextPapers++
+}
+for (const [field,kind] of Object.entries(COLLECTIONS)) evidence[kind] = (field === "decisions" ? decisionModels : argumentData[field]).length
+evidence.slice = namedSlices.length
+evidence["paper-result"] = results.length
+evidence["cohort-protocol"] = cohortProtocols.length
+console.log(JSON.stringify({entities, evidence, totalEntities:g.entities.length, kinds:Object.keys(entities).length,
+  totalEvidenceRows:Object.values(evidence).reduce((a,b)=>a+b,0), totalEdges:edges, fullTextPapers,
+  totalConflicts:results.filter(r=>r.sourceConflict?.note).length,
+  conflictPapers:Object.values(paperResults).filter(rows=>rows.some(r=>r.sourceConflict?.note)).length,
+  totalOpenDefeaters:argumentData.defeaters.filter(d=>d.status==="open").length}))
+'
+</code></pre>
+</details>
+<h3 id="count-the-graph">Count the graph</h3>
+<details>
+<summary>Reproduce the counts in the concept documents on Modal from the repository root</summary>
+<p>This prints the argument graph by kind and status, the certainty tier of every claim, the compiled
+decision aids and the compiled safety rules. It writes nothing.</p>
+<pre><code class="language-sh">node --import tsx --input-type=module -e '
+import {createRequire} from "node:module"
+const require = createRequire(import.meta.url)
+const {argumentData, decisionModels, argumentGraph, citableResults} = require("./src/data/reasoning")
+const {ingestionPools} = require("./src/data/reasoning/ingestion-pools")
+const {paperResults} = require("./src/data/paper-results")
+const {projectClaim, projectModelOverview} = require("./src/lib/reasoning/projection")
+const {DIMENSION_NAMES} = require("./src/lib/reasoning/situation")
+const {ENDPOINTS} = require("./src/lib/reasoning/argument-schema")
+const tools = require("./src/lib/decision-tools")
+const {COMPILED_MODEL_IDS, compiledToolConfig} = require("./src/lib/compiled-decision-tools")
+const {boardSafetySource} = require("./src/lib/reasoning/proof-v2")
+const {compileSafetyRulePack} = require("./src/lib/reasoning/safety-rules-compiled")
+const {SAFETY_GATES} = require("./src/lib/reasoning/patient-safety")
+const {SITUATION_EXCLUSIONS} = require("./src/lib/reasoning/tumor-board")
+const tally = (xs, key) => xs.reduce((c, x) => (c[key(x)] = (c[key(x)] ?? 0) + 1, c), {})
+const g = argumentGraph(), claims = argumentData.claims, lines = claims.flatMap(c => c.evidence)
+const results = Object.values(paperResults).flat(), typed = claims.flatMap(c => c.assumptions ?? [])
+const projected = claims.map(c => projectClaim(g, c.id)), overviews = decisionModels.map(m => projectModelOverview(g, m))
+const configs = COMPILED_MODEL_IDS.map(id => compiledToolConfig(id)), compiled = tools.DECISION_TOOLS.filter(t => tools.isCompiledTool(t))
+const pack = compileSafetyRulePack(boardSafetySource(g))
+console.log(JSON.stringify({
+  results: {rows: results.length, papers: Object.keys(paperResults).length, citable: citableResults().size,
+    bySection: tally(results, r => r.source?.section), withSupersedes: results.filter(r => r.supersedes).length},
+  graph: {claims: claims.length, byKind: tally(claims, c => c.kind), lines: lines.length, byInference: tally(lines, l => l.inference),
+    byDirection: tally(lines, l => l.direction), quoteLines: lines.filter(l => l.quote).length,
+    citedResults: new Set(lines.flatMap(l => l.result ? [l.result] : [])).size, searches: claims.reduce((n, c) => n + c.searches.length, 0),
+    typedAssumptions: typed.length, typedClaims: claims.filter(c => c.assumptions).length, sentenceAssumptions: claims.filter(c => c.assumption).length,
+    defeaters: tally(argumentData.defeaters, d => d.status), defeaterKinds: tally(argumentData.defeaters, d => d.kind),
+    bindings: argumentData.bindings.length, cohorts: argumentData.cohorts.length, envelopes: argumentData.cohorts.filter(c => c.envelope).length,
+    inputs: tally(argumentData.inputs, i => i.basis), compositions: argumentData.inputs.filter(i => i.composition).length,
+    models: decisionModels.length, options: decisionModels.reduce((n, m) => n + m.options.length, 0),
+    modelClaims: new Set(overviews.flatMap(o => o.citedClaims)).size},
+  kernel: {dimensions: DIMENSION_NAMES.length, endpoints: ENDPOINTS.length, tiers: tally(projected, p => p.tier), starts: tally(projected, p => p.start),
+    lowered: projected.filter(p => p.downgrades.length).length, ledgerEntries: projected.reduce((n, p) => n + p.ledger.length, 0),
+    computedDoubts: claims.reduce((n, c) => n + g.doubts(c).length, 0), supersededOnly: projected.filter(p => p.supersededOnly).length,
+    openDoubtClaims: projected.filter(p => p.openDoubts).length, pairs: tally(overviews.flatMap(o => o.pairs), p => p.relation),
+    staleNotes: g.staleNotes().length, assumptionIssues: g.assumptionAudit().length, uncitedNullStrata: g.citeClosure().length,
+    safetyGates: SAFETY_GATES.length, impossibleSituations: SITUATION_EXCLUSIONS.length},
+  compiler: {configs: configs.length, shadow: configs.filter(c => c.status === "shadow").length, severalModels: configs.filter(c => c.models?.length).length,
+    cardSpecs: configs.filter(c => c.cards?.length).length, handWritten: tools.HAND_WRITTEN_DECISION_TOOLS.length, stillServedAsWritten: tools.CLASSIC_DECISION_TOOLS.length,
+    served: tools.DECISION_TOOLS.length, cards: compiled.reduce((n, t) => n + t.cards.length, 0), quotes: compiled.reduce((n, t) => n + t.cards.reduce((k, c) => k + c.quotes.length, 0), 0),
+    questions: compiled.reduce((n, t) => n + t.inputs.length, 0), largestAnswerSpace: Math.max(...compiled.map(t => t.compiled.space)),
+    aboveTwentyThousand: compiled.filter(t => t.compiled.space > 20000).length, coverageCards: compiled.filter(t => t.compiled.gapCard).length,
+    incomparablePairs: compiled.reduce((n, t) => n + t.compiled.incomparable.length, 0), safetyRules: pack.rules.length, safetyFamilies: tally(pack.rules, r => r.family), safetySeverities: tally(pack.rules, r => r.severity)},
+  ingestion: {registeredPools: ingestionPools.length}}, null, 1))
+'
+</code></pre>
+</details>
+<h2 id="target">Target</h2>
+<p>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/IDEAL-ARCHITECTURE-WHITEPAPER.md" target="_blank" rel="noopener noreferrer">architecture white paper</a> describes how a reader could trace
+each conclusion to its evidence and see what changes when a source changes.
+The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/VISION-PRESS-RELEASE.md" target="_blank" rel="noopener noreferrer">working-backwards announcement</a> describes that intended experience.
+The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/convex/README.md#what-the-experiments-established" target="_blank" rel="noopener noreferrer">experiments</a> tested export and recovery.
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/convex/CUTOVER.md" target="_blank" rel="noopener noreferrer">Cutover status</a> tracks the remaining work before the edition becomes the default.</p>

@@ -1,0 +1,384 @@
+
+<p>Open <strong>Evals</strong> in <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/README.md" target="_blank" rel="noopener noreferrer">Explorer</a> to browse current inputs, scores,
+case results and earlier runs. The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/evals/ARCHIVE.md" target="_blank" rel="noopener noreferrer">archive guide</a> covers capture, recovery and verification.</p>
+<p>Use this table to find a check, its inputs and the minimum it enforces. The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/evals/EVAL-COVERAGE-MAP.md" target="_blank" rel="noopener noreferrer">coverage map</a>
+records earlier runs and the gaps they exposed. A floor is a requirement, even when the latest run falls short.</p>
+<h2 id="what-an-evaluation-is-here">What an evaluation is here</h2>
+<p>An evaluation is a fixed set of probes run against the real corpus and the real
+<a href="/claims/docs/kernel">reasoning kernel</a>, with a floor the score may not fall below. No evaluation calls a
+language model to judge an answer. Each compares what the program returns with what a fixture says it
+must return.</p>
+<figure class="cd-diagram"><img src="/claims-docs/evals-1.svg" alt="Diagram: Fixture: probes with expected answers; Run against the corpus and kernel; Score and case results; Check fails; Archive in Convex: inputs, runs, cases; Explorer, Evals page." width="1466" height="180" style="--min: 1026px" loading="lazy" decoding="async"></figure>
+<ul>
+<li><strong>Probes and controls.</strong> A probe expects a behaviour. A control is a near miss that must not trigger
+it, so a check cannot pass by always firing.</li>
+<li><strong>Floors only rise.</strong> A floor is the best score already reached. Lowering one to pass a test is not
+allowed. A measure that is wrong is corrected in the code, with the reason stated.</li>
+<li><strong>Declared gaps.</strong> A known failure is declared with its reason and still counts against the score.
+A declaration that no longer fails is stale and fails the check until it is removed.</li>
+<li><strong>Held-out sets.</strong> Two suites keep their cases out of the public archive so they cannot be tuned to.</li>
+</ul>
+<p>The suites fall into five families: extraction against gold cases, consistency of the corpus with
+itself, <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/ASK.md" target="_blank" rel="noopener noreferrer">Ask</a> question sets, reasoning and safety probes over the decision models, and
+provenance checks such as the lineage audit.</p>
+<h2 id="registry">Registry</h2>
+<p>At <code>bcbf381d0</code> (16 December 2026) there are <strong>25 evaluation commands</strong> in <code>scripts/reasoning/</code>, counting
+<code>eval.ts</code> and <code>eval-*.ts</code> once each and excluding <code>*.test.ts</code>. The <strong>31 rows</strong> below include six other checks.
+Only <strong>10</strong> appear on <code>/admin/ops/</code>. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/ops-snapshot.ts" target="_blank" rel="noopener noreferrer">scoreboard</a> (lines 93 to 155) measures
+seven when it builds a snapshot. It reads three more floors from test source without running those tests.
+An unavailable score means the snapshot could not make the comparison. A floor alone tells you nothing about
+the latest result.</p>
+<p><strong>Checked again at <code>056486323</code> on 18 December 2026.</strong> The count of 25 commands still holds
+(<code>ls scripts/reasoning/eval*.ts | grep -v test | wc -l</code>). The floors for extraction gold, corpus
+consistency, the four Ask suites and the Ask benchmark were compared with the source and are unchanged.
+The other floors were not rechecked. Every evaluation script gained a few lines for archive capture
+after the pinned commit, so the line numbers in the table refer to <code>bcbf381d0</code> and are a few lines
+off at the newer commit. The lineage audit does not meet its requirement at <code>056486323</code>: it reported
+21 broken hops, all figures it could not find in a source, in claims added by ingestion pools 440 to 442.</p>
+<h2 id="how-to-read-the-table">How to read the table</h2>
+<p>Run commands from the repository root. Use the <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/TESTING.md#running-checks-on-modal" target="_blank" rel="noopener noreferrer">Modal runner</a> for
+corpus work. Where a row lists a report and a test, run the test to enforce all the listed assertions.
+The report alone may check only for new defects. A declared gap still counts as a failure in the score.
+A stale gap means the check now passes and the declaration needs review. The meaning of <code>--strict</code>
+varies by script.</p>
+<p>Bare fixture names ending in <code>.json</code> are in <code>scripts/reasoning/</code>. Bare TypeScript fixture and test names
+are in <code>src/lib/reasoning/</code>. Source line numbers refer to the pinned commit. Read <strong>Ask counts</strong> in order as
+passes, targets retrieved, answers with all figures, specified errors avoided and required caveats stated.
+Only questions with an applicable check contribute to the last two counts.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="cd-table"><table><thead><tr><th>Suite</th><th>Command</th><th>Fixture or input</th><th>Floor source</th><th>Requirement at <code>bcbf381d0</code></th><th>Ops</th><th>What it misses</th></tr></thead><tbody><tr><td>Extraction gold</td><td><code>npx tsx scripts/reasoning/eval-extraction-gold.ts --check</code></td><td><code>gold-extraction-cases.json</code></td><td>Fixture lines 6 to 10 and <code>scripts/reasoning/eval-extraction-gold.test.ts:22-25,48-50</code></td><td>Composite at least 0.9953 and zero silent arm swaps. At least 12 distinct papers including 2 phase-3 and 3 observational cases.</td><td>Measured</td><td>Omissions outside the gold endpoints. Use <code>--strict</code> to require every primary endpoint too.</td></tr><tr><td>Corpus consistency</td><td><code>npx tsx scripts/reasoning/eval-corpus-consistency.ts --check</code></td><td><code>src/data/paper-results.ts</code> and trial and paper records from <code>src/lib/graph.ts</code></td><td><code>scripts/reasoning/eval-corpus-consistency.ts:997-1002,1103-1107</code></td><td>At least 451 outcomes compared and 1,483 fields. See <a href="#consistency-limits">all coverage minima</a>. Zero trial differences, paper differences, stale caveats or unreferenced conflicts.</td><td>Measured</td><td>Skipped analyses and whether an eligible notice appears in an answer.</td></tr><tr><td>Observational Ask</td><td><code>npx tsx scripts/reasoning/eval-observational-ask.ts --check</code></td><td><code>observational-ask-probes.json</code></td><td>Fixture lines 6 to 9 and <code>scripts/reasoning/eval-observational-ask.test.ts:14</code></td><td>14 of 15 passes. No component floors.</td><td>Measured</td><td>A change in the mix of failures at the same pass count.</td></tr><tr><td>Clinical trial Ask</td><td><code>npx tsx scripts/reasoning/eval-clinical-ask.ts --check</code></td><td><code>clinical-ask-probes.json</code></td><td>Fixture line 5 and <code>scripts/reasoning/eval-clinical-ask.test.ts:14</code></td><td>15 questions. Ask counts 15, 15, 15, 4, 4.</td><td>Measured</td><td>Arm or population errors outside the specified checks.</td></tr><tr><td>Safety and toxicity Ask</td><td><code>npx tsx scripts/reasoning/eval-safety-ask.ts --check</code></td><td><code>safety-ask-probes.json</code></td><td>Fixture line 4 and <code>scripts/reasoning/eval-safety-ask.test.ts:32-39</code></td><td>15 questions. Ask counts 15, 15, 15, 15, 6.</td><td>Measured</td><td>Untested events, grades or wordings.</td></tr><tr><td>Held out Ask</td><td><code>npx tsx scripts/reasoning/eval-ask-holdout.ts --check > /dev/null</code></td><td>Frozen <code>ask-holdout-probes.json</code></td><td>Fixture lines 2 to 31 and <code>scripts/reasoning/eval-ask-holdout.test.ts:39-41,103-107</code></td><td><strong>11 of 20 passes</strong>. Ask counts 11, 19, 12, 20, 1. Clinical (7) requires 6, 7, 7, 7, 0. Safety (7) requires 4, 6, 4, 7, 0. Observational (6) requires 1, 6, 1, 6, 1.</td><td>Measured</td><td>General accuracy on new reader questions.</td></tr><tr><td>Worker efficiency</td><td><code>npx tsx scripts/reasoning/eval-efficiency.ts --check</code></td><td><code>docs/ingestion/ledger.jsonl</code></td><td><code>scripts/reasoning/eval-efficiency.ts:92-132,192</code></td><td>Zero regressions against the previous 3 waves at that setting. Allow up to 25% more input, uncached or output tokens per verified result, 25 percentage points less first-batch success, 1 extra Modal batch per pool, 5 points more failed commands and 15 points more file reading.</td><td>Measured</td><td>Settings with no baseline and changes in extraction quality.</td></tr><tr><td>Breast reasoning</td><td><code>npx tsx scripts/reasoning/eval-real-world.ts</code><br><code>npx vitest run src/lib/reasoning/eval-real-world.test.ts</code></td><td><code>eval-real-world.ts</code></td><td><code>eval-real-world.test.ts:13-30,54-73</code></td><td>Mean at least 0.983, every baseline success retained and no new defects.</td><td>Floor only</td><td>A high mean can include an incomplete case.</td></tr><tr><td>Multi-cancer reasoning</td><td><code>npx tsx scripts/reasoning/eval-real-world-multicancer.ts</code><br><code>npx vitest run src/lib/reasoning/eval-real-world-multicancer.test.ts</code></td><td><code>eval-real-world-multicancer.ts</code></td><td><code>eval-real-world-multicancer.test.ts:21-40,71-96</code></td><td>Mean at least 0.999, every baseline success retained and no leaks.</td><td>Floor only</td><td>Failures on other combinations of conditions.</td></tr><tr><td>Clinical safety v18</td><td><code>npx tsx scripts/reasoning/eval-v18.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-v18.test.ts</code></td><td><code>eval-v18.ts</code></td><td><code>eval-v18.test.ts:43-48,66-90</code></td><td>15 of 15 probes and controls, all 96 observations including 42 controls.</td><td>Floor only</td><td>Other exposures and treatment histories.</td></tr><tr><td>Reasoning composite</td><td><code>npx tsx scripts/reasoning/eval.ts --strict</code></td><td><code>eval.ts:12-16</code>, <code>eval-v3.ts</code> and <code>eval-v4-*.ts</code></td><td><code>scripts/reasoning/eval.ts:16-22</code></td><td>Every selected check must pass. Without a filter this covers all axes, including the <a href="#checks-within-the-reasoning-suites">v4 checks</a>.</td><td>No</td><td>Whether the underlying evidence was extracted correctly.</td></tr><tr><td>Trajectories v6</td><td><code>npx tsx scripts/reasoning/eval-v6.ts --strict</code></td><td><code>eval-v6-trajectories.ts</code></td><td><code>scripts/reasoning/eval-v6.ts:4-7,32</code> and <code>eval-v6.test.ts:155-163</code></td><td>Zero unexpected failures. Soft checks and declared gaps still affect the score. Tests also require house tone and no stale declarations.</td><td>No</td><td>Histories outside the scripted sequences.</td></tr><tr><td>Preferences, jurisdiction and proof v7</td><td><code>npx tsx scripts/reasoning/eval-v7.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-v7.test.ts</code></td><td><code>eval-v7.ts</code> and <code>src/data/recheck/source-snapshots.json</code></td><td><code>eval-v7.test.ts:21-46,61-74</code></td><td>No unexpected failures or stale gaps. At least 6 preference scenarios, 8 jurisdiction scenarios reading a record and 8 proof checks. At least 2 gated scenarios and 4 checks that missing facts keep an option undetermined.</td><td>No</td><td>Rules outside the sampled jurisdictions.</td></tr><tr><td>Clinical blind spots v8</td><td><code>npx tsx scripts/reasoning/eval-v8.ts --strict</code></td><td><code>eval-v8-clinical-blindspots.ts</code></td><td><code>scripts/reasoning/eval-v8.ts:22</code> and <code>eval-v8-clinical-blindspots.test.ts:15-30</code></td><td>16 of 16 in strict mode.</td><td>No</td><td>Unmodelled clinical circumstances.</td></tr><tr><td>Clinical frontier v9</td><td><code>npx tsx scripts/reasoning/eval-v9.ts --strict</code></td><td><code>eval-v9-clinical-frontier.ts</code></td><td><code>scripts/reasoning/eval-v9.ts:23</code> and <code>eval-v9-clinical-frontier.test.ts:17-32,86-96</code></td><td>15 of 15 in strict mode, no stale gaps. Tests require at least 50 slices and 55 models and check the 9 aids that began as hand-written, each now served compiled.</td><td>No</td><td>Other treatment sequences and evidence gaps.</td></tr><tr><td>Clinical rigour v10</td><td><code>npx tsx scripts/reasoning/eval-v10.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-v10.test.ts</code></td><td><code>eval-v10-clinical-rigor.ts</code>, live routes and <code>src/data/page-weight.json</code></td><td><code>eval-v10.test.ts:19-39,51-60</code> and fixture lines 246 to 276 and 437 to 464</td><td>No unexpected failures or stale gaps. Of 15 probes, 2 declare gaps, so 13 must pass. Verified enrolment criteria for at least half the phase 3 and 2/3 trials behind decision options. Under 15 seconds after loading.</td><td>No</td><td>Unmeasured routes and missing assay details.</td></tr><tr><td>Source fidelity v11</td><td><code>npx tsx scripts/reasoning/eval-v11.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-v11.test.ts</code></td><td><code>eval-v11-source-fidelity.ts</code></td><td><code>eval-v11.test.ts:17-23,38-52</code></td><td>12 of 12 probes and controls, zero false alarms, under 15 seconds.</td><td>No</td><td>Errors unlike the injected mutations.</td></tr><tr><td>End state v12</td><td><code>npx tsx scripts/reasoning/eval-v12.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-v12.test.ts</code></td><td><code>eval-v12-end-state.ts</code></td><td><code>eval-v12.test.ts:70-78,96-112</code></td><td>15 of 15 probes and controls, all observations pass, at least 89 observations, under 20 seconds. See <a href="#checks-within-the-reasoning-suites">yield floors</a>.</td><td>No</td><td>Behaviour outside the pinned examples.</td></tr><tr><td>Clinical safety v13</td><td><code>npx tsx scripts/reasoning/eval-v13.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-v13.test.ts</code></td><td><code>eval-v13-clinical-safety.ts</code></td><td><code>eval-v13.test.ts:33-37,54-71</code></td><td>15 of 15 probes and controls, all 62 observations.</td><td>No</td><td>Other clinical histories and replay paths.</td></tr><tr><td>Clinical safety v14</td><td><code>npx tsx scripts/reasoning/eval-v14.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-v14.test.ts</code></td><td><code>eval-v14-clinical-safety.ts</code></td><td><code>eval-v14.test.ts:43-47,64-81</code></td><td>15 of 15 probes and controls, all 88 observations.</td><td>No</td><td>Other combinations of warnings.</td></tr><tr><td>Clinical safety v15</td><td><code>npx tsx scripts/reasoning/eval-v15.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-v15.test.ts</code></td><td><code>eval-v15-clinical-safety.ts</code></td><td><code>eval-v15.test.ts:43-48,65-88</code></td><td>15 of 15 probes and controls, all 131 observations including 49 controls.</td><td>No</td><td>Eligibility boundaries outside the fixtures.</td></tr><tr><td>Clinical safety v16</td><td><code>npx tsx scripts/reasoning/eval-v16.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-v16.test.ts</code></td><td><code>eval-v16-clinical-safety.ts</code></td><td><code>eval-v16.test.ts:43-48,66-89</code></td><td>15 of 15 probes and controls, all 97 observations including 38 controls.</td><td>No</td><td>Other age and cohort boundaries.</td></tr><tr><td>Clinical safety v17</td><td><code>npx tsx scripts/reasoning/eval-v17.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-v17.test.ts</code></td><td><code>eval-v17.ts</code></td><td><code>eval-v17.test.ts:43-48,66-89</code></td><td>15 of 15 probes and controls, all 99 observations including 40 controls.</td><td>No</td><td>Unlisted combinations of medicines.</td></tr><tr><td>Specialties</td><td><code>npx tsx scripts/reasoning/eval-multicancer-specialty.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-multicancer-specialty.test.ts</code></td><td><code>eval-multicancer-specialty.ts</code></td><td><code>eval-multicancer-specialty.test.ts:10-16,103-111,124-147</code></td><td>All 128 cases in 8 groups of 16. At least 53 specialties and 70 models. All alerts agree across more than 213 comparisons. At least 4 unmet drug, 6 screen and 16 challenge checks. Zero critical misses.</td><td>No</td><td>How often those situations occur in practice.</td></tr><tr><td>Vignettes</td><td><code>npx tsx scripts/reasoning/eval-vignettes.ts --strict</code><br><code>npx vitest run src/lib/reasoning/eval-vignettes.test.ts</code></td><td><code>eval-vignettes.ts</code></td><td><code>eval-vignettes.test.ts:6-31,40-44</code></td><td>No failed checks. Cover every model, at least 30 models and 29 slices. At least 10 missing, 10 boundary, 8 comparison, 8 sequencing and 6 journey cases.</td><td>No</td><td>Real patient outcomes.</td></tr><tr><td>Ask benchmark and natural questions</td><td><code>npx vitest run src/lib/ask.test.ts</code></td><td><code>src/data/benchmark.ts</code> and <code>src/data/ask-eval.ts</code></td><td><code>src/lib/ask.test.ts:521-550,746,759-790</code></td><td>Rubric then recall. Benchmark 0.76 and 0.90, natural 0.88 and 0.85, second natural 0.90 and 0.90, extractive 0.66 and 0.4293.</td><td>No</td><td>A missing caveat can escape a retrieval check. Curated pairs help the full pipeline.</td></tr><tr><td>Lineage</td><td><code>npx tsx scripts/reasoning/trace-lineage.ts --audit</code></td><td><code>src/data/reasoning/index.ts</code>, <code>src/lib/decision-tools.ts</code> and the corpus</td><td><code>scripts/reasoning/trace-lineage.ts:62-85</code></td><td>Zero broken hops.</td><td>No</td><td>Whether the source supports the interpretation.</td></tr><tr><td>Trial prose freshness</td><td><code>npx tsx scripts/reasoning/check-freshness-ratchet.ts</code></td><td><code>src/data/reasoning/index.ts</code> and trial records in <code>src/lib/graph.ts</code></td><td><code>scripts/reasoning/check-freshness-ratchet.ts:53-66,81-92,137-145</code></td><td>Zero stale or mixed rows for root headlines in <code>result</code>. Use <code>--strict-all-fields</code> to gate the expanded audit.</td><td>No</td><td>Missing prose can pass. The default excludes subcohort headlines.</td></tr><tr><td>Review deadlines</td><td><code>npm run freshness:check</code></td><td><code>src/lib/review-due.ts</code>, <code>src/data/calendar.ts</code> and the corpus</td><td><code>scripts/freshness.ts:28-35,45-70</code> and <code>.github/workflows/ci.yml:38-40</code></td><td>At most 25 critical overdue items by default and in CI, including calendar events over 30 days old.</td><td>No</td><td>An in-date record can still be wrong.</td></tr><tr><td>Page weight</td><td><code>npx tsx scripts/page-weight.ts --check</code></td><td><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/page-weight.json" target="_blank" rel="noopener noreferrer">Route ceilings</a> and deployed metadata</td><td><code>scripts/page-weight.ts:43-63,121-133</code></td><td>HTTP 200 and total bytes at most <code>round(1.005 × total × currentCount / basisCount)</code> per route. Use <code>round(1.005 × total)</code> for fixed or absent counts.</td><td>No</td><td>Other routes, later requests and rendering time.</td></tr><tr><td>Full-text spans</td><td><code>npx tsx scripts/reasoning/verify-fulltext-spans.ts --strict</code></td><td>Full-text rows in <code>src/data/*paper-results*.json</code> and refetched articles</td><td><code>scripts/reasoning/verify-fulltext-spans.ts:269-280,375-380,424</code></td><td>Nonempty selection, every requested paper present and every span matched.</td><td>No</td><td>Reversed arms or missing endpoints despite a matching quotation.</td></tr></tbody></table></div>
+<h2 id="consistency-limits">Consistency limits</h2>
+<p>These are independent minima in <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/scripts/reasoning/eval-corpus-consistency.ts" target="_blank" rel="noopener noreferrer">the consistency scorer</a>
+(lines 997 to 1002). They are not a count of everything in the graph.</p>
+<ul>
+<li>Trial comparisons require <code>linkedTrials</code> 597, <code>outcomes</code> 1,321, <code>withFullText</code> 565, <code>compared</code> 451 and <code>fields</code> 1,483.</li>
+<li>Access and notices require <code>fullTextPapers</code> 1,518, <code>conflictPmids</code> 515, <code>conflictRows</code> 2,251, <code>paperPmids</code> 515
+and <code>askPmids</code> 268. A paper counts towards <code>paperPmids</code> when every conflict is attached. A single eligible
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/ASK.md#when-a-paper-gives-two-values" target="_blank" rel="noopener noreferrer">Ask notice</a> suffices for <code>askPmids</code>.</li>
+<li>Paper checks require <code>prosePapers</code> 1,518, <code>proseConflictPmids</code> 514, <code>proseConflictRows</code> 2,250,
+<code>bodyConflictRows</code> 2,220, <code>comparableConflicts</code> 115 and <code>participantChecks</code> 5.</li>
+</ul>
+<h2 id="checks-within-the-reasoning-suites">Checks within the reasoning suites</h2>
+<p>The composite includes the v4 checks. The following tests in <code>src/lib/reasoning/</code> pin their scope.</p>
+<ul>
+<li><code>eval-v4-bias.test.ts:11-17</code> and <code>eval-v4-tumor-board.test.ts:16-19</code> each require 10 passes.</li>
+<li><code>eval-v4-surfaces-stress.test.ts:22-38</code> requires all 9 surface and 6 stress checks to pass.
+<code>eval-v4-surfaces-stress.ts:577-591,852-854</code> allows no defeaters and at most 12 input labels
+with an unsourced figure.</li>
+<li><code>eval-v4-tool-safety.test.ts:107-112</code> requires zero mismatches across 9 tools and 1,086 inputs.</li>
+</ul>
+<p>The v12 extraction check rounds to one decimal place. <code>eval-v12-end-state.ts:1031-1036,1050-1067</code>
+sets minima of 68.3 for the corpus and 76.4 for papers cited by claims. Checklist minima are 74.6 for
+primary efficacy, 60.7 for survival, 50.1 for safety, 16.4 for subgroups, 72.8 for typing, 76.5 for
+supersession, 82.9 for provenance and 82.5 for defeaters. Lines 1080 to 1083 also require all specialty
+families to pass, with at least 128 families and no critical safety miss.</p>
+<h2 id="raising-a-floor">Raising a floor</h2>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/AGENTS.md" target="_blank" rel="noopener noreferrer">AGENTS.md</a> rules out lowering a floor or raising a budget to pass a test. Reproduce the
+failure on the same inputs, inspect the differences and fix the data, ranking or page. If a check counts
+the wrong thing, explain the correction in its code. After a verified improvement, record the command,
+commit, date and result. Tighten the owning fixture or assertion and rerun both the scorer and its tests.
+Remove a closed gap declaration so the next regression fails.</p>
+<p>For example, <code>npx tsx scripts/ask-recall.ts</code> prints the extractive measurement. The entry for 15 December
+2026 in <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/ask.test.ts" target="_blank" rel="noopener noreferrer">ask.test.ts</a> (line 733, recorded in <code>932269679</code>) lists recall 0.4310 and
+rubric 0.6840. The enforced values come from the last row of <code>EXTRACTIVE_FLOORS</code>. Append measurements to
+<code>EXTRACTIVE_RECALL_MEASURED</code> and any higher thresholds to the separate floor history. Neither threshold
+may fall. Recall must be at or below the latest measurement and within 0.0101 of it (lines 759 to 768).</p>
+<p>Keep the held out set frozen. Its scorer checks the overall and group minima independently
+(<code>scripts/reasoning/eval-ask-holdout.ts:157-161</code>). The command hides individual results and keeps the exit status.
+Keep raw reports away from developers. Share aggregate counts only.
+If the cases inform a change, use fresh questions for an independent assessment.</p>
+<p>Lineage and freshness were <strong>not measured here</strong>. The commands above produce separate totals. Lineage
+reports claims, decision options, claim-backed inputs and tool cards separately. Trial prose counts
+alignment rows. Review deadlines count overdue records and calendar events.</p>

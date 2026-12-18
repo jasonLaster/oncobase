@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowDown, ArrowUpRight, Info, Network } from "lucide-react";
+import { ArrowDown, ArrowUpRight, FileText, Info, Network } from "lucide-react";
+import { claimsDocPath, claimsDocs, type ClaimsDocSlug } from "../claims-docs-routes";
 import { asOf, counts, editionSeq, example, figures, sourceCommit } from "./claims-hub-snapshot.json";
 import { suiteCount as qualitySuites } from "./claims-quality-snapshot.json";
 import { VillageTexture } from "./LandingBrands";
@@ -195,27 +196,27 @@ export function ClaimsHub() {
 }
 
 const explorer = "https://onco.jlast.io";
-const stages = [
+const stages: { path: string; title: string; plain: string; numbers: string[][]; technical: string; data: string[][]; docs: ClaimsDocSlug[] }[] = [
   { path: "/claims/ingestion", title: "Ingestion", plain: "Read the papers",
     numbers: [[figure("full-text-papers"), "papers with full-text results"], [figure("results"), "results, each with its source sentence"]],
     technical: `Worker pools added ${number(counts["ledger-results-added"])} results from ${number(counts["ledger-pmids"])} papers in ${number(counts["ledger-runs"])} logged runs, ${day(counts["ledger-first-run"])} to ${day(counts["ledger-last-run"])}.`,
-    data: [["Paper catalog", `${explorer}/catalog?kind=paper`], ["Ingest queue", `${explorer}/ingest`]] },
+    data: [["Paper catalog", `${explorer}/catalog?kind=paper`], ["Ingest queue", `${explorer}/ingest`]], docs: ["ingestion"] },
   { path: "/claims/reasoning", title: "Reasoning", plain: "Turn results into claims",
     numbers: [[figure("claims"), "claims"], [figure("typed-assumptions"), "typed assumptions"]],
     technical: `Each claim cites results that support or dispute it. Typed assumptions on ${number(counts["claims-with-typed-assumptions"])} claims bridge gaps and lower the grade.`,
-    data: [["Claims viewer", `${explorer}/claims`]] },
+    data: [["Claims viewer", `${explorer}/claims`]], docs: ["argument-graph", "kernel"] },
   { path: "/claims/decisions", title: "Decisions", plain: "Weigh the options",
     numbers: [[figure("decision-models"), "decision models"], [number(counts["decision-options"]), "options"]],
     technical: "Each option lists the situations it applies to, the claims for and against it and the absence claims behind its open questions.",
-    data: [["Reasoning slices", `${explorer}/slices`]] },
+    data: [["Reasoning slices", `${explorer}/slices`]], docs: ["compiler"] },
   { path: "/claims/explorer", title: "Evidence", plain: "Compile the evidence",
     numbers: [[number(counts["explorer-papers"]), "papers"], [number(counts["explorer-trials"]), "trials"]],
     technical: `Published trial papers and the trials, drugs, cancers and targets they name, compiled into one corpus. Every result keeps the sentence it came from. Explorer edition ${editionSeq} holds ${number(counts["explorer-evidence-rows"])} evidence rows.`,
-    data: [["Catalog", `${explorer}/catalog`], ["Editions", `${explorer}/editions`]] },
+    data: [["Catalog", `${explorer}/catalog`], ["Editions", `${explorer}/editions`]], docs: ["explorer"] },
   { path: "/claims/quality", title: "Evals", plain: "Test the answers",
     numbers: [[number(qualitySuites), "eval suites"], [figure("eval-commands"), "evaluation commands"]],
     technical: "A page that is confidently wrong is the worst thing OnCo can ship. Each eval is a fixed set of questions with hand-checked answers: are results extracted and quoted from the right place, do answers about trials, side effects and registries hold up, and do safety probes catch unsafe advice?",
-    data: [["Evals", `${explorer}/evals`]] },
+    data: [["Evals", `${explorer}/evals`]], docs: ["evals"] },
 ];
 
 /** What has been built: one row per part, with its counts and where its data lives in the OnCo Explorer. */
@@ -225,21 +226,23 @@ export function ClaimsBuilt() {
       <div className="lp-section-heading">
         <span className="ft-kicker">What’s been built</span>
         <h2 id="built-title">From papers <span>to decisions.</span></h2>
-        <p>Every example on this page runs through the same parts. Each row links to its page here and to its data in the OnCo Explorer.</p>
+        <p>Every example on this page runs through the same parts. Each row links to its page here, to its data in the OnCo Explorer and to its technical doc.</p>
       </div>
       <div className="ce-built-wrap lp-browser">
         <table className="ce-built-table">
           <thead>
-            <tr><th scope="col">Part</th><th scope="col">What it does</th><th scope="col">Counts</th><th scope="col">Data</th></tr>
+            <tr><th scope="col">Part</th><th scope="col">What it does</th><th scope="col">Counts</th><th scope="col">Data and docs</th></tr>
           </thead>
           <tbody>
-            {stages.map(({ path, title, plain, numbers, technical, data }) => (
+            {stages.map(({ path, title, plain, numbers, technical, data, docs }) => (
               <tr key={path}>
                 <th scope="row"><a href={path}>{title}</a><span>{plain}</span></th>
                 <td>{technical}</td>
                 <td><dl>{numbers.map(([value, unit]) => <div key={unit}><dd>{value}</dd><dt>{unit}</dt></div>)}</dl></td>
                 <td><ul>{data.map(([label, href]) => (
                   <li key={href}><a href={href} target="_blank" rel="noopener noreferrer">{label} <ArrowUpRight size={14} /></a></li>
+                ))}{docs.map(slug => (
+                  <li key={slug}><a href={claimsDocPath(slug)}><FileText size={14} /> {claimsDocs.find(d => d.slug === slug)?.title}</a></li>
                 ))}</ul></td>
               </tr>
             ))}

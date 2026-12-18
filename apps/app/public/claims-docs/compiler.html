@@ -1,0 +1,250 @@
+
+<p>A decision aid asks a handful of questions and shows the treatment options that fit the answers, each
+quoted from the paper, label or guideline behind it. OnCo does not write these by hand. The decision
+compiler builds each one from a <a href="/claims/docs/argument-graph#the-parts">decision model</a> in the argument graph.</p>
+<p>The model says which options exist, whom each applies to and which claims argue for and against it.
+A short config words the questions. Everything else on the page is derived: the cards, the quotations,
+the certainty of each claim and the rule that decides which cards show.</p>
+<p>A second compiler in the same spirit turns the safety tables into declarative rules. See
+<a href="#compiled-safety-rules">compiled safety rules</a>.</p>
+<h2 id="the-pipeline">The pipeline</h2>
+<figure class="cd-diagram"><img src="/claims-docs/compiler-1.svg" alt="Diagram: Decision model: options, appliesTo, arguments; compileDecisionModelToTool; Compile config: questions, unasked dimensions, card specs; Argument graph and projection kernel; Compile error; Decision tool: cards, quotes, decide, witnesses; buildCardEvidenceMeta: tier, ledger, open doubts per card; clientTool: eligibility program as JSON; Browser runs the program, no graph." width="1565" height="330" style="--min: 1095px" loading="lazy" decoding="async"></figure>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="cd-table"><table><thead><tr><th>File</th><th>Role</th></tr></thead><tbody><tr><td><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/decision-compiler.ts" target="_blank" rel="noopener noreferrer">decision-compiler.ts</a></td><td>The compiler. Two pure functions of an <code>ArgumentGraph</code>: <code>compileDecisionModelToTool</code> and <code>buildCardEvidenceMeta</code>.</td></tr><tr><td><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/compiled-decision-tools.ts" target="_blank" rel="noopener noreferrer">compiled-decision-tools.ts</a></td><td>The registry of configs, one per decision model. Compiles lazily. Server-only, because it reaches the graph.</td></tr><tr><td><a href="https://github.com/jasonLaster/OnCo/tree/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/compiled-tools" target="_blank" rel="noopener noreferrer">src/data/compiled-tools/</a></td><td>Configs kept in their own files, including the nine that replace a hand-written aid.</td></tr><tr><td><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/decision-tools.ts" target="_blank" rel="noopener noreferrer">decision-tools.ts</a></td><td>The list of aids that are served, and <code>clientTool</code>, which strips an aid to plain JSON.</td></tr><tr><td><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/decision-tool-core.ts" target="_blank" rel="noopener noreferrer">decision-tool-core.ts</a></td><td>The shared types and the browser's evaluator, <code>runProgram</code> and <code>decideClient</code>. Imports nothing from the graph.</td></tr><tr><td><a href="https://github.com/jasonLaster/OnCo/tree/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/decision-tools" target="_blank" rel="noopener noreferrer">src/data/decision-tools/</a></td><td>The nine hand-written aids, kept as references.</td></tr></tbody></table></div>
+<h2 id="what-a-compile-does">What a compile does</h2>
+<p><code>compileDecisionModelToTool</code> takes one decision model, or several, and a <code>CompileConfig</code>.</p>
+<ol>
+<li><strong>Questions.</strong> The questions an aid must ask are the dimensions on which the model's options differ
+(<code>distinguishingDimensions</code>). The config words each question and maps every answer to values in the
+<a href="/claims/docs/kernel#what-it-computes">situation vocabulary</a>. A dimension the aid does not ask must be listed
+as <code>unasked</code> with a reason. An answer may also narrow the cancer to a subtype.</li>
+<li><strong>Cards.</strong> Each card is one option of the model. Its title is the option's label. Its plain line
+joins the argument summaries the slice's author wrote. Nothing is written for the card itself.</li>
+<li><strong>Quotations.</strong> Each card quotes the verbatim source span of the results its arguments cite, or the
+quoted guideline or label text. A config that excerpts a quotation is checked: the excerpt must
+appear in the source line as written and must not cut a word.</li>
+<li><strong>The rule.</strong> <code>decide</code> maps a complete set of answers to cards. It is the kernel's
+<a href="/claims/docs/kernel#eligibility-three-values">three-valued eligibility</a> plus each option's required prior
+treatment. A card shows as applying, or as depending on a named open question, or not at all.</li>
+<li><strong>Coverage.</strong> When no option applies or may apply, the aid shows a coverage card (<code>outside-this-model</code>)
+that states what the model covers and quotes nothing.</li>
+<li><strong>Incomparable pairs.</strong> The compiler records every pair of options that no claim compares head to
+head. When two such cards show together, the page says they come from separate trials and are not
+a ranking.</li>
+</ol>
+<p><code>buildCardEvidenceMeta</code> then reads, for every card, the claims it rests on and reports their standing:
+the certainty tier with the steps that lowered it, the stated doubts nobody has answered, the papers
+cited and the registered trials still running. It reads these from the
+<a href="/claims/docs/kernel#projection-one-view-for-every-surface">projection kernel</a>, so a card says what the reasoning
+API and a record page say about the same claim.</p>
+<h3 id="one-aid-from-several-models">One aid from several models</h3>
+<p>A config can name further models (<code>models</code>). Their options are pooled, each option keeps its home
+model, and a card shows options of one model only. Three further controls exist for these aids: a card
+can be limited to some answers (<code>when</code>), a companion card can state a guideline's silence in place of
+the coverage card (<code>gap</code>), and a card can show as applying while a named dimension is still open
+(<code>appliesWhileOpen</code>). Two of the 76 configs read several models.</p>
+<h2 id="what-fails-a-compile">What fails a compile</h2>
+<p>The compiler has 64 <code>throw</code> sites (<code>grep -c "throw new Error" src/lib/reasoning/decision-compiler.ts</code>).
+A compile error stops the build, so a slice cannot drift from its aid. Among them:</p>
+<ul>
+<li>The options turn on a dimension that no question asks and none is named as unasked. Adding an option
+on a new dimension to a slice fails the compile until the config handles it.</li>
+<li>A question sets an unknown dimension or value, two questions set the same dimension, or a dimension
+is both asked and assumed.</li>
+<li>Options require prior treatment and no question asks about treatment history.</li>
+<li>A card quotes an unknown claim, a line that does not exist, or words the line does not hold.</li>
+<li>A card shows options of more than one model, or options with different prerequisites.</li>
+<li>A branch of an option is shown by no card and is not declared uncarded.</li>
+<li>No combination of answers shows a card. A question rules it out everywhere.</li>
+<li>A config with a gap companion leaves some combination of answers with no option card and no companion.</li>
+</ul>
+<h3 id="reachability-without-enumeration">Reachability without enumeration</h3>
+<p>An aid that asks ten questions can have millions of combinations of answers. The compiler does not
+walk them. For each card it finds one complete set of answers that shows it, by a guided search over
+the browser's program, and checks that witness against <code>decide</code>. A card with no witness fails the
+compile. A second search settles whether any answers reach the coverage card. Both stop after
+2,000,000 steps (<code>SEARCH_BUDGET</code>) and throw instead of guessing.</p>
+<h2 id="what-the-browser-receives">What the browser receives</h2>
+<p>A compiled tool is a server object. It holds functions and reaches the graph. The interactive page
+receives <code>clientTool(tool)</code> and the card evidence as JSON, so the browser never loads the graph.</p>
+<p>The JSON carries an <strong>eligibility program</strong> (<code>EligibilityProgram</code>). For each option and each of its
+<code>appliesTo</code> branches it holds one character per answer of every question:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="cd-table"><table><thead><tr><th>Character</th><th>Meaning</th></tr></thead><tbody><tr><td><code>m</code></td><td>The answer places the reader inside the branch.</td></tr><tr><td><code>d</code></td><td>The answer contradicts the branch.</td></tr><tr><td><code>o</code></td><td>The answer leaves the branch's dimension open, so the option depends on that question.</td></tr></tbody></table></div>
+<p><code>runProgram</code> reads these to decide each card. This is the kernel's eligibility rule evaluated one
+question at a time, which is exact because no two questions set the same dimension.
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/decision-compiler.test.ts" target="_blank" rel="noopener noreferrer">decision-compiler.test.ts</a> checks the program against
+the server's <code>decide</code>: on every combination of answers for an aid with up to 20,000, and above that
+on an even stride through the answers plus every card's witness. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/client-bundle.test.ts" target="_blank" rel="noopener noreferrer">client-bundle.test.ts</a> guards the boundary, so a client
+component cannot import the graph by accident.</p>
+<h2 id="hand-written-aids">Hand-written aids</h2>
+<p>Nine aids were written by hand before the compiler existed. A compiled aid now replaces every one of
+them. The hand-written versions stay in <a href="https://github.com/jasonLaster/OnCo/tree/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/decision-tools" target="_blank" rel="noopener noreferrer">src/data/decision-tools/</a> as the
+references their replacements were proved equal to, and are not served. Each replacement uses card
+specs, a part of the config that lays out cards the way the original did. All 76 aids served are
+compiled, and every one of the 77 decision models is compiled into an aid.</p>
+<h2 id="compiled-safety-rules">Compiled safety rules</h2>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/safety-rules-compiled.ts" target="_blank" rel="noopener noreferrer">safety-rules-compiled.ts</a> applies the same idea to
+safety. The <a href="/claims/docs/kernel#safety-gates">safety gates</a> on the tumour board are code, and the profile filter
+on the reasoning page carries a browser copy of some of them. A copy can drift. This module compiles
+the reviewed safety tables once, as data.</p>
+<ul>
+<li><code>compileSafetyRulePack</code> turns the drug lists, organ thresholds, interaction index and pregnancy label
+readings into a deterministic, JSON-ready pack of declarative rules.</li>
+<li><code>evaluateCompiledRules</code> evaluates one option for one patient against a rule set. It is pure, and the
+same function can run at build time and in a browser.</li>
+<li><code>sliceSafetyPack</code> keeps only the rules a page's drugs can trip. <code>encodeSafetyPack</code> gives a compact
+wire form.</li>
+<li><code>auditSafetyMirrorCoverage</code> runs every rule family against every decision model with positive cases,
+negative controls, absent facts, boundary values and conflicting inputs, and reports any disagreement
+between two evaluators.</li>
+</ul>
+<p>The file imports nothing at run time. At this commit the pack is used in two places: the
+<a href="/claims/docs/evals">evaluations</a> compare it with the board's coded gates and the browser copy, and
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/proof-v2.ts" target="_blank" rel="noopener noreferrer">proof-v2.ts</a> pins the pack's SHA-256 in a release manifest. The board
+itself still runs the coded gates in <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/patient-safety.ts" target="_blank" rel="noopener noreferrer">patient-safety.ts</a>.</p>
+<p>A rule can only conclude what the board's conventions allow. A measured value acts only when it was
+measured: an absent or blank value is silence, never reassurance. A cut is applied exactly as the
+label words it. A drug applied to the skin is read on its own label.</p>
+<h2 id="measured-at-the-tip">Measured at the tip</h2>
+<p>Measured on Modal at <code>056486323</code> on 18 December 2026 with the
+<a href="/claims/docs/architecture#count-the-graph">graph count</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="cd-table"><table><thead><tr><th>Measure</th><th align="right">Count</th></tr></thead><tbody><tr><td>Decision models</td><td align="right">77</td></tr><tr><td>Compile configs</td><td align="right">76</td></tr><tr><td>Configs that read several models</td><td align="right">2</td></tr><tr><td>Configs with card specs</td><td align="right">9</td></tr><tr><td>Configs held in shadow, compiled and not served</td><td align="right">0</td></tr><tr><td>Aids served</td><td align="right">76</td></tr><tr><td>Aids served that are compiled</td><td align="right">76</td></tr><tr><td>Hand-written aids kept as references</td><td align="right">9</td></tr><tr><td>Hand-written aids still served as written</td><td align="right">0</td></tr><tr><td>Cards</td><td align="right">943</td></tr><tr><td>Quotations on cards</td><td align="right">2,571</td></tr><tr><td>Questions</td><td align="right">378</td></tr><tr><td>Largest answer space of one aid</td><td align="right">2,488,320</td></tr><tr><td>Aids with more than 20,000 combinations of answers</td><td align="right">7</td></tr><tr><td>Aids with a reachable coverage card</td><td align="right">59</td></tr><tr><td>Option pairs listed as never compared head to head</td><td align="right">2,195</td></tr><tr><td>Compiled safety rules</td><td align="right">198</td></tr><tr><td>Safety rules by severity: warning, hold, contraindicated</td><td align="right">106 · 75 · 17</td></tr><tr><td>Safety rules by family: comorbidity or exposure, hepatic, renal, haematologic, drug interaction, QTc, pharmacogenomic</td><td align="right">79 · 42 · 22 · 20 · 18 · 10 · 7</td></tr></tbody></table></div>
+<p>The <a href="/claims/docs/argument-graph#lineage">lineage audit</a> at the same commit traced all 943 cards to a raw source.</p>

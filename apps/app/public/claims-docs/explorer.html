@@ -1,0 +1,211 @@
+
+<p>Convex is the source of truth for content, by the owner's decision of 16 December 2026. Git holds the
+software and <code>convex-edition.lock.json</code>, which pins the edition a build reads. The switchover is not finished:
+the public site builds from the content modules under <code>src/data/</code> unless <code>ONCO_CONTENT_SOURCE=convex-edition</code>
+is set. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/convex/CUTOVER.md" target="_blank" rel="noopener noreferrer">Cutover status</a> lists what has landed and what still waits.</p>
+<p>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/README.md" target="_blank" rel="noopener noreferrer">Explorer</a> is a separate Vite app. Its React client subscribes
+to public Convex queries and calls two public actions. It ships no corpus, static snapshot or credentials.
+The public site serves its content pages as a static Next.js export.</p>
+<h2 id="views-and-query-limits">Views and query limits</h2>
+<p>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/src/router.ts" target="_blank" rel="noopener noreferrer">router</a> defines thirteen pages. Eleven are tabs in the
+header. Entity opens from the catalogue, and Design is a style reference with no data.</p>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/src/main.tsx" target="_blank" rel="noopener noreferrer">DataView</a> subscribes to <code>explorer:overview</code> on every page
+except Ops, Research, Evals and Design, and shares the result with the views below. The revision drawer
+can open on any of those pages.</p>
+<p>The limits come from the <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-mirror/convex/explorer.js" target="_blank" rel="noopener noreferrer">server queries</a>.
+Where a query accepts <code>limit</code>, the minimum is 1.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="cd-table"><table><thead><tr><th>Page and path</th><th>Public function</th><th>Tables read</th><th>Limit per request</th></tr></thead><tbody><tr><td>Overview <code>/</code></td><td><code>explorer:overview</code></td><td><code>explorerStats</code>, <code>dataEditions</code>, <code>sequences</code></td><td>Latest stats, promotion and publication pointers, and up to 50 newest editions.</td></tr><tr><td>Catalog <code>/catalog</code></td><td><code>explorer:searchEntities</code></td><td><code>explorerEntities</code></td><td>100 hits, default 40. Exact matches count towards the limit.</td></tr><tr><td>Entity <code>/entity/ID</code></td><td><code>explorer:getEntity</code></td><td><code>explorerEntities</code>, <code>explorerEdges</code>, <code>heads</code>, <code>bodies</code></td><td>350 edges. A paper includes up to 120 result heads. A trial checks up to 6 paper edges and previews up to 40 heads for each of the first 4 distinct linked PubMed identifiers (PMIDs).</td></tr><tr><td>Entity, selected paper</td><td><code>explorer:getPaperResults</code></td><td><code>heads</code>, <code>bodies</code>, <code>explorerEntities</code></td><td>300 results per PMID, default 150. The query applies the conflict filter after taking the heads.</td></tr><tr><td>Entity, article pane</td><td><code>articles:getArticle</code> (action)</td><td><code>explorerArticles</code> through an internal cache</td><td>One article by PMID or PMCID. The action requests Europe PMC only, and treats a source URL as an identifier, never as an address to fetch.</td></tr><tr><td>Claims <code>/claims</code></td><td><code>explorer:searchClaims</code></td><td><code>explorerClaims</code></td><td>80 claims, default 50, with an offset. Filters cover cancer, subtype, setting, stage, drug, target, endpoint, claim kind, slice, conflict and whether a decision model cites the claim.</td></tr><tr><td>Claims and Ask, search box</td><td><code>aiSearch:parseClaimQuery</code> (action)</td><td>none</td><td>Turns a typed question into claim filters. See <a href="#the-query-parser">the query parser</a>.</td></tr><tr><td>Ask <code>/ask</code></td><td><code>explorer:searchClaims</code></td><td><code>explorerClaims</code></td><td>The same query as Claims, driven by the parsed question.</td></tr><tr><td>Slices <code>/slices/ID</code></td><td><code>explorer:getSlice</code></td><td><code>heads</code>, <code>bodies</code></td><td>150 rows for a selected kind, default 60. Without a kind the query caps decision models at 20 and each other section at 30, or the requested limit if lower.</td></tr><tr><td>Research <code>/research</code></td><td><code>researchBoard:current</code></td><td><code>researchReleases</code></td><td>The one reviewed public release, or nothing.</td></tr><tr><td>Conflicts <code>/conflicts</code></td><td><code>explorer:searchEvidence</code></td><td><code>explorerEvidenceIndex</code>, <code>bodies</code></td><td>80 matches, default 30. Each match uses the body at the indexed revision.</td></tr><tr><td>Ingest <code>/ingest</code></td><td><code>ingestQueue:summary</code>, <code>ingestQueue:list</code></td><td><code>ingestQueueMeta</code>, <code>ingestQueue</code></td><td>Precomputed counts, and a paged list of queued papers.</td></tr><tr><td>Editions <code>/editions</code></td><td><code>explorer:overview</code></td><td><code>explorerStats</code>, <code>dataEditions</code>, <code>sequences</code></td><td>Up to 50 latest immutable editions in descending sequence order.</td></tr><tr><td>Ops <code>/ops</code></td><td><code>ops:dashboard</code></td><td>The operations aggregates</td><td>Daily and hourly aggregates and a filtered selection of feedback fields.</td></tr><tr><td>Evals <code>/evals</code></td><td><code>evals:catalog</code>, <code>evals:history</code>, <code>evals:detail</code>, <code>evals:cases</code>, <code>evals:checks</code>, <code>evals:inputs</code></td><td>The <code>eval*</code> tables</td><td>Up to 128 suites. Runs, cases and file checks are paged. Two suites that hold out their cases return none.</td></tr><tr><td>Revision drawer</td><td><code>explorer:getRevisionHistory</code></td><td><code>heads</code>, <code>revisions</code>, <code>bodies</code></td><td>The current head, its body if present and the newest 25 revision summaries for the exact kind and key.</td></tr></tbody></table></div>
+<p>That is twenty public functions: eight <code>explorer:*</code> queries, ten other queries and two actions.
+The Evals page can read a second deployment when <code>VITE_EVAL_CONVEX_URL</code> is set. Otherwise it uses the
+same one.</p>
+<p>A head points to the current revision of a record. Loading its body skips retired heads, heads without
+a revision and missing bodies. A short page can therefore reflect a limit or a filter. The
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/src/Entity.tsx" target="_blank" rel="noopener noreferrer">Entity view</a> uses the separate paper query when a PMID
+is selected, including when a paper opens. Its text filter searches the loaded rows.</p>
+<p>Catalog search puts exact entity IDs first. It also checks up to 3 matches for a PMID of 6 to 9 digits or
+an NCT identifier with 6 to 10 digits. It removes repeats before trimming the list. A DOI is searchable
+text. When browsing with the full text filter on, the server reads up to twice the requested count before
+filtering. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/src/Catalog.tsx" target="_blank" rel="noopener noreferrer">Catalog</a> checks the filter again and can
+sort the returned matches. <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/src/Evidence.tsx" target="_blank" rel="noopener noreferrer">Conflicts</a> starts with
+conflicts only. With that filter off and no text or kind, it browses paper results.</p>
+<h3 id="the-query-parser">The query parser</h3>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-mirror/convex/aiSearch.js" target="_blank" rel="noopener noreferrer">aiSearch.js</a> turns a typed question into the
+structured filters the Claims list already understands. A language model, reached through a gateway,
+only proposes values. Every value it returns is checked against the live facet list, and anything that
+is not a real slug is dropped. Without a gateway key, or when the gateway errors or times out, a
+deterministic parser produces the same shape. The model receives the typed phrase and the allowed
+filter values. It writes no answer.</p>
+<h2 id="what-the-totals-count">What the totals count</h2>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-mirror/src/explorer-sync.ts" target="_blank" rel="noopener noreferrer">Sync</a> loads the graph, paper results and reasoning
+slices in memory from the checkout's modules. The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/graph.ts" target="_blank" rel="noopener noreferrer">graph</a>,
+<a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/paper-results.ts" target="_blank" rel="noopener noreferrer">results</a> and <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/reasoning/index.ts" target="_blank" rel="noopener noreferrer">slice registry</a>
+can read the pinned edition. Sync imports cohort protocols directly from the checkout and records
+Git <code>HEAD</code> as the sync commit. That commit identifies the checkout and can differ from the edition's
+source commit.</p>
+<p>Sync computes the following fields before writing the latest statistics.
+The browser reads those totals directly, so selecting a tab or filtering a list leaves them unchanged.</p>
+<ul>
+<li>Each defeater with status <code>open</code> adds one to its slice's <code>openDefeaters</code> and one to
+<code>totalOpenDefeaters</code>. Both are exact across the synced records.
+Older stats can lack these fields. Overview and Slices omit a missing count instead of displaying zero.</li>
+<li><code>totalConflicts</code> counts result rows with a <code>sourceConflict.note</code>. <code>conflictPapers</code> counts their
+distinct PMIDs. The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/src/format.ts" target="_blank" rel="noopener noreferrer">formatter</a>
+keeps the other passage separate from the estimate.</li>
+<li><code>fullTextPapers</code> counts paper entities with a PMID that has a result with a nonempty source location
+that does not begin with the word “abstract”, ignoring case. This measures result coverage. It says
+nothing about access to the paper.</li>
+<li><code>edgeCount</code> on an entity counts its distinct connections before the cap of 350 edges. <code>totalEdges</code>
+sums the capped lists. <code>totalEdgesLoaded</code> counts the edges returned for the entity.</li>
+</ul>
+<p><a href="/claims/docs/architecture#measured-scale">System architecture</a> gives these totals for the hosted deployment
+beside the same counts from Git.</p>
+<h2 id="how-the-read-model-changes">How the read model changes</h2>
+<p>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-mirror/convex/explorerSchema.js" target="_blank" rel="noopener noreferrer">Explorer tables</a> hold a catalogue, connections,
+an evidence search index, a claims index, cached articles and statistics. The catalogue omits embedded
+<code>reportedResults</code>. Search text includes names, aliases, PMIDs, DOIs and trial NCT identifiers. The
+evidence index covers paper results, slices, decision models, claims, defeaters and cohorts. For
+bindings, model inputs and consumers, open the slice. The claims index holds one row per claim with its
+facets, its open defeaters, its premises and the decision models that cite it.</p>
+<p>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/convex/OPERATIONS.md" target="_blank" rel="noopener noreferrer">authenticated sync</a> compares saved hashes and revisions through <code>/mirror</code>.
+The internal <code>entityHashes</code> query defaults to 1,000 rows per page and caps at 2,000.
+<code>evidenceIndexRevs</code> defaults to 2,000 and caps at 3,000. <code>claimHashes</code> pages the claims index the same
+way. These page sizes apply to sync alone.</p>
+<p>The internal mutations <code>upsertEntities</code> and <code>pruneEntities</code> update the catalogue and remove stale records.
+<code>replaceEntityEdges</code> replaces each supplied list of connections. <code>upsertEvidenceIndex</code> and
+<code>pruneEvidenceIndex</code> maintain search entries. <code>upsertClaims</code> and <code>pruneClaims</code> maintain the claims
+index. <code>setStats</code> writes the latest totals last. These are separate
+writes. During a sync the current heads, indexed revisions and statistics can differ. Compare the catalogue's
+<code>editionSeq</code> with <code>tip.published</code>. Editions lists recorded exports and marks the published one.
+Opening that view leaves queries on current data.</p>
+<h2 id="links-and-isolation">Links and isolation</h2>
+<p>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/src/router.ts" target="_blank" rel="noopener noreferrer">router</a> reads the path, decodes an ID for Entity,
+Slices, Evals or Research and sends an unknown page to Overview. For example,
+<code>/catalog?kind=paper&#x26;full=1</code> records a filter. <code>kind</code> selects the slice tab. The pair <code>inspect</code> and
+<code>key</code> opens the revision drawer. An address in the older form <code>#/catalog</code> is rewritten to the path
+form on load. Ordinary links push a history entry. Filter edits replace the current entry, so Back
+need not retrace each keystroke. The paper selector and filters within an entity stay in component state.</p>
+<p><a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/src/isolation.test.ts" target="_blank" rel="noopener noreferrer">The isolation test</a> checks the client source directly.</p>
+<ul>
+<li>The <a href="https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/packages/convex-explorer/src/api.ts" target="_blank" rel="noopener noreferrer">API references</a> must be exactly the eight
+<code>explorer:*</code> queries above plus <code>getArticle</code>, which must resolve to <code>articles:getArticle</code>. The set of
+<code>useQuery(api.name, ...)</code> subscriptions must match the eight.</li>
+<li>Each other page may subscribe only to its own named functions: Ops to <code>ops:dashboard</code>, Research to
+<code>researchBoard:current</code>, Evals to the six <code>evals:*</code> queries and Ingest to the two <code>ingestQueue:*</code> queries.</li>
+<li><code>useAction</code> is allowed in two files only: the article pane, for <code>getArticle</code>, and the claim search
+box, for the query parser.</li>
+<li>It walks <code>src/</code> recursively. Files must be TypeScript, TSX or CSS. CSS cannot use <code>@import</code> or <code>url()</code>.
+Imports, re-exports, <code>import()</code> and <code>require()</code> need literal paths. Relative paths must stay inside
+this source directory. Other imports must be on the test's allowlist. It rejects <code>src/data</code>,
+<code>src/lib/graph</code> and JSON imports.</li>
+<li>Outside tests it rejects calls named <code>fetch</code>, <code>query</code>, <code>action</code>, <code>mutation</code>, <code>useMutation</code>,
+<code>glob</code> or <code>readFileSync</code>, including methods with those names.</li>
+</ul>
+<p>There is no static data fallback. If the connection drops, the client warns that displayed data may be
+stale and retries. A connection with no stats yet shows “Waiting for the first sync”.</p>
