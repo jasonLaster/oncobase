@@ -94,6 +94,7 @@ const FeaturesPage = lazy(() =>
 );
 const ClaimsPage = lazy(() => import("./pages/ClaimsPage"));
 const ClaimsDecisionsPage = lazy(() => import("./pages/ClaimsDecisionsPage"));
+const ClaimsWorkbenchPage = lazy(() => import("./pages/ClaimsWorkbenchPage"));
 const ClaimsExplorerPage = lazy(() => import("./pages/ClaimsExplorerPage"));
 const ClaimsReasoningPage = lazy(() => import("./pages/ClaimsReasoningPage"));
 const ClaimsQualityPage = lazy(() => import("./pages/ClaimsQualityPage"));
@@ -139,6 +140,7 @@ function RootRouteBoundary() {
     case "claims":
     case "claims-guide": return <><ClaimsPage guide={route === "claims-guide"} /><MarketingAgentTools /></>;
     case "claims-decisions": return <><ClaimsDecisionsPage /><MarketingAgentTools /></>;
+    case "claims-workbench": return <ClaimsWorkbenchPage />;
     case "claims-explorer": return <><ClaimsExplorerPage /><MarketingAgentTools /></>;
     case "claims-reasoning": return <><ClaimsReasoningPage /><MarketingAgentTools /></>;
     case "claims-quality": return <><ClaimsQualityPage /><MarketingAgentTools /></>;

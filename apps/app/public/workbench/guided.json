@@ -1,0 +1,720 @@
+{
+  "commit": "36f4e04d47e05e76a63b8727974ad7c6ec5d7f08",
+  "records": [
+    {
+      "trace": "create-x",
+      "layer": 1,
+      "id": "paper-create-x-adjuvant-capecitabine-nejm-2017",
+      "title": "CREATE-X",
+      "kind": "Paper",
+      "label": "PMID 28564564",
+      "description": "Masuda et al. · NEJM, 2017",
+      "table": "explorerEntities",
+      "field": "entityId",
+      "value": "paper-create-x-adjuvant-capecitabine-nejm-2017",
+      "file": "src/data/spikes/tnbc-evidence-papers-treatment.ts",
+      "line": 101,
+      "quote": "",
+      "statement": "",
+      "code": "{\n  id: \"paper-create-x-adjuvant-capecitabine-nejm-2017\",\n  name: \"Adjuvant Capecitabine for Breast Cancer after Preoperative Chemotherapy\",\n  tldr: \"The Japanese and Korean trial of 910 women whose tumours had survived pre-surgery chemotherapy, in which capecitabine tablets after surgery cut deaths by 41 percent, and by 48 percent in the triple-negative group; the first treatment ever shown to help after residual disease.\",\n  summary:\n    \"CREATE-X (Masuda, Lee, Ohtani, Im and colleagues) randomised 910 patients with HER2-negative residual invasive breast cancer after anthracycline- and/or taxane-containing neoadjuvant chemotherapy to standard post-surgical treatment with or without capecitabine; the primary endpoint was disease-free survival and the trial stopped early after a pre-specified interim analysis met it. Five-year disease-free survival was 74.1 versus 67.6 percent (hazard ratio 0.70, 95 percent confidence interval 0.53 to 0.92, p=0.01) and overall survival 89.2 versus 83.6 percent (hazard ratio 0.59, 0.39 to 0.90, p=0.01). Among triple-negative patients disease-free survival was 69.8 versus 56.1 percent (hazard ratio 0.58, 0.39 to 0.87) and overall survival 78.8 versus 70.3 percent (0.52, 0.30 to 0.90). Hand-foot syndrome occurred in 73.4 percent of the capecitabine group. Registered as UMIN000000843.\",\n  journal: \"New England Journal of Medicine\",\n  year: 2017,\n  doi: \"10.1056/NEJMoa1612645\",\n  pmid: \"28564564\",\n  authors: \"Masuda N, Lee SJ, Ohtani S, et al.\",\n  paperType: \"rct\",\n  participants: 910,\n  changedPractice: true,\n  findings: [\n    \"Five-year disease-free survival 74.1 vs 67.6 percent; hazard ratio 0.70 (95 percent CI 0.53 to 0.92), p=0.01.\",\n    \"Five-year overall survival 89.2 vs 83.6 percent; hazard ratio 0.59 (0.39 to 0.90), p=0.01.\",\n    \"Triple-negative subgroup: disease-free survival 69.8 vs 56.1 percent (hazard ratio 0.58); overall survival 78.8 vs 70.3 percent (0.52).\",\n    \"Hand-foot syndrome in 73.4 percent on capecitabine.\",\n  ],\n  whatItMeans:\n    \"Established that residual disease after neoadjuvant chemotherapy is a treatable state, the principle behind OlympiA and the post-neoadjuvant antibody-drug conjugate trials; capecitabine remains the option for residual triple-negative disease without a BRCA variant in ESMO, NCCN and UK practice.\",\n  caveats: [\n    \"East Asian population with different capecitabine pharmacology and tolerance from Western patients; a US confirmatory trial was never completed.\",\n    \"Stopped early at interim analysis, which tends to overstate effects.\",\n    \"Pre-immunotherapy: whether capecitabine adds to adjuvant pembrolizumab is unknown.\",\n  ],\n  links: [\n    doi(\"10.1056/NEJMoa1612645\", \"N Engl J Med 2017\"),\n    pubmed(\"28564564\"),\n    {\n      label: \"UMIN Clinical Trials Registry UMIN000000843\",\n      url: \"https://center6.umin.ac.jp/cgi-open-bin/ctr_e/ctr_view.cgi?recptno=R000000989\",\n    },\n  ],\n  cancers: [TNBC, \"breast-hr-positive\"],\n  drugs: [\"capecitabine\"],\n  terms: [\"rcb\", \"neoadjuvant-adjuvant\", \"hazard-ratio\"],\n  journals: [\"nejm\"],\n  bottlenecks: [\"b-dormancy-mrd\"],\n  related: [\n    \"paper-liedtke-neoadjuvant-response-survival-tnbc-jco-2008\",\n  ],\n}",
+      "refs": [],
+      "fields": [
+        [
+          "pmid",
+          "28564564"
+        ],
+        [
+          "doi",
+          "10.1056/NEJMoa1612645"
+        ]
+      ]
+    },
+    {
+      "trace": "pacific",
+      "layer": 1,
+      "id": "paper-spigel-pacific-five-year-survival-jco-2022",
+      "title": "PACIFIC",
+      "kind": "Paper",
+      "label": "PMC9015199",
+      "description": "Spigel et al. · JCO, 2022 · Five-year update",
+      "table": "explorerEntities",
+      "field": "entityId",
+      "value": "paper-spigel-pacific-five-year-survival-jco-2022",
+      "file": "src/data/spikes/lung-evidence-papers-immunotherapy.ts",
+      "line": 70,
+      "quote": "",
+      "statement": "",
+      "code": "{\n  asOf: \"2026-11-09\",\n  id: \"paper-spigel-pacific-five-year-survival-jco-2022\",\n  name: \"Five-year survival outcomes from the PACIFIC trial: durvalumab after chemoradiotherapy in stage III non-small-cell lung cancer\",\n  tldr: \"The five-year PACIFIC update reported longer survival with durvalumab after concurrent chemoradiotherapy in selected stage III lung cancer. Its landmark estimates are population results, rather than proof of cure.\",\n  summary:\n    \"The 2022 report updates PACIFIC, which randomised 713 patients with unresectable stage III non-small-cell lung cancer and no progression after concurrent chemoradiotherapy to durvalumab or placebo. Of these, 709 received treatment. The update uses a data cutoff of 11 January 2021.\\n\\nEstimated five-year overall survival was 42.9 versus 33.4 percent, with updated hazard ratio 0.72. Estimated five-year progression-free survival was 33.1 versus 19.0 percent, with updated hazard ratio 0.55. Median follow-up differed between all patients, 34.2 months, and censored patients, 61.6 months. These are dated exploratory updates of the original trial, not a new metastatic local-ablation comparison.\",\n  journal: \"Journal of Clinical Oncology\",\n  year: 2022,\n  doi: \"10.1200/JCO.21.01308\",\n  pmid: \"35108059\",\n  authors: \"Spigel DR, Faivre-Finn C, Gray JE, et al.\",\n  paperType: \"rct\",\n  changedPractice: true,\n  participants: 713,\n  findings: [\n    \"Estimated five-year overall survival 42.9 percent (95 percent confidence interval 38.2 to 47.4) with durvalumab against 33.4 percent (27.3 to 39.6) with placebo.\",\n    \"Estimated five-year progression-free survival 33.1 percent (28.0 to 38.2) against 19.0 percent (13.6 to 25.2).\",\n    \"Updated overall survival stratified hazard ratio 0.72 (0.59 to 0.89), median 47.5 against 29.1 months.\",\n    \"Updated progression-free survival stratified hazard ratio 0.55 (0.45 to 0.68), median 16.9 against 5.6 months.\",\n    \"709 of 713 randomly assigned patients received durvalumab (473 of 476) or placebo (236 of 237).\",\n  ],\n  whatItMeans:\n    \"Supports consolidation durvalumab in the studied post-concurrent-chemoradiotherapy setting. It does not establish an individual cure, isolate radiation-induced immune priming or determine eligibility in every later product-label or biomarker setting.\",\n  caveats: [\n    \"Randomisation occurred after chemoradiotherapy and excluded patients with progression; the findings do not represent every patient starting treatment.\",\n    \"Five-year estimates use time-to-event methods and censoring. They are not a direct assertion that every patient was observed for five years or that survivors were cured.\",\n    \"Earlier primary hazard ratios and this updated analysis have different cutoffs. Later trials, current labels and biomarker-specific treatment decisions need their own sources.\",\n  ],\n  links: [\n    {\n      label: \"J Clin Oncol 2022\",\n      url: \"https://doi.org/10.1200/JCO.21.01308\",\n    },\n    {\n      label: \"PubMed\",\n      url: \"https://pubmed.ncbi.nlm.nih.gov/35108059/\",\n    },\n    {\n      label: \"ClinicalTrials.gov NCT02125461\",\n      url: \"https://clinicaltrials.gov/study/NCT02125461\",\n    },\n  ],\n  cancers: [LUNG, NSCLC, \"stage-iii-unresectable-nsclc\"],\n  drugs: [\"durvalumab\"],\n  targets: [\"pd1\", \"pdl1\"],\n  people: [\"scott-antonia\", \"martin-reck\"],\n  companies: [\"astrazeneca\"],\n  journals: [\"jco\"],\n  trials: [\"pacific\"],\n  technologies: [\"imrt-igrt\", \"checkpoint-inhibitor\"],\n  sections: [\"immunotherapy\", \"radiation\"],\n  terms: [\"chemoradiation\", \"radiotherapy\", \"immune-checkpoint\"],\n  bottlenecks: [\n    \"b-immunotherapy-response\",\n    \"b-surgery-radiation-innovation\",\n  ],\n  related: [\n    \"paper-pacific-nejm-2017\",\n    \"paper-pacific-n-engl-j-med-2018-update\",\n    \"paper-lu-laura-osimertinib-stage-iii-nejm-2024\",\n  ],\n}",
+      "refs": [],
+      "fields": [
+        [
+          "pmid",
+          "35108059"
+        ],
+        [
+          "doi",
+          "10.1200/JCO.21.01308"
+        ]
+      ]
+    },
+    {
+      "trace": "create-x",
+      "layer": 2,
+      "id": "create-x-os-hr-tnbc",
+      "title": "Overall survival",
+      "kind": "PaperResult",
+      "label": "HR 0.52",
+      "description": "CREATE-X · Triple-negative subgroup · 95% CI 0.30–0.90",
+      "table": "explorerEvidenceIndex",
+      "field": "key",
+      "value": "28564564/create-x-os-hr-tnbc",
+      "file": "src/data/paper-results-tnbc-residual-2026-12.json",
+      "line": 181,
+      "quote": "Among patients with triple-negative disease, the rate of disease-free survival was 69.8% in the capecitabine group versus 56.1% in the control group (hazard ratio for recurrence, second cancer, or death, 0.58; 95% CI, 0.39 to 0.87), and the overall survival rate was 78.8% versus 70.3% (hazard ratio for death, 0.52; 95% CI, 0.30 to 0.90).",
+      "statement": "",
+      "code": "{\n  \"kind\": \"relative-effect\",\n  \"measure\": \"hazard-ratio\",\n  \"id\": \"create-x-os-hr-tnbc\",\n  \"cohort\": \"create-x-tnbc\",\n  \"timeOrigin\": \"not-stated\",\n  \"endpoint\": \"Overall survival\",\n  \"endpointType\": \"clinical\",\n  \"population\": \"Patients with triple-negative residual invasive breast cancer after neoadjuvant chemotherapy (CREATE-X subgroup)\",\n  \"groupBasis\": \"assigned-treatment\",\n  \"subgroup\": {\n    \"definition\": \"Triple-negative disease (definition and size not given in the abstract)\",\n    \"basis\": \"measured-characteristic\",\n    \"containedIn\": \"create-x-itt\",\n    \"formedAt\": \"before-randomization\"\n  },\n  \"group\": \"Capecitabine\",\n  \"referenceGroup\": \"Control (standard postsurgical treatment without capecitabine)\",\n  \"estimate\": 0.52,\n  \"confidenceInterval\": {\n    \"levelPercent\": 95,\n    \"lower\": 0.3,\n    \"upper\": 0.9\n  },\n  \"source\": {\n    \"section\": \"abstract\",\n    \"text\": \"Among patients with triple-negative disease, the rate of disease-free survival was 69.8% in the capecitabine group versus 56.1% in the control group (hazard ratio for recurrence, second cancer, or death, 0.58; 95% CI, 0.39 to 0.87), and the overall survival rate was 78.8% versus 70.3% (hazard ratio for death, 0.52; 95% CI, 0.30 to 0.90).\"\n  }\n}",
+      "refs": [
+        {
+          "relation": "paper",
+          "to": "paper-create-x-adjuvant-capecitabine-nejm-2017"
+        }
+      ],
+      "fields": [
+        [
+          "measure",
+          "hazard-ratio"
+        ],
+        [
+          "estimate",
+          "0.52"
+        ],
+        [
+          "section",
+          "abstract"
+        ]
+      ]
+    },
+    {
+      "trace": "pacific",
+      "layer": 2,
+      "id": "wave9h-pacific-os-hr",
+      "title": "Overall survival",
+      "kind": "PaperResult",
+      "label": "HR 0.72",
+      "description": "PACIFIC · Exploratory analysis · 95% CI 0.59–0.89",
+      "table": "explorerEvidenceIndex",
+      "field": "key",
+      "value": "35108059/wave9h-pacific-os-hr",
+      "file": "src/data/paper-results-lung.json",
+      "line": 3,
+      "quote": "Updated OS was consistent with the primary analysis, with a 28% reduction in the risk of death with durvalumab versus placebo (stratified HR, 0.72; 95% CI, 0.59 to 0.89; Fig 2A).",
+      "statement": "",
+      "code": "{\n  \"kind\": \"relative-effect\",\n  \"measure\": \"hazard-ratio\",\n  \"endpoint\": \"Overall survival\",\n  \"endpointType\": \"clinical\",\n  \"analysis\": \"exploratory\",\n  \"group\": \"Durvalumab\",\n  \"referenceGroup\": \"Placebo\",\n  \"estimate\": 0.72,\n  \"confidenceInterval\": {\n    \"lower\": 0.59,\n    \"upper\": 0.89,\n    \"levelPercent\": 95\n  },\n  \"adjustment\": \"adjusted\",\n  \"model\": {\n    \"type\": \"cox\",\n    \"stratifiedBy\": [\n      \"age\",\n      \"sex\",\n      \"smoking history\"\n    ]\n  },\n  \"followUp\": {\n    \"statistic\": \"median\",\n    \"value\": 34.2,\n    \"unit\": \"months\",\n    \"spread\": {\n      \"type\": \"range\",\n      \"lower\": 0.2,\n      \"upper\": 74.7\n    },\n    \"method\": \"all-patients\"\n  },\n  \"source\": {\n    \"url\": \"https://pmc.ncbi.nlm.nih.gov/articles/PMC9015199/\",\n    \"section\": \"full-text\",\n    \"text\": \"Updated OS was consistent with the primary analysis, with a 28% reduction in the risk of death with durvalumab versus placebo (stratified HR, 0.72; 95% CI, 0.59 to 0.89; Fig 2A).\",\n    \"location\": \"Results\"\n  },\n  \"context\": {\n    \"text\": \"Median duration of follow-up was 34.2 months (range, 0.2-74.7 months) for all randomly assigned patients and 61.6 months (0.4-74.7 months) for censored patients\",\n    \"location\": \"Results\"\n  },\n  \"population\": \"Unresectable stage III non-small-cell lung cancer without progression after concurrent chemoradiotherapy, intention to treat\",\n  \"groupBasis\": \"assigned-treatment\",\n  \"analysisSet\": \"intention-to-treat\"\n}",
+      "refs": [
+        {
+          "relation": "paper",
+          "to": "paper-spigel-pacific-five-year-survival-jco-2022"
+        }
+      ],
+      "fields": [
+        [
+          "measure",
+          "hazard-ratio"
+        ],
+        [
+          "estimate",
+          "0.72"
+        ],
+        [
+          "section",
+          "full-text"
+        ]
+      ]
+    },
+    {
+      "trace": "create-x",
+      "layer": 2,
+      "id": "src/data/reasoning/tnbc-residual/bindings.ts",
+      "title": "Result binding",
+      "kind": "Mapping",
+      "label": "Capecitabine",
+      "description": "Binds the CREATE-X subgroup to an outcome and intervention.",
+      "table": "",
+      "field": "",
+      "value": "src/data/reasoning/tnbc-residual/bindings.ts",
+      "file": "src/data/reasoning/tnbc-residual/bindings.ts",
+      "line": 85,
+      "quote": "",
+      "statement": "",
+      "code": "versusNothing(\n  createXTnbc,\n  \"overall-survival\",\n  \"capecitabine\",\n)([\"create-x-os-hr-tnbc\", \"create-x-os-rate-tnbc\"]);",
+      "refs": [
+        {
+          "relation": "binds",
+          "to": "create-x-os-hr-tnbc"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "trace": "pacific",
+      "layer": 2,
+      "id": "src/data/reasoning/nsclc-stage3/bindings.ts",
+      "title": "Treatment arms",
+      "kind": "Mapping",
+      "label": "Durvalumab",
+      "description": "Defines the intervention used by the PACIFIC decision option.",
+      "table": "",
+      "field": "",
+      "value": "src/data/reasoning/nsclc-stage3/bindings.ts",
+      "file": "src/data/reasoning/nsclc-stage3/bindings.ts",
+      "line": 9,
+      "quote": "",
+      "statement": "",
+      "code": "export const arms = {\n  pacific: {\n    intervention: [\n      {\n        kind: \"drug\",\n        id: \"durvalumab\",\n        qualifier: \"consolidation-after-concurrent-chemoradiotherapy\",\n      },\n    ],\n    comparator: [],\n  },\n  early: {\n    intervention: [\n      {\n        kind: \"drug\",\n        id: \"durvalumab\",\n        qualifier: \"concurrent-and-consolidation\",\n      },\n      crt,\n    ],\n    comparator: [crt],\n  },\n  dose: { intervention: dose(\"74-gy\"), comparator: dose(\"60-gy\") },\n  gem: { intervention: [\"sugemalimab\"], comparator: [] },\n  five: {\n    intervention: [\n      {\n        kind: \"drug\",\n        id: \"durvalumab\",\n        qualifier: \"consolidation-after-chemoradiotherapy\",\n      },\n    ],\n    comparator: [],\n  },\n} satisfies Record<\n  string,\n  { intervention: InterventionItem[]; comparator: InterventionItem[] }\n>;",
+      "refs": [],
+      "fields": []
+    },
+    {
+      "trace": "pacific",
+      "layer": 2,
+      "id": "src/data/paper-results.ts",
+      "title": "Result identity",
+      "kind": "Mapping",
+      "label": "Wave 9H",
+      "description": "Matches the first extracted row by position and the beginning of its source text.",
+      "table": "",
+      "field": "",
+      "value": "src/data/paper-results.ts",
+      "file": "src/data/paper-results.ts",
+      "line": 309,
+      "quote": "",
+      "statement": "",
+      "code": "const wave9hLegacyRows: Readonly<\n  Record<string, { index: number; startsWith: string }>\n> = {\n  \"wave9h-pacific-os-hr\": {\n    index: 0,\n    startsWith: \"Updated OS was consistent\",\n  },\n  \"wave9h-pacific-os-median\": {\n    index: 1,\n    startsWith: \"Median OS was 47.5\",\n  },\n  \"wave9h-pacific-os-5y\": {\n    index: 2,\n    startsWith: \"Estimated 5-year rates\",\n  },\n  \"wave9h-pacific-pfs-hr\": {\n    index: 3,\n    startsWith: \"Updated PFS was consistent\",\n  },\n  \"wave9h-pacific-pfs-median\": {\n    index: 4,\n    startsWith: \"Median PFS was 16.9\",\n  },\n  \"wave9h-pacific-pfs-5y\": {\n    index: 5,\n    startsWith: \"Estimated 5-year rates\",\n  },\n  \"wave9h-stellar-dfs-3y\": {\n    index: 0,\n    startsWith: \"Three-year DFS was\",\n  },\n  \"wave9h-stellar-dfs-hr\": {\n    index: 1,\n    startsWith: \"The HR for DFS between the two groups\",\n  },\n  \"wave9h-stellar-os-3y\": { index: 2, startsWith: \"Three-year OS was\" },\n  \"wave9h-stellar-acute-grade3\": {\n    index: 8,\n    startsWith: \"The prevalence of acute grade III-V toxicities\",\n  },\n  \"wave9h-splash-rpfs-median\": {\n    index: 21,\n    startsWith: \"The median (95% CI) rPFS was\",\n  },\n  \"wave9h-splash-psa50\": {\n    index: 23,\n    startsWith: \"A PSA decline of ≥50%\",\n  },\n  \"wave9h-splash-orr\": {\n    index: 24,\n    startsWith: \"Ten participants had evaluable disease\",\n  },\n};",
+      "refs": [
+        {
+          "relation": "attachesId",
+          "to": "wave9h-pacific-os-hr"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "trace": "create-x",
+      "layer": 3,
+      "id": "capecitabine-os-residual-tnbc-without-io",
+      "title": "Survival without IO",
+      "kind": "Claim",
+      "label": "Premise",
+      "description": "The overall survival premise describes treatment without prior immunotherapy.",
+      "table": "explorerClaims",
+      "field": "claimId",
+      "value": "capecitabine-os-residual-tnbc-without-io",
+      "file": "src/data/reasoning/tnbc-residual/claims-capecitabine.ts",
+      "line": 38,
+      "quote": "",
+      "statement": "Without neoadjuvant immunotherapy, adjuvant capecitabine for residual triple-negative breast cancer lowered the hazard of death versus observation in the CREATE-X triple-negative subgroup (hazard ratio 0.52, 95% CI 0.30 to 0.90), while GEICAM/CIBOMA found no overall survival benefit in its broader early triple-negative population.",
+      "code": "{\n  id: \"capecitabine-os-residual-tnbc-without-io\",\n  statement:\n    \"Without neoadjuvant immunotherapy, adjuvant capecitabine for residual triple-negative breast cancer lowered the hazard of death versus observation in the CREATE-X triple-negative subgroup (hazard ratio 0.52, 95% CI 0.30 to 0.90), while GEICAM/CIBOMA found no overall survival benefit in its broader early triple-negative population.\",\n  kind: \"effect\",\n  situation: RESIDUAL_WITHOUT_IO,\n  outcome: { endpoint: \"overall-survival\" },\n  intervention: [\"capecitabine\"],\n  evidence: [\n    {\n      result: \"create-x-os-hr-tnbc\",\n      direction: \"supports\",\n      inference: \"randomized-subgroup\",\n      applicability: {\n        clinicalStage: STAGE_NOTE,\n        subgroup: CREATE_X_SUBGROUP,\n      },\n    },\n    {\n      result: \"sysucc-001-os-hr-fas-10y\",\n      direction: \"supports\",\n      inference: \"randomized-comparison\",\n      applicability: {\n        clinicalStage:\n          \"SYSUCC-001 enrolled early-stage disease, stage I included.\",\n        phase: SYSUCC_PHASE,\n        pathologicResponse: SYSUCC_RESPONSE,\n        imprecise:\n          \"The interval reaches 1.01: compatible with no effect on survival at 10 years.\",\n        analysis:\n          \"The 10-year update is a post-hoc follow-up of the full analysis set.\",\n      },\n    },\n    {\n      result: \"geicam-ciboma-os-hr-itt\",\n      direction: \"disputes\",\n      inference: \"randomized-comparison\",\n      applicability: {\n        clinicalStage: STAGE_NOTE,\n        phase: CIBOMA_PHASE,\n        pathologicResponse: CIBOMA_RESPONSE,\n      },\n    },\n  ],\n}",
+      "refs": [
+        {
+          "relation": "evidence",
+          "to": "create-x-os-hr-tnbc"
+        }
+      ],
+      "fields": [
+        [
+          "kind",
+          "effect"
+        ]
+      ]
+    },
+    {
+      "trace": "create-x",
+      "layer": 3,
+      "id": "capecitabine-effect-carries-over-after-io",
+      "title": "After pembrolizumab",
+      "kind": "Translation",
+      "label": "Extrapolation",
+      "description": "The claim extends evidence from trials without immunotherapy. It depends on assumptions about the treatment setting and outcome.",
+      "table": "explorerClaims",
+      "field": "claimId",
+      "value": "capecitabine-effect-carries-over-after-io",
+      "file": "src/data/reasoning/tnbc-residual/claims-capecitabine.ts",
+      "line": 148,
+      "quote": "",
+      "statement": "After neoadjuvant pembrolizumab, capecitabine's survival benefit is extrapolated from trials without immunotherapy: CREATE-X reported an overall survival hazard ratio of 0.52 without immunotherapy, while retrospective cohorts where neoadjuvant pembrolizumab was absent, unrecorded, or unspecified show mixed overall survival estimates (Strahan hazard ratio 0.66 and Henan adjusted hazard ratio 0.44 favouring capecitabine, versus inconclusive intervals in Tavares overall survival hazard ratio 0.70 and Colombian matched overall survival hazard ratio 0.79).",
+      "code": "{\n  id: \"capecitabine-effect-carries-over-after-io\",\n  statement:\n    \"After neoadjuvant pembrolizumab, capecitabine's survival benefit is extrapolated from trials without immunotherapy: CREATE-X reported an overall survival hazard ratio of 0.52 without immunotherapy, while retrospective cohorts where neoadjuvant pembrolizumab was absent, unrecorded, or unspecified show mixed overall survival estimates (Strahan hazard ratio 0.66 and Henan adjusted hazard ratio 0.44 favouring capecitabine, versus inconclusive intervals in Tavares overall survival hazard ratio 0.70 and Colombian matched overall survival hazard ratio 0.79).\",\n  kind: \"translation\",\n  situation: RESIDUAL_AFTER_IO,\n  outcome: { endpoint: \"overall-survival\" },\n  intervention: [\"capecitabine\"],\n  premises: [\n    \"capecitabine-os-residual-tnbc-without-io\",\n    \"capecitabine-dfs-residual-tnbc-without-io\",\n    \"no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab\",\n  ],\n  // Typed (docs/TRANSFERABILITY-ASSUMPTIONS.md): the one difference from both premises is neoadjuvant immunotherapy,\n  // and the disease-free survival premise also measured another endpoint than the claim's.\n  assumptions: [\n    {\n      id: \"ratio-holds-after-io\",\n      kind: \"effect-homogeneity\",\n      statement:\n        \"Capecitabine's relative effect measured after chemotherapy alone holds after chemotherapy with pembrolizumab, and alongside or after adjuvant pembrolizumab. No randomized result tests this; the effect could be smaller, the same, or larger, and the slice holds nothing that decides which.\",\n      from: [\n        \"capecitabine-os-residual-tnbc-without-io\",\n        \"capecitabine-dfs-residual-tnbc-without-io\",\n      ],\n      bridges: [\"neoadjuvantImmunotherapy\"],\n      carries: \"relative-effect\",\n      failsTo: \"no-effect\",\n      untestedPer:\n        \"no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab\",\n    },\n    {\n      id: \"dfs-benefit-points-to-survival\",\n      kind: \"endpoint-equivalence\",\n      statement:\n        \"The disease-free survival premise is read for the direction of capecitabine's effect on survival only: a lower hazard of recurrence, second cancer or death is taken to point the same way as the overall survival ratio, not to give its size.\",\n      from: [\"capecitabine-dfs-residual-tnbc-without-io\"],\n      bridges: [\"endpoint\"],\n      carries: \"direction-only\",\n      failsTo: \"source-does-not-apply\",\n    },\n  ],\n  evidence: [\n    {\n      result: \"strahan-2025-os-hr-capecitabine\",\n      direction: \"supports\",\n      inference: \"observational-comparison\",\n      applicability: {\n        neoadjuvantImmunotherapy:\n          \"Surgery from January 2016 to June 2019, before routine neoadjuvant pembrolizumab; the result does not record it.\",\n        clinicalStage: \"Not restricted in the result.\",\n      },\n    },\n    {\n      result: \"ma-henan-os-hr-capecitabine-adjusted\",\n      direction: \"supports\",\n      inference: \"observational-comparison\",\n      applicability: {\n        neoadjuvantImmunotherapy: \"None received pembrolizumab.\",\n      },\n    },\n    {\n      result: \"tavares-2026-os-hr-capecitabine\",\n      direction: \"supports\",\n      inference: \"observational-comparison\",\n      applicability: {\n        neoadjuvantImmunotherapy:\n          \"No pembrolizumab; every patient had carboplatin.\",\n        clinicalStage: \"Not restricted in the result.\",\n      },\n    },\n    {\n      result: \"graciano-colombia-os-hr-capecitabine-psm\",\n      direction: \"supports\",\n      inference: \"observational-comparison\",\n      applicability: {\n        neoadjuvantImmunotherapy: \"Not stated.\",\n        clinicalStage: \"Not restricted in the result.\",\n      },\n    },\n  ],\n}",
+      "refs": [
+        {
+          "relation": "premise",
+          "to": "capecitabine-os-residual-tnbc-without-io"
+        },
+        {
+          "relation": "assumption",
+          "to": "ratio-holds-after-io"
+        }
+      ],
+      "fields": [
+        [
+          "kind",
+          "translation"
+        ]
+      ]
+    },
+    {
+      "trace": "create-x",
+      "layer": 3,
+      "id": "ratio-holds-after-io",
+      "title": "Does the effect carry over?",
+      "kind": "Assumption",
+      "label": "Contested",
+      "description": "The model assumes the relative effect carries over after pembrolizumab. An open defeater challenges that assumption.",
+      "table": "explorerClaims",
+      "field": "assumptionsJson",
+      "value": "ratio-holds-after-io",
+      "file": "src/data/reasoning/tnbc-residual/claims-capecitabine.ts",
+      "line": 159,
+      "quote": "",
+      "statement": "Capecitabine's relative effect measured after chemotherapy alone holds after chemotherapy with pembrolizumab, and alongside or after adjuvant pembrolizumab. No randomized result tests this; the effect could be smaller, the same, or larger, and the slice holds nothing that decides which.",
+      "code": "{\n  id: \"ratio-holds-after-io\",\n  kind: \"effect-homogeneity\",\n  statement:\n    \"Capecitabine's relative effect measured after chemotherapy alone holds after chemotherapy with pembrolizumab, and alongside or after adjuvant pembrolizumab. No randomized result tests this; the effect could be smaller, the same, or larger, and the slice holds nothing that decides which.\",\n  from: [\n    \"capecitabine-os-residual-tnbc-without-io\",\n    \"capecitabine-dfs-residual-tnbc-without-io\",\n  ],\n  bridges: [\"neoadjuvantImmunotherapy\"],\n  carries: \"relative-effect\",\n  failsTo: \"no-effect\",\n  untestedPer:\n    \"no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab\",\n}",
+      "refs": [
+        {
+          "relation": "from",
+          "to": "capecitabine-os-residual-tnbc-without-io"
+        }
+      ],
+      "fields": [
+        [
+          "kind",
+          "effect-homogeneity"
+        ],
+        [
+          "carries",
+          "relative-effect"
+        ]
+      ]
+    },
+    {
+      "trace": "create-x",
+      "layer": 3,
+      "id": "capecitabine-after-io-extrapolation-untested",
+      "title": "Untested extrapolation",
+      "kind": "Defeater",
+      "label": "Open",
+      "description": "The challenge targets the transfer assumption within the claim.",
+      "table": "explorerClaims",
+      "field": "defeatersJson",
+      "value": "capecitabine-after-io-extrapolation-untested",
+      "file": "src/data/reasoning/tnbc-residual/defeaters.ts",
+      "line": 84,
+      "quote": "",
+      "statement": "No randomized trial has tested adjuvant capecitabine after neoadjuvant pembrolizumab; retrospective cohorts where prior pembrolizumab was absent, unrecorded, or unspecified show mixed overall survival estimates across settings.",
+      "code": "{\n  id: \"capecitabine-after-io-extrapolation-untested\",\n  // Aimed at the assumption that carries the effect across, not at the claim's own retrospective lines.\n  target: {\n    claim: \"capecitabine-effect-carries-over-after-io\",\n    assumption: \"ratio-holds-after-io\",\n  },\n  kind: \"undercutting\",\n  statement:\n    \"No randomized trial has tested adjuvant capecitabine after neoadjuvant pembrolizumab; retrospective cohorts where prior pembrolizumab was absent, unrecorded, or unspecified show mixed overall survival estimates across settings.\",\n  basis: {\n    claim:\n      \"no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab\",\n  },\n  status: \"open\",\n}",
+      "refs": [
+        {
+          "relation": "targets",
+          "to": "ratio-holds-after-io"
+        },
+        {
+          "relation": "targets",
+          "to": "capecitabine-effect-carries-over-after-io"
+        }
+      ],
+      "fields": [
+        [
+          "kind",
+          "undercutting"
+        ],
+        [
+          "status",
+          "open"
+        ]
+      ]
+    },
+    {
+      "trace": "create-x",
+      "layer": 3,
+      "id": "opt-tnbc-adjuvant-capecitabine",
+      "title": "Add capecitabine",
+      "kind": "Decision option",
+      "label": "Residual TNBC",
+      "description": "The option distinguishes residual disease with and without prior immunotherapy.",
+      "table": "",
+      "field": "",
+      "value": "opt-tnbc-adjuvant-capecitabine",
+      "file": "src/data/reasoning/tnbc-residual/decision.ts",
+      "line": 37,
+      "quote": "",
+      "statement": "",
+      "code": "{\n  id: \"opt-tnbc-adjuvant-capecitabine\",\n  label: \"Add adjuvant capecitabine\",\n  // These strata inform the discussion. Subtyping and nodal status are optional,\n  // and none of the strata establishes a predictive treatment interaction.\n  appliesTo: [\n    { ...RESIDUAL_AFTER_IO, intrinsicSubtype: [\"basal\"] },\n    { ...RESIDUAL_AFTER_IO, intrinsicSubtype: [\"non-basal\"] },\n    { ...RESIDUAL_AFTER_IO, residualNodes: [\"ypn0\"] },\n    { ...RESIDUAL_AFTER_IO, residualNodes: [\"ypn-positive\"] },\n    { ...RESIDUAL_AFTER_IO, pathologicResponse: [\"rcb-i\"] },\n    { ...RESIDUAL_AFTER_IO, pathologicResponse: [\"rcb-ii\"] },\n    { ...RESIDUAL_AFTER_IO, pathologicResponse: [\"rcb-iii\"] },\n    {\n      ...RESIDUAL_AFTER_IO,\n      pathologicResponse: [\"residual-class-not-stated\"],\n    },\n    // The decision aid can report RCB-II or III together without a subtype or node result.\n    RESIDUAL_AFTER_IO,\n    // CREATE-X's own population: residual disease after neoadjuvant chemotherapy without immunotherapy.\n    RESIDUAL_WITHOUT_IO,\n  ],\n  intervention: [\"capecitabine\"],\n  argumentsFor: [\n    {\n      claim: \"capecitabine-dfs-residual-tnbc-without-io\",\n      summary:\n        \"CREATE-X and meta-analysis DFS benefit in chemo-only residual TNBC.\",\n    },\n    {\n      claim: \"capecitabine-os-residual-tnbc-without-io\",\n      summary: \"CREATE-X OS benefit in chemo-only residual TNBC.\",\n    },\n    {\n      claim: \"capecitabine-effect-carries-over-after-io\",\n      summary:\n        \"Translation claim carrying capecitabine's effect into the post-pembrolizumab era.\",\n    },\n    {\n      claim: \"capecitabine-dfs-early-tnbc\",\n      summary:\n        \"Early triple-negative trials of capecitabine: SYSUCC-001 and CBCSG010 positive, GEICAM/CIBOMA not significant; none in residual disease after pembrolizumab.\",\n    },\n    {\n      claim: \"capecitabine-os-early-tnbc\",\n      summary:\n        \"Overall survival not significantly different in the two trials that report it; longer in the pooled analysis of all subtypes.\",\n    },\n  ],\n  argumentsAgainst: [\n    {\n      claim: \"capecitabine-toxicity-cbcsg010\",\n      summary:\n        \"CBCSG010: grade 3 or higher hand-foot syndrome and neutropenia with capecitabine given alongside chemotherapy.\",\n    },\n    {\n      claim: \"capecitabine-plus-pembrolizumab-toxicity\",\n      summary:\n        \"Combined toxicity of concurrent capecitabine and pembrolizumab.\",\n    },\n    {\n      claim: \"capecitabine-benefit-non-basal\",\n      summary:\n        \"Studies disagree on whether basal subtype predicts benefit.\",\n    },\n    {\n      claim: \"capecitabine-association-by-lvi-rcb3-risk\",\n      summary:\n        \"An observational study grouped patients by residual burden and lymphovascular invasion. It cannot establish who benefits after immunotherapy.\",\n    },\n    {\n      claim: \"report-bre-residual-os\",\n      summary:\n        \"In BRE12-158, non-randomised receipt of capecitabine had an inconclusive survival interval that included no difference.\",\n    },\n    {\n      claim: \"report-tavares-2026-os-hr-capecitabine\",\n      summary:\n        \"In the retrospective cohort after neoadjuvant chemotherapy, non-randomised capecitabine assignment cannot establish a causal survival gain.\",\n    },\n  ],\n  uncertainties: [\n    \"no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab\",\n  ],\n}",
+      "refs": [
+        {
+          "relation": "compiledInto",
+          "to": "tnbc-after-chemotherapy"
+        },
+        {
+          "relation": "cites",
+          "to": "capecitabine-effect-carries-over-after-io"
+        },
+        {
+          "relation": "argumentsFor",
+          "to": "capecitabine-os-residual-tnbc-without-io"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "trace": "pacific",
+      "layer": 3,
+      "id": "wave9h-pacific-os-hr-claim",
+      "title": "PACIFIC survival",
+      "kind": "Claim",
+      "label": "Comparison",
+      "description": "The stage III decision model cites this comparison with placebo.",
+      "table": "explorerClaims",
+      "field": "claimId",
+      "value": "wave9h-pacific-os-hr-claim",
+      "file": "src/data/reasoning/unbound-wiring-pool01-2026-12.ts",
+      "line": 1278,
+      "quote": "",
+      "statement": "",
+      "code": "bound(\n  \"nsclc-resected\",\n  \"wave9h-pacific-os-hr\",\n  \"comparison\",\n  \"The updated PACIFIC analysis continued to show a lower hazard of death with durvalumab than placebo.\",\n  repeat,\n  exploratory,\n  [[\"wave9h-pacific-os-primary\", {}]],\n);",
+      "refs": [
+        {
+          "relation": "evidence",
+          "to": "wave9h-pacific-os-hr"
+        }
+      ],
+      "fields": [
+        [
+          "kind",
+          "comparison"
+        ]
+      ]
+    },
+    {
+      "trace": "pacific",
+      "layer": 3,
+      "id": "siii-pacific",
+      "title": "Durvalumab",
+      "kind": "Decision option",
+      "label": "siii-pacific",
+      "description": "This option uses the NICE indication. Follow the survival argument, conflicting option or separate safety warning.",
+      "table": "",
+      "field": "",
+      "value": "siii-pacific",
+      "file": "src/data/reasoning/nsclc-stage3/decision.ts",
+      "line": 27,
+      "quote": "",
+      "statement": "",
+      "code": "{\n  id: \"siii-pacific\",\n  label:\n    \"Durvalumab after concurrent platinum chemoradiotherapy within the NICE indication\",\n  appliesTo: nice,\n  intervention: arms.pacific.intervention,\n  conflictsWith: [\"siii-gem\"],\n  argumentsFor: [\n    reason(\n      \"wave9h-pacific-os-hr-claim\",\n      \"Survival improved versus placebo in the overall trial.\",\n    ),\n    reason(\n      \"wave9h-pacific-pfs-hr-claim\",\n      \"Progression or death occurred later.\",\n    ),\n    reason(\n      \"nsclc-ng122-durvalumab-after-chemoradiotherapy\",\n      \"NICE requires tumour staining at or above its threshold.\",\n    ),\n  ],\n  argumentsAgainst: [\n    lung,\n    reason(\n      \"siii-egfr-os\",\n      \"The small EGFR-mutant subgroup had no clear survival benefit. Check the driver result before applying the overall finding.\",\n    ),\n    reason(\n      \"siii-low-os\",\n      \"Below the NICE tumour staining threshold, the survival benefit was uncertain.\",\n    ),\n  ],\n}",
+      "refs": [
+        {
+          "relation": "argumentsFor",
+          "to": "wave9h-pacific-os-hr-claim"
+        },
+        {
+          "relation": "conflictsWith",
+          "to": "siii-gem"
+        },
+        {
+          "relation": "safetyGate",
+          "to": "ild-checkpoint"
+        },
+        {
+          "relation": "intervention",
+          "to": "src/data/reasoning/nsclc-stage3/bindings.ts"
+        }
+      ],
+      "fields": [
+        [
+          "appliesTo",
+          "nice"
+        ]
+      ]
+    },
+    {
+      "trace": "pacific",
+      "layer": 3,
+      "id": "siii-gem",
+      "title": "Sugemalimab",
+      "kind": "Decision option",
+      "label": "siii-gem",
+      "description": "The model marks this option and the PACIFIC option as conflicting alternatives.",
+      "table": "",
+      "field": "",
+      "value": "siii-gem",
+      "file": "src/data/reasoning/nsclc-stage3/decision.ts",
+      "line": 79,
+      "quote": "",
+      "statement": "",
+      "code": "{\n  id: \"siii-gem\",\n  label:\n    \"Sugemalimab after concurrent or sequential chemoradiotherapy in the Chinese trial\",\n  appliesTo: five,\n  intervention: arms.gem.intervention,\n  conflictsWith: [\"siii-sequential\", \"siii-pacific\", \"siii-low\"],\n  argumentsFor: [\n    reason(\n      \"siii-gem-pfs\",\n      \"Longer time without progression across both schedules combined.\",\n    ),\n  ],\n  argumentsAgainst: [\n    reason(\n      \"siii-gem-severe\",\n      \"Severe treatment-related events were more frequent.\",\n    ),\n  ],\n}",
+      "refs": [
+        {
+          "relation": "conflictsWith",
+          "to": "siii-pacific"
+        }
+      ],
+      "fields": [
+        [
+          "appliesTo",
+          "five"
+        ]
+      ]
+    },
+    {
+      "trace": "pacific",
+      "layer": 4,
+      "id": "ild-checkpoint",
+      "title": "ILD warning",
+      "kind": "Safety gate",
+      "label": "priorIld",
+      "description": "A history of interstitial lung disease triggers a warning for checkpoint inhibitors.",
+      "table": "",
+      "field": "",
+      "value": "ild-checkpoint",
+      "file": "src/lib/reasoning/patient-safety.ts",
+      "line": 609,
+      "quote": "",
+      "statement": "",
+      "code": "{\n  id: \"ild-checkpoint\",\n  kind: \"contraindication\",\n  dimension: \"priorIld\",\n  when: [\"history-of-ild\"],\n  match: hit(CHECKPOINT_INHIBITORS, \"warning\"),\n  basis:\n    \"Pneumonitis is a recognised immune-related toxicity of checkpoint inhibitors; a history of ILD or pneumonitis needs review before one is given.\",\n}",
+      "refs": [],
+      "fields": [
+        [
+          "kind",
+          "contraindication"
+        ],
+        [
+          "dimension",
+          "priorIld"
+        ]
+      ]
+    },
+    {
+      "trace": "shared",
+      "layer": 4,
+      "id": "src/lib/reasoning/reasoner.ts",
+      "title": "GRADE",
+      "kind": "Certainty",
+      "label": "gradeClaim",
+      "description": "Grades a claim and records the reasons for changes in certainty.",
+      "table": "",
+      "field": "",
+      "value": "src/lib/reasoning/reasoner.ts",
+      "file": "src/lib/reasoning/reasoner.ts",
+      "line": 140,
+      "quote": "",
+      "statement": "",
+      "code": "export function gradeClaim(\n  g: ArgumentGraph,\n  claimId: string,\n): ClaimGrade {\n  let cache = gradeCache.get(g);\n  if (!cache) gradeCache.set(g, (cache = new Map()));\n  const hit = cache.get(claimId);\n  if (hit) return hit;\n  const claim = g.claims.get(claimId);\n  if (!claim) throw new Error(`No claim ${claimId}`);\n  const grade = computeGrade(g, claim);\n  cache.set(claimId, grade);\n  return grade;\n}",
+      "refs": [],
+      "fields": []
+    },
+    {
+      "trace": "shared",
+      "layer": 4,
+      "id": "src/lib/reasoning/projection.ts",
+      "title": "Claim projection",
+      "kind": "Projection",
+      "label": "projectClaim",
+      "description": "Collects the grade, applicability gaps and open challenges for display.",
+      "table": "",
+      "field": "",
+      "value": "src/lib/reasoning/projection.ts",
+      "file": "src/lib/reasoning/projection.ts",
+      "line": 125,
+      "quote": "",
+      "statement": "",
+      "code": "export function projectClaim(\n  g: ArgumentGraph,\n  claimId: string,\n): ClaimProjection {\n  const cache = cacheOf(g);\n  const hit = cache.claims.get(claimId);\n  if (hit) return hit;\n  const c = g.claims.get(claimId);\n  if (!c) throw new Error(`No claim ${claimId}`);\n  const grade = g.gradeClaim(claimId);\n  const standing = g.standing(claimId);\n  const ledger = grade.ledger.map(ledgerStep);\n  const p: ClaimProjection = {\n    id: c.id,\n    kind: c.kind,\n    statement: c.statement,\n    cancer: c.situation.cancer,\n    endpoint: c.outcome?.endpoint,\n    tier: grade.tier,\n    start: grade.start,\n    independentCohorts: grade.independentCohorts,\n    ledger,\n    downgrades: ledger.filter((e) => e.steps > 0),\n    openDefeaters: g\n      .defeatersOn(c.id)\n      .filter((d) => d.status === \"open\")\n      .map((d) => ({ id: d.id, kind: d.kind, statement: d.statement })),\n    openDefeatersWithPremises: uniq(\n      [c.id, ...g.premisesOf(c.id)].flatMap((x) =>\n        g\n          .defeatersOn(x)\n          .filter((d) => d.status === \"open\")\n          .map((d) => d.id),\n      ),\n    ),\n    openDoubts: standing.own.open + standing.inherited.open,\n    acceptedDoubts: standing.own.residual + standing.inherited.residual,\n    ongoingTrials: uniq(\n      c.searches.flatMap((s) => s.ongoingTrials ?? []),\n    ),\n    trials: uniq(\n      c.evidence.flatMap((l) =>\n        l.result ? trialsOfResult(g, l.result) : [],\n      ),\n    ).sort(),\n    drugs: interventionDrugs(c.intervention),\n    citedPmids: uniq(\n      c.evidence.flatMap((l) =>\n        l.result && g.results.get(l.result)\n          ? [g.results.get(l.result)!.pmid]\n          : [],\n      ),\n    ),\n    premises: c.premises,\n    ...supersededCutsOf(g, c),\n  };\n  cache.claims.set(claimId, p);\n  return p;\n}",
+      "refs": [
+        {
+          "relation": "calls",
+          "to": "src/lib/reasoning/reasoner.ts"
+        },
+        {
+          "relation": "projects",
+          "to": "capecitabine-effect-carries-over-after-io"
+        },
+        {
+          "relation": "projects",
+          "to": "wave9h-pacific-os-hr-claim"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "trace": "shared",
+      "layer": 4,
+      "id": "src/lib/reasoning/decision.ts",
+      "title": "Eligibility",
+      "kind": "Kernel",
+      "label": "openEligibilityOf",
+      "description": "Checks a situation against the option criteria and returns missing dimensions.",
+      "table": "",
+      "field": "",
+      "value": "src/lib/reasoning/decision.ts",
+      "file": "src/lib/reasoning/decision.ts",
+      "line": 173,
+      "quote": "",
+      "statement": "",
+      "code": "export function openEligibilityOf(\n  patient: Situation,\n  appliesTo: Situation | readonly Situation[],\n  cancerParents?: ReadonlyMap<string, string>,\n): { eligibility: Eligibility; missingDimensions: MissingDimension[] } {\n  const own = branchEligibility(patient, appliesTo, cancerParents);\n  if (own.eligibility === \"applies\") return own;\n  const subtypes = subtypeCancers(\n    patient.cancer,\n    appliesTo,\n    cancerParents,\n  );\n  const narrowed = subtypes\n    .map((cancer) =>\n      branchEligibility(\n        { ...patient, cancer },\n        appliesTo,\n        cancerParents,\n      ),\n    )\n    .filter((r) => r.eligibility !== \"ineligible\");\n  if (!narrowed.length) return own;\n  const open = new Set<Dimension>([\n    ...own.missingDimensions,\n    ...narrowed.flatMap((r) => r.missingDimensions),\n  ]);\n  return {\n    eligibility: \"undetermined\",\n    missingDimensions: [\"cancer\", ...inDimensionOrder(open)],\n  };\n}",
+      "refs": [
+        {
+          "relation": "checks criteria",
+          "to": "siii-pacific"
+        },
+        {
+          "relation": "checks criteria",
+          "to": "opt-tnbc-adjuvant-capecitabine"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "trace": "shared",
+      "layer": 5,
+      "id": "src/lib/reasoning/decision-compiler.ts",
+      "title": "Decision compiler",
+      "kind": "Compiler",
+      "label": "Card evidence",
+      "description": "Builds the evidence metadata shown on decision cards.",
+      "table": "",
+      "field": "",
+      "value": "src/lib/reasoning/decision-compiler.ts",
+      "file": "src/lib/reasoning/decision-compiler.ts",
+      "line": 217,
+      "quote": "",
+      "statement": "",
+      "code": "export function buildCardEvidenceMeta(\n  graph: ArgumentGraph,\n  toolId: string,\n  cardIds: readonly string[],\n  model?: DecisionModel | readonly DecisionModel[],\n  bindings?: Readonly<Record<string, CompiledCardBinding>>,\n): Record<string, CardEvidenceMeta> {\n  // An aid compiled from several models passes them all, primary first; each card links to its options' home model.\n  const models = modelList(model);\n  const refs = cardClaims(graph, toolId, models, bindings);\n  const asCard = (card: string) => Boolean(bindings?.[card]?.claims);\n  const home = (card: string) =>\n    models.length\n      ? (bindings?.[card]?.model ?? models[0].id)\n      : undefined;\n  return Object.fromEntries(\n    cardIds.map((card) => [\n      card,\n      cardMeta(\n        graph,\n        toolId,\n        card,\n        refs.get(card) ?? [],\n        models.length > 0 && !asCard(card),\n        home(card),\n      ),\n    ]),\n  );\n}",
+      "refs": [
+        {
+          "relation": "compiles",
+          "to": "tnbc-after-chemotherapy"
+        },
+        {
+          "relation": "compiles",
+          "to": "nsclc-stage3-decision"
+        },
+        {
+          "relation": "uses projection",
+          "to": "src/lib/reasoning/projection.ts"
+        },
+        {
+          "relation": "uses eligibility",
+          "to": "src/lib/reasoning/decision.ts"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "trace": "create-x",
+      "layer": 5,
+      "id": "tnbc-after-chemotherapy",
+      "title": "TNBC after chemotherapy",
+      "kind": "CompileConfig",
+      "label": "Build time",
+      "description": "The source configuration links the questions, cards and their ordering.",
+      "table": "",
+      "field": "",
+      "value": "tnbc-after-chemotherapy",
+      "file": "src/data/compiled-tools/tnbc-after-chemotherapy.ts",
+      "line": 129,
+      "quote": "",
+      "statement": "",
+      "code": "export const tnbcAfterChemotherapyCompiledConfig: CompileConfig = {\n  toolId: reference.id,\n  status: \"served\",\n  cancerId: reference.cancerId,\n  entityIds: reference.entityIds,\n  title: reference.title,\n  short: reference.short,\n  lede: reference.lede,\n  icon: reference.icon,\n  guideline: reference.guideline,\n  // The graph quotes the papers by PubMed id; the classic aid cites each by its DOI. The Breast Cancer Now page it\n  // cites under its own label at the same URL.\n  citeAs: {\n    ...Object.fromEntries(reference.sources.map((s) => [s.url, s])),\n    \"https://pubmed.ncbi.nlm.nih.gov/28135148/\": doi(\n      \"10.1200/JCO.2015.63.1010\",\n    ),\n    \"https://pubmed.ncbi.nlm.nih.gov/34902335/\": doi(\n      \"10.1016/S1470-2045(21)00589-1\",\n    ),\n    \"https://pubmed.ncbi.nlm.nih.gov/28564564/\": doi(\n      \"10.1056/NEJMoa1612645\",\n    ),\n    \"https://pubmed.ncbi.nlm.nih.gov/34081848/\": doi(\n      \"10.1056/NEJMoa2105215\",\n    ),\n    \"https://pubmed.ncbi.nlm.nih.gov/36228963/\": doi(\n      \"10.1016/j.annonc.2022.09.159\",\n    ),\n    \"https://pubmed.ncbi.nlm.nih.gov/32101663/\": doi(\n      \"10.1056/NEJMoa1910549\",\n    ),\n    \"https://pubmed.ncbi.nlm.nih.gov/39282906/\": doi(\n      \"10.1056/NEJMoa2409932\",\n    ),\n  },\n  sources: reference.sources,\n  questions: [\n    question(\"response\", (v) => ({ pathologicResponse: RESPONSE[v] })),\n    question(\"brca\", (v) => (BRCA[v] ? { germlineBrca: BRCA[v] } : {})),\n    question(\"pembro\"),\n  ],\n  derived: [\n    {\n      id: \"io\",\n      label: \"Whether the neoadjuvant course included immunotherapy\",\n      from: [\"pembro\", \"response\"],\n      answers: [\n        {\n          value: \"given\",\n          set: { neoadjuvantImmunotherapy: [\"given\"] },\n        },\n        {\n          value: \"not-given\",\n          set: { neoadjuvantImmunotherapy: [\"not-given\"] },\n        },\n        // No option of the model is written for a complete response without immunotherapy: left open.\n        { value: \"pcr-without-io\", set: {} },\n      ],\n      derive: (a: Answers) =>\n        a.pembro === \"yes\"\n          ? \"given\"\n          : a.response === \"pcr\"\n            ? \"pcr-without-io\"\n            : \"not-given\",\n    },\n  ],\n  unasked: [\n    {\n      dimension: \"intrinsicSubtype\",\n      label: \"The intrinsic subtype\",\n      reason:\n        \"Not on a routine pathology report; capecitabine is discussed for residual disease whatever the subtype.\",\n    },\n    {\n      dimension: \"residualNodes\",\n      label: \"Whether nodes still held cancer at surgery\",\n      reason:\n        \"The aid reads the RCB class, which takes the nodes into account.\",\n    },\n    {\n      dimension: \"ctdna\",\n      label: \"A circulating tumour DNA result\",\n      reason:\n        \"Not a routine test after surgery, and c-TRAK TN did not establish a benefit from acting on it.\",\n    },\n  ],\n  cards: TNBC_AFTER_CHEMOTHERAPY_CARDS,\n  listOrder: reference.cards.map((c) => c.id),\n  toolQuestions: reference.questions,\n  notes: reference.notes,\n  links: reference.links,\n  asOf: reference.asOf,\n};",
+      "refs": [
+        {
+          "relation": "cites",
+          "to": "capecitabine-effect-carries-over-after-io"
+        },
+        {
+          "relation": "surfaces",
+          "to": "capecitabine-after-io-extrapolation-untested"
+        },
+        {
+          "relation": "program",
+          "to": "dmmmdmdmmmmm"
+        }
+      ],
+      "fields": [
+        [
+          "status",
+          "served"
+        ]
+      ]
+    },
+    {
+      "trace": "pacific",
+      "layer": 5,
+      "id": "nsclc-stage3-decision",
+      "title": "Stage III NSCLC",
+      "kind": "CompileConfig",
+      "label": "Build time",
+      "description": "The configuration connects the stage III decision model to its questions and cards.",
+      "table": "",
+      "field": "",
+      "value": "nsclc-stage3-decision",
+      "file": "src/lib/compiled-decision-tools.ts",
+      "line": 2427,
+      "quote": "",
+      "statement": "",
+      "code": "{\n  cancerId: \"nsclc\",\n  entityIds: [\"nsclc\", \"egfr-mutant-nsclc\", \"alk-positive-nsclc\"],\n  title:\n    \"Chemotherapy and radiotherapy for stage III non-small-cell lung cancer and what comes next\",\n  short: \"Stage III lung cancer and chemoradiotherapy\",\n  lede: `For stage III non-small-cell lung cancer, see what your team may need to check before treatment and which treatments were studied after chemotherapy and radiotherapy. ${LEDE_END}`,\n  icon: \"compass\",\n  guideline: model(\"nsclc-stage3\", \"nsclc-stage3-decision\"),\n  questions: [\n    {\n      id: \"surgery\",\n      label: \"Can surgery remove the cancer?\",\n      icon: \"layers\",\n      options: [\n        {\n          value: \"no\",\n          label:\n            \"No, the team says it is locally advanced and cannot be removed\",\n          set: { resectability: [\"locally-advanced\"] },\n        },\n        {\n          value: \"yes\",\n          label: \"Yes, it can be removed\",\n          set: { resectability: [\"resectable\"] },\n        },\n        NOT_KNOWN,\n      ],\n    },\n    {\n      id: \"treatment\",\n      label: \"Where are you with chemotherapy and radiotherapy?\",\n      icon: \"clock\",\n      hint: \"For the options after treatment, check with your team that chemotherapy included a platinum drug and the scans showed no growth or spread.\",\n      options: [\n        {\n          value: \"planning\",\n          label: \"Planning to have them together\",\n          set: { nsclcCrt: [\"planning-concurrent\"] },\n        },\n        {\n          value: \"together\",\n          label: \"Finished both together, with no growth or spread\",\n          set: { nsclcCrt: [\"after-concurrent-stable\"] },\n        },\n        {\n          value: \"separate\",\n          label:\n            \"Finished one after the other, with no growth or spread\",\n          set: { nsclcCrt: [\"after-sequential-stable\"] },\n        },\n        {\n          value: \"progressed\",\n          label: \"The cancer grew or spread\",\n          set: { nsclcCrt: [\"progressed\"] },\n        },\n        NOT_KNOWN,\n      ],\n    },\n    ...NSCLC_MARKERS,\n  ],\n  unasked: [],\n  toolQuestions: [\n    \"Can surgery remove my cancer? Who has reviewed my scans?\",\n    \"How do my EGFR, ALK and PD-L1 results affect treatment after radiotherapy?\",\n    \"What symptoms of lung inflammation should I report, and whom should I call?\",\n  ],\n  notes: [\n    \"A card asking your team to review a treatment can appear even if surgery is possible or the cancer has grown. It lists checks to make before considering that treatment.\",\n    \"Some cards describe treatments still being studied. Ask which are available where you live.\",\n  ],\n  links: [\n    { label: \"Non-small-cell lung cancer\", href: \"/cancers/nsclc/\" },\n    {\n      label: \"Lung cancer decisions\",\n      href: \"/cancers/nsclc/decisions/\",\n    },\n    { label: \"Durvalumab\", href: \"/drugs/durvalumab/\" },\n    { label: \"Osimertinib\", href: \"/drugs/osimertinib/\" },\n  ],\n  asOf: ASOF,\n}",
+      "refs": [
+        {
+          "relation": "option",
+          "to": "siii-pacific"
+        },
+        {
+          "relation": "option",
+          "to": "siii-gem"
+        },
+        {
+          "relation": "program",
+          "to": "mdodmddoddmommdo"
+        }
+      ],
+      "fields": [
+        [
+          "cancerId",
+          "nsclc"
+        ]
+      ]
+    },
+    {
+      "trace": "create-x",
+      "layer": 5,
+      "id": "dmmmdmdmmmmm",
+      "title": "Browser program",
+      "kind": "Eligibility branch",
+      "label": "runProgram",
+      "description": "The browser evaluates the compiled branch against the selected answers.",
+      "table": "",
+      "field": "",
+      "value": "dmmmdmdmmmmm",
+      "file": "src/lib/decision-tool-core.ts",
+      "line": 267,
+      "quote": "",
+      "statement": "",
+      "code": "export function runProgram(\n  program: EligibilityProgram,\n  inputs: ToolInput[],\n  a: Answers,\n): { card: number; status: CardStatus }[] {\n  const picked = programAnswers(program, inputs, a);\n  if (!picked) return [];\n  const widths = programWidths(program, inputs);\n  const offsets = widths.map((_, i) =>\n    widths.slice(0, i).reduce((n, w) => n + w, 0),\n  );\n  const real = picked.slice(0, inputs.length);\n  const prior = [\n    ...new Set(real.flatMap((k, q) => program.answers[q][k].drugs)),\n  ];\n  const unknownPrior = real\n    .map((k, q) => (program.answers[q][k].priorUnknown ? q : -1))\n    .filter((q) => q >= 0);\n  type Shown = { card: number; status: CardStatus; at: number };\n  const applies: Shown[] = [];\n  const maybe: Shown[] = [];\n  const leads: Shown[] = [];\n  const trailing: Shown[] = [];\n  for (const [at, o] of program.options.entries()) {\n    if (o.companion) {\n      if (!o.branches.some((b) => relMatches(b.rel, offsets, picked)))\n        continue;\n      (o.lead?.some((l) => relMatches(l.rel, offsets, picked))\n        ? leads\n        : trailing\n      ).push({ card: o.card, status: APPLIES, at });\n      continue;\n    }\n    let state: \"ineligible\" | \"undetermined\" | \"applies\" = \"ineligible\";\n    const missing = new Set<number>();\n    for (const b of o.branches) {\n      let contradicted = false;\n      const open: number[] = [];\n      for (let q = 0; q < picked.length; q++) {\n        const r = b.rel[offsets[q] + picked[q]];\n        if (r === \"d\") {\n          contradicted = true;\n          break;\n        }\n        if (r === \"o\") open.push(q);\n      }\n      if (contradicted) continue;\n      open.push(...b.fixed);\n      if (!open.length) {\n        state = \"applies\";\n        break;\n      }\n      state = \"undetermined\";\n      open.forEach((x) => missing.add(x));\n    }\n    if (state === \"ineligible\") continue;\n    if (state === \"applies\") missing.clear();\n    const lacking = o.requiresPrior.filter(\n      (req) => !priorMet(req, prior),\n    );\n    if (lacking.length) {\n      const could = lacking.map((req) =>\n        unknownPrior.find((q) =>\n          program.answers[q].some((x) =>\n            x.drugs.some((d) => d === req || d.startsWith(`${req}-`)),\n          ),\n        ),\n      );\n      if (could.some((q) => q === undefined)) continue;\n      state = \"undetermined\";\n      could.forEach((q) => missing.add(q!));\n    }\n    const dependsOn = [...missing]\n      .sort((x, y) => x - y)\n      .map((i) => program.labels[i]);\n    (state === \"applies\" ? applies : maybe).push({\n      card: o.card,\n      status:\n        state === \"applies\"\n          ? APPLIES\n          : { eligibility: \"undetermined\", dependsOn },\n      at,\n    });\n  }\n  const strip = (xs: Shown[]) =>\n    xs.map(({ card, status }) => ({ card, status }));\n  if (!applies.length && !maybe.length) {\n    // Companions say something about the answers, not about the options: they never stand in for the gap card.\n    const gap =\n      program.gapCard === undefined\n        ? []\n        : [{ card: program.gapCard, status: APPLIES, at: -1 }];\n    return strip([...leads, ...gap, ...trailing]);\n  }\n  const body = program.inOrder\n    ? [...applies, ...maybe, ...trailing].sort((x, y) => x.at - y.at)\n    : [...applies, ...maybe, ...trailing];\n  return strip([...leads, ...body]);\n}",
+      "refs": [],
+      "fields": []
+    },
+    {
+      "trace": "pacific",
+      "layer": 5,
+      "id": "mdodmddoddmommdo",
+      "title": "Browser program",
+      "kind": "Eligibility branch",
+      "label": "runProgram",
+      "description": "The PACIFIC branch uses the surgery, treatment, driver and PD-L1 answers.",
+      "table": "",
+      "field": "",
+      "value": "mdodmddoddmommdo",
+      "file": "src/lib/decision-tool-core.ts",
+      "line": 267,
+      "quote": "",
+      "statement": "",
+      "code": "export function runProgram(\n  program: EligibilityProgram,\n  inputs: ToolInput[],\n  a: Answers,\n): { card: number; status: CardStatus }[] {\n  const picked = programAnswers(program, inputs, a);\n  if (!picked) return [];\n  const widths = programWidths(program, inputs);\n  const offsets = widths.map((_, i) =>\n    widths.slice(0, i).reduce((n, w) => n + w, 0),\n  );\n  const real = picked.slice(0, inputs.length);\n  const prior = [\n    ...new Set(real.flatMap((k, q) => program.answers[q][k].drugs)),\n  ];\n  const unknownPrior = real\n    .map((k, q) => (program.answers[q][k].priorUnknown ? q : -1))\n    .filter((q) => q >= 0);\n  type Shown = { card: number; status: CardStatus; at: number };\n  const applies: Shown[] = [];\n  const maybe: Shown[] = [];\n  const leads: Shown[] = [];\n  const trailing: Shown[] = [];\n  for (const [at, o] of program.options.entries()) {\n    if (o.companion) {\n      if (!o.branches.some((b) => relMatches(b.rel, offsets, picked)))\n        continue;\n      (o.lead?.some((l) => relMatches(l.rel, offsets, picked))\n        ? leads\n        : trailing\n      ).push({ card: o.card, status: APPLIES, at });\n      continue;\n    }\n    let state: \"ineligible\" | \"undetermined\" | \"applies\" = \"ineligible\";\n    const missing = new Set<number>();\n    for (const b of o.branches) {\n      let contradicted = false;\n      const open: number[] = [];\n      for (let q = 0; q < picked.length; q++) {\n        const r = b.rel[offsets[q] + picked[q]];\n        if (r === \"d\") {\n          contradicted = true;\n          break;\n        }\n        if (r === \"o\") open.push(q);\n      }\n      if (contradicted) continue;\n      open.push(...b.fixed);\n      if (!open.length) {\n        state = \"applies\";\n        break;\n      }\n      state = \"undetermined\";\n      open.forEach((x) => missing.add(x));\n    }\n    if (state === \"ineligible\") continue;\n    if (state === \"applies\") missing.clear();\n    const lacking = o.requiresPrior.filter(\n      (req) => !priorMet(req, prior),\n    );\n    if (lacking.length) {\n      const could = lacking.map((req) =>\n        unknownPrior.find((q) =>\n          program.answers[q].some((x) =>\n            x.drugs.some((d) => d === req || d.startsWith(`${req}-`)),\n          ),\n        ),\n      );\n      if (could.some((q) => q === undefined)) continue;\n      state = \"undetermined\";\n      could.forEach((q) => missing.add(q!));\n    }\n    const dependsOn = [...missing]\n      .sort((x, y) => x - y)\n      .map((i) => program.labels[i]);\n    (state === \"applies\" ? applies : maybe).push({\n      card: o.card,\n      status:\n        state === \"applies\"\n          ? APPLIES\n          : { eligibility: \"undetermined\", dependsOn },\n      at,\n    });\n  }\n  const strip = (xs: Shown[]) =>\n    xs.map(({ card, status }) => ({ card, status }));\n  if (!applies.length && !maybe.length) {\n    // Companions say something about the answers, not about the options: they never stand in for the gap card.\n    const gap =\n      program.gapCard === undefined\n        ? []\n        : [{ card: program.gapCard, status: APPLIES, at: -1 }];\n    return strip([...leads, ...gap, ...trailing]);\n  }\n  const body = program.inOrder\n    ? [...applies, ...maybe, ...trailing].sort((x, y) => x.at - y.at)\n    : [...applies, ...maybe, ...trailing];\n  return strip([...leads, ...body]);\n}",
+      "refs": [],
+      "fields": []
+    }
+  ]
+}

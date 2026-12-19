@@ -356,7 +356,7 @@ const lazyGzipBudget = 4_686_000;
 // shared claims stylesheet chunk. They load only on oncobase.io's /claims routes,
 // never in the reader. Measured 100.0 KiB gzip (102,400 B) locally; the cap keeps
 // about 3% headroom, since Vercel measures ~0.8 KiB above local builds.
-const claimsMarketingPattern = /^(?:Claims[A-Za-z]*Page|claims)-[\w-]+\.js$/;
+const claimsMarketingPattern = /^(?:Claims(?!WorkbenchPage)[A-Za-z]*Page|claims)-[\w-]+\.js$/;
 const claimsMarketingGzipBudget = 105_500;
 
 function formatBytes(bytes: number) {
@@ -491,11 +491,16 @@ if (storeGzipBytes > storeGzipBudget) {
 }
 const eagerAssets = assets.filter((asset) => eagerNames.has(asset.name));
 const claimsMarketingAssets = assets.filter((asset) => !eagerNames.has(asset.name) && claimsMarketingPattern.test(asset.name));
-const lazyAssets = assets.filter((asset) => !eagerNames.has(asset.name) && !claimsMarketingPattern.test(asset.name));
+// The standalone workbench is a separate route. Keep the existing marketing and reader limits.
+const workbench = assets.filter(a => /^ClaimsWorkbenchPage-.*\.js$/.test(a.name));
+const workbenchBytes = workbench.reduce((sum, a) => sum + a.gzipBytes, 0);
+if (!workbench.length || workbench.some(a => eagerNames.has(a.name)) || workbenchBytes > 32_768)
+  failures.push(`Claims workbench must be lazy and at most 32 KiB gzip, measured ${formatBytes(workbenchBytes)}`);
+const lazyAssets = assets.filter((asset) => !eagerNames.has(asset.name) && !claimsMarketingPattern.test(asset.name) && !workbench.includes(asset));
 const eagerGzipBytes = eagerAssets.reduce((sum, asset) => sum + asset.gzipBytes, 0);
 const lazyGzipBytes = lazyAssets.reduce((sum, asset) => sum + asset.gzipBytes, 0);
 const claimsMarketingGzipBytes = claimsMarketingAssets.reduce((sum, asset) => sum + asset.gzipBytes, 0);
-const totalGzipBytes = eagerGzipBytes + lazyGzipBytes + claimsMarketingGzipBytes;
+const totalGzipBytes = workbenchBytes + eagerGzipBytes + lazyGzipBytes + claimsMarketingGzipBytes;
 if (claimsMarketingAssets.length === 0) {
   failures.push(`claims marketing pages: missing chunks matching ${claimsMarketingPattern}`);
 }
@@ -522,7 +527,7 @@ if (lazyGzipBytes > lazyGzipBudget) {
 console.log("Wiki Vite bundle budget");
 console.log(
   `dist assets gzip total: ${formatBytes(totalGzipBytes)} ` +
-    `(eager ${formatBytes(eagerGzipBytes)} = paint ${formatBytes(paintGzipBytes)} + store ${formatBytes(storeGzipBytes)} / lazy ${formatBytes(lazyGzipBytes)} / claims marketing ${formatBytes(claimsMarketingGzipBytes)})`,
+    `(eager ${formatBytes(eagerGzipBytes)} = paint ${formatBytes(paintGzipBytes)} + store ${formatBytes(storeGzipBytes)} / lazy ${formatBytes(lazyGzipBytes)} / workbench ${formatBytes(workbenchBytes)} / claims marketing ${formatBytes(claimsMarketingGzipBytes)})`,
 );
 for (const asset of assets) {
   const marker = classes.paint.has(asset.name) ? "paint" : classes.store.has(asset.name) ? "store" : "lazy ";

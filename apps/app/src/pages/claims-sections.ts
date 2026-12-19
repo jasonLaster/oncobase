@@ -6,6 +6,7 @@ export const claimsSections = [
   { path: "/claims/reasoning", label: "Reasoning" },
   { path: "/claims/decisions", label: "Decisions" },
   { path: "/claims/explorer", label: "Evidence" },
+  { path: "/claims/workbench", label: "Workbench" },
   { path: "/claims/quality", label: "Evals" },
   { path: "/claims/how-it-works", label: "How it works" },
   { path: "/claims/docs", label: "Docs" },

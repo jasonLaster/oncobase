@@ -53,6 +53,16 @@ export function claimsDecisionsRouteMetadata(): SpecialRouteMetadata {
   };
 }
 
+export function claimsWorkbenchRouteMetadata(): SpecialRouteMetadata {
+  const title = "Evidence workbench | Oncobase";
+  const description = "Trace CREATE-X and PACIFIC from paper excerpts through claims and reasoning rules to compiled decision aids.";
+  return {
+    title, description, openGraphTitle: title, openGraphDescription: description,
+    openGraphImage: "/oncobase-og.jpg", openGraphType: "website",
+    twitterTitle: title, twitterDescription: description,
+  };
+}
+
 export function claimsExplorerRouteMetadata(): SpecialRouteMetadata {
   const title = "The evidence under every claim | Oncobase";
   const description =

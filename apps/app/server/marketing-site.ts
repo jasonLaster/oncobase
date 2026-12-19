@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isOncobaseHost, siteOrigin } from "../src/site-host";
 import type { SpecialRouteMetadata } from "../src/special-route-metadata";
-import { claimsDecisionsRouteMetadata, claimsDocsRouteMetadata, claimsExplorerRouteMetadata, claimsReasoningRouteMetadata, claimsQualityRouteMetadata, claimsIngestionRouteMetadata, claimsRouteMetadata, designGuideMetadata, featuresRouteMetadata, oncobaseHomeRouteMetadata } from "../src/marketing-route-metadata";
+import { claimsWorkbenchRouteMetadata, claimsDecisionsRouteMetadata, claimsDocsRouteMetadata, claimsExplorerRouteMetadata, claimsReasoningRouteMetadata, claimsQualityRouteMetadata, claimsIngestionRouteMetadata, claimsRouteMetadata, designGuideMetadata, featuresRouteMetadata, oncobaseHomeRouteMetadata } from "../src/marketing-route-metadata";
 import { claimsDocSlugs } from "../src/claims-docs-routes";
 import { injectHeadMetadata } from "./html-head";
 import { safeStaticPath, staticHeaders } from "./static-files";
@@ -19,6 +19,7 @@ const PAGES: Record<string, () => SpecialRouteMetadata> = {
   "/claims": () => claimsRouteMetadata(),
   "/claims/how-it-works": () => claimsRouteMetadata(true),
   "/claims/decisions": claimsDecisionsRouteMetadata,
+  "/claims/workbench": claimsWorkbenchRouteMetadata,
   "/claims/explorer": claimsExplorerRouteMetadata,
   "/claims/reasoning": claimsReasoningRouteMetadata,
   "/claims/quality": claimsQualityRouteMetadata,
