@@ -87,6 +87,9 @@ const PUBLIC_FILES = new Set([
   "feature-shots/explorer-article-light.jpg",
   "feature-shots/explorer-search-dark.jpg",
   "feature-shots/explorer-search-light.jpg",
+  // Public Oncology Influencer Explorer (tweets.oncobase.io): public X posts, Substack metadata, and Jev rank UI.
+  "tweets/index.html",
+  "tweets/corpus.json.gz",
 ]);
 
 function files(directory: string, prefix = ""): string[] {

@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Oncobase · Oncology Influencer Explorer (Jev Rank)</title>
+<meta name="description" content="Search and explore 15,890+ oncology & biotech influencer posts, newsletters, and essays ranked with Jev decision model.">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f8f8f6, #111214);
+  --surface: light-dark(#ffffff, #191b1f);
+  --surface-2: light-dark(#f1f1ed, #22252b);
+  --border: light-dark(#e4e4df, #2d3139);
+  --text: light-dark(#17181a, #eceef2);
+  --muted: light-dark(#5f646d, #9aa1ad);
+  --accent: light-dark(#0f766e, #4fd1c5);
+  --accent-bg: light-dark(#e6f4f2, #132e2c);
+  --jev-exact: light-dark(#0f766e, #4fd1c5);
+  --jev-exact-bg: light-dark(#dff4f0, #13312e);
+  --jev-likely: light-dark(#1d4ed8, #7cb3ff);
+  --jev-likely-bg: light-dark(#e6f0ff, #162640);
+  --jev-related: light-dark(#b45309, #f5b961);
+  --jev-related-bg: light-dark(#fef3dd, #332512);
+  --jev-unrel: light-dark(#6b7280, #8c94a3);
+  --jev-unrel-bg: light-dark(#f0f1f3, #23262d);
+  --radius: 10px;
+  --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 14px/1.55 var(--font);
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+}
+.header-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+}
+.brand h1 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.brand span { font-size: 12px; color: var(--muted); }
+.search-wrap {
+  flex: 1 1 380px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-input {
+  width: 100%;
+  font: 14px var(--font);
+  padding: 9px 36px 9px 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.search-clear {
+  position: absolute;
+  right: 10px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px;
+  display: none;
+}
+.search-clear.show { display: block; }
+
+.jev-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: 600 13px var(--font);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+}
+.jev-toggle.active {
+  background: var(--accent-bg);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent);
+}
+.dot { width: 8px; height: 8px; border-radius: 99px; background: var(--muted); }
+.jev-toggle.active .dot { background: var(--accent); }
+.spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: none;
+}
+.spinner.show { display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.layout {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 18px 20px 60px;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+}
+aside {
+  position: sticky;
+  top: 76px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+@media (max-width: 900px) { aside { position: static; } }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+.panel h2 {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.author-list { display: flex; flex-direction: column; gap: 4px; }
+.author-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  gap: 8px;
+}
+.author-btn:hover { background: var(--surface-2); }
+.author-btn.active {
+  background: var(--accent-bg);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--accent);
+}
+.author-meta { display: flex; flex-direction: column; min-width: 0; }
+.author-name {
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.author-handle { font-size: 11.5px; color: var(--muted); }
+.author-btn.active .author-handle { color: color-mix(in srgb, var(--accent) 80%, var(--muted)); }
+.count-pill {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.author-btn.active .count-pill {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.filter-group { display: flex; flex-direction: column; gap: 10px; }
+.filter-group label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.filter-group select {
+  font: 13px var(--font);
+  padding: 7px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.check-row {
+  display: flex;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px !important;
+  color: var(--text) !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.check-row input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.jev-banner {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.jev-banner.show { display: inline-flex; }
+.jev-error {
+  display: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--jev-related-bg);
+  color: var(--jev-related);
+  font-size: 12.5px;
+  margin-bottom: 12px;
+}
+.jev-error.show { display: block; }
+
+.pager { display: flex; align-items: center; gap: 6px; }
+.btn {
+  font: 600 12.5px var(--font);
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.btn:hover:enabled { background: var(--surface-2); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.feed { display: flex; flex-direction: column; gap: 12px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 15px 17px;
+  transition: border-color 0.15s;
+}
+.card:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.card.dimmed { opacity: 0.62; }
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.card-author { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+.card-author strong { font-size: 14px; }
+.card-author .handle, .card-author .date { font-size: 12.5px; color: var(--muted); }
+.badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-variant-numeric: tabular-nums;
+}
+.badge-kind { background: var(--surface-2); color: var(--muted); }
+.badge-analyzed { background: var(--accent-bg); color: var(--accent); }
+.badge-jev-exact { background: var(--jev-exact-bg); color: var(--jev-exact); }
+.badge-jev-likely { background: var(--jev-likely-bg); color: var(--jev-likely); }
+.badge-jev-related { background: var(--jev-related-bg); color: var(--jev-related); }
+.badge-jev-unrelated { background: var(--jev-unrel-bg); color: var(--jev-unrel); }
+
+.card-title { font-size: 15.5px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.01em; }
+.card-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; }
+mark {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.quote-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 0 8px 8px 0;
+  font-size: 13px;
+}
+.quote-box .q-author { font-weight: 600; color: var(--muted); margin-bottom: 3px; font-size: 12px; }
+
+.media-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+.media-thumb {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+  max-width: 240px;
+}
+.media-thumb img {
+  display: block;
+  max-width: 240px;
+  max-height: 170px;
+  width: auto;
+  height: auto;
+  object-fit: cover;
+}
+.media-thumb video { display: block; max-width: 320px; max-height: 220px; background: #000; }
+.media-tag {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.metrics { display: flex; gap: 12px; font-variant-numeric: tabular-nums; }
+.actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.88);
+  z-index: 50;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 94vw; max-height: 92vh; object-fit: contain; border-radius: 6px; }
+.lightbox-close {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: none;
+  border-radius: 99px;
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+  cursor: pointer;
+}
+.empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>Influencer Explorer</h1>
+      <span id="corpusSummary">Loading archive…</span>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input id="search" class="search-input" type="search" placeholder="Search 15,890 posts, newsletters & essays (press / to focus)…" autocomplete="off">
+      <button id="clearSearch" class="search-clear" title="Clear search">×</button>
+    </div>
+    <button id="jevToggle" class="jev-toggle active" title="Re-rank top search candidates with Jev decision model (typesafe-ai/jev)">
+      <span class="dot"></span>
+      <span>Jev Rank</span>
+      <span id="jevSpinner" class="spinner"></span>
+    </button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="panel">
+      <h2>Influencers</h2>
+      <div id="authorList" class="author-list"></div>
+    </div>
+    <div class="panel">
+      <h2>Filters</h2>
+      <div class="filter-group">
+        <label>
+          Content type
+          <select id="kindFilter">
+            <option value="">All content</option>
+            <option value="p">X posts only</option>
+            <option value="longform">Newsletters & essays</option>
+            <option value="n">Breakthrough newsletters</option>
+            <option value="e">Century of Biology essays</option>
+          </select>
+        </label>
+        <label>
+          Media
+          <select id="mediaFilter">
+            <option value="">Any</option>
+            <option value="any">With media</option>
+            <option value="p">Photos only</option>
+            <option value="v">Videos & GIFs</option>
+          </select>
+        </label>
+        <label>
+          Year
+          <select id="yearFilter">
+            <option value="">All years</option>
+          </select>
+        </label>
+        <label>
+          Sort by
+          <select id="sortFilter">
+            <option value="smart">Smart (Jev / BM25)</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="likes">Most liked</option>
+            <option value="views">Most viewed</option>
+          </select>
+        </label>
+        <label class="check-row">
+          <input id="analyzedFilter" type="checkbox">
+          <span>Analyzed for Diana only</span>
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <div class="status-bar">
+        <span id="resultCount">Loading archive…</span>
+        <span id="jevBanner" class="jev-banner"></span>
+      </div>
+      <div class="pager">
+        <button id="prevBtn" class="btn" disabled>Previous</button>
+        <button id="nextBtn" class="btn" disabled>Next</button>
+      </div>
+    </div>
+    <div id="jevError" class="jev-error"></div>
+    <div id="feed" class="feed"><div class="empty">Downloading & indexing 15,890 items…</div></div>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox">
+  <button id="lightboxClose" class="lightbox-close" aria-label="Close">×</button>
+  <img id="lightboxImg" src="" alt="" referrerpolicy="no-referrer">
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const STOPWORDS = new Set([
+  "a","an","the","and","or","but","in","on","at","to","for","of","with","by","from","is","are","was","were",
+  "be","been","being","it","its","this","that","these","those","as","into","about","over","after","before",
+  "not","no","so","if","then","than","too","very","can","will","just","should","now","we","our","you","your",
+  "they","their","he","she","his","her","has","have","had","do","does","did","what","which","who","how","when",
+  "where","why","all","any","more","http","https","com","www","co"
+]);
+
+function tokenize(text) {
+  return text
+    .toLowerCase()
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter((t) => t.length >= 2 && !STOPWORDS.has(t));
+}
+
+const state = {
+  q: "",
+  author: "",
+  kind: "",
+  media: "",
+  year: "",
+  analyzed: false,
+  sort: "smart",
+  page: 0,
+  pageSize: 25,
+  jevEnabled: true,
+};
+
+let corpus = { authors: [], items: [] };
+let authorByHandle = new Map();
+let postings = new Map();
+let docLens = new Uint32Array(0);
+let lowerText = [];
+let avgDocLen = 1;
+let jevCache = new Map();
+let searchTimer = null;
+let jevController = null;
+
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function highlight(text, query) {
+  const safe = esc(text);
+  const terms = query
+    .trim()
+    .split(/\s+/)
+    .filter((t) => t.length >= 2)
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!terms.length) return safe;
+  return safe.replace(new RegExp(`(${terms.join("|")})`, "gi"), "<mark>$1</mark>");
+}
+
+function fmtNum(n) {
+  if (!n) return "0";
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
+  if (n >= 1_000) return (n / 1_000).toFixed(1) + "K";
+  return String(n);
+}
+
+function buildIndex(items) {
+  const N = items.length;
+  docLens = new Uint32Array(N);
+  lowerText = new Array(N);
+  postings = new Map();
+  let totalLen = 0;
+
+  for (let i = 0; i < N; i++) {
+    const it = items[i];
+    const name = authorByHandle.get(it.h)?.name ?? it.h;
+    const combined = `${name} ${it.h} ${it.t || ""} ${it.x} ${it.qa || ""} ${it.qx || ""}`;
+    lowerText[i] = combined.toLowerCase();
+    const toks = tokenize(combined);
+    docLens[i] = toks.length;
+    totalLen += toks.length;
+
+    const tfMap = new Map();
+    for (let j = 0; j < toks.length; j++) {
+      const tok = toks[j];
+      tfMap.set(tok, (tfMap.get(tok) || 0) + 1);
+    }
+    for (const [tok, tf] of tfMap) {
+      let list = postings.get(tok);
+      if (!list) {
+        list = [];
+        postings.set(tok, list);
+      }
+      list.push(i, tf);
+    }
+  }
+  avgDocLen = N > 0 ? totalLen / N : 1;
+}
+
+function matchesFilter(it) {
+  if (state.author && it.h !== state.author) return false;
+  if (state.kind === "p" && it.k !== "p") return false;
+  if (state.kind === "longform" && it.k === "p") return false;
+  if (state.kind === "n" && it.k !== "n") return false;
+  if (state.kind === "e" && it.k !== "e") return false;
+  if (state.analyzed && !it.a) return false;
+  if (state.year && !it.d.startsWith(state.year)) return false;
+  if (state.media) {
+    const m = it.m;
+    if (!m || !m.length) return false;
+    if (state.media === "p" && !m.some((x) => x[1] === "p")) return false;
+    if (state.media === "v" && !m.some((x) => x[1] === "v" || x[1] === "g")) return false;
+  }
+  return true;
+}
+
+function searchBM25(q) {
+  const qLower = q.trim().toLowerCase();
+  const terms = [...new Set(tokenize(qLower))];
+  const N = corpus.items.length;
+  const k1 = 1.4;
+  const b = 0.65;
+  const scores = new Map();
+
+  for (const term of terms) {
+    const list = postings.get(term);
+    if (!list) continue;
+    const df = list.length / 2;
+    const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+    for (let p = 0; p < list.length; p += 2) {
+      const idx = list[p];
+      const tf = list[p + 1];
+      if (!matchesFilter(corpus.items[idx])) continue;
+      const dl = docLens[idx] || 1;
+      const denom = tf + k1 * (1 - b + (b * dl) / avgDocLen);
+      scores.set(idx, (scores.get(idx) || 0) + idf * ((tf * (k1 + 1)) / denom));
+    }
+  }
+
+  if (scores.size === 0 && qLower.length >= 2) {
+    for (let i = 0; i < N; i++) {
+      const it = corpus.items[i];
+      if (!matchesFilter(it)) continue;
+      if (lowerText[i].includes(qLower) || it.id.toLowerCase().includes(qLower)) {
+        scores.set(i, 5.0);
+      }
+    }
+  } else if (terms.length >= 2) {
+    for (const [idx, s] of scores) {
+      if (lowerText[idx].includes(qLower)) scores.set(idx, s + 3.0);
+    }
+  }
+
+  const out = [];
+  for (const [idx, s] of scores) {
+    const it = corpus.items[idx];
+    const bonus = (it.a ? 0.35 : 0) + (it.t && it.t.toLowerCase().includes(qLower) ? 1.5 : 0);
+    out.push({ item: it, score: s + bonus });
+  }
+  out.sort((a, b) => b.score - a.score || b.item.ts - a.item.ts);
+  return out;
+}
+
+function renderCard(item, jev) {
+  const isUnrelated = jev && jev.level === "unrelated";
+  const authorName = authorByHandle.get(item.h)?.name ?? item.h;
+  const kindLabel = item.k === "p" ? "X Post" : item.k === "n" ? "Breakthrough" : "Century of Biology";
+  const jevBadge = jev
+    ? `<span class="badge badge-jev-${jev.level}" title="Jev score ${jev.score.toFixed(2)}/3.00 · BM25 rank #${jev.lexicalRank}">Jev ${jev.score.toFixed(2)} · ${jev.level}</span>`
+    : "";
+  const analyzedBadge = item.a ? `<span class="badge badge-analyzed">Analyzed for Diana</span>` : "";
+
+  const mediaHtml = item.m && item.m.length
+    ? `<div class="media-grid">${item.m
+        .map(([role, kind, url, poster]) => {
+          const tag = (role !== "p" ? "Quoted " : "") + (kind === "p" ? "photo" : kind === "v" ? "video" : "gif");
+          if (kind === "p") {
+            return `<div class="media-thumb" data-lightbox="${esc(url)}"><img src="${esc(url)}" loading="lazy" referrerpolicy="no-referrer" alt=""><span class="media-tag">${esc(tag)}</span></div>`;
+          }
+          if (kind === "g") {
+            return `<div class="media-thumb"><video src="${esc(url)}" autoplay loop muted playsinline preload="metadata"></video><span class="media-tag">${esc(tag)}</span></div>`;
+          }
+          const pAttr = poster ? ` poster="${esc(poster)}"` : "";
+          return `<div class="media-thumb"><video src="${esc(url)}" controls preload="none"${pAttr}></video><span class="media-tag">${esc(tag)}</span></div>`;
+        })
+        .join("")}</div>`
+    : "";
+
+  const quoteHtml = item.qx
+    ? `<div class="quote-box"><div class="q-author">Quoting ${esc(item.qa || "post")}</div><div>${highlight(item.qx, state.q)}</div></div>`
+    : "";
+
+  const titleHtml = item.t ? `<div class="card-title">${highlight(item.t, state.q)}</div>` : "";
+  const metricsHtml = item.k === "p"
+    ? `<div class="metrics"><span>♥ ${fmtNum(item.l)}</span><span>↻ ${fmtNum(item.rt)}</span>${item.v ? `<span>👁 ${fmtNum(item.v)}</span>` : ""}</div>`
+    : `<div class="metrics"><span>${esc(kindLabel)}</span></div>`;
+
+  const dianaLink = item.du
+    ? `<a href="${esc(item.du)}" target="_blank" rel="noopener">Read Diana Analysis ↗</a>`
+    : "";
+
+  return `
+    <article class="card${isUnrelated ? " dimmed" : ""}">
+      <div class="card-head">
+        <div class="card-author">
+          <strong>${esc(authorName)}</strong>
+          <span class="handle">@${esc(item.h)}</span>
+          <span class="date">· ${esc(item.d)}</span>
+        </div>
+        <div class="badges">
+          ${jevBadge}
+          ${analyzedBadge}
+          <span class="badge badge-kind">${esc(kindLabel)}</span>
+        </div>
+      </div>
+      ${titleHtml}
+      <p class="card-text">${highlight(item.x, state.q)}</p>
+      ${quoteHtml}
+      ${mediaHtml}
+      <div class="card-foot">
+        ${metricsHtml}
+        <div class="actions">
+          ${dianaLink}
+          <a href="${esc(item.u)}" target="_blank" rel="noopener">Original ↗</a>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function setJevBanner(text) {
+  const el = $("#jevBanner");
+  if (text) { el.textContent = text; el.classList.add("show"); }
+  else { el.classList.remove("show"); }
+}
+
+function setJevError(text) {
+  const el = $("#jevError");
+  if (text) { el.textContent = text; el.classList.add("show"); }
+  else { el.classList.remove("show"); }
+}
+
+function renderList(entries, total, isJevMode) {
+  const feed = $("#feed");
+  const start = state.page * state.pageSize;
+  if (!entries.length) {
+    feed.innerHTML = `<div class="empty">No matching content found. Try broadening your query or filters.</div>`;
+    $("#resultCount").textContent = "0 results";
+  } else {
+    feed.innerHTML = entries.map(({ item, jev }) => renderCard(item, jev)).join("");
+    $("#resultCount").textContent = isJevMode
+      ? `Top ${entries.length} Jev-ranked of ${total.toLocaleString()} lexical matches`
+      : `Showing ${(start + 1).toLocaleString()}–${Math.min(start + entries.length, total).toLocaleString()} of ${total.toLocaleString()} items`;
+  }
+  $("#prevBtn").disabled = isJevMode || state.page <= 0;
+  $("#nextBtn").disabled = isJevMode || start + state.pageSize >= total;
+}
+
+async function runQuery() {
+  if (jevController) jevController.abort();
+  setJevError("");
+  const q = state.q.trim();
+  const useJev = Boolean(q.length >= 2 && state.jevEnabled && state.sort === "smart");
+
+  let list;
+  if (q) {
+    list = searchBM25(q).map((h) => h.item);
+  } else {
+    list = corpus.items.filter(matchesFilter);
+  }
+
+  if (state.sort === "newest") list.sort((a, b) => b.ts - a.ts);
+  else if (state.sort === "oldest") list.sort((a, b) => a.ts - b.ts);
+  else if (state.sort === "likes") list.sort((a, b) => (b.l || 0) - (a.l || 0) || b.ts - a.ts);
+  else if (state.sort === "views") list.sort((a, b) => (b.v || 0) - (a.v || 0) || b.ts - a.ts);
+
+  const start = state.page * state.pageSize;
+  renderList(list.slice(start, start + state.pageSize).map((item) => ({ item })), list.length, false);
+
+  if (!useJev || list.length === 0) {
+    setJevBanner("");
+    $("#jevSpinner").classList.remove("show");
+    return;
+  }
+
+  const candidates = list.slice(0, 40);
+  const cacheKey = `${q.toLowerCase()}|${candidates.map((c) => c.id).join(",")}`;
+  const cached = jevCache.get(cacheKey);
+  if (cached) {
+    const byId = new Map(candidates.map((c) => [c.id, c]));
+    const ranked = cached.results.map((r) => ({ item: byId.get(r.id), jev: r })).filter((x) => x.item);
+    renderList(ranked, list.length, true);
+    const strong = ranked.filter((x) => x.jev.score >= 1.5).length;
+    setJevBanner(`${cached.model} · ${candidates.length} scored · ${strong} strong · cached`);
+    $("#jevSpinner").classList.remove("show");
+    return;
+  }
+
+  jevController = new AbortController();
+  $("#jevSpinner").classList.add("show");
+  setJevBanner("Ranking top candidates with Jev…");
+
+  try {
+    const res = await fetch("/api/tweets/jev-rank", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: q,
+        candidates: candidates.map((c, idx) => ({
+          id: c.id,
+          handle: c.h,
+          authorName: authorByHandle.get(c.h)?.name,
+          kind: c.k,
+          date: c.d,
+          title: c.t?.slice(0, 240),
+          text: c.x.slice(0, 560),
+          quoteAuthor: c.qa,
+          quoteText: c.qx?.slice(0, 260),
+          analyzed: Boolean(c.a),
+          rank: idx + 1,
+        })),
+      }),
+      signal: jevController.signal,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+    jevCache.set(cacheKey, data);
+    const byId = new Map(candidates.map((c) => [c.id, c]));
+    const ranked = data.results.map((r) => ({ item: byId.get(r.id), jev: r })).filter((x) => x.item);
+    renderList(ranked, list.length, true);
+    const strong = ranked.filter((x) => x.jev.score >= 1.5).length;
+    setJevBanner(`${data.model} · ${candidates.length} scored · ${strong} strong · ${data.latencyMs}ms`);
+  } catch (err) {
+    if (err.name !== "AbortError") {
+      setJevBanner("");
+      setJevError(`Jev ranking unavailable (${err.message}). Showing BM25 lexical ranking.`);
+    }
+  } finally {
+    $("#jevSpinner").classList.remove("show");
+  }
+}
+
+async function loadGzipJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const ds = new DecompressionStream("gzip");
+  const stream = res.body.pipeThrough(ds);
+  return await new Response(stream).json();
+}
+
+async function init() {
+  try {
+    corpus = await loadGzipJson("/tweets/corpus.json.gz");
+  } catch (err) {
+    $("#feed").innerHTML = `<div class="empty">Failed to load corpus: ${esc(err.message)}</div>`;
+    return;
+  }
+
+  for (const a of corpus.authors) authorByHandle.set(a.handle, a);
+  buildIndex(corpus.items);
+
+  const analyzed = corpus.items.filter((i) => i.a).length;
+  const withMedia = corpus.items.filter((i) => i.m && i.m.length).length;
+  $("#corpusSummary").textContent = `${corpus.items.length.toLocaleString()} items · ${analyzed} Diana analyses · ${withMedia.toLocaleString()} with media`;
+
+  const authorList = $("#authorList");
+  const allBtn = document.createElement("button");
+  allBtn.className = "author-btn active";
+  allBtn.dataset.handle = "";
+  allBtn.innerHTML = `<div class="author-meta"><span class="author-name">All Influencers</span><span class="author-handle">7 accounts + 2 newsletters</span></div><span class="count-pill">${corpus.items.length.toLocaleString()}</span>`;
+  authorList.append(allBtn);
+
+  for (const a of corpus.authors) {
+    const btn = document.createElement("button");
+    btn.className = "author-btn";
+    btn.dataset.handle = a.handle;
+    const extra = a.newsletters ? ` · ${a.newsletters} nl` : a.essays ? ` · ${a.essays} essays` : "";
+    btn.innerHTML = `<div class="author-meta"><span class="author-name">${esc(a.name)}</span><span class="author-handle">@${esc(a.handle)}${extra}</span></div><span class="count-pill">${a.totalItems.toLocaleString()}</span>`;
+    authorList.append(btn);
+  }
+
+  const years = [...new Set(corpus.items.map((i) => i.d.slice(0, 4)).filter((y) => /^\d{4}$/.test(y)))].sort().reverse();
+  const yearSel = $("#yearFilter");
+  for (const y of years) yearSel.add(new Option(y, y));
+
+  authorList.addEventListener("click", (e) => {
+    const btn = e.target.closest(".author-btn");
+    if (!btn) return;
+    authorList.querySelectorAll(".author-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.author = btn.dataset.handle || "";
+    state.page = 0;
+    runQuery();
+  });
+
+  $("#search").addEventListener("input", (e) => {
+    state.q = e.target.value;
+    state.page = 0;
+    $("#clearSearch").classList.toggle("show", state.q.length > 0);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(runQuery, 260);
+  });
+
+  $("#clearSearch").addEventListener("click", () => {
+    state.q = "";
+    state.page = 0;
+    $("#search").value = "";
+    $("#clearSearch").classList.remove("show");
+    runQuery();
+    $("#search").focus();
+  });
+
+  $("#jevToggle").addEventListener("click", () => {
+    state.jevEnabled = !state.jevEnabled;
+    $("#jevToggle").classList.toggle("active", state.jevEnabled);
+    if (state.jevEnabled) {
+      state.sort = "smart";
+      $("#sortFilter").value = "smart";
+    }
+    runQuery();
+  });
+
+  for (const [id, key] of [
+    ["#kindFilter", "kind"],
+    ["#mediaFilter", "media"],
+    ["#yearFilter", "year"],
+    ["#sortFilter", "sort"],
+  ]) {
+    $(id).addEventListener("change", (e) => {
+      state[key] = e.target.value;
+      state.page = 0;
+      runQuery();
+    });
+  }
+
+  $("#analyzedFilter").addEventListener("change", (e) => {
+    state.analyzed = e.target.checked;
+    state.page = 0;
+    runQuery();
+  });
+
+  $("#prevBtn").addEventListener("click", () => {
+    if (state.page > 0) { state.page--; runQuery(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  });
+
+  $("#nextBtn").addEventListener("click", () => {
+    state.page++; runQuery(); window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  $("#feed").addEventListener("click", (e) => {
+    const thumb = e.target.closest("[data-lightbox]");
+    if (thumb) {
+      $("#lightboxImg").src = thumb.dataset.lightbox;
+      $("#lightbox").classList.add("open");
+    }
+  });
+
+  $("#lightboxClose").addEventListener("click", () => $("#lightbox").classList.remove("open"));
+  $("#lightbox").addEventListener("click", (e) => {
+    if (e.target === $("#lightbox")) $("#lightbox").classList.remove("open");
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== $("#search")) {
+      e.preventDefault();
+      $("#search").focus();
+    } else if (e.key === "Escape") {
+      $("#lightbox").classList.remove("open");
+    }
+  });
+
+  runQuery();
+}
+
+init();
+</script>
+</body>
+</html>
