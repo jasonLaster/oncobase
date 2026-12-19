@@ -814,51 +814,6 @@ function incomingEdgesOf(activeId: string, valueRefs: Readonly<Record<string, Js
   return result;
 }
 
-function InspectorEdgeList({
-  label,
-  items,
-  valueRefs,
-  onNavigate,
-}: {
-  label: string;
-  items: readonly { rel: string; nodeId: string }[];
-  valueRefs: Readonly<Record<string, JsonValueRef>>;
-  onNavigate: (id: string) => void;
-}) {
-  if (items.length === 0) return null;
-  return (
-    <div className="ca-insp-edge-group">
-      <div className="ca-insp-edge-label">
-        {label} ({items.length})
-      </div>
-      <div className="ca-insp-edge-list">
-        {items.map((item) => {
-          const target = valueRefs[item.nodeId];
-          if (!target) return null;
-          const inspectable = Boolean(target.source || (target.edges && target.edges.length > 0));
-          return (
-            <button
-              key={`${item.rel}-${item.nodeId}`}
-              type="button"
-              className="ca-insp-edge-btn"
-              data-tone={target.tone ?? "accent"}
-              disabled={!inspectable}
-              onClick={() => onNavigate(item.nodeId)}
-            >
-              <span className="ca-insp-rel">{item.rel}</span>
-              <span className="ca-insp-edge-main">
-                <code>{item.nodeId}</code>
-                <span>{target.kind}</span>
-              </span>
-              <ArrowRight size={14} className="ca-insp-edge-arrow" aria-hidden="true" />
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 function InspectorBar({
   history,
   index,
@@ -923,7 +878,118 @@ function InspectorBar({
   );
 }
 
-/** Slide-over Graph & Source Inspector: surfaces verbatim OnCo source and lets readers walk linked nodes. */
+const QUICK_PAIRS: readonly { label: string; left: string; right: string; rel: string }[] = [
+  { label: "PaperResult ↔ Claim", left: "create-x-os-hr-tnbc", right: "capecitabine-os-residual-tnbc-without-io", rel: "cited in evidence" },
+  { label: "Assumption ↔ Defeater", left: "ratio-holds-after-io", right: "capecitabine-after-io-extrapolation-untested", rel: "targeted by" },
+  { label: "PACIFIC JSON ↔ Merger", left: "src/data/paper-results-lung.json", right: "src/data/paper-results.ts", rel: "merged & given id" },
+  { label: "Option ↔ Compiled Aid", left: "siii-pacific", right: "nsclc-stage3-decision", rel: "compiled into" },
+];
+
+function findBestCompanion(
+  activeId: string,
+  valueRefs: Readonly<Record<string, JsonValueRef>>,
+): { id: string; rel: string } | undefined {
+  const node = valueRefs[activeId];
+  const out = (node?.edges ?? []).find((e) => Boolean(valueRefs[e.to]?.source));
+  if (out) return { id: out.to, rel: out.rel };
+  const inc = incomingEdgesOf(activeId, valueRefs).find((e) => Boolean(valueRefs[e.nodeId]?.source));
+  if (inc) return { id: inc.nodeId, rel: inc.rel };
+  return undefined;
+}
+
+function SplitSourcePane({
+  nodeId,
+  roleLabel,
+  isPrimary,
+  valueRefs,
+  onSelectRef,
+  onPromote,
+}: {
+  nodeId: string;
+  roleLabel: string;
+  isPrimary: boolean;
+  valueRefs: Readonly<Record<string, JsonValueRef>>;
+  onSelectRef: (id: string) => void;
+  onPromote?: () => void;
+}) {
+  const node = valueRefs[nodeId];
+  if (!node) return null;
+  const endLine = node.source ? node.source.startLine + node.source.code.split("\n").length - 1 : 0;
+  const external = /^https?:/.test(node.href);
+  const outgoing = (node.edges ?? []).filter((e) => Boolean(valueRefs[e.to])).map((e) => ({ rel: e.rel, nodeId: e.to }));
+  const incoming = incomingEdgesOf(nodeId, valueRefs);
+
+  return (
+    <div className="ca-split-pane" data-tone={node.tone ?? "accent"}>
+      <div className="ca-split-pane-head">
+        <div className="ca-insp-head-top">
+          <span className="ca-insp-kind">
+            {roleLabel} · {node.kind}
+          </span>
+          <span className="ca-split-pane-actions">
+            {onPromote && (
+              <button type="button" className="ca-split-promote" onClick={onPromote}>
+                Focus left
+              </button>
+            )}
+            <a
+              className="ca-insp-gh"
+              href={node.href}
+              {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            >
+              {external ? "GitHub" : "Doc"}
+              {external && <ArrowUpRight size={13} aria-hidden="true" />}
+            </a>
+          </span>
+        </div>
+        <code className={isPrimary ? "ca-insp-id" : "ca-insp-id-sub"}>{nodeId}</code>
+        <h3>{node.title}</h3>
+        <p>{node.detail}</p>
+      </div>
+
+      {node.source && (
+        <section className="ca-insp-src" aria-label={`Verbatim source for ${nodeId}`}>
+          <div className="ca-insp-src-head">
+            <span className="ca-insp-src-file">
+              <Code2 size={14} aria-hidden="true" />
+              <code>
+                {node.source.file}#L{node.source.startLine}–L{endLine}
+              </code>
+            </span>
+          </div>
+          <pre>
+            <code>
+              <SourceCodeLines
+                source={node.source}
+                activeId={nodeId}
+                valueRefs={valueRefs}
+                onSelectRef={(id) => onSelectRef(id)}
+              />
+            </code>
+          </pre>
+        </section>
+      )}
+
+      {(outgoing.length > 0 || incoming.length > 0) && (
+        <div className="ca-split-chips">
+          {[...outgoing, ...incoming].slice(0, 6).map((edge) => (
+            <button
+              key={`${edge.rel}-${edge.nodeId}`}
+              type="button"
+              className="ca-split-chip"
+              onClick={() => onSelectRef(edge.nodeId)}
+            >
+              <span className="ca-split-chip-rel">{edge.rel}</span>
+              <code>{edge.nodeId}</code>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Concept 2: Side-by-Side Stacked Source Panes (compare connected files & IR records simultaneously). */
 function GraphSourceInspector({
   history,
   index,
@@ -941,79 +1007,75 @@ function GraphSourceInspector({
 }) {
   const activeId = history[index];
   const node = activeId ? valueRefs[activeId] : undefined;
+  const [rightOverride, setRightOverride] = useState<{ forLeft: string; id: string; rel: string } | null>(null);
   if (!activeId || !node) return null;
 
-  const outgoing = (node.edges ?? [])
-    .filter((e) => Boolean(valueRefs[e.to]))
-    .map((e) => ({ rel: e.rel, nodeId: e.to }));
-  const incoming = incomingEdgesOf(activeId, valueRefs);
-  const endLine = node.source ? node.source.startLine + node.source.code.split("\n").length - 1 : 0;
-  const external = /^https?:/.test(node.href);
+  const prevId = index > 0 ? history[index - 1] : undefined;
+  const autoCompanion = findBestCompanion(activeId, valueRefs);
+  const rightChoice =
+    rightOverride && rightOverride.forLeft === activeId
+      ? { id: rightOverride.id, rel: rightOverride.rel }
+      : prevId && prevId !== activeId && valueRefs[prevId]?.source
+        ? { id: prevId, rel: "previous hop" }
+        : autoCompanion;
 
   return (
     <>
       <div className="ca-insp-scrim" aria-hidden="true" onClick={onClose} />
-      <aside className="ca-insp" aria-label={`Graph and source inspector: ${activeId}`} data-tone={node.tone ?? "accent"}>
+      <aside
+        className="ca-insp ca-insp-splitview"
+        aria-label={`Side-by-side source inspector: ${activeId}`}
+        data-tone={node.tone ?? "accent"}
+      >
         <InspectorBar history={history} index={index} onJumpHistory={onJumpHistory} onClose={onClose} />
 
-        <div className="ca-insp-body">
-          <div className="ca-insp-head">
-            <div className="ca-insp-head-top">
-              <span className="ca-insp-kind">{node.kind}</span>
-              <a
-                className="ca-insp-gh"
-                href={node.href}
-                {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        <div className="ca-split-toolbar">
+          <span className="ca-split-toolbar-label">Compare pairs:</span>
+          <div className="ca-split-pair-list" role="group" aria-label="Quick connected file pairs">
+            {QUICK_PAIRS.map((pair) => (
+              <button
+                key={pair.label}
+                type="button"
+                aria-pressed={activeId === pair.left && rightChoice?.id === pair.right}
+                onClick={() => {
+                  onNavigate(pair.left);
+                  setRightOverride({ forLeft: pair.left, id: pair.right, rel: pair.rel });
+                }}
               >
-                {external ? "Open on GitHub" : "Open doc"}
-                {external && <ArrowUpRight size={13} aria-hidden="true" />}
-              </a>
-            </div>
-            <code className="ca-insp-id">{activeId}</code>
-            <h3>{node.title}</h3>
-            <p>{node.detail}</p>
+                {pair.label}
+              </button>
+            ))}
           </div>
+        </div>
 
-          {node.fields && node.fields.length > 0 && (
-            <dl className="ca-insp-fields">
-              {node.fields.map(([k, v]) => (
-                <div key={k} className="ca-insp-field">
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+        {rightChoice && (
+          <div className="ca-split-bridge">
+            <code>{activeId}</code>
+            <span className="ca-split-bridge-rel">↔ {rightChoice.rel} ↔</span>
+            <code>{rightChoice.id}</code>
+          </div>
+        )}
 
-          {node.source && (
-            <section className="ca-insp-src" aria-label="Verbatim OnCo source code">
-              <div className="ca-insp-src-head">
-                <span className="ca-insp-src-file">
-                  <Code2 size={14} aria-hidden="true" />
-                  <code>
-                    {node.source.file}#L{node.source.startLine}–L{endLine}
-                  </code>
-                </span>
-                <span className="ca-insp-src-hint">Click linked IDs to hop</span>
-              </div>
-              <pre>
-                <code>
-                  <SourceCodeLines
-                    source={node.source}
-                    activeId={activeId}
-                    valueRefs={valueRefs}
-                    onSelectRef={(id) => onNavigate(id)}
-                  />
-                </code>
-              </pre>
-            </section>
-          )}
-
-          {(outgoing.length > 0 || incoming.length > 0) && (
-            <section className="ca-insp-edges" aria-label="Connected graph nodes">
-              <InspectorEdgeList label="References" items={outgoing} valueRefs={valueRefs} onNavigate={onNavigate} />
-              <InspectorEdgeList label="Referenced by" items={incoming} valueRefs={valueRefs} onNavigate={onNavigate} />
-            </section>
+        <div className="ca-split-grid">
+          <SplitSourcePane
+            nodeId={activeId}
+            roleLabel="Pane 1"
+            isPrimary
+            valueRefs={valueRefs}
+            onSelectRef={(id) => onNavigate(id)}
+          />
+          {rightChoice && (
+            <SplitSourcePane
+              nodeId={rightChoice.id}
+              roleLabel="Pane 2"
+              isPrimary={false}
+              valueRefs={valueRefs}
+              onPromote={() => onNavigate(rightChoice.id)}
+              onSelectRef={(id) => {
+                onNavigate(rightChoice.id);
+                setRightOverride({ forLeft: rightChoice.id, id, rel: "linked from Pane 2" });
+              }}
+            />
           )}
         </div>
       </aside>
