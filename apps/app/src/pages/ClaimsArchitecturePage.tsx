@@ -923,7 +923,47 @@ function InspectorBar({
   );
 }
 
-/** Slide-over Graph & Source Inspector: surfaces verbatim OnCo source and lets readers walk linked nodes. */
+const CHAIN_STOPS: Record<"create-x" | "pacific", readonly { id: string; label: string }[]> = {
+  "create-x": [
+    { id: "paper-create-x-adjuvant-capecitabine-nejm-2017", label: "1. CREATE-X Paper" },
+    { id: "src/data/paper-results-tnbc-residual-2026-12.json", label: "2. paper-results-tnbc.json" },
+    { id: "capecitabine-effect-carries-over-after-io", label: "3. Translation Claim" },
+    { id: "ratio-holds-after-io", label: "3b. Assumption" },
+    { id: "src/lib/reasoning/reasoner.ts", label: "4. reasoner.ts" },
+    { id: "src/data/compiled-tools/tnbc-after-chemotherapy.ts", label: "5. 2.3 KB Aid" },
+  ],
+  pacific: [
+    { id: "paper-spigel-pacific-five-year-survival-jco-2022", label: "1. PACIFIC PMC" },
+    { id: "src/data/paper-results-lung.json", label: "2. paper-results-lung.json" },
+    { id: "siii-pacific", label: "3. siii-pacific" },
+    { id: "ild-checkpoint", label: "4. ild-checkpoint" },
+    { id: "src/lib/compiled-decision-tools.ts", label: "5. 1,618 B Aid" },
+  ],
+};
+
+function schemaIdForNode(id: string, node: JsonValueRef): string {
+  if (/paper-result|os-hr|28564564|35108059|PMC9015199|assigned-treatment|randomization/.test(id)) {
+    return "src/lib/paper-result.ts";
+  }
+  if (/assumption|ratio-holds|dfs-benefit|effect-homogeneity|contested/.test(id)) {
+    return "src/lib/reasoning/transferability.ts";
+  }
+  if (/siii-pacific|siii-low|siii-gem|siii-review|decision\.ts/.test(id)) {
+    return "src/lib/reasoning/decision-schema.ts";
+  }
+  if (/ild-|priorIld|safety/.test(id)) {
+    return "src/lib/reasoning/safety-rules-compiled.ts";
+  }
+  if (/compiled|tnbc-after-chemotherapy|nsclc-stage3-decision|mdod|dmmm|weakest|strongest/.test(id)) {
+    return "src/lib/reasoning/decision-compiler.ts";
+  }
+  if (/binding|capecitabine|durvalumab|overall-survival/.test(id)) {
+    return "src/lib/reasoning/argument-schema.ts";
+  }
+  return node.tone === "amber" ? "src/lib/reasoning/reasoner.ts" : "src/lib/reasoning/argument.ts";
+}
+
+/** Concept 3: Code Sheet + Interactive Top Node Strip & Source / Schema / Callers Tabs. */
 function GraphSourceInspector({
   history,
   index,
@@ -941,20 +981,58 @@ function GraphSourceInspector({
 }) {
   const activeId = history[index];
   const node = activeId ? valueRefs[activeId] : undefined;
+  const [tab, setTab] = useState<"source" | "schema" | "callers">("source");
   if (!activeId || !node) return null;
 
-  const outgoing = (node.edges ?? [])
-    .filter((e) => Boolean(valueRefs[e.to]))
-    .map((e) => ({ rel: e.rel, nodeId: e.to }));
+  const isPacific = /pacific|siii|nsclc|lung|durvalumab|ild|mdod|35108059|PMC9015199|compiled-decision-tools/.test(activeId);
+  const stops = CHAIN_STOPS[isPacific ? "pacific" : "create-x"];
+  const outgoing = (node.edges ?? []).filter((e) => Boolean(valueRefs[e.to])).map((e) => ({ rel: e.rel, nodeId: e.to }));
   const incoming = incomingEdgesOf(activeId, valueRefs);
-  const endLine = node.source ? node.source.startLine + node.source.code.split("\n").length - 1 : 0;
+  const totalEdges = outgoing.length + incoming.length;
+  const schemaId = schemaIdForNode(activeId, node);
+  const schemaNode = valueRefs[schemaId];
+  const activeSource = tab === "schema" ? schemaNode?.source : node.source;
+  const activeSourceEnd = activeSource ? activeSource.startLine + activeSource.code.split("\n").length - 1 : 0;
   const external = /^https?:/.test(node.href);
 
   return (
     <>
       <div className="ca-insp-scrim" aria-hidden="true" onClick={onClose} />
-      <aside className="ca-insp" aria-label={`Graph and source inspector: ${activeId}`} data-tone={node.tone ?? "accent"}>
+      <aside
+        className="ca-insp ca-insp-sheet"
+        aria-label={`Code sheet inspector: ${activeId}`}
+        data-tone={node.tone ?? "accent"}
+      >
         <InspectorBar history={history} index={index} onJumpHistory={onJumpHistory} onClose={onClose} />
+
+        <nav className="ca-sheet-strip" aria-label="Pipeline node chain">
+          {stops.map((stop, idx) => {
+            const cur =
+              stop.id === activeId ||
+              (stop.id === "src/data/paper-results-tnbc-residual-2026-12.json" && activeId === "create-x-os-hr-tnbc") ||
+              (stop.id === "src/data/paper-results-lung.json" && activeId === "wave9h-pacific-os-hr");
+            return (
+              <span key={stop.id} className="ca-sheet-step">
+                {idx > 0 && (
+                  <span className="ca-sheet-arr" aria-hidden="true">
+                    →
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="ca-sheet-pill"
+                  aria-current={cur ? "step" : undefined}
+                  onClick={() => {
+                    setTab("source");
+                    onNavigate(stop.id);
+                  }}
+                >
+                  {stop.label}
+                </button>
+              </span>
+            );
+          })}
+        </nav>
 
         <div className="ca-insp-body">
           <div className="ca-insp-head">
@@ -974,46 +1052,78 @@ function GraphSourceInspector({
             <p>{node.detail}</p>
           </div>
 
-          {node.fields && node.fields.length > 0 && (
-            <dl className="ca-insp-fields">
-              {node.fields.map(([k, v]) => (
-                <div key={k} className="ca-insp-field">
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          <div className="ca-sheet-tabs" role="tablist" aria-label="Inspector view">
+            <button type="button" role="tab" aria-selected={tab === "source"} onClick={() => setTab("source")}>
+              Source
+            </button>
+            <button type="button" role="tab" aria-selected={tab === "schema"} onClick={() => setTab("schema")}>
+              Schema / Contract
+            </button>
+            <button type="button" role="tab" aria-selected={tab === "callers"} onClick={() => setTab("callers")}>
+              Callers &amp; Edges ({totalEdges})
+            </button>
+          </div>
 
-          {node.source && (
-            <section className="ca-insp-src" aria-label="Verbatim OnCo source code">
-              <div className="ca-insp-src-head">
-                <span className="ca-insp-src-file">
-                  <Code2 size={14} aria-hidden="true" />
-                  <code>
-                    {node.source.file}#L{node.source.startLine}–L{endLine}
-                  </code>
-                </span>
-                <span className="ca-insp-src-hint">Click linked IDs to hop</span>
-              </div>
-              <pre>
-                <code>
-                  <SourceCodeLines
-                    source={node.source}
-                    activeId={activeId}
-                    valueRefs={valueRefs}
-                    onSelectRef={(id) => onNavigate(id)}
-                  />
-                </code>
-              </pre>
-            </section>
-          )}
-
-          {(outgoing.length > 0 || incoming.length > 0) && (
+          {tab === "callers" ? (
             <section className="ca-insp-edges" aria-label="Connected graph nodes">
               <InspectorEdgeList label="References" items={outgoing} valueRefs={valueRefs} onNavigate={onNavigate} />
               <InspectorEdgeList label="Referenced by" items={incoming} valueRefs={valueRefs} onNavigate={onNavigate} />
             </section>
+          ) : (
+            <>
+              {tab === "schema" && schemaNode && (
+                <div className="ca-sheet-schema-note">
+                  <strong>{schemaNode.title}</strong> — {schemaNode.detail}
+                </div>
+              )}
+
+              {activeSource && (
+                <section className="ca-insp-src" aria-label="Verbatim OnCo source code">
+                  <div className="ca-insp-src-head">
+                    <span className="ca-insp-src-file">
+                      <Code2 size={14} aria-hidden="true" />
+                      <code>
+                        {activeSource.file}#L{activeSource.startLine}–L{activeSourceEnd}
+                      </code>
+                    </span>
+                    <span className="ca-insp-src-hint">Click linked IDs to hop</span>
+                  </div>
+                  <pre>
+                    <code>
+                      <SourceCodeLines
+                        source={activeSource}
+                        activeId={activeId}
+                        valueRefs={valueRefs}
+                        onSelectRef={(id) => {
+                          setTab("source");
+                          onNavigate(id);
+                        }}
+                      />
+                    </code>
+                  </pre>
+                </section>
+              )}
+
+              {totalEdges > 0 && (
+                <div className="ca-sheet-quick-hops">
+                  <span className="ca-sheet-hops-label">Connected:</span>
+                  {[...outgoing, ...incoming].slice(0, 6).map((e) => (
+                    <button
+                      key={`${e.rel}-${e.nodeId}`}
+                      type="button"
+                      className="ca-sheet-hop-btn"
+                      onClick={() => {
+                        setTab("source");
+                        onNavigate(e.nodeId);
+                      }}
+                    >
+                      <span>{e.rel}</span>
+                      <code>{e.nodeId}</code>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </aside>
