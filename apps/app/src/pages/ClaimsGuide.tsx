@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import { cases, checks, onco, schema, type Example, type TraceProps, type Trial } from "./claims-example";
 import { ClaimExplorer, ExamplePicker } from "./ClaimExplorer";
-import { JsonCode } from "./JsonCode";
+import { JsonCode } from "./claims-json-code";
 import { VillageTexture } from "./LandingBrands";
 
 function ValidationExample({ data, selected }: { data: Example; selected: Trial }) {

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, Check, Code2, Cpu, Layers, ShieldAlert, Workflow } from "lucide-react";
 import { adoptStyles } from "../lazy-styles";
-import { JsonCode } from "./JsonCode";
+import { JsonCode } from "./claims-json-code";
 import {
   ARCHITECTURE_JSON_REFS,
   COMPILER_STAGES,

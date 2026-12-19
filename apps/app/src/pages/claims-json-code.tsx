@@ -98,7 +98,9 @@ export function JsonCode({
           <span className="jh-tooltip-kind">{active.ref.kind}</span>
           <strong>{active.ref.title}</strong>
           <span className="jh-tooltip-detail">{active.ref.detail}</span>
-          {active.ref.dest && <span className="jh-tooltip-dest">{active.ref.dest}</span>}
+          <span className="jh-tooltip-dest">
+            {active.ref.dest ?? (/^https?:/.test(active.ref.href) ? "Open source in OnCo ↗" : "Read doc →")}
+          </span>
         </span>
       )}
     </>
