@@ -923,7 +923,106 @@ function InspectorBar({
   );
 }
 
-/** Slide-over Graph & Source Inspector: surfaces verbatim OnCo source and lets readers walk linked nodes. */
+type LineageStop = {
+  id: string;
+  stage: string;
+  label: string;
+  sub: string;
+  tone: "teal" | "accent" | "violet" | "amber" | "rose";
+};
+
+const LINEAGE_CHAINS: Record<"create-x" | "pacific", readonly LineageStop[]> = {
+  "create-x": [
+    { id: "paper-create-x-adjuvant-capecitabine-nejm-2017", stage: "1 · Paper", label: "CREATE-X (NEJM)", sub: "PMID 28564564", tone: "teal" },
+    { id: "src/data/paper-results-tnbc-residual-2026-12.json", stage: "1–2 · Results JSON", label: "paper-results-tnbc…json", sub: "create-x-os-hr-tnbc", tone: "accent" },
+    { id: "src/lib/paper-result.ts", stage: "2 · Schema", label: "paper-result.ts", sub: "PaperResultSchema", tone: "accent" },
+    { id: "src/data/reasoning/tnbc-residual/bindings.ts", stage: "2 · Bindings", label: "tnbc-residual/bindings.ts", sub: "capecitabine → OS", tone: "accent" },
+    { id: "capecitabine-effect-carries-over-after-io", stage: "3 · Claim", label: "claims-capecitabine.ts", sub: "post-IO translation", tone: "violet" },
+    { id: "ratio-holds-after-io", stage: "3 · Assumption", label: "ratio-holds-after-io", sub: "effect-homogeneity", tone: "amber" },
+    { id: "capecitabine-after-io-extrapolation-untested", stage: "3 · Defeater", label: "tnbc-residual/defeaters.ts", sub: "open undercutting", tone: "rose" },
+    { id: "src/lib/reasoning/reasoner.ts", stage: "4 · Kernel", label: "reasoner.ts", sub: "gradeClaim()", tone: "amber" },
+    { id: "src/data/compiled-tools/tnbc-after-chemotherapy.ts", stage: "5 · Compiler", label: "tnbc-after-chemo…ts", sub: "11 cards · 2.3 KB", tone: "rose" },
+  ],
+  pacific: [
+    { id: "paper-spigel-pacific-five-year-survival-jco-2022", stage: "1 · Paper", label: "PACIFIC 5y (JCO)", sub: "PMC9015199", tone: "teal" },
+    { id: "src/data/paper-results-lung.json", stage: "1–2 · Results JSON", label: "paper-results-lung.json", sub: "wave9h-pacific-os-hr", tone: "accent" },
+    { id: "src/data/paper-results.ts", stage: "2 · Merger", label: "paper-results.ts", sub: "byPmid + legacy IDs", tone: "accent" },
+    { id: "src/data/reasoning/nsclc-stage3/inputs.ts", stage: "2 · Lineage", label: "nsclc-stage3/inputs.ts", sub: "supersedes cut", tone: "accent" },
+    { id: "siii-pacific", stage: "3 · Decision", label: "nsclc-stage3/decision.ts", sub: "NICE PD-L1 ≥ 1%", tone: "violet" },
+    { id: "ild-checkpoint", stage: "4 · Safety Gate", label: "patient-safety.ts", sub: "priorIld warning", tone: "amber" },
+    { id: "src/lib/reasoning/decision.ts", stage: "4 · Eligibility", label: "decision.ts", sub: "3-valued eligibilityOf", tone: "amber" },
+    { id: "src/lib/compiled-decision-tools.ts", stage: "5 · Compiler", label: "compiled-decision-tools.ts", sub: "240 sets → 11 cards", tone: "rose" },
+    { id: "src/lib/decision-tool-core.ts", stage: "5 · Runtime", label: "decision-tool-core.ts", sub: "mdodmddoddmommdo", tone: "rose" },
+  ],
+};
+
+function inferChain(id: string): "create-x" | "pacific" {
+  return /pacific|siii|nsclc|lung|durvalumab|ild|mdod|35108059|PMC9015199|compiled-decision-tools|decision-tool-core|decision\.ts/.test(id)
+    ? "pacific"
+    : "create-x";
+}
+
+function LineageRail({
+  activeId,
+  chain,
+  onChangeChain,
+  onNavigate,
+}: {
+  activeId: string;
+  chain: "create-x" | "pacific";
+  onChangeChain: (c: "create-x" | "pacific") => void;
+  onNavigate: (id: string) => void;
+}) {
+  const stops = LINEAGE_CHAINS[chain];
+  return (
+    <nav className="ca-insp-spine" aria-label="5-stage pipeline lineage">
+      <div className="ca-insp-spine-top">
+        <span className="ca-insp-spine-kicker">5-Stage Lineage</span>
+        <div className="ca-insp-chain-sw" role="group" aria-label="Select lineage trace">
+          <button type="button" aria-pressed={chain === "create-x"} onClick={() => onChangeChain("create-x")}>
+            CREATE-X
+          </button>
+          <button type="button" aria-pressed={chain === "pacific"} onClick={() => onChangeChain("pacific")}>
+            PACIFIC
+          </button>
+        </div>
+      </div>
+      <ol className="ca-insp-spine-list">
+        {stops.map((stop) => {
+          const isCurrent =
+            stop.id === activeId ||
+            (stop.id === "src/data/paper-results-tnbc-residual-2026-12.json" && activeId === "create-x-os-hr-tnbc") ||
+            (stop.id === "src/data/paper-results-lung.json" && activeId === "wave9h-pacific-os-hr") ||
+            (stop.id === "src/data/compiled-tools/tnbc-after-chemotherapy.ts" && activeId === "tnbc-after-chemotherapy") ||
+            (stop.id === "src/lib/compiled-decision-tools.ts" && activeId === "nsclc-stage3-decision");
+          return (
+            <li key={stop.id}>
+              <button
+                type="button"
+                className="ca-insp-stop"
+                data-tone={stop.tone}
+                aria-current={isCurrent ? "step" : undefined}
+                onClick={() => onNavigate(stop.id)}
+              >
+                <span className="ca-insp-dot-col" aria-hidden="true">
+                  <span className="ca-insp-dot" />
+                  <span className="ca-insp-stem" />
+                </span>
+                <span className="ca-insp-stop-text">
+                  <span className="ca-insp-stop-stage">{stop.stage}</span>
+                  <code>{stop.label}</code>
+                  <span className="ca-insp-stop-sub">{stop.sub}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** Concept 1: Dual-Pane Lineage Slide-Over (5-stage pipeline spine + full source inspector). */
 function GraphSourceInspector({
   history,
   index,
@@ -941,8 +1040,10 @@ function GraphSourceInspector({
 }) {
   const activeId = history[index];
   const node = activeId ? valueRefs[activeId] : undefined;
+  const [chainOverride, setChainOverride] = useState<"create-x" | "pacific" | null>(null);
   if (!activeId || !node) return null;
 
+  const chain = chainOverride ?? inferChain(activeId);
   const outgoing = (node.edges ?? [])
     .filter((e) => Boolean(valueRefs[e.to]))
     .map((e) => ({ rel: e.rel, nodeId: e.to }));
@@ -953,10 +1054,28 @@ function GraphSourceInspector({
   return (
     <>
       <div className="ca-insp-scrim" aria-hidden="true" onClick={onClose} />
-      <aside className="ca-insp" aria-label={`Graph and source inspector: ${activeId}`} data-tone={node.tone ?? "accent"}>
+      <aside
+        className="ca-insp ca-insp-lineage"
+        aria-label={`Graph and source inspector: ${activeId}`}
+        data-tone={node.tone ?? "accent"}
+      >
         <InspectorBar history={history} index={index} onJumpHistory={onJumpHistory} onClose={onClose} />
 
-        <div className="ca-insp-body">
+        <div className="ca-insp-split">
+          <LineageRail
+            activeId={activeId}
+            chain={chain}
+            onChangeChain={(c) => {
+              setChainOverride(c);
+              onNavigate(LINEAGE_CHAINS[c][1].id);
+            }}
+            onNavigate={(id) => {
+              setChainOverride(null);
+              onNavigate(id);
+            }}
+          />
+
+          <div className="ca-insp-body">
           <div className="ca-insp-head">
             <div className="ca-insp-head-top">
               <span className="ca-insp-kind">{node.kind}</span>
@@ -1015,6 +1134,7 @@ function GraphSourceInspector({
               <InspectorEdgeList label="Referenced by" items={incoming} valueRefs={valueRefs} onNavigate={onNavigate} />
             </section>
           )}
+          </div>
         </div>
       </aside>
     </>
