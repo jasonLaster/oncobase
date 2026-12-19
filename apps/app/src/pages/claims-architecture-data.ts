@@ -139,64 +139,6 @@ export const DOWNSTREAM_SURFACES = [
   { name: "Explorer", detail: "Separate Vite client on public Convex queries (394,778 edges, ships no corpus)", href: "/claims/docs/explorer" },
 ] as const;
 
-export const PSEUDOCODE_GRADE_CLAIM = `function gradeClaim(claim, graph):
-  // 1. Pick the starting tier from the strongest primary study design
-  tier = hasRandomizedTrial(claim) ? "high" : "low"
-  lowered = new Set()  // no GRADE domain is ever counted twice
-
-  // 2. Check each GRADE domain once (risk-of-bias, indirectness, inconsistency, imprecision)
-  for domain of ["risk-of-bias", "indirectness", "inconsistency", "imprecision"]:
-    if hasConcern(claim, domain, graph) and not lowered.has(domain):
-      tier = stepDown(tier)          // high → moderate → low → very-low
-      lowered.add(domain)
-      ledger.push({ domain, steps: -1, reason })
-
-  // 3. A translation claim can never outrank its weakest premise
-  for premise of claim.premises:
-    tier = weakerOf(tier, gradeClaim(premise, graph).tier)
-
-  return { start, tier, ledger }     // deterministic — no LLM, no belief %`;
-
-export const PSEUDOCODE_ELIGIBILITY = `function eligibilityOf(option, patient):
-  missing = []
-  for [dim, allowed] of entries(option.appliesTo):
-    value = patient[dim]
-    if value is undefined or value == "unknown":
-      missing.push(dim)              // never guess yes or no!
-    else if not overlaps(value, allowed):
-      return { eligibility: "ineligible", dependsOn: [] }
-
-  if missing.length > 0:
-    return { eligibility: "undetermined", dependsOn: missing }
-  return { eligibility: "applies", dependsOn: [] }
-
-function checkSafetyGates(option, patient):
-  // Runs in parallel — a warning never hides or rewrites the trial evidence
-  return SAFETY_GATES.filter(g => matches(patient[g.dimension], g.when)
-                               && touchesDrug(option, g.drugs))`;
-
-export const PSEUDOCODE_COMPILE = `function compileDecisionModelToTool(graph, model, config):
-  // 1. Run 64 compile-time invariant checks (exact quotes, no unasked splits)
-  assertVerbatimQuotes(config.cards, graph)
-  assertDistinguishingQuestionsAsked(model, config.questions)
-
-  // 2. Prove every card reachable within SEARCH_BUDGET (2,000,000 steps)
-  for card of config.cards:
-    card.witness = findReachableAnswerSet(model, card, budget = 2_000_000)
-
-  // 3. Emit compact browser program + CardEvidenceMeta (0 graph imports)
-  return { program: encodeMdoStrings(config), meta: buildCardEvidenceMeta(graph) }`;
-
-export const PSEUDOCODE_RUN_PROGRAM = `// Branch string for siii-pacific: "mdodmddoddmommdo" (16 answer buttons)
-//   m = inside branch  |  d = disqualifies  |  o = leaves dimension open
-function runProgram(branchRel, selectedButtonIndices):
-  sawOpen = false
-  for idx of selectedButtonIndices:
-    code = branchRel[idx]
-    if code == "d": return "ineligible"     // one contradiction rules it out
-    if code == "o": sawOpen = true          // wait for missing test (e.g. PD-L1)
-  return sawOpen ? "undetermined" : "applies"`;
-
 export type LedgerRow = { domain: string; steps: number; reason: string };
 
 export type StructuredCard = {

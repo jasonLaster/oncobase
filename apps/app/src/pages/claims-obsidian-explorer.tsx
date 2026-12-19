@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Code2, Search, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Code2, Database, FileCode2, Search, X } from "lucide-react";
 import { SourceCodeLines, type JsonValueRef } from "./claims-json-code";
 
 export type LayerNum = 1 | 2 | 3 | 4 | 5;
@@ -361,6 +361,153 @@ function LayerElevator({
   );
 }
 
+type CombinedRow = {
+  origin: "db" | "src";
+  key: string;
+  value: string;
+};
+
+function sourceRangeLabel(ref: JsonValueRef): string | undefined {
+  if (!ref.source) return undefined;
+  const end = ref.source.endLine ?? ref.source.startLine + ref.source.code.split("\n").length - 1;
+  return `${ref.source.file}#L${ref.source.startLine}–L${end}`;
+}
+
+function combinedRowsForNode(ref: JsonValueRef, maxRows = 6): CombinedRow[] {
+  const rows: CombinedRow[] = [];
+  const seen = new Set<string>();
+  const push = (origin: "db" | "src", key: string, value: string) => {
+    const norm = key.toLowerCase();
+    if (seen.has(norm) || !value) return;
+    seen.add(norm);
+    rows.push({ origin, key, value });
+  };
+
+  // DB / corpus fields first
+  if (ref.db) {
+    push("db", "Store", ref.db.store);
+    for (const [k, v] of ref.db.rows) {
+      if (rows.length < maxRows - 1) push("db", k, v);
+    }
+  }
+  if (ref.fields) {
+    for (const [k, v] of ref.fields) {
+      if (rows.length < maxRows - 1) push("db", k, v);
+    }
+  }
+
+  // Source code & config location
+  const range = sourceRangeLabel(ref);
+  if (range) {
+    const shortRange = range.startsWith("src/data/reasoning/")
+      ? range.slice("src/data/reasoning/".length)
+      : range.startsWith("src/")
+        ? range.slice("src/".length)
+        : range;
+    push("src", "Source", shortRange);
+  }
+  if (ref.source && rows.length < maxRows) {
+    push("src", "Format", `${ref.source.lang.toUpperCase()} · ${ref.kind}`);
+  }
+  return rows.slice(0, maxRows);
+}
+
+function ObsidianRefCard({
+  edge,
+  target,
+  valueRefs,
+  onNavigate,
+}: {
+  edge: { rel: string; nodeId: string };
+  target: JsonValueRef;
+  valueRefs: Readonly<Record<string, JsonValueRef>>;
+  onNavigate: (id: string) => void;
+}) {
+  const [peekOpen, setPeekOpen] = useState(false);
+  const layer = layerOfNode(edge.nodeId, target);
+  const meta = LAYER_META[layer];
+  const rows = combinedRowsForNode(target, 5);
+  const canOpen = isInspectable(target);
+
+  return (
+    <article className="ca-obs-card" data-tone={meta.tone}>
+      <div className="ca-obs-card-top">
+        <span className="ca-insp-rel">
+          {meta.short} · {edge.rel}
+        </span>
+        <div className="ca-obs-card-actions">
+          {target.source && (
+            <button
+              type="button"
+              className="ca-obs-peek-btn"
+              aria-expanded={peekOpen}
+              onClick={() => setPeekOpen((v) => !v)}
+            >
+              <FileCode2 size={12} aria-hidden="true" />
+              {peekOpen ? "Hide source" : "Peek source"}
+            </button>
+          )}
+          <button
+            type="button"
+            className="ca-obs-open-btn"
+            disabled={!canOpen}
+            aria-label={`Open [[${edge.nodeId}]]`}
+            onClick={() => onNavigate(edge.nodeId)}
+          >
+            Open
+            <ArrowRight size={12} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="ca-obs-card-title"
+        disabled={!canOpen}
+        onClick={() => onNavigate(edge.nodeId)}
+      >
+        <code>[[{edge.nodeId}]]</code>
+        <span>{target.title}</span>
+      </button>
+
+      {rows.length > 0 && (
+        <dl className="ca-obs-card-kv">
+          {rows.map((row) => (
+            <div key={`${row.origin}-${row.key}`} className="ca-obs-card-row">
+              <dt>
+                <span className="ca-obs-origin" data-origin={row.origin}>
+                  {row.origin === "db" ? "DB" : "SRC"}
+                </span>
+                {row.key}
+              </dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {peekOpen && target.source && (
+        <div className="ca-obs-card-code">
+          <div className="ca-obs-card-code-head">
+            <code>{sourceRangeLabel(target)}</code>
+            <span>Pretty-printed</span>
+          </div>
+          <pre>
+            <code>
+              <SourceCodeLines
+                source={target.source}
+                activeId={edge.nodeId}
+                valueRefs={valueRefs}
+                onSelectRef={(id) => onNavigate(id)}
+              />
+            </code>
+          </pre>
+        </div>
+      )}
+    </article>
+  );
+}
+
 /** Concept 4: Obsidian-style Layered Graph & [[Wiki-Link]] Explorer. */
 export function ObsidianGraphExplorer({
   history,
@@ -389,7 +536,8 @@ export function ObsidianGraphExplorer({
     .map((e) => ({ rel: e.rel, nodeId: e.to, dir: "out" as const }));
   const incoming = incomingOf(activeId, valueRefs).map((e) => ({ ...e, dir: "in" as const }));
   const allNeighbors = [...outgoing, ...incoming];
-  const endLine = node.source ? node.source.startLine + node.source.code.split("\n").length - 1 : 0;
+  const combinedProps = combinedRowsForNode(node, 8);
+  const rangeLabel = sourceRangeLabel(node);
   const external = /^https?:/.test(node.href);
   const crumbsStart = Math.max(0, index - 2);
 
@@ -499,54 +647,37 @@ export function ObsidianGraphExplorer({
               <p>{node.detail}</p>
             </div>
 
-            {node.fields && node.fields.length > 0 && (
-              <dl className="ca-obs-props" aria-label="Node properties">
-                {node.fields.map(([k, v]) => (
-                  <div key={k} className="ca-obs-prop">
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-
-            {outgoing.length > 0 && (
-              <section className="ca-obs-links" aria-label="Outgoing wiki-links">
-                <div className="ca-insp-edge-label">Outgoing [[Wiki-Links]] ({outgoing.length})</div>
-                <div className="ca-obs-wikilist">
-                  {outgoing.map((edge) => {
-                    const target = valueRefs[edge.nodeId];
-                    if (!target) return null;
-                    const tLayer = layerOfNode(edge.nodeId, target);
-                    return (
-                      <button
-                        key={`${edge.rel}-${edge.nodeId}`}
-                        type="button"
-                        className="ca-obs-wikilink"
-                        data-tone={LAYER_META[tLayer].tone}
-                        disabled={!isInspectable(target)}
-                        onClick={() => onNavigate(edge.nodeId)}
-                      >
-                        <span className="ca-obs-wl-layer">{LAYER_META[tLayer].short}</span>
-                        <span className="ca-obs-wl-rel">{edge.rel}</span>
-                        <code>[[{edge.nodeId}]]</code>
-                      </button>
-                    );
-                  })}
+            {combinedProps.length > 0 && (
+              <section className="ca-obs-props-wrap" aria-label="Combined DB and source properties">
+                <div className="ca-obs-props-head">
+                  <span>
+                    <Database size={12} aria-hidden="true" /> Properties (DB + Source)
+                  </span>
                 </div>
+                <dl className="ca-obs-props">
+                  {combinedProps.map((row) => (
+                    <div key={`${row.origin}-${row.key}`} className="ca-obs-prop">
+                      <dt>
+                        <span className="ca-obs-origin" data-origin={row.origin}>
+                          {row.origin === "db" ? "DB" : "SRC"}
+                        </span>
+                        {row.key}
+                      </dt>
+                      <dd>{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
               </section>
             )}
 
-            {node.source && (
+            {node.source && rangeLabel && (
               <section className="ca-insp-src" aria-label="Transcluded OnCo mapping config source">
                 <div className="ca-insp-src-head">
                   <span className="ca-insp-src-file">
                     <Code2 size={14} aria-hidden="true" />
-                    <code>
-                      ![[{node.source.file}#L{node.source.startLine}–L{endLine}]]
-                    </code>
+                    <code>![[{rangeLabel}]]</code>
                   </span>
-                  <span className="ca-insp-src-hint">Click any linked ID to follow</span>
+                  <span className="ca-insp-src-hint">Pretty-printed · click linked IDs</span>
                 </div>
                 <pre>
                   <code>
@@ -561,31 +692,42 @@ export function ObsidianGraphExplorer({
               </section>
             )}
 
+            {outgoing.length > 0 && (
+              <section className="ca-obs-links" aria-label="References (outgoing wiki-links)">
+                <div className="ca-insp-edge-label">References · Outgoing [[Wiki-Links]] ({outgoing.length})</div>
+                <div className="ca-obs-cards">
+                  {outgoing.map((edge) => {
+                    const target = valueRefs[edge.nodeId];
+                    if (!target) return null;
+                    return (
+                      <ObsidianRefCard
+                        key={`${edge.rel}-${edge.nodeId}`}
+                        edge={edge}
+                        target={target}
+                        valueRefs={valueRefs}
+                        onNavigate={onNavigate}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             {incoming.length > 0 && (
-              <section className="ca-obs-backlinks" aria-label="Linked mentions (backlinks)">
-                <div className="ca-insp-edge-label">Linked mentions / Backlinks ({incoming.length})</div>
-                <div className="ca-insp-edge-list">
+              <section className="ca-obs-backlinks" aria-label="Referenced by (linked mentions)">
+                <div className="ca-insp-edge-label">Referenced by · Backlinks ({incoming.length})</div>
+                <div className="ca-obs-cards">
                   {incoming.map((edge) => {
                     const src = valueRefs[edge.nodeId];
                     if (!src) return null;
-                    const sLayer = layerOfNode(edge.nodeId, src);
                     return (
-                      <button
+                      <ObsidianRefCard
                         key={`${edge.rel}-${edge.nodeId}`}
-                        type="button"
-                        className="ca-insp-edge-btn"
-                        data-tone={LAYER_META[sLayer].tone}
-                        onClick={() => onNavigate(edge.nodeId)}
-                      >
-                        <span className="ca-insp-rel">
-                          {LAYER_META[sLayer].short} · {edge.rel}
-                        </span>
-                        <span className="ca-insp-edge-main">
-                          <code>[[{edge.nodeId}]]</code>
-                          <span>{src.title}</span>
-                        </span>
-                        <ArrowRight size={14} className="ca-insp-edge-arrow" aria-hidden="true" />
-                      </button>
+                        edge={edge}
+                        target={src}
+                        valueRefs={valueRefs}
+                        onNavigate={onNavigate}
+                      />
                     );
                   })}
                 </div>

@@ -209,6 +209,12 @@ test("architecture renders the parts visual and linear ELI5 stories with pretty 
   await expect(inspector).toBeVisible();
   await expect(inspector.locator(".ca-insp-src-file")).toContainText("claims-capecitabine.ts#L159–L168");
   await expect(inspector.locator(".ca-insp-src")).toContainText('carries: "relative-effect"');
+  // Reference / Backlink cards combine DB + Source key-value rows and allow inline source peeking.
+  const refCard = inspector.locator(".ca-obs-card").first();
+  await expect(refCard.locator(".ca-obs-origin", { hasText: "DB" }).first()).toBeVisible();
+  await expect(refCard.locator(".ca-obs-origin", { hasText: "SRC" }).first()).toBeVisible();
+  await refCard.getByRole("button", { name: "Peek source" }).click();
+  await expect(refCard.locator(".ca-obs-card-code")).toBeVisible();
   await inspector.getByRole("button", { name: /capecitabine-after-io-extrapolation-untested/ }).first().click();
   await expect(inspector.locator(".ca-insp-id")).toHaveText("capecitabine-after-io-extrapolation-untested");
   await expect(inspector.locator(".ca-insp-src-file")).toContainText("defeaters.ts#L85–L92");

@@ -12,10 +12,6 @@ import {
   ONCO_SHORT,
   PACIFIC_QUESTIONS,
   PIPELINE_STAGES,
-  PSEUDOCODE_COMPILE,
-  PSEUDOCODE_ELIGIBILITY,
-  PSEUDOCODE_GRADE_CLAIM,
-  PSEUDOCODE_RUN_PROGRAM,
   oncoBlob,
   type CompilerQuestion,
   type PipelineStage,
@@ -29,6 +25,12 @@ adoptStyles("claims-architecture", archStyles);
 type ArchitecturePayload = {
   refs: Readonly<Record<string, JsonValueRef>>;
   examples: readonly WorkedExample[];
+  pseudocode?: {
+    gradeClaim: string;
+    eligibility: string;
+    compile: string;
+    runProgram: string;
+  };
 };
 
 let cachedPayload: ArchitecturePayload | undefined;
@@ -833,6 +835,7 @@ export default function ClaimsArchitectureDoc() {
   const valueRefs = payload?.refs;
   const createX = payload?.examples[0];
   const pacific = payload?.examples[1];
+  const pseudo = payload?.pseudocode;
 
   function openNode(id: string) {
     setNav((cur) => {
@@ -940,11 +943,11 @@ export default function ClaimsArchitectureDoc() {
         }}
         kernelPseudo={{
           title: "Pseudocode · how gradeClaim builds a certainty ledger (reasoner.ts)",
-          code: PSEUDOCODE_GRADE_CLAIM,
+          code: pseudo?.gradeClaim ?? "",
         }}
         compilerPseudo={{
           title: "Pseudocode · compile-time gates & reachability proof (decision-compiler.ts)",
-          code: PSEUDOCODE_COMPILE,
+          code: pseudo?.compile ?? "",
         }}
       />
       )}
@@ -1019,11 +1022,11 @@ export default function ClaimsArchitectureDoc() {
         }}
         kernelPseudo={{
           title: "Pseudocode · three-valued eligibility & separate safety gates (decision.ts / patient-safety.ts)",
-          code: PSEUDOCODE_ELIGIBILITY,
+          code: pseudo?.eligibility ?? "",
         }}
         compilerPseudo={{
           title: "Pseudocode · browser-side m/d/o evaluation (decision-tool-core.ts)",
-          code: PSEUDOCODE_RUN_PROGRAM,
+          code: pseudo?.runProgram ?? "",
         }}
       />
       )}

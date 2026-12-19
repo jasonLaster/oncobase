@@ -4,6 +4,7 @@ import { formatJsonPretty, tokenizeJson, tokenizePseudo } from "./json-highlight
 export type JsonRefSource = {
   file: string;
   startLine: number;
+  endLine?: number;
   lang: "ts" | "json";
   code: string;
 };
@@ -11,6 +12,11 @@ export type JsonRefSource = {
 export type JsonRefEdge = {
   rel: string;
   to: string;
+};
+
+export type JsonRefDb = {
+  store: string;
+  rows: readonly (readonly [string, string])[];
 };
 
 export type JsonValueRef = {
@@ -22,6 +28,7 @@ export type JsonValueRef = {
   dest?: string;
   tone?: "accent" | "teal" | "violet" | "amber" | "rose";
   source?: JsonRefSource;
+  db?: JsonRefDb;
   edges?: readonly JsonRefEdge[];
 };
 
@@ -182,11 +189,13 @@ export function SourceCodeLines({
   onSelectRef?: (id: string, ref: JsonValueRef) => void;
 }) {
   const lines = source.code.split("\n");
+  const exactLineCount = source.endLine !== undefined && lines.length === source.endLine - source.startLine + 1;
+  const lineBase = exactLineCount ? source.startLine : 1;
   const tokenize = source.lang === "json" ? tokenizeJson : tokenizePseudo;
   return (
     <div className="ca-src-lines">
       {lines.map((line, i) => {
-        const lineNo = source.startLine + i;
+        const lineNo = lineBase + i;
         const tokens = tokenize(line);
         return (
           <div key={lineNo} className="ca-src-line">
