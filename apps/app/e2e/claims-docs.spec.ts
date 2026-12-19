@@ -125,4 +125,41 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator(".cd-body h2").first()).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
+
+  test(`architecture interactive visuals pass accessibility checks in ${theme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.goto("/claims/docs/architecture");
+    await expect(page.locator("#intermediate-representations")).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+  });
 }
+
+test("architecture renders interactive React IR, kernel, and compiler visuals without static mermaid", async ({ page }) => {
+  await page.goto("/claims/docs/architecture");
+  await expect(page.locator(".cd-body .cd-diagram")).toHaveCount(0);
+
+  // Switch between the two real worked examples and step through the 5 IR stages.
+  const explorer = page.getByLabel("Interactive intermediate representation stage explorer");
+  await expect(explorer).toContainText("paper-create-x-adjuvant-capecitabine-nejm-2017");
+  await explorer.getByRole("tab", { name: /Kernel/ }).click();
+  await expect(explorer).toContainText("capecitabine-os-residual-tnbc-without-io");
+  await explorer.getByRole("tab", { name: "PACIFIC → Stage III NSCLC" }).click();
+  await expect(explorer).toContainText("wave9h-pacific-os-hr-claim");
+  await explorer.getByRole("tab", { name: /Compiler/ }).click();
+  await expect(explorer).toContainText("mdodmddoddmommdo");
+
+  // Exercise the live m/d/o EligibilityProgram evaluator for siii-pacific.
+  const compiler = page.getByLabel("Decision compiler pipeline and interactive EligibilityProgram evaluator");
+  await expect(compiler.locator(".ca-eval-verdict")).toContainText("runProgram → undetermined");
+  await compiler.getByRole("button", { name: "Witness (applies)" }).click();
+  await expect(compiler.locator(".ca-eval-verdict")).toContainText("runProgram → applies");
+  await compiler.getByRole("button", { name: "EGFR+ (ineligible)" }).click();
+  await expect(compiler.locator(".ca-eval-verdict")).toContainText("runProgram → ineligible");
+
+  // Markdown twin aligns with the upgraded IR content and names the OnCo commit.
+  const twin = await (await page.request.get("/claims-docs-architecture.md")).text();
+  expect(twin).toContain("End-to-end IR trace: two real examples");
+  expect(twin).toContain("create-x-os-hr-tnbc");
+  expect(twin).toContain("wave9h-pacific-os-hr");
+  expect(twin).toContain("mdodmddoddmommdo");
+});

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, FileText } from "lucide-react";
 import { updateClientRouteMetadata } from "../document-title";
 import { adoptStyles } from "../lazy-styles";
@@ -13,6 +13,8 @@ import styles from "./claims-docs.css?inline";
 
 adoptStyles("claims", claimsStyles);
 adoptStyles("claims-docs", styles);
+
+const ClaimsArchitectureDoc = lazy(() => import("./ClaimsArchitecturePage"));
 
 const repo = "https://github.com/jasonLaster/OnCo";
 
@@ -43,7 +45,7 @@ export default function ClaimsDocsPage() {
               <a key={d.slug} href={claimsDocPath(d.slug)} aria-current={d === doc ? "page" : undefined}>{d.title}</a>
             ))}
           </nav>
-          {doc ? <Doc doc={doc} /> : <Index />}
+          {doc ? <Doc key={doc.slug} doc={doc} /> : <Index />}
         </main>
         <footer className="lp-footer-shell">
           <div className="ft-footer lp-container">
@@ -97,9 +99,15 @@ function Index() {
   );
 }
 
+function architectureTail(html: string): string {
+  const split = html.indexOf('<h2 id="as-built">');
+  return split >= 0 ? html.slice(split) : html;
+}
+
 function Doc({ doc }: { doc: (typeof claimsDocs)[number] }) {
   const [html, setHtml] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const isArchitecture = doc.slug === "architecture";
   useEffect(() => {
     const controller = new AbortController();
     fetch(`/claims-docs/${doc.slug}.html`, { signal: controller.signal })
@@ -115,19 +123,27 @@ function Doc({ doc }: { doc: (typeof claimsDocs)[number] }) {
     try { id = decodeURIComponent(id); } catch { /* a malformed escape: look the id up as written */ }
     document.getElementById(id)?.scrollIntoView();
   }, [html]);
+  const bodyHtml = html && isArchitecture ? architectureTail(html) : html;
   return (
-    <article className="cd-article" aria-labelledby="doc-title" aria-busy={html === null && !failed}>
+    <article className={isArchitecture ? "cd-article cd-article-wide" : "cd-article"} aria-labelledby="doc-title" aria-busy={html === null && !failed}>
       <p className="ft-kicker"><FileText size={16} /> Claims engine docs</p>
       <h1 id="doc-title">{doc.title}</h1>
       <Pin source={doc.source} />
       {failed ? (
         <p className="cd-failed">This page could not load. Read it <a href={`/claims-docs-${doc.slug}.md`}>as markdown</a> or{" "}
           <a href={`${repo}/blob/${claimsDocsPin.commit}/${doc.source}`}>on GitHub</a>.</p>
-      ) : html === null ? (
+      ) : bodyHtml === null ? (
         <div className="cd-loading" aria-hidden="true"><i /><i /><i /></div>
       ) : (
         // Generated at build time from OnCo's own docs, which this repository pins and reviews.
-        <div className="cd-body" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="cd-body">
+          {isArchitecture && (
+            <Suspense fallback={<div className="cd-loading" aria-hidden="true"><i /><i /><i /></div>}>
+              <ClaimsArchitectureDoc />
+            </Suspense>
+          )}
+          <div dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+        </div>
       )}
     </article>
   );

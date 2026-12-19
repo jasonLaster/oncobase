@@ -3,51 +3,19 @@
 > From OnCo's technical docs, pinned to commit [`36f4e04d4`](https://github.com/jasonLaster/OnCo/tree/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08), with counts measured at `056486323`.
 > Source: [docs/ARCHITECTURE.md](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/ARCHITECTURE.md). Page: https://oncobase.io/claims/docs/architecture
 
+OnCo is a public oncology reference in which every figure traces back to the exact sentence of the paper, label, or guideline it was read from. End to end, the system transforms **papers -> evidence IR -> argument graph IR -> reasoning kernel -> compiled decision aids**, keeping each intermediate representation typed, inspectable, and verified by deterministic checks. Each part has a dedicated document, and the [measured scale](#measured-scale) table below gives the size of every part at OnCo `056486323` with the command that reproduces it.
 
-OnCo is a public oncology reference in which every figure can be traced to the sentence of the paper,
-label or guideline it was read from. This page is the map. Each part has one document of its own, and
-the [measured scale](#measured-scale) table at the end gives the size of each part with the command
-that counts it.
+All worked-example IDs, figures, verbatim source spans, file paths, and counts on this page are verified against OnCo commit [`36f4e04d4`](https://github.com/jasonLaster/OnCo/tree/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08) (corpus counts measured at `056486323`).
 
 ## The parts
 
-```mermaid
-flowchart LR
-  subgraph Sources
-    P[Papers, labels, guidelines, registries]
-  end
-  subgraph Ingestion
-    L[Ledger: assign, run, merge]
-    X[Extraction pools]
-    V[Span verifier]
-  end
-  subgraph Records
-    E[Catalogue entities]
-    R[Paper results]
-    G[Argument graph: bindings, cohorts, claims, defeaters, decision models]
-  end
-  subgraph Engine
-    K[Reasoning kernel: gaps, doubts, grades, eligibility, comparison]
-    C[Decision compiler]
-  end
-  subgraph Surfaces
-    S[Static site and API]
-    A[Decision aids]
-    CX[Convex store and editions]
-    EX[Explorer]
-  end
-  P --> X
-  L --> X --> V --> R
-  X --> G
-  R --> G
-  G --> K --> C --> A
-  K --> S
-  E --> S
-  E --> CX
-  R --> CX
-  G --> CX
-  CX --> EX
-```
+| Stage | Intermediate representation (IR) | Scale at `056486323` | Enforced invariant | Deep dive |
+| --- | --- | --- | --- | --- |
+| 1. Parsed paper & ingestion | Verbatim source span (`section`, `location`, `text`) + extraction pool + span verifier | 4,360 papers · 293 registered pools · 1,176 ledger events | Every number in a result appears in its quoted source; verifier refetches its own copy. | [Ingestion](https://oncobase.io/claims/docs/ingestion) |
+| 2. Evidence IR | `PaperResult` + catalogue `Entity` + `ResultBinding` + `Cohort` (`EnrolmentEnvelope`) | 70,579 results · 26,765 entities · 26,493 bindings · 6,731 cohorts | Citable results have unique ids; bindings leave unstated dimensions open. | [The argument graph](https://oncobase.io/claims/docs/argument-graph) |
+| 3. Argument graph IR | `Claim` + `EvidenceLine` + `TransferAssumption` + `Defeater` + `DecisionModel` | 26,879 claims · 29,208 lines · 105 typed assumptions · 26,220 defeaters · 77 models | 89 gate tests enforce acyclic premises, non-superseded support, and bridged assumption gaps. | [The argument graph](https://oncobase.io/claims/docs/argument-graph) |
+| 4. Reasoning kernel | `lineGaps`, `doubts`, `gradeClaim` ledger, 3-valued `eligibilityOf`, `compareOptions`, `SAFETY_GATES`, `ClaimProjection` | 373 dimensions · 90,077 ledger steps · 95 safety gates · 4,825 pairs | Deterministic, no LLM, no numeric probabilities on belief; 96.5% of pairs stay unranked. | [The reasoning kernel](https://oncobase.io/claims/docs/kernel) |
+| 5. Compiled decision aids | `ToolCard` (verbatim quotes) + `CardEvidenceMeta` + `EligibilityProgram` (`m`/`d`/`o`) + compiled safety rules | 76 compiled aids (0 hand-written served) · 943 cards · 2,571 quotes · 198 safety rules | 64 `throw` sites stop drift; bounded search (2,000,000 steps) proves every card reachable; 0 graph imports in browser. | [The decision compiler](https://oncobase.io/claims/docs/compiler) |
 
 | Part | What it is | Document |
 | --- | --- | --- |
@@ -61,6 +29,49 @@ flowchart LR
 | Explorer | A separate client that reads the Convex store through public queries. | [How the Explorer reads Convex](https://oncobase.io/claims/docs/explorer) |
 | Evaluations | Probe suites with floors that only rise, and an archive of every run. | [Evaluation registry](https://oncobase.io/claims/docs/evals) |
 | Ask | Deterministic question answering over the catalogue and the graph. | [Ask OnCo](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/docs/ASK.md) |
+
+## End-to-end IR trace: two real examples
+
+Every clinical claim and decision card passes through the same five intermediate representations. The two worked examples below come directly from OnCo commit `36f4e04d4` and contrast cross-era translation (typed assumptions + open defeater + `CardSpec` aid) with multi-option clinical branching (full-text span + `supersedes` chain + 3-valued eligibility + `m`/`d`/`o` browser program).
+
+### Example 1: Residual TNBC (`CREATE-X` -> `capecitabine-effect-carries-over-after-io` -> `tnbc-after-chemotherapy`)
+
+1. **Parsed paper & ingestion IR** — Entity `paper-create-x-adjuvant-capecitabine-nejm-2017` (Masuda et al., *N Engl J Med* 2017; PMID `28564564`, DOI `10.1056/NEJMoa1612645`), `source.section: "abstract"` ([`src/data/paper-results-tnbc-residual-2026-12.json`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/paper-results-tnbc-residual-2026-12.json#L181-L209)):
+   > "Among patients with triple-negative disease, the rate of disease-free survival was 69.8% in the capecitabine group versus 56.1% in the control group (hazard ratio for recurrence, second cancer, or death, 0.58; 95% CI, 0.39 to 0.87), and the overall survival rate was 78.8% versus 70.3% (hazard ratio for death, 0.52; 95% CI, 0.30 to 0.90)."
+   - `check-results.ts` verifies `0.52`, `0.30`, and `0.90` appear verbatim in `source.text`. Because the abstract gives no clock origin or subgroup size, `timeOrigin` is stored explicitly as `"not-stated"`.
+2. **Evidence IR** — `PaperResult` `create-x-os-hr-tnbc` (`kind: "relative-effect"`, `measure: "hazard-ratio"`, `estimate: 0.52`, 95% CI `0.30` to `0.90`, `groupBasis: "assigned-treatment"`), bound by `ResultBinding` ([`src/data/reasoning/tnbc-residual/bindings.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/reasoning/tnbc-residual/bindings.ts#L80-L92)) to `breast-cancer`, `receptorStatus: ["triple-negative"]`, `phase: ["post-neoadjuvant"]`, `neoadjuvantImmunotherapy: ["not-given"]` (leaving `clinicalStage` open). Cohort `create-x-tnbc` nests inside `create-x-itt` (`n: 910`, `trial: "create-x"`), inheriting its quoted protocol `EnrolmentEnvelope` (`ecogMax: 1`, `ageMin: 20`, `ageMax: 74`, `cns: "excluded"`, `renalMinCrCl: 50` exclusive).
+3. **Argument graph IR** — Direct effect claim `capecitabine-os-residual-tnbc-without-io` ([`claims-capecitabine.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/reasoning/tnbc-residual/claims-capecitabine.ts#L39-L55)) combines supporting RCT lines from CREATE-X and SYSUCC-001 with a disputing RCT line from GEICAM/CIBOMA. Translation claim `capecitabine-effect-carries-over-after-io` ([`claims-capecitabine.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/reasoning/tnbc-residual/claims-capecitabine.ts#L149-L189)) carries that premise into `neoadjuvantImmunotherapy: ["given"]` via two typed assumptions (`ratio-holds-after-io`, kind `effect-homogeneity`, `bridges: ["neoadjuvantImmunotherapy"]`, `carries: "relative-effect"`, `failsTo: "no-effect"`; and `dfs-benefit-points-to-survival`, kind `endpoint-equivalence`). Open undercutting defeater `capecitabine-after-io-extrapolation-untested` ([`defeaters.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/reasoning/tnbc-residual/defeaters.ts#L85-L92)) targets `ratio-holds-after-io` directly. Both claims sit under option `opt-tnbc-adjuvant-capecitabine` in `DecisionModel` `tnbc-residual-adjuvant-decision` (8 options; 0 of 28 pairs head-to-head).
+4. **Reasoning kernel IR** — `gradeClaim("capecitabine-os-residual-tnbc-without-io")` starts `high` and records three −1 ledger steps: `risk-of-bias` (post-hoc / unprespecified subgroup), `indirectness` (`clinicalStage`, `pathologicResponse`, `phase`), and `inconsistency` (1 disputing RCT line) -> `very-low`. The translation claim `capecitabine-effect-carries-over-after-io` starts `low` (4 observational lines) -> −1 `indirectness` -> `very-low`, with `ratio-holds-after-io` marked `contested`, `1` open defeater, `3` open doubts, and `32` accepted residual doubts across claim and premises.
+5. **Compiled decision aid IR** — `tnbc-after-chemotherapy` ([`src/data/compiled-tools/tnbc-after-chemotherapy.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/compiled-tools/tnbc-after-chemotherapy.ts)) compiles with `CardSpec`s to replace a hand-written aid (3 questions, 11 cards, 24 answer combinations, 2,323-byte `EligibilityProgram`). Card `capecitabine` has witness `{ response: "rcb1", brca: "none", pembro: "yes" }`, branch program `rel: "dmmmdmdmmmmm"`, verbatim CREATE-X quotes, and `CardEvidenceMeta` reporting `tier: "very-low"` (`weakest-claim`), `12` cited PubMed papers, and `4` open defeaters.
+
+### Example 2: Stage III NSCLC (`PACIFIC` 5-year update -> `wave9h-pacific-os-hr-claim` -> `nsclc-stage3-decision`)
+
+1. **Parsed paper & ingestion IR** — Entity `paper-spigel-pacific-five-year-survival-jco-2022` (Spigel et al., *J Clin Oncol* 2022; PMID `35108059`, `PMC9015199`, DOI `10.1200/JCO.21.01308`), `source.section: "full-text"`, `source.location: "Results"` ([`src/data/paper-results-lung.json`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/paper-results-lung.json#L1-L50)):
+   > "Updated OS was consistent with the primary analysis, with a 28% reduction in the risk of death with durvalumab versus placebo (stratified HR, 0.72; 95% CI, 0.59 to 0.89; Fig 2A)."
+   - Carries a separate verbatim `context` span for median follow-up (`34.2` months all-patients, `61.6` months censored). `verify-fulltext-spans.ts` refetches `PMC9015199` independently to confirm the quotation.
+2. **Evidence IR** — `PaperResult` `wave9h-pacific-os-hr` (`estimate: 0.72`, 95% CI `0.59` to `0.89`, `timeOrigin: "randomization"`, `analysis: "exploratory"`, `analysisSet: "intention-to-treat"`, Cox model stratified by age/sex/smoking history) with `supersedes: "siii-pacific-update"` (replacing the earlier HR `0.69` cut). Bound to `nsclc` stage III, `durvalumab(consolidation-after-concurrent-chemoradiotherapy)` vs `placebo`, cohort `wave9h-pacific-itt` (`n: 713`, `trial: "pacific"`).
+3. **Argument graph IR** — Claim `wave9h-pacific-os-hr-claim` combines `wave9h-pacific-os-hr` with companion median and 5-year landmark lines from the same cohort (carrying `overlapNote`s so `independentCohorts` remains `1`), paired with 3 residual undercutting defeaters (`siii-egfr-limit`, `siii-pacific-schedule`, `wave9h-pacific-os-hr-limitation`) and NICE NG122 practice claim `nsclc-ng122-durvalumab-after-chemoradiotherapy` inside option `siii-pacific` of `nsclc-stage3-decision` ([`src/data/reasoning/nsclc-stage3/decision.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/data/reasoning/nsclc-stage3/decision.ts#L9-L50): 11 options, 55 pairs — only 1 head-to-head pair `siii-standard` vs `siii-high`, 54 incomparable).
+4. **Reasoning kernel IR** — `gradeClaim("wave9h-pacific-os-hr-claim")` starts `high` -> −1 `risk-of-bias` (exploratory analysis) -> −1 `indirectness` (`siii-egfr-limit`; additional indirectness defeaters log `0` steps so no domain is double-counted) -> `low`. For `{ surgery: "no", treatment: "together", driver: "neither", pdl1: "unknown" }`, three-valued `eligibilityOf` marks `siii-pacific` and `siii-low` as `undetermined` (`dependsOn: ["PD-L1 tumour proportion score"]`) while `siii-review-pathway` and `siii-gem` return `applies`. Separately, `priorIld: ["history-of-ild"]` fires safety gate `ild-checkpoint` (`warning`) on `durvalumab` without altering its evidence verdict.
+5. **Compiled decision aid IR** — `nsclc-stage3-decision` ([`src/lib/compiled-decision-tools.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/compiled-decision-tools.ts#L2427-L2469)) compiles directly from the decision model (4 questions, 11 cards, 240 answer combinations, 1,618-byte `EligibilityProgram`, 3 incomparable pairs flagged). Card `siii-pacific` holds branch program `rel: "mdodmddoddmommdo"`, reachability witness `{ surgery: "no", treatment: "together", driver: "neither", pdl1: "high" }`, 6 verbatim quotes, and `CardEvidenceMeta` (`tier: "low"`, `tierRule: "strongest-argument-for"`, 3 cited PubMed papers).
+
+## How the reasoning kernel works
+
+"Kernel" is a role played by several pure TypeScript modules under [`src/lib/reasoning/`](https://github.com/jasonLaster/OnCo/tree/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning), not a single file. Only [`projection.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/projection.ts) carries the word in its header ("the claim projection kernel"), and it grades nothing itself. The program is fully deterministic: it calls no language model, places no numeric probability on belief, and leaves pairs without a head-to-head trial explicitly incomparable.
+
+- **Read & detect**: `situation.ts` (373-dimension vocabulary: within, overlapping, disjoint) and `argument.ts` (`ArgumentGraph`: `lineGaps`, `doubts`, `standing`; 20,173 metadata-derived doubts at `056486323`).
+- **Grade & compare**: `reasoner.ts` (`gradeClaim` GRADE ledger with 90,077 entries, `compareOptions`, `validatePlan`), `transferability.ts` (105 typed assumptions, 0 audit issues, `whatIfFails`, `composeEstimate`), and `decision.ts` (three-valued `eligibilityOf` + `minimalMissingDimensions`).
+- **Safety & project**: `patient-safety.ts` (95 `SAFETY_GATES`, `unreadFactsFor`, kept separate from evidence verdicts), `tumor-board.ts` (strata by head-to-head dominance only, 21 `SITUATION_EXCLUSIONS`), and `projection.ts` (one cached `ClaimProjection` and `ModelOverview` per surface).
+- **Measured shape at `056486323`**: Across 26,879 graded claims — 296 high (1.1%), 4,792 moderate (17.8%), 9,058 low (33.7%), 10,775 very low (40.1%), 1,958 untested (7.3%). Across 4,825 option pairs in 77 models — 171 head-to-head (3.5%) and 4,654 incomparable (96.5%). See [The reasoning kernel](https://oncobase.io/claims/docs/kernel).
+
+## How the decision compiler works
+
+No served decision aid is written by hand. [`compileDecisionModelToTool`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/decision-compiler.ts) lowers all 77 decision models through 76 configs into 76 compiled aids (943 cards, 2,571 verbatim quotes, 378 questions, 0 hand-written aids served):
+
+1. **Lower model + config**: `distinguishingDimensions` derives required questions; cards inherit option titles, summaries, and verbatim spans.
+2. **Compile-time invariant checks**: 64 `throw new Error` sites fail the build if a distinguishing dimension is unasked, a quote is altered or word-clipped, a branch is uncarded, or a card mixes models.
+3. **Bounded guided reachability**: Proves every card reachable via a verified witness within `SEARCH_BUDGET = 2,000,000` steps without enumerating answer spaces up to `2,488,320` combinations (7 aids exceed 20,000 combinations; 59 have reachable coverage cards).
+4. **Browser-safe JSON (`EligibilityProgram`)**: `clientTool` emits a compact `m` (inside) / `d` (contradicts) / `o` (open) character table per branch, plus `buildCardEvidenceMeta` from `projection.ts`. For `siii-pacific` in `nsclc-stage3-decision`, the 16-character string `mdodmddoddmommdo` encodes all 4 questions (`surgery`: `mdo`, `treatment`: `dmddo`, `driver`: `ddmo`, `pdl1`: `mmdo`) so `runProgram` evaluates `applies`, `undetermined`, or `ineligible` in the browser with zero graph imports (`client-bundle.test.ts`).
+5. **Compiled safety rules**: [`safety-rules-compiled.ts`](https://github.com/jasonLaster/OnCo/blob/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08/src/lib/reasoning/safety-rules-compiled.ts) lowers safety tables into 198 declarative JSON rules (106 warning, 75 hold, 17 contraindicated across 7 families), SHA-256 pinned in `proof-v2.ts`. See [The decision compiler](https://oncobase.io/claims/docs/compiler).
 
 ## As built
 

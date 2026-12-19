@@ -139,7 +139,16 @@ for (const doc of claimsDocs) {
 
   const twinLinks = markdown.replace(/\]\(([^)\s]+)\)/g, (all, href) => `](${resolveLink(doc, href, true)})`);
   const header = `> From OnCo's technical docs, pinned to commit [\`${claimsDocsPin.commit}\`](${repo}/tree/${commit}), with counts measured at \`${claimsDocsPin.measuredAt}\`.\n> Source: [${doc.source}](${sourceUrl}). Page: ${site}/claims/docs/${doc.slug}\n\n`;
-  writeFileSync(path.join(appDir, `public/claims-docs-${doc.slug}.md`), twinLinks.replace(/^(# .*\n)/, `$1\n${header}`));
+  let twin = twinLinks.replace(/^(# .*\n)/, `$1\n${header}`);
+  if (doc.slug === "architecture") {
+    const irMd = readFileSync(path.join(appDir, "scripts/claims-docs-architecture-ir.md"), "utf8").trim();
+    const asBuiltIndex = twin.indexOf("## As built");
+    const headingEnd = twin.indexOf("\n\n", twin.indexOf("> Source:")) + 2;
+    if (asBuiltIndex > headingEnd) {
+      twin = `${twin.slice(0, headingEnd)}${irMd}\n\n${twin.slice(asBuiltIndex)}`;
+    }
+  }
+  writeFileSync(path.join(appDir, `public/claims-docs-${doc.slug}.md`), twin);
   index.push({ ...doc, headings, diagrams });
   console.log(`${doc.slug}: ${html.length} bytes, ${diagrams} diagram(s), ${headings.length} sections`);
 }
