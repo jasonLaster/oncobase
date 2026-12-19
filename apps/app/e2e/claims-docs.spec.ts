@@ -209,7 +209,7 @@ test("architecture renders the parts visual and linear ELI5 stories with pretty 
   await expect(inspector).toBeVisible();
   await expect(inspector.locator(".ca-insp-src-file")).toContainText("claims-capecitabine.ts#L159–L168");
   await expect(inspector.locator(".ca-insp-src")).toContainText('carries: "relative-effect"');
-  await inspector.getByRole("button", { name: /capecitabine-after-io-extrapolation-untested/ }).click();
+  await inspector.getByRole("button", { name: /capecitabine-after-io-extrapolation-untested/ }).first().click();
   await expect(inspector.locator(".ca-insp-id")).toHaveText("capecitabine-after-io-extrapolation-untested");
   await expect(inspector.locator(".ca-insp-src-file")).toContainText("defeaters.ts#L85–L92");
   await inspector.getByRole("button", { name: "Back in graph history" }).click();
@@ -232,7 +232,7 @@ test("architecture renders the parts visual and linear ELI5 stories with pretty 
   const programLink = page.locator(".ca-code-wrap a.jh-link", { hasText: '"mdodmddoddmommdo"' });
   await programLink.scrollIntoViewIfNeeded();
   await expect(programLink).toHaveAttribute("href", "/claims/docs/compiler#decision-compiler");
-  await programLink.focus();
+  await programLink.hover();
   await expect(page.getByRole("tooltip")).toContainText("16-char m/d/o branch string");
 
   const lastCodeText = await page.locator(".ca-code-wrap pre").last().textContent();
