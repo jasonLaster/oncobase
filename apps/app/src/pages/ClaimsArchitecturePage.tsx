@@ -1,9 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Check, Code2, Cpu, Layers, ShieldAlert, Workflow } from "lucide-react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Code2, Cpu, Layers, ShieldAlert, Workflow, X } from "lucide-react";
 import { adoptStyles } from "../lazy-styles";
-import { JsonCode } from "./claims-json-code";
+import { JsonCode, PseudoCode, SourceCodeLines, type JsonValueRef } from "./claims-json-code";
 import {
-  ARCHITECTURE_JSON_REFS,
   COMPILER_STAGES,
   DOWNSTREAM_SURFACES,
   KERNEL_MODULES,
@@ -12,27 +11,102 @@ import {
   ONCO_SHORT,
   PACIFIC_QUESTIONS,
   PIPELINE_STAGES,
+  PSEUDOCODE_COMPILE,
   PSEUDOCODE_ELIGIBILITY,
   PSEUDOCODE_GRADE_CLAIM,
   PSEUDOCODE_RUN_PROGRAM,
-  WORKED_EXAMPLES,
   oncoBlob,
   type CompilerQuestion,
   type PipelineStage,
+  type StructuredCard,
   type WorkedExample,
 } from "./claims-architecture-data";
 import archStyles from "./claims-architecture.css?inline";
 
 adoptStyles("claims-architecture", archStyles);
 
+type ArchitecturePayload = {
+  refs: Readonly<Record<string, JsonValueRef>>;
+  examples: readonly WorkedExample[];
+};
+
+let cachedPayload: ArchitecturePayload | undefined;
+let payloadStarted = false;
+const payloadListeners = new Set<() => void>();
+
+function loadPayload() {
+  if (payloadStarted || typeof fetch !== "function") return;
+  payloadStarted = true;
+  void fetch("/claims-docs-architecture-refs.json")
+    .then((res) => (res.ok ? (res.json() as Promise<ArchitecturePayload>) : { refs: {}, examples: [] }))
+    .catch(() => ({ refs: {}, examples: [] }))
+    .then((data) => {
+      cachedPayload = data;
+      for (const listener of payloadListeners) listener();
+    });
+}
+
+function subscribePayload(listener: () => void) {
+  payloadListeners.add(listener);
+  loadPayload();
+  return () => {
+    payloadListeners.delete(listener);
+  };
+}
+
+function useArchitecturePayload(): ArchitecturePayload | undefined {
+  return useSyncExternalStore(subscribePayload, () => cachedPayload, () => undefined);
+}
+
 const PACIFIC_REL_SLOTS = PACIFIC_QUESTIONS.flatMap((q) =>
   q.options.map((opt, i) => ({ key: `${q.id}-${opt.value}`, idx: q.offset + i, code: opt.code })),
 );
 
-function DocLink({ href, children }: { href: string; children: ReactNode }) {
+const ONCO_BLOB_RE = /^https:\/\/github\.com\/jasonLaster\/OnCo\/blob\/[^/]+\/([^#]+)/;
+
+function resolveRefIdForHref(
+  href: string,
+  valueRefs?: Readonly<Record<string, JsonValueRef>>,
+): string | undefined {
+  if (!valueRefs) return undefined;
+  const repoPath = ONCO_BLOB_RE.exec(href)?.[1];
+  if (repoPath && valueRefs[repoPath] && valueRefs[repoPath].href === href) return repoPath;
+  for (const [id, ref] of Object.entries(valueRefs)) {
+    if (ref.href === href && ref.source) return id;
+  }
+  if (repoPath && valueRefs[repoPath]?.source) return repoPath;
+  return undefined;
+}
+
+function DocLink({
+  href,
+  children,
+  valueRefs,
+  onSelectRef,
+}: {
+  href: string;
+  children: ReactNode;
+  valueRefs?: Readonly<Record<string, JsonValueRef>>;
+  onSelectRef?: (id: string, ref: JsonValueRef) => void;
+}) {
   const external = /^https?:/.test(href);
+  const resolvedId = onSelectRef ? resolveRefIdForHref(href, valueRefs) : undefined;
+  const resolvedRef = resolvedId && valueRefs ? valueRefs[resolvedId] : undefined;
   return (
-    <a href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+    <a
+      href={href}
+      title={resolvedRef ? "Click to open in source & graph inspector · ⌘-click for GitHub" : undefined}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      onClick={
+        resolvedId && resolvedRef && onSelectRef
+          ? (e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              onSelectRef(resolvedId, resolvedRef);
+            }
+          : undefined
+      }
+    >
       {children}
       {external && <ArrowUpRight size={13} aria-hidden="true" />}
     </a>
@@ -40,7 +114,13 @@ function DocLink({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /** 1. End-to-end pipeline overview ("The parts"). */
-function PipelineMap() {
+function PipelineMap({
+  valueRefs,
+  onSelectRef,
+}: {
+  valueRefs?: Readonly<Record<string, JsonValueRef>>;
+  onSelectRef?: (id: string, ref: JsonValueRef) => void;
+}) {
   const [selectedId, setSelectedId] = useState<PipelineStage["id"]>("ingestion");
   const active = PIPELINE_STAGES.find((s) => s.id === selectedId) ?? PIPELINE_STAGES[0];
 
@@ -98,7 +178,7 @@ function PipelineMap() {
           <DocLink href={active.docHref}>Read {active.docLabel} →</DocLink>
           <span className="ca-links-label">Code at {ONCO_SHORT}:</span>
           {active.files.map((f) => (
-            <DocLink key={f.label} href={f.href}>
+            <DocLink key={f.label} href={f.href} valueRefs={valueRefs} onSelectRef={onSelectRef}>
               <code>{f.label}</code>
             </DocLink>
           ))}
@@ -149,10 +229,14 @@ function CodeBlock({
   title,
   code,
   sources,
+  valueRefs,
+  onSelectRef,
 }: {
   title: string;
   code: string;
   sources?: { label: string; href: string }[];
+  valueRefs?: Readonly<Record<string, JsonValueRef>>;
+  onSelectRef?: (id: string, ref: JsonValueRef) => void;
 }) {
   return (
     <div className="ca-code-wrap">
@@ -161,7 +245,7 @@ function CodeBlock({
         {sources && sources.length > 0 && (
           <span className="ca-code-sources">
             {sources.map((s) => (
-              <DocLink key={s.label} href={s.href}>
+              <DocLink key={s.label} href={s.href} valueRefs={valueRefs} onSelectRef={onSelectRef}>
                 <code>{s.label}</code>
               </DocLink>
             ))}
@@ -170,7 +254,7 @@ function CodeBlock({
       </div>
       <pre>
         <code>
-          <JsonCode code={code} valueRefs={ARCHITECTURE_JSON_REFS} />
+          <JsonCode code={code} valueRefs={valueRefs} onSelectRef={onSelectRef} />
         </code>
       </pre>
     </div>
@@ -185,8 +269,94 @@ function PseudoBlock({ title, code }: { title: string; code: string }) {
         <span>{title}</span>
       </div>
       <pre>
-        <code>{code}</code>
+        <code>
+          <PseudoCode code={code} />
+        </code>
       </pre>
+    </div>
+  );
+}
+
+function JsonOverviewTabs({
+  label,
+  codeTitle,
+  code,
+  sources,
+  valueRefs,
+  onSelectRef,
+  overview,
+}: {
+  label: string;
+  codeTitle: string;
+  code: string;
+  sources: { label: string; href: string }[];
+  valueRefs?: Readonly<Record<string, JsonValueRef>>;
+  onSelectRef?: (id: string, ref: JsonValueRef) => void;
+  overview: ReactNode;
+}) {
+  const [view, setView] = useState<"json" | "overview">("json");
+  return (
+    <div className="ca-tabs-box">
+      <div className="ca-tabs-bar">
+        <div className="ca-tabs-list" role="tablist" aria-label={label}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === "json"}
+            onClick={() => setView("json")}
+          >
+            JSON
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === "overview"}
+            onClick={() => setView("overview")}
+          >
+            Overview
+          </button>
+        </div>
+        <span className="ca-tabs-sources">
+          {sources.map((s) => (
+            <DocLink key={s.label} href={s.href} valueRefs={valueRefs} onSelectRef={onSelectRef}>
+              <code>{s.label}</code>
+            </DocLink>
+          ))}
+        </span>
+      </div>
+      {view === "json" ? (
+        <div role="tabpanel">
+          <CodeBlock title={codeTitle} code={code} valueRefs={valueRefs} onSelectRef={onSelectRef} />
+        </div>
+      ) : (
+        <div className="ca-overview-panel" role="tabpanel">
+          {overview}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CardsGrid({ cards }: { cards: readonly StructuredCard[] }) {
+  return (
+    <div className="ca-cards-grid">
+      {cards.map((card) => (
+        <div key={card.title} className="ca-mini-card" data-tone={card.tone}>
+          <div className="ca-mini-head">
+            <span className="ca-mini-badge">{card.badge}</span>
+            {card.tag && <span className="ca-mini-tag">{card.tag}</span>}
+          </div>
+          <strong className="ca-mini-id">{card.title}</strong>
+          <dl className="ca-mini-meta">
+            {card.fields.map(([k, val]) => (
+              <div key={k} className="ca-mini-row">
+                <dt>{k}</dt>
+                <dd>{val}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
     </div>
   );
 }
@@ -222,6 +392,8 @@ function StoryWalkthrough({
   narratives,
   kernelPseudo,
   compilerPseudo,
+  valueRefs,
+  onSelectRef,
 }: {
   example: WorkedExample;
   narratives: {
@@ -233,6 +405,8 @@ function StoryWalkthrough({
   };
   kernelPseudo: { title: string; code: string };
   compilerPseudo?: { title: string; code: string };
+  valueRefs?: Readonly<Record<string, JsonValueRef>>;
+  onSelectRef?: (id: string, ref: JsonValueRef) => void;
 }) {
   const { ingestion, evidence, graph, kernel, compiler } = example.stages;
   return (
@@ -265,34 +439,39 @@ function StoryWalkthrough({
             </li>
           ))}
         </ul>
-        <CodeBlock title={ingestion.codeTitle} code={ingestion.code} sources={ingestion.sources} />
+        <CodeBlock
+          title={ingestion.codeTitle}
+          code={ingestion.code}
+          sources={ingestion.sources}
+          valueRefs={valueRefs}
+          onSelectRef={onSelectRef}
+        />
       </StoryStep>
 
       <StoryStep step={2} tone="accent" stage="Evidence IR" title={evidence.headline}>
         <div className="ca-prose">{narratives.evidence}</div>
-        <dl className="ca-fact-grid">
-          {evidence.facts.map((f) => (
-            <div key={f.label} className="ca-fact">
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <CodeBlock title={evidence.codeTitle} code={evidence.code} sources={evidence.sources} />
+        <JsonOverviewTabs
+          label={`${example.id} evidence IR view`}
+          codeTitle={evidence.codeTitle}
+          code={evidence.code}
+          sources={evidence.sources}
+          valueRefs={valueRefs}
+          onSelectRef={onSelectRef}
+          overview={<CardsGrid cards={evidence.cards} />}
+        />
       </StoryStep>
 
       <StoryStep step={3} tone="violet" stage="Argument graph" title={graph.headline}>
         <div className="ca-prose">{narratives.graph}</div>
-        <div className="ca-cards-grid">
-          {graph.highlights.map((h) => (
-            <div key={h.title} className="ca-mini-card" data-tone={h.tone}>
-              <span>{h.badge}</span>
-              <strong>{h.title}</strong>
-              <p>{h.detail}</p>
-            </div>
-          ))}
-        </div>
-        <CodeBlock title={graph.codeTitle} code={graph.code} sources={graph.sources} />
+        <JsonOverviewTabs
+          label={`${example.id} argument graph view`}
+          codeTitle={graph.codeTitle}
+          code={graph.code}
+          sources={graph.sources}
+          valueRefs={valueRefs}
+          onSelectRef={onSelectRef}
+          overview={<CardsGrid cards={graph.cards} />}
+        />
       </StoryStep>
 
       <StoryStep step={4} tone="amber" stage="Reasoning kernel" title={kernel.headline}>
@@ -333,34 +512,44 @@ function StoryWalkthrough({
             </div>
           ))}
         </dl>
-        <CodeBlock title={kernel.codeTitle} code={kernel.code} sources={kernel.sources} />
+        <CodeBlock
+          title={kernel.codeTitle}
+          code={kernel.code}
+          sources={kernel.sources}
+          valueRefs={valueRefs}
+          onSelectRef={onSelectRef}
+        />
       </StoryStep>
 
       <StoryStep step={5} tone="rose" stage="Decision compiler" title={compiler.headline}>
         <div className="ca-prose">{narratives.compiler}</div>
-        {compilerPseudo && <PseudoBlock title={compilerPseudo.title} code={compilerPseudo.code} />}
-        <dl className="ca-fact-grid">
-          {compiler.stats.map((s) => (
-            <div key={s.label} className="ca-fact">
-              <dt>{s.label}</dt>
-              <dd>{s.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="ca-card-preview">
-          <div className="ca-card-preview-top">
-            <strong>{compiler.cardTitle}</strong>
-            <span className="ca-pill" data-tone="amber">
-              tier: {compiler.cardTier} ({compiler.cardTierRule})
-            </span>
-          </div>
-          <blockquote>“{compiler.cardQuote}”</blockquote>
-          <div className="ca-card-preview-meta">
-            Source: {compiler.cardQuoteSource} · Reachability witness: <code>{compiler.witness}</code> · Branch
-            program: <code>{compiler.programRel}</code>
-          </div>
-        </div>
-        <CodeBlock title={compiler.codeTitle} code={compiler.code} sources={compiler.sources} />
+        <JsonOverviewTabs
+          label={`${example.id} decision compiler view`}
+          codeTitle={compiler.codeTitle}
+          code={compiler.code}
+          sources={compiler.sources}
+          valueRefs={valueRefs}
+          onSelectRef={onSelectRef}
+          overview={
+            <>
+              {compilerPseudo && <PseudoBlock title={compilerPseudo.title} code={compilerPseudo.code} />}
+              <CardsGrid cards={compiler.cards} />
+              <div className="ca-card-preview">
+                <div className="ca-card-preview-top">
+                  <strong>{compiler.cardTitle}</strong>
+                  <span className="ca-pill" data-tone="amber">
+                    tier: {compiler.cardTier} ({compiler.cardTierRule})
+                  </span>
+                </div>
+                <blockquote>“{compiler.cardQuote}”</blockquote>
+                <div className="ca-card-preview-meta">
+                  Source: {compiler.cardQuoteSource} · Reachability witness: <code>{compiler.witness}</code> · Branch
+                  program: <code>{compiler.programRel}</code>
+                </div>
+              </div>
+            </>
+          }
+        />
       </StoryStep>
     </div>
   );
@@ -505,7 +694,7 @@ export function CompilerArchitectureSection() {
         <div className="ca-viz-head">
           <span className="ca-viz-title">
             <Layers size={16} aria-hidden="true" />
-            Decision compiler: 77 models → 76 compiled aids (0 hand-written served)
+            Decision compiler: 77 models → 76 compiled aids
           </span>
           <span className="ca-viz-meta">943 cards · 2,571 quotes · 0 browser graph imports</span>
         </div>
@@ -614,8 +803,229 @@ export function CompilerArchitectureSection() {
   );
 }
 
+function incomingEdgesOf(activeId: string, valueRefs: Readonly<Record<string, JsonValueRef>>) {
+  const result: { rel: string; nodeId: string }[] = [];
+  for (const [otherId, other] of Object.entries(valueRefs)) {
+    if (otherId === activeId || !other.edges) continue;
+    for (const edge of other.edges) {
+      if (edge.to === activeId) result.push({ rel: edge.rel, nodeId: otherId });
+    }
+  }
+  return result;
+}
+
+function InspectorEdgeList({
+  label,
+  items,
+  valueRefs,
+  onNavigate,
+}: {
+  label: string;
+  items: readonly { rel: string; nodeId: string }[];
+  valueRefs: Readonly<Record<string, JsonValueRef>>;
+  onNavigate: (id: string) => void;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div className="ca-insp-edge-group">
+      <div className="ca-insp-edge-label">
+        {label} ({items.length})
+      </div>
+      <div className="ca-insp-edge-list">
+        {items.map((item) => {
+          const target = valueRefs[item.nodeId];
+          if (!target) return null;
+          const inspectable = Boolean(target.source || (target.edges && target.edges.length > 0));
+          return (
+            <button
+              key={`${item.rel}-${item.nodeId}`}
+              type="button"
+              className="ca-insp-edge-btn"
+              data-tone={target.tone ?? "accent"}
+              disabled={!inspectable}
+              onClick={() => onNavigate(item.nodeId)}
+            >
+              <span className="ca-insp-rel">{item.rel}</span>
+              <span className="ca-insp-edge-main">
+                <code>{item.nodeId}</code>
+                <span>{target.kind}</span>
+              </span>
+              <ArrowRight size={14} className="ca-insp-edge-arrow" aria-hidden="true" />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function InspectorBar({
+  history,
+  index,
+  onJumpHistory,
+  onClose,
+}: {
+  history: string[];
+  index: number;
+  onJumpHistory: (nextIndex: number) => void;
+  onClose: () => void;
+}) {
+  const crumbsStart = Math.max(0, index - 2);
+  return (
+    <div className="ca-insp-bar">
+      <div className="ca-insp-nav">
+        <button
+          type="button"
+          className="ca-insp-icon-btn"
+          aria-label="Back in graph history"
+          disabled={index <= 0}
+          onClick={() => onJumpHistory(index - 1)}
+        >
+          <ArrowLeft size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="ca-insp-icon-btn"
+          aria-label="Forward in graph history"
+          disabled={index >= history.length - 1}
+          onClick={() => onJumpHistory(index + 1)}
+        >
+          <ArrowRight size={15} aria-hidden="true" />
+        </button>
+      </div>
+
+      <ol className="ca-insp-crumbs" aria-label="Visited graph nodes">
+        {history.slice(crumbsStart, index + 1).map((id, offset) => {
+          const absIdx = crumbsStart + offset;
+          return (
+            <li key={`${absIdx}-${id}`}>
+              {offset > 0 && (
+                <span className="ca-insp-sep" aria-hidden="true">
+                  /
+                </span>
+              )}
+              {absIdx === index ? (
+                <span className="ca-insp-crumb-cur">{id}</span>
+              ) : (
+                <button type="button" className="ca-insp-crumb" onClick={() => onJumpHistory(absIdx)}>
+                  {id}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+
+      <button type="button" className="ca-insp-icon-btn" aria-label="Close inspector" onClick={onClose}>
+        <X size={16} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+/** Slide-over Graph & Source Inspector: surfaces verbatim OnCo source and lets readers walk linked nodes. */
+function GraphSourceInspector({
+  history,
+  index,
+  valueRefs,
+  onNavigate,
+  onJumpHistory,
+  onClose,
+}: {
+  history: string[];
+  index: number;
+  valueRefs: Readonly<Record<string, JsonValueRef>>;
+  onNavigate: (id: string) => void;
+  onJumpHistory: (nextIndex: number) => void;
+  onClose: () => void;
+}) {
+  const activeId = history[index];
+  const node = activeId ? valueRefs[activeId] : undefined;
+  if (!activeId || !node) return null;
+
+  const outgoing = (node.edges ?? [])
+    .filter((e) => Boolean(valueRefs[e.to]))
+    .map((e) => ({ rel: e.rel, nodeId: e.to }));
+  const incoming = incomingEdgesOf(activeId, valueRefs);
+  const endLine = node.source ? node.source.startLine + node.source.code.split("\n").length - 1 : 0;
+  const external = /^https?:/.test(node.href);
+
+  return (
+    <>
+      <div className="ca-insp-scrim" aria-hidden="true" onClick={onClose} />
+      <aside className="ca-insp" aria-label={`Graph and source inspector: ${activeId}`} data-tone={node.tone ?? "accent"}>
+        <InspectorBar history={history} index={index} onJumpHistory={onJumpHistory} onClose={onClose} />
+
+        <div className="ca-insp-body">
+          <div className="ca-insp-head">
+            <div className="ca-insp-head-top">
+              <span className="ca-insp-kind">{node.kind}</span>
+              <a
+                className="ca-insp-gh"
+                href={node.href}
+                {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              >
+                {external ? "Open on GitHub" : "Open doc"}
+                {external && <ArrowUpRight size={13} aria-hidden="true" />}
+              </a>
+            </div>
+            <code className="ca-insp-id">{activeId}</code>
+            <h3>{node.title}</h3>
+            <p>{node.detail}</p>
+          </div>
+
+          {node.fields && node.fields.length > 0 && (
+            <dl className="ca-insp-fields">
+              {node.fields.map(([k, v]) => (
+                <div key={k} className="ca-insp-field">
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {node.source && (
+            <section className="ca-insp-src" aria-label="Verbatim OnCo source code">
+              <div className="ca-insp-src-head">
+                <span className="ca-insp-src-file">
+                  <Code2 size={14} aria-hidden="true" />
+                  <code>
+                    {node.source.file}#L{node.source.startLine}–L{endLine}
+                  </code>
+                </span>
+                <span className="ca-insp-src-hint">Click linked IDs to hop</span>
+              </div>
+              <pre>
+                <code>
+                  <SourceCodeLines
+                    source={node.source}
+                    activeId={activeId}
+                    valueRefs={valueRefs}
+                    onSelectRef={(id) => onNavigate(id)}
+                  />
+                </code>
+              </pre>
+            </section>
+          )}
+
+          {(outgoing.length > 0 || incoming.length > 0) && (
+            <section className="ca-insp-edges" aria-label="Connected graph nodes">
+              <InspectorEdgeList label="References" items={outgoing} valueRefs={valueRefs} onNavigate={onNavigate} />
+              <InspectorEdgeList label="Referenced by" items={incoming} valueRefs={valueRefs} onNavigate={onNavigate} />
+            </section>
+          )}
+        </div>
+      </aside>
+    </>
+  );
+}
+
 /** Simplified, narrative-first /claims/docs/architecture page. */
 export default function ClaimsArchitectureDoc() {
+  const [nav, setNav] = useState<{ history: string[]; index: number }>({ history: [], index: -1 });
+  const closeInspector = useCallback(() => setNav({ history: [], index: -1 }), []);
+
   useEffect(() => {
     if (!location.hash) return;
     let id = location.hash.slice(1);
@@ -627,8 +1037,27 @@ export default function ClaimsArchitectureDoc() {
     document.getElementById(id)?.scrollIntoView();
   }, []);
 
-  const createX = WORKED_EXAMPLES[0];
-  const pacific = WORKED_EXAMPLES[1];
+  useEffect(() => {
+    if (nav.index < 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeInspector();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [nav.index, closeInspector]);
+
+  const payload = useArchitecturePayload();
+  const valueRefs = payload?.refs;
+  const createX = payload?.examples[0];
+  const pacific = payload?.examples[1];
+
+  function openNode(id: string) {
+    setNav((cur) => {
+      if (cur.index >= 0 && cur.history[cur.index] === id) return cur;
+      const next = [...cur.history.slice(0, cur.index + 1), id];
+      return { history: next, index: next.length - 1 };
+    });
+  }
 
   return (
     <>
@@ -637,8 +1066,9 @@ export default function ClaimsArchitectureDoc() {
         the exact sentence it was read from. Rather than asking a language model to summarize papers on the fly, OnCo
         moves information through five explicit, checkable stages —{" "}
         <strong>papers → evidence IR → argument graph → reasoning kernel → compiled decision aids</strong>. Every value
-        highlighted in the real JSON records below is interactive: hover or focus any linked ID to inspect where it
-        lives in OnCo <code>{ONCO_SHORT}</code>.
+        highlighted in the real JSON records below is interactive: hover any linked ID for context, or{" "}
+        <strong>click it</strong> to open the verbatim OnCo source and walk linked nodes in the graph inspector (
+        <code>{ONCO_SHORT}</code>).
       </p>
 
       <h2 id="the-parts">The parts</h2>
@@ -647,9 +1077,21 @@ export default function ClaimsArchitectureDoc() {
         own rules, and hands off a clean typed record. Click any stage to inspect its input, output, invariant, and
         source files — or keep reading below to follow two real clinical stories from start to finish.
       </p>
-      <PipelineMap />
+      <PipelineMap valueRefs={valueRefs} onSelectRef={(id) => openNode(id)} />
 
-      <h2 id="story-create-x">Story 1: CREATE-X — abstract to TNBC card</h2>
+      <div className="ca-story-heading-row">
+        <h2 id="story-create-x">Story 1: CREATE-X — abstract to TNBC card</h2>
+        {valueRefs && (
+          <button
+            type="button"
+            className="ca-explore-btn"
+            onClick={() => openNode("capecitabine-effect-carries-over-after-io")}
+          >
+            <Code2 size={14} aria-hidden="true" />
+            Inspect source &amp; graph
+          </button>
+        )}
+      </div>
       <p className="ca-story-lede">
         <strong>The clinical question:</strong> Suppose a patient with triple-negative breast cancer (TNBC) finishes
         chemotherapy and immunotherapy (pembrolizumab) before surgery, and still has residual cancer left. Should they
@@ -657,8 +1099,11 @@ export default function ClaimsArchitectureDoc() {
         immunotherapy existed. Here is how OnCo walks one sentence from that abstract all the way to a finished
         decision card without sweeping the era gap under the rug.
       </p>
-      <StoryWalkthrough
-        example={createX}
+      {createX && (
+        <StoryWalkthrough
+          example={createX}
+          valueRefs={valueRefs}
+          onSelectRef={(id) => openNode(id)}
         narratives={{
           ingestion: (
             <p>
@@ -681,12 +1126,13 @@ export default function ClaimsArchitectureDoc() {
           ),
           graph: (
             <p>
-              One trial is rarely the whole story. First, OnCo groups CREATE-X and SYSUCC-001 (both supporting) alongside
-              GEICAM/CIBOMA (disputing) into a direct claim about capecitabine <em>without</em> prior immunotherapy.
-              Then, to answer our patient’s question <em>after</em> pembrolizumab, OnCo builds a{" "}
-              <strong>translation claim</strong> that must spell out its leap as a typed assumption (
-              <code>ratio-holds-after-io</code>) — and an open objection (defeater) points straight at that assumption
-              so nobody can miss that no randomized trial has tested the post-immunotherapy setting yet.
+              One trial is rarely the whole story. First, OnCo combines CREATE-X and SYSUCC-001 (supporting) against
+              GEICAM/CIBOMA (disputing) into a direct pre-IO claim (<code>capecitabine-os-residual-tnbc-without-io</code>
+              ). To answer our patient’s question <em>after</em> pembrolizumab, the translation claim below pulls that
+              direct claim into <code>premises</code> and names the era leap in a typed assumption (
+              <code>ratio-holds-after-io</code>). Right beneath it, an open defeater points its <code>target</code>{" "}
+              straight at that assumption so nobody misses that no randomized trial has tested the post-immunotherapy
+              setting yet. Hover or focus any highlighted value in the JSON to inspect its structured fields.
             </p>
           ),
           kernel: (
@@ -701,11 +1147,11 @@ export default function ClaimsArchitectureDoc() {
           ),
           compiler: (
             <p>
-              A patient’s browser shouldn’t have to download 70,579 trial rows just to answer three questions. At build
-              time, the decision compiler lowers the graph into a compact 2.3 KB browser program for{" "}
-              <code>tnbc-after-chemotherapy</code>. It refuses to compile if a quote drifts by even a single number
-              (rewriting a rounded “79 in 100” back to CREATE-X’s exact “78.8%”), proves all 11 cards are reachable, and
-              attaches all 4 open defeaters straight onto the finished card.
+              A patient’s browser shouldn’t have to load the whole evidence graph just to answer three questions. At
+              build time, the decision compiler checks every card’s quotes verbatim against the graph (if even one
+              number drifts from the paper, the build fails), proves all 11 cards are reachable by real answer
+              combinations, attaches all 4 open defeaters to the card, and emits a self-contained 2.3 KB program for{" "}
+              <code>tnbc-after-chemotherapy</code>.
             </p>
           ),
         }}
@@ -713,9 +1159,22 @@ export default function ClaimsArchitectureDoc() {
           title: "Pseudocode · how gradeClaim builds a certainty ledger (reasoner.ts)",
           code: PSEUDOCODE_GRADE_CLAIM,
         }}
+        compilerPseudo={{
+          title: "Pseudocode · compile-time gates & reachability proof (decision-compiler.ts)",
+          code: PSEUDOCODE_COMPILE,
+        }}
       />
+      )}
 
-      <h2 id="story-pacific">Story 2: PACIFIC — full text to Stage III lung aid</h2>
+      <div className="ca-story-heading-row">
+        <h2 id="story-pacific">Story 2: PACIFIC — full text to Stage III lung aid</h2>
+        {valueRefs && (
+          <button type="button" className="ca-explore-btn" onClick={() => openNode("siii-pacific")}>
+            <Code2 size={14} aria-hidden="true" />
+            Inspect source &amp; graph
+          </button>
+        )}
+      </div>
       <p className="ca-story-lede">
         <strong>The contrasting question:</strong> Now imagine a patient with unresectable Stage III lung cancer (NSCLC)
         who finished concurrent chemoradiotherapy without progression, has no EGFR or ALK mutation, and{" "}
@@ -723,8 +1182,11 @@ export default function ClaimsArchitectureDoc() {
         four more things OnCo handles: full-text verification, replacing stale data cuts, three-valued{" "}
         <code>undetermined</code> answers, and separate safety gates.
       </p>
-      <StoryWalkthrough
-        example={pacific}
+      {pacific && (
+        <StoryWalkthrough
+          example={pacific}
+          valueRefs={valueRefs}
+          onSelectRef={(id) => openNode(id)}
         narratives={{
           ingestion: (
             <p>
@@ -744,10 +1206,12 @@ export default function ClaimsArchitectureDoc() {
           ),
           graph: (
             <p>
-              Inside the 11-option Stage III lung decision model, OnCo pairs the PACIFIC trial claim with three accepted
-              limits (residual defeaters) and NICE’s guideline requiring PD-L1 ≥ 1%. Just as importantly, out of 55
-              possible pairs of options in this model, only 1 pair has a head-to-head trial (radiation dose in RTOG
-              0617); OnCo keeps the other 54 pairs explicitly incomparable rather than faking a ranking.
+              Inside the 11-option Stage III lung decision model, the JSON below defines one option —{" "}
+              <code>siii-pacific</code> — by wiring together the PACIFIC trial claim and NICE’s PD-L1 ≥ 1% guideline in{" "}
+              <code>argumentsFor</code>, three counter-arguments (pneumonitis, EGFR+, and PD-L1 &lt; 1% subgroups) in{" "}
+              <code>argumentsAgainst</code>, and competing consolidation drug sugemalimab (<code>siii-gem</code>) in{" "}
+              <code>conflictsWith</code>. Out of 55 option pairs in the model, only 1 has a head-to-head trial (RTOG
+              0617 radiation dose); the other 54 stay explicitly incomparable. Hover any linked ID below to inspect it.
             </p>
           ),
           kernel: (
@@ -779,6 +1243,7 @@ export default function ClaimsArchitectureDoc() {
           code: PSEUDOCODE_RUN_PROGRAM,
         }}
       />
+      )}
 
       <h2 id="go-deeper">Go deeper</h2>
       <p>
@@ -798,6 +1263,17 @@ export default function ClaimsArchitectureDoc() {
           <span>See the as-built Convex/static deployment, live sync status, and reproducible count commands.</span>
         </a>
       </div>
+
+      {valueRefs && nav.index >= 0 && (
+        <GraphSourceInspector
+          history={nav.history}
+          index={nav.index}
+          valueRefs={valueRefs}
+          onNavigate={openNode}
+          onJumpHistory={(nextIndex) => setNav((cur) => ({ ...cur, index: nextIndex }))}
+          onClose={closeInspector}
+        />
+      )}
     </>
   );
 }

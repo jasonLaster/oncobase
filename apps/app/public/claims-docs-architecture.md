@@ -13,7 +13,7 @@ All worked-example IDs, figures, verbatim source spans, file paths, and counts o
 2. **Evidence IR (`PaperResult` + `ResultBinding` + `Cohort`)** — 70,579 results, 26,765 entities, 26,493 bindings, 6,731 cohorts. Turns prose into typed facts without guessing unstated details. See [The argument graph](https://oncobase.io/claims/docs/argument-graph).
 3. **Argument graph (`Claim` + `TransferAssumption` + `Defeater` + `DecisionModel`)** — 26,879 claims, 29,208 lines, 105 typed assumptions, 26,220 defeaters, 77 decision models. Connects trials, names every clinical leap, and attaches objections directly to what they challenge. See [The argument graph](https://oncobase.io/claims/docs/argument-graph).
 4. **Reasoning kernel (`gradeClaim` + `eligibilityOf` + `SAFETY_GATES`)** — 373 clinical dimensions, 90,077 GRADE ledger entries, 95 safety gates, 4,825 option pairs. Deterministic TypeScript rules (no LLM, no made-up belief probabilities). See [The reasoning kernel](https://oncobase.io/claims/docs/kernel).
-5. **Decision compiler (`EligibilityProgram` + `ToolCard`)** — 76 compiled aids (0 hand-written served), 943 cards, 2,571 verbatim quotes, 198 compiled safety rules. Proves every card reachable and ships a tiny browser program with zero graph imports. See [The decision compiler](https://oncobase.io/claims/docs/compiler).
+5. **Decision compiler (`EligibilityProgram` + `ToolCard`)** — 76 compiled aids, 943 cards, 2,571 verbatim quotes, 198 compiled safety rules. Proves every card reachable and ships a tiny browser program with zero graph imports. See [The decision compiler](https://oncobase.io/claims/docs/compiler).
 
 ## Story 1: CREATE-X — from one abstract sentence to a TNBC decision card
 

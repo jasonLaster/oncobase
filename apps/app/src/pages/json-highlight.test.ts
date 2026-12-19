@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatJsonPretty, highlightJsonHast, tokenizeJson } from "./json-highlight";
+import { formatJsonPretty, highlightJsonHast, tokenizeJson, tokenizePseudo } from "./json-highlight";
 
 describe("tokenizeJson", () => {
   test("losslessly tokenizes JSON and JSONC with keys, strings, numbers, booleans, null, punctuation, and comments", () => {
@@ -46,5 +46,16 @@ describe("tokenizeJson", () => {
     expect(formatJsonPretty('{"a":1,"b":[2,3]}')).toBe('{\n  "a": 1,\n  "b": [\n    2,\n    3\n  ]\n}');
     const jsonc = '// comment\n{\n  "a": 1\n}';
     expect(formatJsonPretty(jsonc)).toBe(jsonc);
+  });
+
+  test("tokenizePseudo losslessly highlights keywords, calls, strings, numbers, and comments", () => {
+    const sample = '// check\nfunction gradeClaim(x):\n  if x == "high": return 1';
+    const tokens = tokenizePseudo(sample);
+    expect(tokens.map((t) => t.text).join("")).toBe(sample);
+    expect(tokens.filter((t) => t.kind === "comment").map((t) => t.text)).toEqual(["// check"]);
+    expect(tokens.filter((t) => t.kind === "bool").map((t) => t.text)).toEqual(["function", "if", "return"]);
+    expect(tokens.filter((t) => t.kind === "key").map((t) => t.text)).toEqual(["gradeClaim"]);
+    expect(tokens.filter((t) => t.kind === "str").map((t) => t.text)).toEqual(['"high"']);
+    expect(tokens.filter((t) => t.kind === "num").map((t) => t.text)).toEqual(["1"]);
   });
 });

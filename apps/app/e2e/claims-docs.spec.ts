@@ -159,6 +159,9 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/claims/docs/architecture");
     await expect(page.locator("#story-create-x")).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
+    await page.getByRole("button", { name: "Inspect source & graph" }).first().click();
+    await expect(page.locator(".ca-insp")).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
   });
 }
 
@@ -170,19 +173,61 @@ test("architecture renders the parts visual and linear ELI5 stories with pretty 
   await expect(page.locator("#as-built")).toHaveCount(0);
   await expect(page.locator("#measured-scale")).toHaveCount(0);
 
-  // Both worked stories and all 5 steps flow linearly without requiring tab clicks.
+  // Both worked stories and all 5 steps flow linearly; JSON is the default tab with Overview toggle.
   await expect(page.locator(".ca-story-step")).toHaveCount(10);
-  await expect(page.locator(".ca-pseudo-wrap")).toHaveCount(3);
+  await expect(page.locator(".ca-pseudo-wrap .jh-bool").first()).toBeVisible();
+  await expect(page.locator(".ca-pseudo-wrap .jh-key").first()).toBeVisible();
   await expect(page.locator(".cd-body")).toContainText("function gradeClaim");
   await expect(page.locator(".cd-body")).toContainText("function eligibilityOf");
-  await expect(page.locator(".cd-body")).toContainText("function runProgram");
 
-  // Pretty-printed syntax-highlighted JSON with interactive linked values + contextual tooltips.
+  // JSON tab is selected by default on Evidence, Argument graph, and Decision compiler steps.
+  const evidenceTabs = page.getByRole("tablist", { name: "create-x evidence IR view" });
+  await expect(evidenceTabs.getByRole("tab", { name: "JSON" })).toHaveAttribute("aria-selected", "true");
+  await evidenceTabs.getByRole("tab", { name: "Overview" }).click();
+  await expect(page.locator(".ca-mini-card", { hasText: "Protocol envelope" })).toContainText("CrCl > 50 mL/min");
+
+  const graphTabs = page.getByRole("tablist", { name: "create-x argument graph view" });
+  await expect(graphTabs.getByRole("tab", { name: "JSON" })).toHaveAttribute("aria-selected", "true");
+
   const firstCode = page.locator(".ca-code-wrap").first();
   await expect(firstCode.locator(".jh-key").first()).toBeVisible();
   const stage1Link = firstCode.locator("a.jh-link").first();
   await stage1Link.hover();
   await expect(page.getByRole("tooltip")).toContainText("CREATE-X");
+
+  const assumptionLink = page.locator(".ca-code-wrap a.jh-link", { hasText: '"ratio-holds-after-io"' }).first();
+  await assumptionLink.scrollIntoViewIfNeeded();
+  await assumptionLink.hover();
+  const assumptionTip = page.getByRole("tooltip");
+  await expect(assumptionTip.locator(".jh-tooltip-meta")).toContainText("effect-homogeneity");
+  await expect(assumptionTip.locator(".jh-tooltip-meta")).toContainText("neoadjuvantImmunotherapy");
+  await expect(assumptionTip.locator(".jh-tooltip-meta")).toContainText("relative-effect → no-effect");
+
+  // Clicking a linked JSON value opens the Graph & Source Inspector with verbatim OnCo source and graph hops.
+  await assumptionLink.click();
+  const inspector = page.locator(".ca-insp");
+  await expect(inspector).toBeVisible();
+  await expect(inspector.locator(".ca-insp-src-file")).toContainText("claims-capecitabine.ts#L159–L168");
+  await expect(inspector.locator(".ca-insp-src")).toContainText('carries: "relative-effect"');
+  await inspector.getByRole("button", { name: /capecitabine-after-io-extrapolation-untested/ }).click();
+  await expect(inspector.locator(".ca-insp-id")).toHaveText("capecitabine-after-io-extrapolation-untested");
+  await expect(inspector.locator(".ca-insp-src-file")).toContainText("defeaters.ts#L85–L92");
+  await inspector.getByRole("button", { name: "Back in graph history" }).click();
+  await expect(inspector.locator(".ca-insp-id")).toHaveText("ratio-holds-after-io");
+  await page.keyboard.press("Escape");
+  await expect(inspector).toBeHidden();
+
+  // Source file chips (paper-results JSON and TypeScript modules) also open directly in the slide-over.
+  const paperResultsChip = page.locator(".ca-code-sources a", { hasText: "paper-results-tnbc-residual-2026-12.json" }).first();
+  await paperResultsChip.scrollIntoViewIfNeeded();
+  await paperResultsChip.click();
+  await expect(inspector).toBeVisible();
+  await expect(inspector.locator(".ca-insp-src-file")).toContainText("paper-results-tnbc-residual-2026-12.json#L181–L209");
+  await page.keyboard.press("Escape");
+  await expect(inspector).toBeHidden();
+
+  await graphTabs.getByRole("tab", { name: "Overview" }).click();
+  await expect(page.locator(".ca-mini-card", { hasText: "Typed assumption" })).toContainText("effect-homogeneity");
 
   const programLink = page.locator(".ca-code-wrap a.jh-link", { hasText: '"mdodmddoddmommdo"' });
   await programLink.scrollIntoViewIfNeeded();
@@ -192,6 +237,12 @@ test("architecture renders the parts visual and linear ELI5 stories with pretty 
 
   const lastCodeText = await page.locator(".ca-code-wrap pre").last().textContent();
   expect(lastCodeText).toContain('\n  "toolId": "nsclc-stage3-decision",\n  "space": 240,\n  "programBytes": 1618,');
+
+  const compilerTabs = page.getByRole("tablist", { name: "pacific decision compiler view" });
+  await expect(compilerTabs.getByRole("tab", { name: "JSON" })).toHaveAttribute("aria-selected", "true");
+  await compilerTabs.getByRole("tab", { name: "Overview" }).click();
+  await expect(page.locator(".cd-body")).toContainText("function runProgram");
+  await expect(page.locator(".ca-mini-card", { hasText: "3 × 5 × 4 × 4 = 240 combinations" })).toBeVisible();
 
   // External links keep their arrow icon inline without line breaks.
   const extLink = page.locator(".ca-code-sources a").first();

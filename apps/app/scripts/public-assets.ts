@@ -31,6 +31,7 @@ const PUBLIC_FILES = new Set([
   // OnCo repository at the pinned commit (src/claims-docs-routes.ts). Each was read for patient data before publishing.
   "claims-docs.md",
   "claims-docs-architecture.md",
+  "claims-docs-architecture-refs.json",
   "claims-docs-argument-graph.md",
   "claims-docs-kernel.md",
   "claims-docs-compiler.md",

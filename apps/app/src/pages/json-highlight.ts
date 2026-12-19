@@ -154,3 +154,52 @@ export function highlightJsonHast(source: string): JsonHastNode[] {
         },
   );
 }
+
+const PSEUDO_KEYWORDS = new Set([
+  "function",
+  "for",
+  "of",
+  "if",
+  "else",
+  "and",
+  "not",
+  "is",
+  "return",
+  "new",
+  "export",
+  "const",
+  "let",
+  "type",
+  "as",
+  "from",
+  "import",
+]);
+const PSEUDO_BOOLS = new Set(["true", "false", "undefined", "null"]);
+const PSEUDO_TOKEN = /(\/\/[^\n]*|"(?:\\.|[^"\\])*"|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b|[()[\]{}.,:?=><!&|+-]+)/g;
+
+/** Losslessly tokenize pseudocode and TypeScript config snippets using the shared jh-* token classes. */
+export function tokenizePseudo(source: string): JsonToken[] {
+  const tokens: JsonToken[] = [];
+  let cursor = 0;
+  for (const match of source.matchAll(PSEUDO_TOKEN)) {
+    const start = match.index ?? 0;
+    const text = match[0];
+    if (start > cursor) tokens.push({ kind: "plain", text: source.slice(cursor, start), start: cursor });
+    let kind: JsonTokenKind = "plain";
+    if (text.startsWith("//")) kind = "comment";
+    else if (text.startsWith('"')) kind = "str";
+    else if (/^\d/.test(text)) kind = "num";
+    else if (PSEUDO_KEYWORDS.has(text)) kind = "bool";
+    else if (PSEUDO_BOOLS.has(text)) kind = "null";
+    else if (/^[A-Za-z_]/.test(text)) {
+      const next = source[start + text.length];
+      if (next === "(" || next === ":" || /^[A-Z_]{2,}$/.test(text) || text === "Set") kind = "key";
+    } else {
+      kind = "punct";
+    }
+    tokens.push({ kind, text, start });
+    cursor = start + text.length;
+  }
+  if (cursor < source.length) tokens.push({ kind: "plain", text: source.slice(cursor), start: cursor });
+  return tokens;
+}

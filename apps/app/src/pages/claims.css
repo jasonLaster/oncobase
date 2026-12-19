@@ -223,8 +223,8 @@
 .jh-tooltip {
   position: fixed;
   z-index: 95;
-  width: min(320px, calc(100vw - 24px));
-  padding: 10px 12px;
+  width: min(360px, calc(100vw - 24px));
+  padding: 11px 13px;
   border: 1px solid #4b4e7d;
   border-radius: 10px;
   background: #121326;
@@ -236,7 +236,7 @@
   box-shadow: 0 12px 32px rgb(0 0 0 / .42);
   pointer-events: none;
   display: grid;
-  gap: 3px;
+  gap: 4px;
 }
 .jh-tooltip[data-above] { transform: translateY(-100%); }
 .jh-tooltip-kind {
@@ -248,7 +248,28 @@
 }
 .jh-tooltip strong { font-size: 13px; font-weight: 650; color: #ffffff; }
 .jh-tooltip-detail { color: #d5d8ec; }
-.jh-tooltip-dest { margin-top: 3px; font-size: 11.5px; color: #93c5fd; font-weight: 560; }
+.jh-tooltip-meta {
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px solid #2c2e4f;
+  display: grid;
+  gap: 5px;
+}
+.jh-tooltip-row {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: baseline;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.jh-tooltip-k { color: #a5aacb; font-weight: 600; }
+.jh-tooltip-v {
+  color: #f4f5ff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+.jh-tooltip-dest { margin-top: 4px; font-size: 11.5px; color: #93c5fd; font-weight: 560; }
 .ce-scenario {
   display: grid;
   grid-template-columns: 1fr 1fr;

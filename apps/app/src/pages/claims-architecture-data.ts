@@ -2,8 +2,6 @@
 // Every ID, quote, figure, file path, and count comes from OnCo at commit
 // 36f4e04d47e05e76a63b8727974ad7c6ec5d7f08 (measured scale at 056486323).
 
-import type { JsonValueRef } from "./claims-json-code";
-
 export const ONCO_COMMIT = "36f4e04d47e05e76a63b8727974ad7c6ec5d7f08";
 export const ONCO_SHORT = "36f4e04d4";
 export const ONCO_MEASURED = "056486323";
@@ -136,7 +134,7 @@ export const PIPELINE_STAGES: readonly PipelineStage[] = [
 
 export const DOWNSTREAM_SURFACES = [
   { name: "Static site & API", detail: "Next.js static export + public/api/v1/ + Ask index; no browser DB calls", href: "/claims/docs/explorer#from-a-record-to-a-page" },
-  { name: "Compiled decision aids", detail: "76 aids running EligibilityProgram JSON in the browser (0 hand-written served)", href: "/claims/docs/compiler" },
+  { name: "Compiled decision aids", detail: "76 compiled aids running EligibilityProgram JSON in the browser", href: "/claims/docs/compiler" },
   { name: "Convex store & editions", detail: "Immutable SHA-256 editions checked against EntitySchema, PaperResultSchema & GRAPH_SCHEMAS", href: oncoBlob("docs/convex/README.md") },
   { name: "Explorer", detail: "Separate Vite client on public Convex queries (394,778 edges, ships no corpus)", href: "/claims/docs/explorer" },
 ] as const;
@@ -177,6 +175,18 @@ function checkSafetyGates(option, patient):
   return SAFETY_GATES.filter(g => matches(patient[g.dimension], g.when)
                                && touchesDrug(option, g.drugs))`;
 
+export const PSEUDOCODE_COMPILE = `function compileDecisionModelToTool(graph, model, config):
+  // 1. Run 64 compile-time invariant checks (exact quotes, no unasked splits)
+  assertVerbatimQuotes(config.cards, graph)
+  assertDistinguishingQuestionsAsked(model, config.questions)
+
+  // 2. Prove every card reachable within SEARCH_BUDGET (2,000,000 steps)
+  for card of config.cards:
+    card.witness = findReachableAnswerSet(model, card, budget = 2_000_000)
+
+  // 3. Emit compact browser program + CardEvidenceMeta (0 graph imports)
+  return { program: encodeMdoStrings(config), meta: buildCardEvidenceMeta(graph) }`;
+
 export const PSEUDOCODE_RUN_PROGRAM = `// Branch string for siii-pacific: "mdodmddoddmommdo" (16 answer buttons)
 //   m = inside branch  |  d = disqualifies  |  o = leaves dimension open
 function runProgram(branchRel, selectedButtonIndices):
@@ -187,7 +197,15 @@ function runProgram(branchRel, selectedButtonIndices):
     if code == "o": sawOpen = true          // wait for missing test (e.g. PD-L1)
   return sawOpen ? "undetermined" : "applies"`;
 
-export type LedgerRow = { domain: string; steps: number; reason: string; status?: string };
+export type LedgerRow = { domain: string; steps: number; reason: string };
+
+export type StructuredCard = {
+  badge: string;
+  tag?: string;
+  tone: Tone;
+  title: string;
+  fields: readonly (readonly [string, string])[];
+};
 
 export type WorkedExample = {
   id: "create-x" | "pacific";
@@ -206,14 +224,14 @@ export type WorkedExample = {
     };
     evidence: {
       headline: string;
-      facts: { label: string; value: string }[];
+      cards: readonly StructuredCard[];
       codeTitle: string;
       code: string;
       sources: { label: string; href: string }[];
     };
     graph: {
       headline: string;
-      highlights: { badge: string; tone: Tone; title: string; detail: string }[];
+      cards: readonly StructuredCard[];
       codeTitle: string;
       code: string;
       sources: { label: string; href: string }[];
@@ -232,7 +250,7 @@ export type WorkedExample = {
     };
     compiler: {
       headline: string;
-      stats: { label: string; value: string }[];
+      cards: readonly StructuredCard[];
       cardTitle: string;
       cardTier: string;
       cardTierRule: string;
@@ -246,535 +264,6 @@ export type WorkedExample = {
     };
   };
 };
-
-export const WORKED_EXAMPLES: readonly WorkedExample[] = [
-  {
-    id: "create-x",
-    stages: {
-      ingestion: {
-        headline: "Abstract span anchored to Masuda et al., NEJM 2017",
-        citation: "Masuda et al., N Engl J Med 2017",
-        identifiers: ["PMID 28564564", "DOI 10.1056/NEJMoa1612645", "section: abstract"],
-        sectionLabel: "Abstract (verbatim source span)",
-        quote: "Among patients with triple-negative disease, the rate of disease-free survival was 69.8% in the capecitabine group versus 56.1% in the control group (hazard ratio for recurrence, second cancer, or death, 0.58; 95% CI, 0.39 to 0.87), and the overall survival rate was 78.8% versus 70.3% (hazard ratio for death, 0.52; 95% CI, 0.30 to 0.90).",
-        verifiedNumbers: ["0.52", "0.30", "0.90", "78.8%", "70.3%"],
-        checks: [
-          "check-results.ts confirms estimate 0.52 and 95% CI [0.30, 0.90] appear in source.text.",
-          "Abstract gives no subgroup n, no TNBC definition, and no time origin — stored explicitly as timeOrigin: \"not-stated\" instead of guessing.",
-        ],
-        codeTitle: "Paper entity + extraction span (PMID 28564564)",
-        code: `{
-  "entity": "paper-create-x-adjuvant-capecitabine-nejm-2017",
-  "pmid": "28564564",
-  "doi": "10.1056/NEJMoa1612645",
-  "source": {
-    "section": "abstract",
-    "text": "Among patients with triple-negative disease ... overall survival rate was 78.8% versus 70.3% (hazard ratio for death, 0.52; 95% CI, 0.30 to 0.90)."
-  }
-}`,
-        sources: [
-          { label: "paper-results-tnbc-residual-2026-12.json", href: oncoBlob("src/data/paper-results-tnbc-residual-2026-12.json", "L181-L209") },
-          { label: "tnbc-evidence-papers-treatment.ts", href: oncoBlob("src/data/spikes/tnbc-evidence-papers-treatment.ts", "L100-L115") },
-        ],
-      },
-      evidence: {
-        headline: "Typed result row, situation binding, and parent protocol envelope",
-        facts: [
-          { label: "PaperResult", value: "create-x-os-hr-tnbc · HR 0.52 (95% CI 0.30–0.90) · groupBasis: assigned-treatment" },
-          { label: "ResultBinding", value: "breast-cancer · triple-negative · post-neoadjuvant · neoadjuvantImmunotherapy: not-given" },
-          { label: "Cohort nesting", value: "create-x-tnbc ⊂ create-x-itt (n = 910, trial: create-x)" },
-          { label: "Protocol envelope", value: "ECOG ≤ 1 · age 20–74 · CNS excluded · CrCl > 50 mL/min (quoted from UMIN000000843 & NEJM)" },
-        ],
-        codeTitle: "PaperResult + ResultBinding + inherited EnrolmentEnvelope",
-        code: `// PaperResult (create-x-os-hr-tnbc)
-{
-  "id": "create-x-os-hr-tnbc",
-  "kind": "relative-effect",
-  "measure": "hazard-ratio",
-  "cohort": "create-x-tnbc",
-  "timeOrigin": "not-stated",
-  "groupBasis": "assigned-treatment",
-  "subgroup": {
-    "basis": "measured-characteristic",
-    "formedAt": "before-randomization",
-    "containedIn": "create-x-itt"
-  },
-  "estimate": 0.52,
-  "confidenceInterval": {
-    "levelPercent": 95,
-    "lower": 0.3,
-    "upper": 0.9
-  }
-}
-
-// ResultBinding
-{
-  "result": "create-x-os-hr-tnbc",
-  "endpoint": "overall-survival",
-  "population": {
-    "cancer": "breast-cancer",
-    "receptorStatus": [
-      "triple-negative"
-    ],
-    "phase": [
-      "post-neoadjuvant"
-    ],
-    "pathologicResponse": [
-      "rcb-i",
-      "rcb-ii",
-      "rcb-iii",
-      "residual-class-not-stated"
-    ],
-    "neoadjuvantImmunotherapy": [
-      "not-given"
-    ]
-  },
-  "intervention": [
-    "capecitabine"
-  ],
-  "comparatorKind": "observation"
-}`,
-        sources: [
-          { label: "tnbc-residual/bindings.ts", href: oncoBlob("src/data/reasoning/tnbc-residual/bindings.ts", "L80-L92") },
-          { label: "paper-result.ts", href: oncoBlob("src/lib/paper-result.ts", "L19-L72") },
-        ],
-      },
-      graph: {
-        headline: "Direct claim feeds a translation claim with typed assumptions and an open defeater",
-        highlights: [
-          { badge: "Direct effect claim", tone: "accent", title: "capecitabine-os-residual-tnbc-without-io", detail: "2 supporting RCT lines (CREATE-X, SYSUCC-001) + 1 disputing RCT line (GEICAM/CIBOMA), each with applicability notes for clinicalStage & subgroup." },
-          { badge: "Typed assumption", tone: "amber", title: "ratio-holds-after-io (effect-homogeneity)", detail: "bridges: [\"neoadjuvantImmunotherapy\"] · carries: \"relative-effect\" · failsTo: \"no-effect\" · untestedPer: no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab." },
-          { badge: "Open defeater", tone: "rose", title: "capecitabine-after-io-extrapolation-untested", detail: "status: open · kind: undercutting · targets { claim, assumption: \"ratio-holds-after-io\" } — marks the assumption contested." },
-          { badge: "Decision model", tone: "violet", title: "tnbc-residual-adjuvant-decision", detail: "8 options (including opt-tnbc-adjuvant-capecitabine citing both claims + 6 argumentsAgainst + 1 absence claim); 0 of 28 pairs head-to-head." },
-        ],
-        codeTitle: "Translation claim + typed assumption + targeted open defeater",
-        code: `// Claim (kind: "translation")
-{
-  "id": "capecitabine-effect-carries-over-after-io",
-  "situation": {
-    "...RESIDUAL_AFTER_IO": true,
-    "neoadjuvantImmunotherapy": [
-      "given"
-    ]
-  },
-  "premises": [
-    "capecitabine-os-residual-tnbc-without-io",
-    "capecitabine-dfs-residual-tnbc-without-io",
-    "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab"
-  ],
-  "assumptions": [
-    {
-      "id": "ratio-holds-after-io",
-      "kind": "effect-homogeneity",
-      "bridges": [
-        "neoadjuvantImmunotherapy"
-      ],
-      "carries": "relative-effect",
-      "failsTo": "no-effect",
-      "untestedPer": "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab"
-    }
-  ]
-}
-
-// Defeater (aimed at the assumption itself)
-{
-  "id": "capecitabine-after-io-extrapolation-untested",
-  "kind": "undercutting",
-  "status": "open",
-  "target": {
-    "claim": "capecitabine-effect-carries-over-after-io",
-    "assumption": "ratio-holds-after-io"
-  },
-  "basis": {
-    "claim": "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab"
-  }
-}`,
-        sources: [
-          { label: "claims-capecitabine.ts", href: oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L39-L55") },
-          { label: "claims-capecitabine.ts (translation)", href: oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L149-L189") },
-          { label: "tnbc-residual/defeaters.ts", href: oncoBlob("src/data/reasoning/tnbc-residual/defeaters.ts", "L85-L92") },
-          { label: "tnbc-residual/decision.ts", href: oncoBlob("src/data/reasoning/tnbc-residual/decision.ts", "L38-L73") },
-        ],
-      },
-      kernel: {
-        headline: "Direct RCT claim drops High → Very low; translation stays Very low with contested assumption",
-        claimId: "capecitabine-os-residual-tnbc-without-io",
-        startTier: "high",
-        finalTier: "very-low",
-        ledger: [
-          { domain: "design", steps: 0, reason: "randomized evidence starts high" },
-          { domain: "risk-of-bias", steps: 1, reason: "every primary line: post-hoc analysis; subgroup not stated as prespecified", status: "residual" },
-          { domain: "indirectness", steps: 1, reason: "every primary line departs from the claim (clinicalStage, pathologicResponse, phase)", status: "residual" },
-          { domain: "inconsistency", steps: 1, reason: "1 disputing line(s) of the same or stronger design (geicam-ciboma-os-hr-itt)", status: "residual" },
-        ],
-        extraTitle: "Translation claim standing (capecitabine-effect-carries-over-after-io)",
-        extraItems: [
-          { label: "Start → Final tier", value: "low (4 observational lines) → very-low (−1 indirectness; premises also reach very-low)", tone: "amber" },
-          { label: "Assumption status", value: "ratio-holds-after-io: contested · dfs-benefit-points-to-survival: unchallenged", tone: "rose" },
-          { label: "Doubts counted", value: "3 open doubts (1 own + 2 inherited), 32 accepted residual doubts across claim & premises" },
-          { label: "Option pairs", value: "0 of 28 pairs in tnbc-residual-adjuvant-decision have a head-to-head trial (all 28 unranked)" },
-        ],
-        codeTitle: "ClaimProjection + standing (projection.ts / argument.ts)",
-        code: `{
-  "id": "capecitabine-effect-carries-over-after-io",
-  "start": "low",
-  "tier": "very-low",
-  "independentCohorts": 4,
-  "openDefeaters": [
-    {
-      "id": "capecitabine-after-io-extrapolation-untested",
-      "kind": "undercutting"
-    }
-  ],
-  "openDoubts": 3,
-  "acceptedDoubts": 32,
-  "assumptions": [
-    {
-      "id": "ratio-holds-after-io",
-      "status": "contested",
-      "failsTo": "no-effect"
-    },
-    {
-      "id": "dfs-benefit-points-to-survival",
-      "status": "unchallenged",
-      "failsTo": "source-does-not-apply"
-    }
-  ]
-}`,
-        sources: [
-          { label: "reasoner.ts", href: oncoBlob("src/lib/reasoning/reasoner.ts") },
-          { label: "transferability.ts", href: oncoBlob("src/lib/reasoning/transferability.ts") },
-          { label: "projection.ts", href: oncoBlob("src/lib/reasoning/projection.ts", "L125-L151") },
-        ],
-      },
-      compiler: {
-        headline: "Compiled aid replaces hand-written tool with 24/24 parity and verbatim CREATE-X quotes",
-        stats: [
-          { label: "Questions", value: "3 (response, brca, pembro)" },
-          { label: "Cards / answer sets", value: "11 cards · 24 combinations" },
-          { label: "Program size", value: "2,323 bytes JSON" },
-          { label: "Cited papers on card", value: "12 PubMed papers · 4 open defeaters" },
-        ],
-        cardTitle: "Residual disease without a BRCA variant: capecitabine is the usual offer",
-        cardTier: "very-low",
-        cardTierRule: "weakest-claim",
-        cardQuote: "Among patients with triple-negative disease, the rate of disease-free survival was 69.8% in the capecitabine group versus 56.1% in the control group (hazard ratio for recurrence, second cancer, or death, 0.58; 95% CI, 0.39 to 0.87), and the overall survival rate was 78.8% versus 70.3% (hazard ratio for death, 0.52; 95% CI, 0.30 to 0.90).",
-        cardQuoteSource: "Masuda et al., CREATE-X, N Engl J Med 2017 (DOI 10.1056/NEJMoa1612645)",
-        witness: "{ response: \"rcb1\", brca: \"none\", pembro: \"yes\" }",
-        programRel: "dmmmdmdmmmmm",
-        codeTitle: "Compiled card metadata + witness + EligibilityProgram entry",
-        code: `{
-  "toolId": "tnbc-after-chemotherapy",
-  "card": "capecitabine",
-  "witness": {
-    "response": "rcb1",
-    "brca": "none",
-    "pembro": "yes"
-  },
-  "programOption": {
-    "card": 4,
-    "companion": true,
-    "branches": [
-      {
-        "rel": "dmmmdmdmmmmm",
-        "fixed": []
-      }
-    ]
-  },
-  "cardEvidenceMeta": {
-    "tier": "very-low",
-    "tierRule": "weakest-claim",
-    "claims": 7,
-    "papers": 12,
-    "openDefeaters": [
-      "foxc1-points-both-ways",
-      "create-x-subgroup-rates-have-no-time-point",
-      "lee-lvi-rcb3-observational-confounding",
-      "capecitabine-after-io-extrapolation-untested"
-    ]
-  }
-}`,
-        sources: [
-          { label: "compiled-tools/tnbc-after-chemotherapy.ts", href: oncoBlob("src/data/compiled-tools/tnbc-after-chemotherapy.ts", "L74-L127") },
-          { label: "decision-compiler.ts", href: oncoBlob("src/lib/reasoning/decision-compiler.ts", "L217-L224") },
-        ],
-      },
-    },
-  },
-  {
-    id: "pacific",
-    stages: {
-      ingestion: {
-        headline: "Full-text Results span verified against PMC9015199 (Spigel et al., JCO 2022)",
-        citation: "Spigel et al., J Clin Oncol 2022",
-        identifiers: ["PMID 35108059", "PMC9015199", "DOI 10.1200/JCO.21.01308", "section: full-text (Results)"],
-        sectionLabel: "Results (verbatim full-text span)",
-        quote: "Updated OS was consistent with the primary analysis, with a 28% reduction in the risk of death with durvalumab versus placebo (stratified HR, 0.72; 95% CI, 0.59 to 0.89; Fig 2A).",
-        verifiedNumbers: ["0.72", "0.59", "0.89", "34.2", "61.6"],
-        checks: [
-          "Full-text location \"Results\" verified against PMC9015199; context span records 34.2-month all-patient and 61.6-month censored follow-up.",
-          "Merged in paper-results.ts with id \"wave9h-pacific-os-hr\" and supersedes link to earlier 3-year cut \"siii-pacific-update\" (HR 0.69).",
-        ],
-        codeTitle: "Full-text source + context spans (PMID 35108059)",
-        code: `{
-  "entity": "paper-spigel-pacific-five-year-survival-jco-2022",
-  "pmid": "35108059",
-  "source": {
-    "section": "full-text",
-    "location": "Results",
-    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9015199/",
-    "text": "Updated OS was consistent with the primary analysis, with a 28% reduction in the risk of death with durvalumab versus placebo (stratified HR, 0.72; 95% CI, 0.59 to 0.89; Fig 2A)."
-  },
-  "context": {
-    "location": "Results",
-    "text": "Median duration of follow-up was 34.2 months (range, 0.2-74.7 months) for all randomly assigned patients and 61.6 months (0.4-74.7 months) for censored patients"
-  }
-}`,
-        sources: [
-          { label: "paper-results-lung.json", href: oncoBlob("src/data/paper-results-lung.json", "L1-L50") },
-          { label: "lung-evidence-papers-immunotherapy.ts", href: oncoBlob("src/data/spikes/lung-evidence-papers-immunotherapy.ts", "L70-L81") },
-        ],
-      },
-      evidence: {
-        headline: "Superseding 5-year cut with randomization clock and Cox stratification metadata",
-        facts: [
-          { label: "PaperResult", value: "wave9h-pacific-os-hr · HR 0.72 (95% CI 0.59–0.89) · timeOrigin: randomization · analysis: exploratory" },
-          { label: "Supersedes chain", value: "supersedes: \"siii-pacific-update\" (earlier HR 0.69, 95% CI 0.55–0.86)" },
-          { label: "ResultBinding", value: "nsclc · clinicalStage: III · drug: durvalumab(consolidation-after-concurrent-chemoradiotherapy) vs placebo" },
-          { label: "Cohort", value: "wave9h-pacific-itt (n = 713 randomized without progression after concurrent CRT, trial: pacific)" },
-        ],
-        codeTitle: "PaperResult + ResultBinding + Cohort (PACIFIC 5-year)",
-        code: `// PaperResult (wave9h-pacific-os-hr)
-{
-  "id": "wave9h-pacific-os-hr",
-  "kind": "relative-effect",
-  "measure": "hazard-ratio",
-  "cohort": "wave9h-pacific-itt",
-  "timeOrigin": "randomization",
-  "supersedes": "siii-pacific-update",
-  "analysis": "exploratory",
-  "analysisSet": "intention-to-treat",
-  "model": {
-    "type": "cox",
-    "stratifiedBy": [
-      "age",
-      "sex",
-      "smoking history"
-    ]
-  },
-  "estimate": 0.72,
-  "confidenceInterval": {
-    "levelPercent": 95,
-    "lower": 0.59,
-    "upper": 0.89
-  }
-}
-
-// ResultBinding
-{
-  "result": "wave9h-pacific-os-hr",
-  "endpoint": "overall-survival",
-  "population": {
-    "cancer": "nsclc",
-    "clinicalStage": [
-      "III"
-    ],
-    "lungStage": [
-      "IIIB"
-    ]
-  },
-  "intervention": [
-    {
-      "kind": "drug",
-      "id": "durvalumab",
-      "qualifier": "consolidation-after-concurrent-chemoradiotherapy"
-    }
-  ],
-  "comparatorKind": "placebo"
-}`,
-        sources: [
-          { label: "paper-results.ts (merge)", href: oncoBlob("src/data/paper-results.ts", "L305-L315") },
-          { label: "nsclc-stage3/inputs.ts", href: oncoBlob("src/data/reasoning/nsclc-stage3/inputs.ts", "L23-L45") },
-        ],
-      },
-      graph: {
-        headline: "Trial claim, guideline restriction, and 11-option stage III decision model",
-        highlights: [
-          { badge: "Effect claim", tone: "accent", title: "wave9h-pacific-os-hr-claim", detail: "1 randomized-comparison + 2 rate-description lines from the same 713-patient cohort (independentCohorts: 1)." },
-          { badge: "Residual defeaters (3)", tone: "amber", title: "siii-egfr-limit · siii-pacific-schedule · wave9h-pacific-os-hr-limitation", detail: "All status: residual — accepted, stated limits on EGFR subgroup uncertainty, concurrent-only schedule, and exploratory 5-year cutoff." },
-          { badge: "Practice claim", tone: "teal", title: "nsclc-ng122-durvalumab-after-chemoradiotherapy", detail: "Quotes NICE NG122 rec 1.6.18 requiring PD-L1 ≥ 1%; contrasts with siii-low (FDA all-comers via ESMO guideline)." },
-          { badge: "Decision model", tone: "violet", title: "nsclc-stage3-decision (11 options)", detail: "55 option pairs: only 1 head-to-head (siii-standard vs siii-high radiation dose, RTOG 0617); 54 pairs incomparable." },
-        ],
-        codeTitle: "DecisionOption siii-pacific in nsclc-stage3-decision",
-        code: `{
-  "id": "siii-pacific",
-  "label": "Durvalumab after concurrent platinum chemoradiotherapy within the NICE indication",
-  "appliesTo": {
-    "cancer": "nsclc",
-    "clinicalStage": [
-      "III"
-    ],
-    "resectability": [
-      "locally-advanced"
-    ],
-    "nsclcCrt": [
-      "after-concurrent-stable"
-    ],
-    "driverAlteration": [
-      "no-egfr-alk"
-    ],
-    "pdl1TumourCells": [
-      "1-to-49",
-      "50-or-more"
-    ]
-  },
-  "conflictsWith": [
-    "siii-gem"
-  ],
-  "argumentsFor": [
-    {
-      "claim": "wave9h-pacific-os-hr-claim",
-      "summary": "Survival improved versus placebo in the overall trial."
-    },
-    {
-      "claim": "wave9h-pacific-pfs-hr-claim",
-      "summary": "Progression or death occurred later."
-    },
-    {
-      "claim": "nsclc-ng122-durvalumab-after-chemoradiotherapy",
-      "summary": "NICE requires tumour staining at or above its threshold."
-    }
-  ],
-  "argumentsAgainst": [
-    "siii-pacific-symptomatic",
-    "siii-egfr-os",
-    "siii-low-os"
-  ]
-}`,
-        sources: [
-          { label: "nsclc-stage3/decision.ts", href: oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L9-L50") },
-          { label: "nsclc-stage3/defeaters.ts", href: oncoBlob("src/data/reasoning/nsclc-stage3/defeaters.ts", "L7-L34") },
-          { label: "nsclc-stage3/claims.ts", href: oncoBlob("src/data/reasoning/nsclc-stage3/claims.ts", "L44-L95") },
-        ],
-      },
-      kernel: {
-        headline: "High → Low (no double-counting), PD-L1 unknown stays undetermined, ILD triggers warning gate",
-        claimId: "wave9h-pacific-os-hr-claim",
-        startTier: "high",
-        finalTier: "low",
-        ledger: [
-          { domain: "design", steps: 0, reason: "randomized evidence starts high" },
-          { domain: "risk-of-bias", steps: 1, reason: "every primary line: exploratory analysis", status: "residual" },
-          { domain: "indirectness", steps: 1, reason: "undercutting defeater siii-egfr-limit (post hoc EGFR subgroup)", status: "residual" },
-          { domain: "indirectness", steps: 0, reason: "siii-pacific-schedule & wave9h-pacific-os-hr-limitation (domain already lowered)", status: "residual" },
-        ],
-        extraTitle: "Three-valued eligibility, pairs & safety gates",
-        extraItems: [
-          { label: "PD-L1 unknown scenario", value: "siii-pacific & siii-low → undetermined (dependsOn: [\"PD-L1 tumour proportion score\"]) · siii-gem & siii-review-pathway → applies", tone: "amber" },
-          { label: "Metadata doubt raised", value: "crossover-imbalance (advisory, open): subsequent immunotherapy 9.7% vs 26.6% (16.9 pts)" },
-          { label: "Head-to-head pairs", value: "1 of 55 pairs (siii-standard vs siii-high via siii-dose-os); 54 pairs left incomparable", tone: "accent" },
-          { label: "Safety gate (separate)", value: "priorIld: [\"history-of-ild\"] fires ild-checkpoint (warning) on durvalumab without altering its evidence verdict", tone: "rose" },
-        ],
-        codeTitle: "Three-valued status + safety gate definition",
-        code: `// status({ surgery: "no", treatment: "together", driver: "neither", pdl1: "unknown" })
-{
-  "siii-review-pathway": {
-    "eligibility": "applies",
-    "dependsOn": []
-  },
-  "siii-gem": {
-    "eligibility": "applies",
-    "dependsOn": []
-  },
-  "siii-pacific": {
-    "eligibility": "undetermined",
-    "dependsOn": [
-      "PD-L1 tumour proportion score"
-    ]
-  },
-  "siii-low": {
-    "eligibility": "undetermined",
-    "dependsOn": [
-      "PD-L1 tumour proportion score"
-    ]
-  }
-}
-
-// SAFETY_GATES entry (src/lib/reasoning/patient-safety.ts)
-{
-  "id": "ild-checkpoint",
-  "kind": "contraindication",
-  "dimension": "priorIld",
-  "when": [
-    "history-of-ild"
-  ],
-  "severity": "warning",
-  "drugs": [
-    "durvalumab",
-    "...CHECKPOINT_INHIBITORS"
-  ]
-}`,
-        sources: [
-          { label: "decision.ts (eligibilityOf)", href: oncoBlob("src/lib/reasoning/decision.ts") },
-          { label: "patient-safety.ts (ild-checkpoint)", href: oncoBlob("src/lib/reasoning/patient-safety.ts", "L610-L618") },
-        ],
-      },
-      compiler: {
-        headline: "11-card aid lowered into a 1,618-byte m/d/o program with 6 verbatim quotes per card",
-        stats: [
-          { label: "Questions", value: "4 (surgery, treatment, driver, pdl1)" },
-          { label: "Cards / answer sets", value: "11 cards · 240 combinations" },
-          { label: "Program size", value: "1,618 bytes JSON (0 graph imports)" },
-          { label: "Incomparable pairs", value: "3 alternative pairs flagged to reader" },
-        ],
-        cardTitle: "Durvalumab after concurrent platinum chemoradiotherapy within the NICE indication",
-        cardTier: "low",
-        cardTierRule: "strongest-argument-for",
-        cardQuote: "Updated OS was consistent with the primary analysis, with a 28% reduction in the risk of death with durvalumab versus placebo (stratified HR, 0.72; 95% CI, 0.59 to 0.89; Fig 2A).",
-        cardQuoteSource: "PubMed 35108059, Results (PMC9015199) · For: low certainty",
-        witness: "{ surgery: \"no\", treatment: \"together\", driver: \"neither\", pdl1: \"high\" }",
-        programRel: "mdodmddoddmommdo",
-        codeTitle: "Compiled EligibilityProgram option + witness + CardEvidenceMeta",
-        code: `{
-  "toolId": "nsclc-stage3-decision",
-  "space": 240,
-  "programBytes": 1618,
-  "card": "siii-pacific",
-  "witness": {
-    "surgery": "no",
-    "treatment": "together",
-    "driver": "neither",
-    "pdl1": "high"
-  },
-  "programOption": {
-    "card": 2,
-    "requiresPrior": [],
-    "branches": [
-      {
-        "rel": "mdodmddoddmommdo",
-        "fixed": []
-      }
-    ]
-  },
-  "cardEvidenceMeta": {
-    "tier": "low",
-    "tierRule": "strongest-argument-for",
-    "quotes": 6,
-    "papers": [
-      "35108059",
-      "36841540",
-      "38455595"
-    ]
-  }
-}`,
-        sources: [
-          { label: "compiled-decision-tools.ts", href: oncoBlob("src/lib/compiled-decision-tools.ts", "L2427-L2469") },
-          { label: "decision-tool-core.ts", href: oncoBlob("src/lib/decision-tool-core.ts", "L80-L109") },
-        ],
-      },
-    },
-  },
-];
 
 export type KernelModule = {
   id: string;
@@ -889,45 +378,33 @@ export const KERNEL_TIERS = [
 
 export const COMPILER_STAGES = [
   {
-    step: 1,
     title: "Lower model + config",
     stat: "77 models → 76 configs",
     detail: "distinguishingDimensions derives required questions; cards inherit option labels, argument summaries, and verbatim source spans (2,571 quotes).",
-    href: oncoBlob("src/lib/reasoning/decision-compiler.ts"),
   },
   {
-    step: 2,
     title: "Compile-time gates",
     stat: "64 throw sites",
     detail: "Fails the build on unasked dimensions, misquoted or word-clipped excerpts, cross-model cards, uncarded branches, or missing treatment-history questions.",
-    href: oncoBlob("src/lib/reasoning/decision-compiler.ts"),
   },
   {
-    step: 3,
     title: "Guided reachability",
     stat: "2,000,000 step budget",
     detail: "Proves every card reachable via a verified witness without enumerating up to 2,488,320 answer combinations; checks coverage card reachability (59 aids).",
-    href: oncoBlob("src/lib/reasoning/decision-compiler.ts"),
   },
   {
-    step: 4,
     title: "Browser-safe JSON",
     stat: "0 graph imports",
     detail: "clientTool emits EligibilityProgram (m/d/o) + buildCardEvidenceMeta from projection.ts. client-bundle.test.ts blocks accidental graph imports.",
-    href: oncoBlob("src/lib/decision-tool-core.ts"),
   },
 ] as const;
 
-// Real compiled PACIFIC card (siii-pacific) program row from nsclc-stage3-decision:
-// rel = "mdodmddoddmommdo" across the 4 questions (3 + 5 + 4 + 4 = 16 answers).
 export type CompilerQuestion = {
   id: "surgery" | "treatment" | "driver" | "pdl1";
   label: string;
   offset: number;
   options: { value: string; label: string; code: "m" | "d" | "o" }[];
 };
-
-export const PACIFIC_PROGRAM_REL = "mdodmddoddmommdo";
 
 export const PACIFIC_QUESTIONS: readonly CompilerQuestion[] = [
   {
@@ -976,355 +453,3 @@ export const PACIFIC_QUESTIONS: readonly CompilerQuestion[] = [
   },
 ];
 
-const ref = (href: string, kind: string, title: string, detail: string, dest?: string): JsonValueRef =>
-  dest ? { href, kind, title, detail, dest } : { href, kind, title, detail };
-
-/** Linked JSON values + hover/focus tooltips across all 5 IR stages for both worked examples. */
-export const ARCHITECTURE_JSON_REFS: Readonly<Record<string, JsonValueRef>> = {
-  // Stage 1: Paper entities & ingestion spans
-  "paper-create-x-adjuvant-capecitabine-nejm-2017": ref(
-    oncoBlob("src/data/spikes/tnbc-evidence-papers-treatment.ts", "L100-L115"),
-    "Catalogue Entity · paper",
-    "CREATE-X (Masuda et al., NEJM 2017)",
-    "Phase III trial of adjuvant capecitabine vs observation in 910 HER2-negative patients with residual disease after neoadjuvant chemotherapy.",
-  ),
-  "28564564": ref(
-    oncoBlob("src/data/paper-results-tnbc-residual-2026-12.json", "L1-L15"),
-    "PubMed ID",
-    "PMID 28564564 (CREATE-X)",
-    "Result rows are keyed by PubMed ID and merged by paper-results.ts before the argument graph binds them.",
-  ),
-  "10.1056/NEJMoa1612645": ref(
-    oncoBlob("src/data/spikes/tnbc-evidence-papers-treatment.ts", "L104"),
-    "DOI",
-    "N Engl J Med 2017; 376:2147-2159",
-    "Resolved via Crossref/Europe PMC; cited by compiled decision aid cards under citeAs.",
-  ),
-  abstract: ref(
-    "/claims/docs/ingestion",
-    "Source section",
-    "Abstract-only extraction",
-    "3,975 of 70,579 results are read from abstracts; the span verifier refetches the abstract and requires an exact contiguous match.",
-  ),
-  "paper-spigel-pacific-five-year-survival-jco-2022": ref(
-    oncoBlob("src/data/spikes/lung-evidence-papers-immunotherapy.ts", "L70-L81"),
-    "Catalogue Entity · paper",
-    "PACIFIC 5-year update (Spigel et al., JCO 2022)",
-    "Five-year exploratory survival update of PACIFIC (713 randomized stage III NSCLC patients after concurrent chemoradiotherapy).",
-  ),
-  "35108059": ref(
-    oncoBlob("src/data/paper-results-lung.json", "L1-L50"),
-    "PubMed ID",
-    "PMID 35108059 (PACIFIC 5-year)",
-    "Full-text extraction from PMC9015199, merged with id wave9h-pacific-os-hr and supersedes metadata in paper-results.ts.",
-  ),
-  "full-text": ref(
-    "/claims/docs/ingestion",
-    "Source section",
-    "Full-text verified extraction",
-    "66,604 of 70,579 result rows come from full-text articles, tables, or open-access supplement text layers (never OCR).",
-  ),
-  "https://pmc.ncbi.nlm.nih.gov/articles/PMC9015199/": ref(
-    oncoBlob("src/data/paper-results-lung.json", "L37-L42"),
-    "Full-text PMC source",
-    "PMC9015199 (Results section)",
-    "verify-fulltext-spans.ts independently refetches PMC9015199 to verify both the estimate quote and follow-up context span.",
-  ),
-
-  // Stage 2: Evidence IR (PaperResult, ResultBinding, Cohort)
-  "create-x-os-hr-tnbc": ref(
-    oncoBlob("src/data/paper-results-tnbc-residual-2026-12.json", "L181-L209"),
-    "PaperResult",
-    "CREATE-X TNBC overall survival HR",
-    "Hazard ratio 0.52 (95% CI 0.30–0.90) for capecitabine vs observation in the triple-negative subgroup.",
-  ),
-  "create-x-tnbc": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/cohorts.ts"),
-    "Cohort",
-    "CREATE-X triple-negative subgroup",
-    "Nested inside create-x-itt via containedIn; inherits the parent cohort's protocol enrolment envelope.",
-  ),
-  "create-x-itt": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/cohorts.ts"),
-    "Parent Cohort · n = 910",
-    "CREATE-X intention-to-treat cohort",
-    "Quoted protocol EnrolmentEnvelope: ECOG ≤ 1, age 20–74, CNS excluded, CrCl > 50 mL/min.",
-  ),
-  "not-stated": ref(
-    "/claims/docs/argument-graph",
-    "Time origin",
-    "Clock start not stated in source",
-    "Recorded explicitly rather than assumed, so the kernel can flag clock shifts between randomization and surgery.",
-  ),
-  "assigned-treatment": ref(
-    oncoBlob("src/lib/paper-result.ts", "L58-L72"),
-    "Group basis",
-    "Randomized treatment allocation",
-    "Establishes a randomized comparison basis in PaperResultSchema (eligible to start High in GRADE grading).",
-  ),
-  "overall-survival": ref(
-    oncoBlob("src/lib/reasoning/argument-schema.ts", "L10-L60"),
-    "Typed Endpoint",
-    "overall-survival (death family)",
-    "One of 70 typed endpoints in ENDPOINTS; lines only answer doubts on other lines within the same endpoint family.",
-  ),
-  capecitabine: ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/bindings.ts", "L80-L92"),
-    "Intervention · drug",
-    "Capecitabine (adjuvant)",
-    "Corpus drug id referenced by ResultBinding, Claim, DecisionOption, and compiled card capecitabine.",
-  ),
-  "wave9h-pacific-os-hr": ref(
-    oncoBlob("src/data/paper-results.ts", "L305-L315"),
-    "PaperResult",
-    "PACIFIC 5-year OS hazard ratio",
-    "Stratified Cox HR 0.72 (95% CI 0.59–0.89), exploratory 5-year update superseding siii-pacific-update.",
-  ),
-  "wave9h-pacific-itt": ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/cohorts.ts"),
-    "Cohort · n = 713",
-    "PACIFIC ITT cohort",
-    "713 participants randomized 2:1 to durvalumab or placebo without progression after concurrent chemoradiotherapy.",
-  ),
-  "siii-pacific-update": ref(
-    "/claims/docs/argument-graph",
-    "Supersedes link",
-    "Earlier PACIFIC OS cut (HR 0.69)",
-    "450 result rows declare supersedes; graph gates fail any claim resting solely on a superseded data cut.",
-  ),
-  randomization: ref(
-    oncoBlob("src/lib/paper-result.ts"),
-    "Time origin",
-    "Clock starts at randomization",
-    "Randomization occurred after concurrent CRT completed without progression — tracked separately from treatment-start clocks.",
-  ),
-  durvalumab: ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/bindings.ts"),
-    "Intervention · drug",
-    "Durvalumab consolidation",
-    "Qualified as consolidation-after-concurrent-chemoradiotherapy and screened by safety gate ild-checkpoint.",
-  ),
-  exploratory: ref(
-    "/claims/docs/kernel",
-    "Analysis role",
-    "Exploratory follow-up analysis",
-    "Causes the kernel's doubts() pass to raise a risk-of-bias concern (−1 step in GRADE grading).",
-  ),
-
-  // Stage 3: Argument Graph IR (Claims, Assumptions, Defeaters, Models)
-  "capecitabine-effect-carries-over-after-io": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L149-L189"),
-    "Translation Claim",
-    "Extrapolation after neoadjuvant pembrolizumab",
-    "Bridges CREATE-X/SYSUCC-001 (no IO) into post-KEYNOTE-522 residual TNBC via two typed transferability assumptions.",
-  ),
-  "capecitabine-os-residual-tnbc-without-io": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L39-L55"),
-    "Effect Claim (premise)",
-    "Capecitabine OS without prior immunotherapy",
-    "Combines CREATE-X & SYSUCC-001 (supporting) with GEICAM/CIBOMA (disputing); grades High → Very low.",
-  ),
-  "capecitabine-dfs-residual-tnbc-without-io": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L19-L37"),
-    "Effect Claim (premise)",
-    "Capecitabine DFS without prior immunotherapy",
-    "CREATE-X DFS HR 0.58 (95% CI 0.39–0.87) vs GEICAM/CIBOMA neoadjuvant HR 1.006; bridged to OS by endpoint-equivalence.",
-  ),
-  "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/claims-absence.ts"),
-    "Absence Claim",
-    "Dated PubMed & ClinicalTrials.gov search",
-    "Records that no RCT has tested capecitabine after neoadjuvant pembrolizumab; tracks ongoing NCT07869628 & NCT05973864.",
-  ),
-  "ratio-holds-after-io": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L159-L168"),
-    "Typed TransferAssumption",
-    "effect-homogeneity across neoadjuvant IO",
-    "Bridges neoadjuvantImmunotherapy; carries relative-effect; failsTo no-effect; marked contested by open defeater.",
-  ),
-  "effect-homogeneity": ref(
-    oncoBlob("src/lib/reasoning/transferability.ts"),
-    "Transfer kind",
-    "Relative effect carries to target population",
-    "One of 10 typed transfer kinds audited by assumptionAudit() — prevents carrying absolute rates across relative assumptions.",
-  ),
-  "capecitabine-after-io-extrapolation-untested": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/defeaters.ts", "L85-L92"),
-    "Open Defeater · undercutting",
-    "Targets assumption ratio-holds-after-io",
-    "Aims at the assumption itself rather than the retrospective lines, surfacing as an open defeater on the compiled card.",
-  ),
-  undercutting: ref(
-    "/claims/docs/argument-graph",
-    "Defeater kind",
-    "Undercutting defeater",
-    "Challenges the link from evidence/assumption to conclusion without claiming the opposite effect (25,320 of 26,220 defeaters).",
-  ),
-  "siii-pacific": ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L27-L36"),
-    "DecisionOption",
-    "Durvalumab (NICE PD-L1 ≥ 1% indication)",
-    "Applies when locally-advanced, after-concurrent-stable, no-egfr-alk, and pdl1TumourCells 1-to-49 or 50-or-more.",
-  ),
-  "siii-gem": ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L79-L84"),
-    "DecisionOption (conflict)",
-    "Sugemalimab (GEMSTONE-301)",
-    "Alternative consolidation checkpoint inhibitor listed in conflictsWith; never compared head-to-head.",
-  ),
-  "wave9h-pacific-os-hr-claim": ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L30"),
-    "Effect Claim",
-    "PACIFIC 5-year OS: 42.9% vs 33.4%",
-    "Grades High → Low (−1 exploratory, −1 indirectness via siii-egfr-limit; 0 extra steps for duplicate indirectness).",
-  ),
-  "wave9h-pacific-pfs-hr-claim": ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L31"),
-    "Effect Claim",
-    "PACIFIC 5-year PFS: 33.1% vs 19.0%",
-    "Stratified HR 0.55 (95% CI 0.45–0.68); carries residual defeater siii-ema noting the ≥ 1% European restriction.",
-  ),
-  "nsclc-ng122-durvalumab-after-chemoradiotherapy": ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L32"),
-    "Practice Claim",
-    "NICE NG122 recommendation 1.6.18",
-    "Quoted guideline text requiring PD-L1 ≥ 1% on tumour cells; graded untested because it rests on a guideline quote.",
-  ),
-  "siii-pacific-symptomatic": ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/claims.ts", "L47-L48"),
-    "Safety Claim",
-    "Pneumonitis rates in PACIFIC",
-    "Symptomatic pneumonitis 19.8% vs 14.1%; grade ≥ 3 events 4.6% vs 4.7%.",
-  ),
-  "siii-egfr-os": ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/claims.ts", "L53-L54"),
-    "Effect Claim (against)",
-    "PACIFIC EGFR-mutant subgroup OS",
-    "Post hoc subgroup HR 1.02 (95% CI 0.39–2.63); warns against extrapolating overall benefit without molecular testing.",
-  ),
-  "siii-low-os": ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/claims.ts", "L49-L50"),
-    "Effect Claim (against)",
-    "PACIFIC PD-L1 < 1% subgroup OS",
-    "Post hoc subgroup HR 1.15 (95% CI 0.75–1.75); drives the NICE/EMA ≥ 1% restriction.",
-  ),
-
-  // Stage 4: Reasoning Kernel IR
-  "very-low": ref(
-    "/claims/docs/kernel",
-    "GRADE Certainty Tier",
-    "Very low certainty",
-    "10,775 of 26,879 claims grade very-low; every step down is logged with its domain and cause in the ledger.",
-  ),
-  low: ref(
-    "/claims/docs/kernel",
-    "GRADE Certainty Tier",
-    "Low certainty",
-    "9,058 of 26,879 claims grade low (including single-arm bodies capped at low and RCTs downgraded two domains).",
-  ),
-  contested: ref(
-    oncoBlob("src/lib/reasoning/transferability.ts"),
-    "Assumption status",
-    "Contested by open defeater",
-    "An open defeater targets this typed assumption; whatIfFails() propagates its fallback across downstream options.",
-  ),
-  "dfs-benefit-points-to-survival": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L169-L177"),
-    "Typed TransferAssumption",
-    "endpoint-equivalence (DFS → OS direction)",
-    "Bridges endpoint; carries direction-only (not magnitude); status unchallenged.",
-  ),
-  "siii-review-pathway": ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L15-L20"),
-    "DecisionOption",
-    "Review suitability for durvalumab",
-    "Scoped to stage III broadly so it applies immediately even before PD-L1 staining returns.",
-  ),
-  "siii-low": ref(
-    oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L37-L43"),
-    "DecisionOption",
-    "Durvalumab below 1% PD-L1 (US/FDA path)",
-    "Wait-listed as undetermined until PD-L1 is known; contrasts FDA all-comers approval against NICE/EMA ≥ 1%.",
-  ),
-  applies: ref(
-    oncoBlob("src/lib/reasoning/decision.ts"),
-    "3-Valued Eligibility",
-    "applies (all branch criteria met)",
-    "Every dimension the option requires is satisfied by the stated patient situation.",
-  ),
-  undetermined: ref(
-    oncoBlob("src/lib/reasoning/decision.ts"),
-    "3-Valued Eligibility",
-    "undetermined (unknown is never no)",
-    "No stated fact rules out the option, but at least one deciding dimension is unknown — returns minimalMissingDimensions.",
-  ),
-  "ild-checkpoint": ref(
-    oncoBlob("src/lib/reasoning/patient-safety.ts", "L610-L613"),
-    "Safety Gate · warning",
-    "Checkpoint inhibitor pneumonitis gate",
-    "One of 95 SAFETY_GATES; warns on priorIld: history-of-ild for durvalumab without altering its evidence verdict.",
-  ),
-  priorIld: ref(
-    oncoBlob("src/lib/reasoning/patient-safety.ts", "L908"),
-    "Situation dimension",
-    "Interstitial lung disease or pneumonitis",
-    "Read by safety gates even when no decision option mentions it, so stated safety facts are never silently dropped.",
-  ),
-
-  // Stage 5: Compiled Decision Aid IR
-  "tnbc-after-chemotherapy": ref(
-    oncoBlob("src/data/compiled-tools/tnbc-after-chemotherapy.ts"),
-    "Compiled Decision Aid",
-    "TNBC after chemotherapy (CardSpec aid)",
-    "One of 9 compiled aids replacing a hand-written reference with proved 24/24 parity (11 cards, 2,323-byte program).",
-  ),
-  dmmmdmdmmmmm: ref(
-    oncoBlob("src/lib/decision-tool-core.ts", "L80-L109"),
-    "EligibilityProgram row",
-    "12-char m/d/o branch string",
-    "Encodes response (dmmm), brca (dmd), pembro (mm), plus 3 derived io slots (mmm) for browser-side evaluation.",
-  ),
-  "weakest-claim": ref(
-    oncoBlob("src/lib/reasoning/decision-compiler.ts", "L210-L224"),
-    "Card tier rule",
-    "CardSpec tier = weakest cited claim",
-    "buildCardEvidenceMeta assigns a CardSpec card the weakest tier among its linked claims from projection.ts.",
-  ),
-  "foxc1-points-both-ways": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/defeaters.ts", "L18-L25"),
-    "Open Defeater · rebutting",
-    "GEICAM/CIBOMA vs SYSUCC-001 FOXC1 split",
-    "Two trials read FOXC1 basal-like status in opposite directions; surfaced directly in CardEvidenceMeta.",
-  ),
-  "create-x-subgroup-rates-have-no-time-point": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/defeaters.ts", "L34-L41"),
-    "Open Defeater · undermining",
-    "CREATE-X abstract omits landmark time",
-    "Flags that 78.8% vs 70.3% OS is printed without a time point in the abstract, preventing silent assumptions.",
-  ),
-  "lee-lvi-rcb3-observational-confounding": ref(
-    oncoBlob("src/data/reasoning/tnbc-residual/defeaters.ts", "L68-L75"),
-    "Open Defeater · undercutting",
-    "Non-randomized Lee et al. risk cohort",
-    "Unadjusted observational assignment with risk groups derived on the same dataset (P = 0.066).",
-  ),
-  "nsclc-stage3-decision": ref(
-    oncoBlob("src/lib/compiled-decision-tools.ts", "L2427-L2469"),
-    "Compiled Decision Aid",
-    "Stage III NSCLC model-compiled aid",
-    "4 questions, 11 cards, 240 answer sets, 1,618-byte EligibilityProgram JSON, 3 incomparable alternative pairs flagged.",
-  ),
-  mdodmddoddmommdo: ref(
-    "/claims/docs/compiler#decision-compiler",
-    "EligibilityProgram row",
-    "16-char m/d/o branch string (siii-pacific)",
-    "surgery (mdo) + treatment (dmddo) + driver (ddmo) + pdl1 (mmdo) — try it live in the compiler evaluator.",
-    "Open live m/d/o evaluator on Compiler →",
-  ),
-  "strongest-argument-for": ref(
-    oncoBlob("src/lib/reasoning/decision-compiler.ts", "L210-L224"),
-    "Card tier rule",
-    "Model-card tier = strongest argument for",
-    "For a model-compiled card, CardEvidenceMeta reports the highest tier among its supporting argumentsFor claims.",
-  ),
-};
