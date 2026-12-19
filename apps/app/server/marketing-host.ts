@@ -2,10 +2,16 @@ import { isOncobaseHost, siteOrigin } from "../src/site-host";
 
 /** Preview aliases that should serve the marketing site, from ONCOBASE_SITE_HOSTS (comma separated). */
 function extraHosts() {
-  return (process.env.ONCOBASE_SITE_HOSTS ?? "")
+  const hosts = (process.env.ONCOBASE_SITE_HOSTS ?? "")
     .split(",")
     .map((host) => host.trim().toLowerCase())
     .filter(Boolean);
+  if (process.env.VERCEL_ENV === "preview") {
+    for (const h of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]) {
+      if (h) hosts.push(h.trim().toLowerCase());
+    }
+  }
+  return hosts;
 }
 
 export function requestHost(request: Request) {
