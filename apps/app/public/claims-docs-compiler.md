@@ -157,7 +157,7 @@ label words it. A drug applied to the skin is read on its own label.
 ## Measured at the tip
 
 Measured on Modal at `056486323` on 18 December 2026 with the
-[graph count](https://oncobase.io/claims/docs/architecture#count-the-graph).
+[graph count](https://oncobase.io/claims/docs/explorer#count-the-graph).
 
 | Measure | Count |
 | --- | ---: |

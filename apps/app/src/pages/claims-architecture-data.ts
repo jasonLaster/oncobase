@@ -2,6 +2,8 @@
 // Every ID, quote, figure, file path, and count comes from OnCo at commit
 // 36f4e04d47e05e76a63b8727974ad7c6ec5d7f08 (measured scale at 056486323).
 
+import type { JsonValueRef } from "./JsonCode";
+
 export const ONCO_COMMIT = "36f4e04d47e05e76a63b8727974ad7c6ec5d7f08";
 export const ONCO_SHORT = "36f4e04d4";
 export const ONCO_MEASURED = "056486323";
@@ -133,39 +135,65 @@ export const PIPELINE_STAGES: readonly PipelineStage[] = [
 ];
 
 export const DOWNSTREAM_SURFACES = [
-  { name: "Static site & API", detail: "Next.js static export + public/api/v1/ + Ask index; no browser DB calls", href: "#from-a-record-to-a-page" },
+  { name: "Static site & API", detail: "Next.js static export + public/api/v1/ + Ask index; no browser DB calls", href: "/claims/docs/explorer#from-a-record-to-a-page" },
   { name: "Compiled decision aids", detail: "76 aids running EligibilityProgram JSON in the browser (0 hand-written served)", href: "/claims/docs/compiler" },
   { name: "Convex store & editions", detail: "Immutable SHA-256 editions checked against EntitySchema, PaperResultSchema & GRAPH_SCHEMAS", href: oncoBlob("docs/convex/README.md") },
   { name: "Explorer", detail: "Separate Vite client on public Convex queries (394,778 edges, ships no corpus)", href: "/claims/docs/explorer" },
 ] as const;
 
-export const PARTS_TABLE = [
-  { part: "Catalogue", what: "Typed records for cancers, drugs, trials, papers and 17 other kinds, with links checked in both directions.", doc: "This page, From a record to a page", href: "#from-a-record-to-a-page" },
-  { part: "Paper results", what: "One row per reported estimate, with the verbatim source span it was read from.", doc: "Ingestion", href: "/claims/docs/ingestion" },
-  { part: "Argument graph", what: "Bindings, cohorts, claims, evidence lines, typed assumptions, defeaters, model inputs and decision models.", doc: "The argument graph", href: "/claims/docs/argument-graph" },
-  { part: "Reasoning kernel", what: "The program that reads the graph: applicability gaps, doubts, certainty grades, eligibility, option comparison and safety gates.", doc: "The reasoning kernel", href: "/claims/docs/kernel" },
-  { part: "Decision compiler", what: "Turns a decision model into an interactive decision aid whose cards quote their sources.", doc: "The decision compiler", href: "/claims/docs/compiler" },
-  { part: "Ingestion", what: "Pools of papers assigned through a ledger, extracted, verified against the source text and merged.", doc: "Ingestion", href: "/claims/docs/ingestion" },
-  { part: "Convex store", what: "Revisions, changesets and immutable editions of the same records, plus the Explorer read model.", doc: "Convex overview", href: oncoBlob("docs/convex/README.md") },
-  { part: "Explorer", what: "A separate client that reads the Convex store through public queries.", doc: "How the Explorer reads Convex", href: "/claims/docs/explorer" },
-  { part: "Evaluations", what: "Probe suites with floors that only rise, and an archive of every run.", doc: "Evaluation registry", href: "/claims/docs/evals" },
-  { part: "Ask", what: "Deterministic question answering over the catalogue and the graph.", doc: "Ask OnCo", href: oncoBlob("docs/ASK.md") },
-] as const;
+export const PSEUDOCODE_GRADE_CLAIM = `function gradeClaim(claim, graph):
+  // 1. Pick the starting tier from the strongest primary study design
+  tier = hasRandomizedTrial(claim) ? "high" : "low"
+  lowered = new Set()  // no GRADE domain is ever counted twice
+
+  // 2. Check each GRADE domain once (risk-of-bias, indirectness, inconsistency, imprecision)
+  for domain of ["risk-of-bias", "indirectness", "inconsistency", "imprecision"]:
+    if hasConcern(claim, domain, graph) and not lowered.has(domain):
+      tier = stepDown(tier)          // high → moderate → low → very-low
+      lowered.add(domain)
+      ledger.push({ domain, steps: -1, reason })
+
+  // 3. A translation claim can never outrank its weakest premise
+  for premise of claim.premises:
+    tier = weakerOf(tier, gradeClaim(premise, graph).tier)
+
+  return { start, tier, ledger }     // deterministic — no LLM, no belief %`;
+
+export const PSEUDOCODE_ELIGIBILITY = `function eligibilityOf(option, patient):
+  missing = []
+  for [dim, allowed] of entries(option.appliesTo):
+    value = patient[dim]
+    if value is undefined or value == "unknown":
+      missing.push(dim)              // never guess yes or no!
+    else if not overlaps(value, allowed):
+      return { eligibility: "ineligible", dependsOn: [] }
+
+  if missing.length > 0:
+    return { eligibility: "undetermined", dependsOn: missing }
+  return { eligibility: "applies", dependsOn: [] }
+
+function checkSafetyGates(option, patient):
+  // Runs in parallel — a warning never hides or rewrites the trial evidence
+  return SAFETY_GATES.filter(g => matches(patient[g.dimension], g.when)
+                               && touchesDrug(option, g.drugs))`;
+
+export const PSEUDOCODE_RUN_PROGRAM = `// Branch string for siii-pacific: "mdodmddoddmommdo" (16 answer buttons)
+//   m = inside branch  |  d = disqualifies  |  o = leaves dimension open
+function runProgram(branchRel, selectedButtonIndices):
+  sawOpen = false
+  for idx of selectedButtonIndices:
+    code = branchRel[idx]
+    if code == "d": return "ineligible"     // one contradiction rules it out
+    if code == "o": sawOpen = true          // wait for missing test (e.g. PD-L1)
+  return sawOpen ? "undetermined" : "applies"`;
 
 export type LedgerRow = { domain: string; steps: number; reason: string; status?: string };
 
 export type WorkedExample = {
   id: "create-x" | "pacific";
-  shortTitle: string;
-  title: string;
-  contrastTag: string;
-  summary: string;
   stages: {
     ingestion: {
-      irType: string;
       headline: string;
-      explanation: string;
-      paperId: string;
       citation: string;
       identifiers: string[];
       sectionLabel: string;
@@ -177,27 +205,21 @@ export type WorkedExample = {
       sources: { label: string; href: string }[];
     };
     evidence: {
-      irType: string;
       headline: string;
-      explanation: string;
       facts: { label: string; value: string }[];
       codeTitle: string;
       code: string;
       sources: { label: string; href: string }[];
     };
     graph: {
-      irType: string;
       headline: string;
-      explanation: string;
       highlights: { badge: string; tone: Tone; title: string; detail: string }[];
       codeTitle: string;
       code: string;
       sources: { label: string; href: string }[];
     };
     kernel: {
-      irType: string;
       headline: string;
-      explanation: string;
       startTier: string;
       finalTier: string;
       claimId: string;
@@ -209,10 +231,7 @@ export type WorkedExample = {
       sources: { label: string; href: string }[];
     };
     compiler: {
-      irType: string;
       headline: string;
-      explanation: string;
-      aidId: string;
       stats: { label: string; value: string }[];
       cardTitle: string;
       cardTier: string;
@@ -231,16 +250,9 @@ export type WorkedExample = {
 export const WORKED_EXAMPLES: readonly WorkedExample[] = [
   {
     id: "create-x",
-    shortTitle: "CREATE-X → Residual TNBC",
-    title: "Residual triple-negative breast cancer (CREATE-X → capecitabine)",
-    contrastTag: "Cross-era translation · typed assumptions · open defeater",
-    summary: "Traces an abstract-extracted subgroup hazard ratio from CREATE-X through a direct effect claim, a translation claim bridging the pre- to post-pembrolizumab era via typed assumptions, and into a CardSpec-compiled decision aid.",
     stages: {
       ingestion: {
-        irType: "Verbatim source span + check-results + span verifier",
         headline: "Abstract span anchored to Masuda et al., NEJM 2017",
-        explanation: "CREATE-X predates routine neoadjuvant pembrolizumab. Ingestion extracts the triple-negative overall survival subgroup estimate with its exact abstract sentence; check-results verifies every stored number (0.52, 0.30, 0.90) appears verbatim in that span.",
-        paperId: "paper-create-x-adjuvant-capecitabine-nejm-2017",
         citation: "Masuda et al., N Engl J Med 2017",
         identifiers: ["PMID 28564564", "DOI 10.1056/NEJMoa1612645", "section: abstract"],
         sectionLabel: "Abstract (verbatim source span)",
@@ -266,9 +278,7 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         ],
       },
       evidence: {
-        irType: "PaperResult + ResultBinding + Cohort (with EnrolmentEnvelope)",
         headline: "Typed result row, situation binding, and parent protocol envelope",
-        explanation: "The raw PaperResult keeps the paper's wording while ResultBinding maps it into the 373-dimension situation vocabulary (neoadjuvantImmunotherapy: [\"not-given\"], clinicalStage left open). Cohort create-x-tnbc nests inside create-x-itt (n = 910), inheriting its quoted protocol EnrolmentEnvelope.",
         facts: [
           { label: "PaperResult", value: "create-x-os-hr-tnbc · HR 0.52 (95% CI 0.30–0.90) · groupBasis: assigned-treatment" },
           { label: "ResultBinding", value: "breast-cancer · triple-negative · post-neoadjuvant · neoadjuvantImmunotherapy: not-given" },
@@ -278,23 +288,51 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         codeTitle: "PaperResult + ResultBinding + inherited EnrolmentEnvelope",
         code: `// PaperResult (create-x-os-hr-tnbc)
 {
-  "id": "create-x-os-hr-tnbc", "kind": "relative-effect", "measure": "hazard-ratio",
-  "cohort": "create-x-tnbc", "timeOrigin": "not-stated",
+  "id": "create-x-os-hr-tnbc",
+  "kind": "relative-effect",
+  "measure": "hazard-ratio",
+  "cohort": "create-x-tnbc",
+  "timeOrigin": "not-stated",
   "groupBasis": "assigned-treatment",
-  "subgroup": { "basis": "measured-characteristic", "formedAt": "before-randomization", "containedIn": "create-x-itt" },
-  "estimate": 0.52, "confidenceInterval": { "levelPercent": 95, "lower": 0.3, "upper": 0.9 }
+  "subgroup": {
+    "basis": "measured-characteristic",
+    "formedAt": "before-randomization",
+    "containedIn": "create-x-itt"
+  },
+  "estimate": 0.52,
+  "confidenceInterval": {
+    "levelPercent": 95,
+    "lower": 0.3,
+    "upper": 0.9
+  }
 }
 
 // ResultBinding
 {
-  "result": "create-x-os-hr-tnbc", "endpoint": "overall-survival",
+  "result": "create-x-os-hr-tnbc",
+  "endpoint": "overall-survival",
   "population": {
-    "cancer": "breast-cancer", "receptorStatus": ["triple-negative"],
-    "phase": ["post-neoadjuvant"],
-    "pathologicResponse": ["rcb-i", "rcb-ii", "rcb-iii", "residual-class-not-stated"],
-    "neoadjuvantImmunotherapy": ["not-given"]
+    "cancer": "breast-cancer",
+    "receptorStatus": [
+      "triple-negative"
+    ],
+    "phase": [
+      "post-neoadjuvant"
+    ],
+    "pathologicResponse": [
+      "rcb-i",
+      "rcb-ii",
+      "rcb-iii",
+      "residual-class-not-stated"
+    ],
+    "neoadjuvantImmunotherapy": [
+      "not-given"
+    ]
   },
-  "intervention": ["capecitabine"], "comparatorKind": "observation"
+  "intervention": [
+    "capecitabine"
+  ],
+  "comparatorKind": "observation"
 }`,
         sources: [
           { label: "tnbc-residual/bindings.ts", href: oncoBlob("src/data/reasoning/tnbc-residual/bindings.ts", "L80-L92") },
@@ -302,9 +340,7 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         ],
       },
       graph: {
-        irType: "Claim (effect + translation) + TransferAssumption + Defeater + DecisionModel",
         headline: "Direct claim feeds a translation claim with typed assumptions and an open defeater",
-        explanation: "First, capecitabine-os-residual-tnbc-without-io joins CREATE-X and SYSUCC-001 (supporting) against GEICAM/CIBOMA (disputing). Then translation claim capecitabine-effect-carries-over-after-io carries that premise into the post-pembrolizumab era using two typed assumptions — and an open undercutting defeater aims straight at ratio-holds-after-io.",
         highlights: [
           { badge: "Direct effect claim", tone: "accent", title: "capecitabine-os-residual-tnbc-without-io", detail: "2 supporting RCT lines (CREATE-X, SYSUCC-001) + 1 disputing RCT line (GEICAM/CIBOMA), each with applicability notes for clinicalStage & subgroup." },
           { badge: "Typed assumption", tone: "amber", title: "ratio-holds-after-io (effect-homogeneity)", detail: "bridges: [\"neoadjuvantImmunotherapy\"] · carries: \"relative-effect\" · failsTo: \"no-effect\" · untestedPer: no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab." },
@@ -315,26 +351,43 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         code: `// Claim (kind: "translation")
 {
   "id": "capecitabine-effect-carries-over-after-io",
-  "situation": { "...RESIDUAL_AFTER_IO": true, "neoadjuvantImmunotherapy": ["given"] },
+  "situation": {
+    "...RESIDUAL_AFTER_IO": true,
+    "neoadjuvantImmunotherapy": [
+      "given"
+    ]
+  },
   "premises": [
     "capecitabine-os-residual-tnbc-without-io",
     "capecitabine-dfs-residual-tnbc-without-io",
     "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab"
   ],
-  "assumptions": [{
-    "id": "ratio-holds-after-io", "kind": "effect-homogeneity",
-    "bridges": ["neoadjuvantImmunotherapy"],
-    "carries": "relative-effect", "failsTo": "no-effect",
-    "untestedPer": "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab"
-  }]
+  "assumptions": [
+    {
+      "id": "ratio-holds-after-io",
+      "kind": "effect-homogeneity",
+      "bridges": [
+        "neoadjuvantImmunotherapy"
+      ],
+      "carries": "relative-effect",
+      "failsTo": "no-effect",
+      "untestedPer": "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab"
+    }
+  ]
 }
 
 // Defeater (aimed at the assumption itself)
 {
   "id": "capecitabine-after-io-extrapolation-untested",
-  "kind": "undercutting", "status": "open",
-  "target": { "claim": "capecitabine-effect-carries-over-after-io", "assumption": "ratio-holds-after-io" },
-  "basis": { "claim": "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab" }
+  "kind": "undercutting",
+  "status": "open",
+  "target": {
+    "claim": "capecitabine-effect-carries-over-after-io",
+    "assumption": "ratio-holds-after-io"
+  },
+  "basis": {
+    "claim": "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab"
+  }
 }`,
         sources: [
           { label: "claims-capecitabine.ts", href: oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L39-L55") },
@@ -344,9 +397,7 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         ],
       },
       kernel: {
-        irType: "lineGaps + doubts + gradeClaim ledger + standing + projection",
         headline: "Direct RCT claim drops High → Very low; translation stays Very low with contested assumption",
-        explanation: "The kernel compares CREATE-X's binding against the claim (flagging clinicalStage broader: claim II|III vs result any), raises subgroup and interaction-untested doubts, and grades capecitabine-os-residual-tnbc-without-io from high down three steps to very-low. The translation claim cannot outrank its weakest premise or observational lines, staying very-low with ratio-holds-after-io marked contested.",
         claimId: "capecitabine-os-residual-tnbc-without-io",
         startTier: "high",
         finalTier: "very-low",
@@ -366,15 +417,28 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         codeTitle: "ClaimProjection + standing (projection.ts / argument.ts)",
         code: `{
   "id": "capecitabine-effect-carries-over-after-io",
-  "start": "low", "tier": "very-low", "independentCohorts": 4,
-  "openDefeaters": [{
-    "id": "capecitabine-after-io-extrapolation-untested",
-    "kind": "undercutting"
-  }],
-  "openDoubts": 3, "acceptedDoubts": 32,
+  "start": "low",
+  "tier": "very-low",
+  "independentCohorts": 4,
+  "openDefeaters": [
+    {
+      "id": "capecitabine-after-io-extrapolation-untested",
+      "kind": "undercutting"
+    }
+  ],
+  "openDoubts": 3,
+  "acceptedDoubts": 32,
   "assumptions": [
-    { "id": "ratio-holds-after-io", "status": "contested", "failsTo": "no-effect" },
-    { "id": "dfs-benefit-points-to-survival", "status": "unchallenged", "failsTo": "source-does-not-apply" }
+    {
+      "id": "ratio-holds-after-io",
+      "status": "contested",
+      "failsTo": "no-effect"
+    },
+    {
+      "id": "dfs-benefit-points-to-survival",
+      "status": "unchallenged",
+      "failsTo": "source-does-not-apply"
+    }
   ]
 }`,
         sources: [
@@ -384,10 +448,7 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         ],
       },
       compiler: {
-        irType: "CompileConfig (CardSpecs) → ToolCard + CardEvidenceMeta + EligibilityProgram",
         headline: "Compiled aid replaces hand-written tool with 24/24 parity and verbatim CREATE-X quotes",
-        explanation: "tnbc-after-chemotherapy is one of 9 aids compiled with CardSpecs to replace a legacy hand-written aid. The compiler checks every quote verbatim against the graph (even rewording rounded \"79 in 100\" to CREATE-X's exact \"78.8%\"), proves all 11 cards reachable, and attaches CardEvidenceMeta surfacing all 4 open defeaters.",
-        aidId: "tnbc-after-chemotherapy",
         stats: [
           { label: "Questions", value: "3 (response, brca, pembro)" },
           { label: "Cards / answer sets", value: "11 cards · 24 combinations" },
@@ -405,11 +466,26 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         code: `{
   "toolId": "tnbc-after-chemotherapy",
   "card": "capecitabine",
-  "witness": { "response": "rcb1", "brca": "none", "pembro": "yes" },
-  "programOption": { "card": 4, "companion": true, "branches": [{ "rel": "dmmmdmdmmmmm", "fixed": [] }] },
+  "witness": {
+    "response": "rcb1",
+    "brca": "none",
+    "pembro": "yes"
+  },
+  "programOption": {
+    "card": 4,
+    "companion": true,
+    "branches": [
+      {
+        "rel": "dmmmdmdmmmmm",
+        "fixed": []
+      }
+    ]
+  },
   "cardEvidenceMeta": {
-    "tier": "very-low", "tierRule": "weakest-claim",
-    "claims": 7, "papers": 12,
+    "tier": "very-low",
+    "tierRule": "weakest-claim",
+    "claims": 7,
+    "papers": 12,
     "openDefeaters": [
       "foxc1-points-both-ways",
       "create-x-subgroup-rates-have-no-time-point",
@@ -427,16 +503,9 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
   },
   {
     id: "pacific",
-    shortTitle: "PACIFIC → Stage III NSCLC",
-    title: "Stage III unresectable NSCLC (PACIFIC 5-year → durvalumab)",
-    contrastTag: "Full-text span · supersedes chain · 3-valued eligibility · m/d/o program",
-    summary: "Traces a full-text PMC9015199 result that supersedes an earlier data cut through a multi-option clinical decision model with three-valued PD-L1 eligibility, incomparable trial pairs, an ILD safety gate, and a 1,618-byte browser program.",
     stages: {
       ingestion: {
-        irType: "Full-text PMC span + context span + span verifier",
         headline: "Full-text Results span verified against PMC9015199 (Spigel et al., JCO 2022)",
-        explanation: "Unlike CREATE-X's abstract-only row, PACIFIC's 5-year update was extracted from full text (PMC9015199 Results), carrying both the verbatim estimate sentence and a separate context span for follow-up duration. verify-fulltext-spans.ts refetches the article independently to confirm every quote.",
-        paperId: "paper-spigel-pacific-five-year-survival-jco-2022",
         citation: "Spigel et al., J Clin Oncol 2022",
         identifiers: ["PMID 35108059", "PMC9015199", "DOI 10.1200/JCO.21.01308", "section: full-text (Results)"],
         sectionLabel: "Results (verbatim full-text span)",
@@ -451,7 +520,8 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
   "entity": "paper-spigel-pacific-five-year-survival-jco-2022",
   "pmid": "35108059",
   "source": {
-    "section": "full-text", "location": "Results",
+    "section": "full-text",
+    "location": "Results",
     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9015199/",
     "text": "Updated OS was consistent with the primary analysis, with a 28% reduction in the risk of death with durvalumab versus placebo (stratified HR, 0.72; 95% CI, 0.59 to 0.89; Fig 2A)."
   },
@@ -466,9 +536,7 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         ],
       },
       evidence: {
-        irType: "PaperResult (with supersedes) + ResultBinding + Cohort",
         headline: "Superseding 5-year cut with randomization clock and Cox stratification metadata",
-        explanation: "wave9h-pacific-os-hr explicitly declares supersedes: \"siii-pacific-update\" (HR 0.69, 95% CI 0.55–0.86) so the graph knows which data cut is current and gates fail any claim resting only on replaced figures. Its ResultBinding records a qualified drug intervention and leaves PD-L1 and EGFR open because PACIFIC enrolled all-comers.",
         facts: [
           { label: "PaperResult", value: "wave9h-pacific-os-hr · HR 0.72 (95% CI 0.59–0.89) · timeOrigin: randomization · analysis: exploratory" },
           { label: "Supersedes chain", value: "supersedes: \"siii-pacific-update\" (earlier HR 0.69, 95% CI 0.55–0.86)" },
@@ -478,19 +546,50 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         codeTitle: "PaperResult + ResultBinding + Cohort (PACIFIC 5-year)",
         code: `// PaperResult (wave9h-pacific-os-hr)
 {
-  "id": "wave9h-pacific-os-hr", "kind": "relative-effect", "measure": "hazard-ratio",
-  "cohort": "wave9h-pacific-itt", "timeOrigin": "randomization",
+  "id": "wave9h-pacific-os-hr",
+  "kind": "relative-effect",
+  "measure": "hazard-ratio",
+  "cohort": "wave9h-pacific-itt",
+  "timeOrigin": "randomization",
   "supersedes": "siii-pacific-update",
-  "analysis": "exploratory", "analysisSet": "intention-to-treat",
-  "model": { "type": "cox", "stratifiedBy": ["age", "sex", "smoking history"] },
-  "estimate": 0.72, "confidenceInterval": { "levelPercent": 95, "lower": 0.59, "upper": 0.89 }
+  "analysis": "exploratory",
+  "analysisSet": "intention-to-treat",
+  "model": {
+    "type": "cox",
+    "stratifiedBy": [
+      "age",
+      "sex",
+      "smoking history"
+    ]
+  },
+  "estimate": 0.72,
+  "confidenceInterval": {
+    "levelPercent": 95,
+    "lower": 0.59,
+    "upper": 0.89
+  }
 }
 
 // ResultBinding
 {
-  "result": "wave9h-pacific-os-hr", "endpoint": "overall-survival",
-  "population": { "cancer": "nsclc", "clinicalStage": ["III"], "lungStage": ["IIIB"] },
-  "intervention": [{ "kind": "drug", "id": "durvalumab", "qualifier": "consolidation-after-concurrent-chemoradiotherapy" }],
+  "result": "wave9h-pacific-os-hr",
+  "endpoint": "overall-survival",
+  "population": {
+    "cancer": "nsclc",
+    "clinicalStage": [
+      "III"
+    ],
+    "lungStage": [
+      "IIIB"
+    ]
+  },
+  "intervention": [
+    {
+      "kind": "drug",
+      "id": "durvalumab",
+      "qualifier": "consolidation-after-concurrent-chemoradiotherapy"
+    }
+  ],
   "comparatorKind": "placebo"
 }`,
         sources: [
@@ -499,9 +598,7 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         ],
       },
       graph: {
-        irType: "Claim + overlapNote + residual Defeaters + Practice Claim + DecisionModel",
         headline: "Trial claim, guideline restriction, and 11-option stage III decision model",
-        explanation: "wave9h-pacific-os-hr-claim cites the 5-year HR plus companion median and 5-year landmark lines (with overlapNotes flagging shared participants). Three residual undercutting defeaters record schedule, EGFR subgroup, and exploratory limits. Option siii-pacific combines it with NICE NG122 (PD-L1 ≥ 1%) inside the 11-option nsclc-stage3-decision model.",
         highlights: [
           { badge: "Effect claim", tone: "accent", title: "wave9h-pacific-os-hr-claim", detail: "1 randomized-comparison + 2 rate-description lines from the same 713-patient cohort (independentCohorts: 1)." },
           { badge: "Residual defeaters (3)", tone: "amber", title: "siii-egfr-limit · siii-pacific-schedule · wave9h-pacific-os-hr-limitation", detail: "All status: residual — accepted, stated limits on EGFR subgroup uncertainty, concurrent-only schedule, and exploratory 5-year cutoff." },
@@ -513,19 +610,46 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
   "id": "siii-pacific",
   "label": "Durvalumab after concurrent platinum chemoradiotherapy within the NICE indication",
   "appliesTo": {
-    "cancer": "nsclc", "clinicalStage": ["III"],
-    "resectability": ["locally-advanced"],
-    "nsclcCrt": ["after-concurrent-stable"],
-    "driverAlteration": ["no-egfr-alk"],
-    "pdl1TumourCells": ["1-to-49", "50-or-more"]
+    "cancer": "nsclc",
+    "clinicalStage": [
+      "III"
+    ],
+    "resectability": [
+      "locally-advanced"
+    ],
+    "nsclcCrt": [
+      "after-concurrent-stable"
+    ],
+    "driverAlteration": [
+      "no-egfr-alk"
+    ],
+    "pdl1TumourCells": [
+      "1-to-49",
+      "50-or-more"
+    ]
   },
-  "conflictsWith": ["siii-gem"],
-  "argumentsFor": [
-    { "claim": "wave9h-pacific-os-hr-claim", "summary": "Survival improved versus placebo in the overall trial." },
-    { "claim": "wave9h-pacific-pfs-hr-claim", "summary": "Progression or death occurred later." },
-    { "claim": "nsclc-ng122-durvalumab-after-chemoradiotherapy", "summary": "NICE requires tumour staining at or above its threshold." }
+  "conflictsWith": [
+    "siii-gem"
   ],
-  "argumentsAgainst": ["siii-pacific-symptomatic", "siii-egfr-os", "siii-low-os"]
+  "argumentsFor": [
+    {
+      "claim": "wave9h-pacific-os-hr-claim",
+      "summary": "Survival improved versus placebo in the overall trial."
+    },
+    {
+      "claim": "wave9h-pacific-pfs-hr-claim",
+      "summary": "Progression or death occurred later."
+    },
+    {
+      "claim": "nsclc-ng122-durvalumab-after-chemoradiotherapy",
+      "summary": "NICE requires tumour staining at or above its threshold."
+    }
+  ],
+  "argumentsAgainst": [
+    "siii-pacific-symptomatic",
+    "siii-egfr-os",
+    "siii-low-os"
+  ]
 }`,
         sources: [
           { label: "nsclc-stage3/decision.ts", href: oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L9-L50") },
@@ -534,9 +658,7 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         ],
       },
       kernel: {
-        irType: "gradeClaim + eligibilityOf (3-valued) + compareOptions + SAFETY_GATES",
         headline: "High → Low (no double-counting), PD-L1 unknown stays undetermined, ILD triggers warning gate",
-        explanation: "wave9h-pacific-os-hr-claim starts high, drops −1 for exploratory analysis and −1 for indirectness (siii-egfr-limit); the other two indirectness defeaters log 0 steps because no domain counts twice. For an unresectable, concurrent-CRT, EGFR/ALK-negative patient with unknown PD-L1, siii-pacific returns undetermined (waiting on PD-L1), never silently applies or ineligible.",
         claimId: "wave9h-pacific-os-hr-claim",
         startTier: "high",
         finalTier: "low",
@@ -556,17 +678,41 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         codeTitle: "Three-valued status + safety gate definition",
         code: `// status({ surgery: "no", treatment: "together", driver: "neither", pdl1: "unknown" })
 {
-  "siii-review-pathway": { "eligibility": "applies",      "dependsOn": [] },
-  "siii-gem":            { "eligibility": "applies",      "dependsOn": [] },
-  "siii-pacific":        { "eligibility": "undetermined", "dependsOn": ["PD-L1 tumour proportion score"] },
-  "siii-low":            { "eligibility": "undetermined", "dependsOn": ["PD-L1 tumour proportion score"] }
+  "siii-review-pathway": {
+    "eligibility": "applies",
+    "dependsOn": []
+  },
+  "siii-gem": {
+    "eligibility": "applies",
+    "dependsOn": []
+  },
+  "siii-pacific": {
+    "eligibility": "undetermined",
+    "dependsOn": [
+      "PD-L1 tumour proportion score"
+    ]
+  },
+  "siii-low": {
+    "eligibility": "undetermined",
+    "dependsOn": [
+      "PD-L1 tumour proportion score"
+    ]
+  }
 }
 
 // SAFETY_GATES entry (src/lib/reasoning/patient-safety.ts)
 {
-  "id": "ild-checkpoint", "kind": "contraindication",
-  "dimension": "priorIld", "when": ["history-of-ild"],
-  "severity": "warning", "drugs": ["durvalumab", "...CHECKPOINT_INHIBITORS"]
+  "id": "ild-checkpoint",
+  "kind": "contraindication",
+  "dimension": "priorIld",
+  "when": [
+    "history-of-ild"
+  ],
+  "severity": "warning",
+  "drugs": [
+    "durvalumab",
+    "...CHECKPOINT_INHIBITORS"
+  ]
 }`,
         sources: [
           { label: "decision.ts (eligibilityOf)", href: oncoBlob("src/lib/reasoning/decision.ts") },
@@ -574,10 +720,7 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         ],
       },
       compiler: {
-        irType: "compileDecisionModelToTool → EligibilityProgram (m/d/o) + Witness + ToolCard",
         headline: "11-card aid lowered into a 1,618-byte m/d/o program with 6 verbatim quotes per card",
-        explanation: "Every card in nsclc-stage3-decision is compiled directly from its model option (no CardSpecs). The compiler verifies all 11 cards across 240 answer combinations, proves siii-pacific reachable via its witness, flags 3 incomparable pairs when alternatives co-occur, and emits a 16-character branch string (mdodmddoddmommdo) the browser evaluates without loading the graph.",
-        aidId: "nsclc-stage3-decision",
         stats: [
           { label: "Questions", value: "4 (surgery, treatment, driver, pdl1)" },
           { label: "Cards / answer sets", value: "11 cards · 240 combinations" },
@@ -594,16 +737,34 @@ export const WORKED_EXAMPLES: readonly WorkedExample[] = [
         codeTitle: "Compiled EligibilityProgram option + witness + CardEvidenceMeta",
         code: `{
   "toolId": "nsclc-stage3-decision",
-  "space": 240, "programBytes": 1618,
+  "space": 240,
+  "programBytes": 1618,
   "card": "siii-pacific",
-  "witness": { "surgery": "no", "treatment": "together", "driver": "neither", "pdl1": "high" },
+  "witness": {
+    "surgery": "no",
+    "treatment": "together",
+    "driver": "neither",
+    "pdl1": "high"
+  },
   "programOption": {
-    "card": 2, "requiresPrior": [],
-    "branches": [{ "rel": "mdodmddoddmommdo", "fixed": [] }]
+    "card": 2,
+    "requiresPrior": [],
+    "branches": [
+      {
+        "rel": "mdodmddoddmommdo",
+        "fixed": []
+      }
+    ]
   },
   "cardEvidenceMeta": {
-    "tier": "low", "tierRule": "strongest-argument-for",
-    "quotes": 6, "papers": ["35108059", "36841540", "38455595"]
+    "tier": "low",
+    "tierRule": "strongest-argument-for",
+    "quotes": 6,
+    "papers": [
+      "35108059",
+      "36841540",
+      "38455595"
+    ]
   }
 }`,
         sources: [
@@ -814,3 +975,408 @@ export const PACIFIC_QUESTIONS: readonly CompilerQuestion[] = [
     ],
   },
 ];
+
+/** Linked JSON values + hover/focus tooltips across all 5 IR stages for both worked examples. */
+export const ARCHITECTURE_JSON_REFS: Readonly<Record<string, JsonValueRef>> = {
+  // Stage 1: Paper entities & ingestion spans
+  "paper-create-x-adjuvant-capecitabine-nejm-2017": {
+    href: oncoBlob("src/data/spikes/tnbc-evidence-papers-treatment.ts", "L100-L115"),
+    kind: "Catalogue Entity · paper",
+    title: "CREATE-X (Masuda et al., NEJM 2017)",
+    detail: "Phase III trial of adjuvant capecitabine vs observation in 910 HER2-negative patients with residual disease after neoadjuvant chemotherapy.",
+    dest: "View paper entity in OnCo 36f4e04d4 ↗",
+  },
+  "28564564": {
+    href: oncoBlob("src/data/paper-results-tnbc-residual-2026-12.json", "L1-L15"),
+    kind: "PubMed ID",
+    title: "PMID 28564564 (CREATE-X)",
+    detail: "Result rows in OnCo are keyed by PubMed ID and merged by paper-results.ts before the argument graph binds them.",
+    dest: "Open PMID 28564564 results JSON ↗",
+  },
+  "10.1056/NEJMoa1612645": {
+    href: oncoBlob("src/data/spikes/tnbc-evidence-papers-treatment.ts", "L104"),
+    kind: "DOI",
+    title: "N Engl J Med 2017; 376:2147-2159",
+    detail: "Resolved via Crossref/Europe PMC before recording; cited by compiled decision aid cards under citeAs.",
+    dest: "View paper citation in OnCo ↗",
+  },
+  abstract: {
+    href: "/claims/docs/ingestion",
+    kind: "Source section",
+    title: "Abstract-only extraction",
+    detail: "3,975 of 70,579 results are read from abstracts; the span verifier refetches the abstract and requires an exact contiguous match.",
+    dest: "Read Ingestion docs →",
+  },
+  "paper-spigel-pacific-five-year-survival-jco-2022": {
+    href: oncoBlob("src/data/spikes/lung-evidence-papers-immunotherapy.ts", "L70-L81"),
+    kind: "Catalogue Entity · paper",
+    title: "PACIFIC 5-year update (Spigel et al., JCO 2022)",
+    detail: "Five-year exploratory survival update of PACIFIC (713 randomized stage III NSCLC patients after concurrent chemoradiotherapy).",
+    dest: "View paper entity in OnCo 36f4e04d4 ↗",
+  },
+  "35108059": {
+    href: oncoBlob("src/data/paper-results-lung.json", "L1-L50"),
+    kind: "PubMed ID",
+    title: "PMID 35108059 (PACIFIC 5-year)",
+    detail: "Full-text extraction from PMC9015199, merged with id wave9h-pacific-os-hr and supersedes metadata in paper-results.ts.",
+    dest: "Open PMID 35108059 results JSON ↗",
+  },
+  "full-text": {
+    href: "/claims/docs/ingestion",
+    kind: "Source section",
+    title: "Full-text verified extraction",
+    detail: "66,604 of 70,579 result rows come from full-text articles, tables, or open-access supplement text layers (never OCR).",
+    dest: "Read Ingestion docs →",
+  },
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC9015199/": {
+    href: oncoBlob("src/data/paper-results-lung.json", "L37-L42"),
+    kind: "Full-text PMC source",
+    title: "PMC9015199 (Results section)",
+    detail: "verify-fulltext-spans.ts independently refetches PMC9015199 to verify both the estimate quote and follow-up context span.",
+    dest: "Inspect source span record in OnCo ↗",
+  },
+
+  // Stage 2: Evidence IR (PaperResult, ResultBinding, Cohort)
+  "create-x-os-hr-tnbc": {
+    href: oncoBlob("src/data/paper-results-tnbc-residual-2026-12.json", "L181-L209"),
+    kind: "PaperResult",
+    title: "CREATE-X TNBC overall survival HR",
+    detail: "Hazard ratio 0.52 (95% CI 0.30–0.90) for capecitabine vs observation in the triple-negative subgroup.",
+    dest: "Open PaperResult JSON ↗",
+  },
+  "create-x-tnbc": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/cohorts.ts"),
+    kind: "Cohort",
+    title: "CREATE-X triple-negative subgroup",
+    detail: "Nested inside create-x-itt via containedIn; inherits the parent cohort's protocol enrolment envelope.",
+    dest: "Open cohorts.ts in OnCo ↗",
+  },
+  "create-x-itt": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/cohorts.ts"),
+    kind: "Parent Cohort · n = 910",
+    title: "CREATE-X intention-to-treat cohort",
+    detail: "Carries quoted protocol EnrolmentEnvelope: ECOG ≤ 1, age 20–74, CNS excluded, CrCl > 50 mL/min.",
+    dest: "Inspect cohort & envelope in OnCo ↗",
+  },
+  "not-stated": {
+    href: "/claims/docs/argument-graph",
+    kind: "Time origin",
+    title: "Clock start not stated in source",
+    detail: "Recorded explicitly rather than assumed, so the kernel can flag clock shifts between randomization and surgery.",
+    dest: "Read Argument graph docs →",
+  },
+  "assigned-treatment": {
+    href: oncoBlob("src/lib/paper-result.ts", "L58-L72"),
+    kind: "Group basis",
+    title: "Randomized treatment allocation",
+    detail: "Establishes a randomized comparison basis in PaperResultSchema (eligible to start High in GRADE grading).",
+    dest: "View GROUP_BASES schema ↗",
+  },
+  "overall-survival": {
+    href: oncoBlob("src/lib/reasoning/argument-schema.ts", "L10-L60"),
+    kind: "Typed Endpoint",
+    title: "overall-survival (death family)",
+    detail: "One of 70 typed endpoints in ENDPOINTS; lines only answer doubts on other lines within the same endpoint family.",
+    dest: "View ENDPOINTS in argument-schema.ts ↗",
+  },
+  capecitabine: {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/bindings.ts", "L80-L92"),
+    kind: "Intervention · drug",
+    title: "Capecitabine (adjuvant)",
+    detail: "Corpus drug id referenced by ResultBinding, Claim, DecisionOption, and compiled card capecitabine.",
+    dest: "View CREATE-X binding ↗",
+  },
+  "wave9h-pacific-os-hr": {
+    href: oncoBlob("src/data/paper-results.ts", "L305-L315"),
+    kind: "PaperResult",
+    title: "PACIFIC 5-year OS hazard ratio",
+    detail: "Stratified Cox HR 0.72 (95% CI 0.59–0.89), exploratory 5-year update superseding the earlier cut siii-pacific-update.",
+    dest: "View result merge in paper-results.ts ↗",
+  },
+  "wave9h-pacific-itt": {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/cohorts.ts"),
+    kind: "Cohort · n = 713",
+    title: "PACIFIC ITT cohort",
+    detail: "713 participants randomized 2:1 to durvalumab or placebo without progression after concurrent chemoradiotherapy.",
+    dest: "Open nsclc-stage3/cohorts.ts ↗",
+  },
+  "siii-pacific-update": {
+    href: "/claims/docs/argument-graph",
+    kind: "Supersedes link",
+    title: "Earlier PACIFIC OS cut (HR 0.69)",
+    detail: "450 result rows declare supersedes; graph gates fail any claim resting solely on a superseded data cut.",
+    dest: "Read Argument graph docs →",
+  },
+  randomization: {
+    href: oncoBlob("src/lib/paper-result.ts"),
+    kind: "Time origin",
+    title: "Clock starts at randomization",
+    detail: "Randomization occurred after concurrent CRT completed without progression — tracked separately from treatment-start clocks.",
+    dest: "View paper-result.ts schema ↗",
+  },
+  durvalumab: {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/bindings.ts"),
+    kind: "Intervention · drug",
+    title: "Durvalumab consolidation",
+    detail: "Qualified in ResultBinding as consolidation-after-concurrent-chemoradiotherapy and screened by safety gate ild-checkpoint.",
+    dest: "View nsclc-stage3/bindings.ts ↗",
+  },
+  exploratory: {
+    href: "/claims/docs/kernel",
+    kind: "Analysis role",
+    title: "Exploratory follow-up analysis",
+    detail: "Causes the kernel's doubts() pass to raise a risk-of-bias concern (−1 step in GRADE grading).",
+    dest: "Read Reasoning kernel docs →",
+  },
+
+  // Stage 3: Argument Graph IR (Claims, Assumptions, Defeaters, Models)
+  "capecitabine-effect-carries-over-after-io": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L149-L189"),
+    kind: "Translation Claim",
+    title: "Extrapolation after neoadjuvant pembrolizumab",
+    detail: "Bridges CREATE-X/SYSUCC-001 (no IO) into post-KEYNOTE-522 residual TNBC via two typed transferability assumptions.",
+    dest: "Open translation claim in OnCo ↗",
+  },
+  "capecitabine-os-residual-tnbc-without-io": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L39-L55"),
+    kind: "Effect Claim (premise)",
+    title: "Capecitabine OS without prior immunotherapy",
+    detail: "Combines CREATE-X & SYSUCC-001 (supporting) with GEICAM/CIBOMA (disputing); grades High → Very low.",
+    dest: "Open direct OS claim in OnCo ↗",
+  },
+  "capecitabine-dfs-residual-tnbc-without-io": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L19-L37"),
+    kind: "Effect Claim (premise)",
+    title: "Capecitabine DFS without prior immunotherapy",
+    detail: "CREATE-X DFS HR 0.58 (95% CI 0.39–0.87) vs GEICAM/CIBOMA neoadjuvant HR 1.006; bridged to OS by endpoint-equivalence.",
+    dest: "Open direct DFS claim in OnCo ↗",
+  },
+  "no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/claims-absence.ts"),
+    kind: "Absence Claim",
+    title: "Dated PubMed & ClinicalTrials.gov search",
+    detail: "Records that no RCT has tested capecitabine after neoadjuvant pembrolizumab; tracks ongoing NCT07869628 & NCT05973864.",
+    dest: "Open claims-absence.ts ↗",
+  },
+  "ratio-holds-after-io": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L159-L168"),
+    kind: "Typed TransferAssumption",
+    title: "effect-homogeneity across neoadjuvant IO",
+    detail: "Bridges neoadjuvantImmunotherapy; carries relative-effect; if false, failsTo no-effect. Marked contested by open defeater.",
+    dest: "Inspect assumption in OnCo ↗",
+  },
+  "effect-homogeneity": {
+    href: oncoBlob("src/lib/reasoning/transferability.ts"),
+    kind: "Transfer kind",
+    title: "Relative effect carries to target population",
+    detail: "One of 10 typed transfer kinds audited by assumptionAudit() — prevents carrying absolute rates across relative assumptions.",
+    dest: "Open transferability.ts ↗",
+  },
+  "capecitabine-after-io-extrapolation-untested": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/defeaters.ts", "L85-L92"),
+    kind: "Open Defeater · undercutting",
+    title: "Targets assumption ratio-holds-after-io",
+    detail: "Aims at the assumption itself rather than the retrospective lines, surfacing as an open defeater on the compiled card.",
+    dest: "Open defeater in defeaters.ts ↗",
+  },
+  undercutting: {
+    href: "/claims/docs/argument-graph",
+    kind: "Defeater kind",
+    title: "Undercutting defeater",
+    detail: "Challenges the link from evidence/assumption to conclusion without claiming the opposite effect (25,320 of 26,220 defeaters).",
+    dest: "Read Argument graph docs →",
+  },
+  "siii-pacific": {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L27-L36"),
+    kind: "DecisionOption",
+    title: "Durvalumab (NICE PD-L1 ≥ 1% indication)",
+    detail: "Applies when locally-advanced, after-concurrent-stable, no-egfr-alk, and pdl1TumourCells 1-to-49 or 50-or-more.",
+    dest: "Open option in decision.ts ↗",
+  },
+  "siii-gem": {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L79-L84"),
+    kind: "DecisionOption (conflict)",
+    title: "Sugemalimab (GEMSTONE-301)",
+    detail: "Listed in conflictsWith on siii-pacific — alternative consolidation checkpoint inhibitor never compared head-to-head.",
+    dest: "Open siii-gem in decision.ts ↗",
+  },
+  "wave9h-pacific-os-hr-claim": {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L30"),
+    kind: "Effect Claim",
+    title: "PACIFIC 5-year OS: 42.9% vs 33.4%",
+    detail: "Grades High → Low (−1 exploratory analysis, −1 indirectness via siii-egfr-limit; 0 extra steps for duplicate indirectness).",
+    dest: "View claim citation in decision.ts ↗",
+  },
+  "wave9h-pacific-pfs-hr-claim": {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L31"),
+    kind: "Effect Claim",
+    title: "PACIFIC 5-year PFS: 33.1% vs 19.0%",
+    detail: "Stratified HR 0.55 (95% CI 0.45–0.68); carries residual defeater siii-ema noting the ≥ 1% European restriction.",
+    dest: "View claim citation in decision.ts ↗",
+  },
+  "nsclc-ng122-durvalumab-after-chemoradiotherapy": {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L32"),
+    kind: "Practice Claim",
+    title: "NICE NG122 recommendation 1.6.18",
+    detail: "Quoted guideline text requiring PD-L1 ≥ 1% on tumour cells; graded untested because it rests on a guideline quote.",
+    dest: "View practice claim in decision.ts ↗",
+  },
+  "siii-pacific-symptomatic": {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/claims.ts", "L47-L48"),
+    kind: "Safety Claim",
+    title: "Pneumonitis rates in PACIFIC",
+    detail: "Symptomatic pneumonitis 19.8% vs 14.1%; grade ≥ 3 events 4.6% vs 4.7%.",
+    dest: "Open claim in nsclc-stage3/claims.ts ↗",
+  },
+  "siii-egfr-os": {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/claims.ts", "L53-L54"),
+    kind: "Effect Claim (against)",
+    title: "PACIFIC EGFR-mutant subgroup OS",
+    detail: "Post hoc subgroup HR 1.02 (95% CI 0.39–2.63); warns against extrapolating overall benefit without molecular testing.",
+    dest: "Open claim in nsclc-stage3/claims.ts ↗",
+  },
+  "siii-low-os": {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/claims.ts", "L49-L50"),
+    kind: "Effect Claim (against)",
+    title: "PACIFIC PD-L1 < 1% subgroup OS",
+    detail: "Post hoc subgroup HR 1.15 (95% CI 0.75–1.75); drives the NICE/EMA ≥ 1% restriction.",
+    dest: "Open claim in nsclc-stage3/claims.ts ↗",
+  },
+
+  // Stage 4: Reasoning Kernel IR
+  "very-low": {
+    href: "/claims/docs/kernel",
+    kind: "GRADE Certainty Tier",
+    title: "Very low certainty",
+    detail: "10,775 of 26,879 claims grade very-low; every step down is recorded with its domain and cause in the ledger.",
+    dest: "Read Reasoning kernel docs →",
+  },
+  low: {
+    href: "/claims/docs/kernel",
+    kind: "GRADE Certainty Tier",
+    title: "Low certainty",
+    detail: "9,058 of 26,879 claims grade low (including single-arm bodies capped at low and RCTs downgraded two domains).",
+    dest: "Read Reasoning kernel docs →",
+  },
+  contested: {
+    href: oncoBlob("src/lib/reasoning/transferability.ts"),
+    kind: "Assumption status",
+    title: "Contested by open defeater",
+    detail: "An open defeater targets this typed assumption; whatIfFails() propagates its fallback across downstream options.",
+    dest: "Open transferability.ts ↗",
+  },
+  "dfs-benefit-points-to-survival": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/claims-capecitabine.ts", "L169-L177"),
+    kind: "Typed TransferAssumption",
+    title: "endpoint-equivalence (DFS → OS direction)",
+    detail: "Bridges endpoint; carries direction-only (not magnitude); status unchallenged.",
+    dest: "Inspect assumption in OnCo ↗",
+  },
+  "siii-review-pathway": {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L15-L20"),
+    kind: "DecisionOption",
+    title: "Review suitability for durvalumab",
+    detail: "Scoped to stage III broadly so it applies immediately even before PD-L1 staining returns.",
+    dest: "Open option in decision.ts ↗",
+  },
+  "siii-low": {
+    href: oncoBlob("src/data/reasoning/nsclc-stage3/decision.ts", "L37-L43"),
+    kind: "DecisionOption",
+    title: "Durvalumab below 1% PD-L1 (US/FDA path)",
+    detail: "Wait-listed as undetermined until PD-L1 is known; contrasts FDA all-comers approval against NICE/EMA ≥ 1%.",
+    dest: "Open siii-low in decision.ts ↗",
+  },
+  applies: {
+    href: oncoBlob("src/lib/reasoning/decision.ts"),
+    kind: "3-Valued Eligibility",
+    title: "applies (all branch criteria met)",
+    detail: "Every dimension the option requires is satisfied by the stated patient situation.",
+    dest: "Open decision.ts ↗",
+  },
+  undetermined: {
+    href: oncoBlob("src/lib/reasoning/decision.ts"),
+    kind: "3-Valued Eligibility",
+    title: "undetermined (unknown is never no)",
+    detail: "No stated fact rules out the option, but at least one deciding dimension is unknown — returns minimalMissingDimensions.",
+    dest: "Open decision.ts ↗",
+  },
+  "ild-checkpoint": {
+    href: oncoBlob("src/lib/reasoning/patient-safety.ts", "L610-L613"),
+    kind: "Safety Gate · warning",
+    title: "Checkpoint inhibitor pneumonitis gate",
+    detail: "One of 95 SAFETY_GATES; warns on priorIld: history-of-ild for durvalumab without altering its evidence verdict.",
+    dest: "Inspect ild-checkpoint in patient-safety.ts ↗",
+  },
+  priorIld: {
+    href: oncoBlob("src/lib/reasoning/patient-safety.ts", "L908"),
+    kind: "Situation dimension",
+    title: "Interstitial lung disease or pneumonitis",
+    detail: "Read by safety gates even when no decision option mentions it, so stated safety facts are never silently dropped.",
+    dest: "Inspect priorIld in patient-safety.ts ↗",
+  },
+
+  // Stage 5: Compiled Decision Aid IR
+  "tnbc-after-chemotherapy": {
+    href: oncoBlob("src/data/compiled-tools/tnbc-after-chemotherapy.ts"),
+    kind: "Compiled Decision Aid",
+    title: "TNBC after chemotherapy (CardSpec aid)",
+    detail: "One of 9 compiled aids replacing a hand-written reference with proved 24/24 parity (11 cards, 2,323-byte program).",
+    dest: "Open compile config in OnCo ↗",
+  },
+  dmmmdmdmmmmm: {
+    href: oncoBlob("src/lib/decision-tool-core.ts", "L80-L109"),
+    kind: "EligibilityProgram row",
+    title: "12-char m/d/o branch string",
+    detail: "Encodes response (dmmm), brca (dmd), pembro (mm), plus 3 derived io slots (mmm) for browser-side evaluation.",
+    dest: "Read EligibilityProgram spec ↗",
+  },
+  "weakest-claim": {
+    href: oncoBlob("src/lib/reasoning/decision-compiler.ts", "L210-L224"),
+    kind: "Card tier rule",
+    title: "CardSpec tier = weakest cited claim",
+    detail: "buildCardEvidenceMeta assigns a CardSpec card the weakest tier among its linked claims from projection.ts.",
+    dest: "View buildCardEvidenceMeta ↗",
+  },
+  "foxc1-points-both-ways": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/defeaters.ts", "L18-L25"),
+    kind: "Open Defeater · rebutting",
+    title: "GEICAM/CIBOMA vs SYSUCC-001 FOXC1 split",
+    detail: "Two trials read FOXC1 basal-like status in opposite directions; surfaced directly in CardEvidenceMeta.",
+    dest: "Open defeater in defeaters.ts ↗",
+  },
+  "create-x-subgroup-rates-have-no-time-point": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/defeaters.ts", "L34-L41"),
+    kind: "Open Defeater · undermining",
+    title: "CREATE-X abstract omits landmark time",
+    detail: "Flags that 78.8% vs 70.3% OS is printed without a time point in the abstract, preventing silent assumptions.",
+    dest: "Open defeater in defeaters.ts ↗",
+  },
+  "lee-lvi-rcb3-observational-confounding": {
+    href: oncoBlob("src/data/reasoning/tnbc-residual/defeaters.ts", "L68-L75"),
+    kind: "Open Defeater · undercutting",
+    title: "Non-randomized Lee et al. risk cohort",
+    detail: "Unadjusted observational assignment with risk groups derived on the same dataset (P = 0.066).",
+    dest: "Open defeater in defeaters.ts ↗",
+  },
+  "nsclc-stage3-decision": {
+    href: oncoBlob("src/lib/compiled-decision-tools.ts", "L2427-L2469"),
+    kind: "Compiled Decision Aid",
+    title: "Stage III NSCLC model-compiled aid",
+    detail: "4 questions, 11 cards, 240 answer sets, 1,618-byte EligibilityProgram JSON, 3 incomparable alternative pairs flagged.",
+    dest: "Open compile config in OnCo ↗",
+  },
+  mdodmddoddmommdo: {
+    href: "/claims/docs/compiler#decision-compiler",
+    kind: "EligibilityProgram row",
+    title: "16-char m/d/o branch string (siii-pacific)",
+    detail: "surgery (mdo) + treatment (dmddo) + driver (ddmo) + pdl1 (mmdo) — try it live in the compiler evaluator.",
+    dest: "Open live m/d/o evaluator on Compiler →",
+  },
+  "strongest-argument-for": {
+    href: oncoBlob("src/lib/reasoning/decision-compiler.ts", "L210-L224"),
+    kind: "Card tier rule",
+    title: "Model-card tier = strongest argument for",
+    detail: "For a model-compiled card, CardEvidenceMeta reports the highest tier among its supporting argumentsFor claims.",
+    dest: "View buildCardEvidenceMeta ↗",
+  },
+};

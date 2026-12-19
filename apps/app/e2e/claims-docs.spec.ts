@@ -23,7 +23,9 @@ test("the docs index lists every doc with its page and markdown twin", async ({ 
   await expect(page.locator("h1")).toHaveText("How OnCo is built.");
   await expect(page.getByRole("navigation", { name: "Claims engine pages" }).locator('[aria-current="page"]')).toHaveText("Docs");
   await expect(page.locator(".cd-index > li > a")).toHaveText(claimsDocs.map((doc) => doc.title));
-  await expect(page.locator(".cd-pin")).toContainText(`Pinned to OnCo ${claimsDocsPin.commit}, with counts measured at ${claimsDocsPin.measuredAt}.`);
+  await expect(page.locator(".cd-side > a")).toHaveText(["All docs", ...claimsDocs.map((doc) => doc.title)]);
+  await expect(page.locator("footer .cd-pin")).toContainText(`Pinned to OnCo ${claimsDocsPin.commit}, with counts measured at ${claimsDocsPin.measuredAt}.`);
+  await expect(page.locator("article .cd-pin")).toHaveCount(0);
   const index = await page.request.get("/claims-docs.md");
   expect(index.status()).toBe(200);
   for (const doc of claimsDocs) expect(await index.text()).toContain(`/claims-docs-${doc.slug}.md`);
@@ -35,7 +37,8 @@ for (const doc of claimsDocs) {
     await expect(page.locator("h1")).toHaveText(doc.title);
     const body = page.locator(".cd-body");
     await expect(body.locator("h2").first()).toBeVisible();
-    await expect(page.locator(".cd-pin a").last()).toHaveAttribute("href", `https://github.com/jasonLaster/OnCo/blob/${claimsDocsPin.commit}/${doc.source}`);
+    await expect(page.locator("footer .cd-pin a").last()).toHaveAttribute("href", `https://github.com/jasonLaster/OnCo/blob/${claimsDocsPin.commit}/${doc.source}`);
+    await expect(page.locator("article .cd-pin")).toHaveCount(0);
     await expect(page.locator(".cd-side [aria-current='page']")).toHaveText(doc.title);
     // Every link leaves for a doc page, an anchor on this page, a diagram at full size or a file at the pinned commit: no relative repository paths.
     const hrefs = await body.locator("a").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
@@ -56,8 +59,8 @@ for (const doc of claimsDocs) {
 
 test("a link to a section of another doc lands on that section", async ({ page }) => {
   await page.goto("/claims/docs/argument-graph");
-  await page.locator(".cd-body a[href='/claims/docs/architecture#count-the-graph']").first().click();
-  await expect(page).toHaveURL(/\/claims\/docs\/architecture#count-the-graph$/);
+  await page.locator(".cd-body a[href='/claims/docs/explorer#count-the-graph']").first().click();
+  await expect(page).toHaveURL(/\/claims\/docs\/explorer#count-the-graph$/);
   await expect(page.locator("#count-the-graph")).toBeInViewport();
 });
 
@@ -73,21 +76,46 @@ test("the Claims pages link to their docs", async ({ page }) => {
   }
 });
 
-test("diagrams follow the theme and open full size", async ({ page }) => {
+test("diagrams are color-coded, follow the theme, and open in a themed full-size modal", async ({ page }) => {
   for (const theme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: theme });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.goto("/claims/docs/kernel");
     const figure = page.locator(".cd-diagram").first();
+    await expect(figure).toBeVisible();
     await figure.scrollIntoViewIfNeeded();
     const shown = figure.locator(`img.cd-${theme}`);
     await expect(shown).toBeVisible();
     await expect(figure.locator(`img.cd-${theme === "light" ? "dark" : "light"}`)).toBeHidden();
     await expect.poll(() => shown.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    // Color-coded legend renders inside the figure.
+    await expect(figure.locator(".cd-diagram-legend li")).toHaveCount(5);
     // Fits the column: no sideways scrolling inside the card.
     expect(await figure.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     const open = figure.getByRole("link", { name: "Open the diagram full size" });
-    await expect(open).toHaveAttribute("href", theme === "light" ? "/claims-docs/kernel-1.svg" : "/claims-docs/kernel-1-dark.svg");
-    expect((await page.request.get((await open.getAttribute("href"))!)).status()).toBe(200);
+    const expectedSrc = theme === "light" ? "/claims-docs/kernel-1.svg" : "/claims-docs/kernel-1-dark.svg";
+    await expect(open).toHaveAttribute("href", expectedSrc);
+    const svgResponse = await page.request.get(expectedSrc);
+    expect(svgResponse.status()).toBe(200);
+    const svgText = await svgResponse.text();
+    expect(svgText).toContain(theme === "light" ? "#e6f6f4" : "#112e2d");
+    expect(svgText).toContain(theme === "light" ? "#fcecef" : "#331824");
+
+    // Clicking opens a themed modal instead of leaving the page.
+    await open.click();
+    const dialog = page.getByRole("dialog", { name: /The reasoning kernel — full-size diagram/ });
+    await expect(dialog).toBeVisible();
+    const modalImg = dialog.locator(`img.cd-${theme}`);
+    await expect(modalImg).toBeVisible();
+    await expect(dialog.locator(`img.cd-${theme === "light" ? "dark" : "light"}`)).toBeHidden();
+    // Modal matches the page's light/dark card color scheme.
+    const modalBg = await dialog.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(modalBg).toBe(theme === "light" ? "rgb(255, 255, 255)" : "rgb(22, 22, 37)");
+    // Zoom controls work and modal passes accessibility checks.
+    await dialog.getByRole("button", { name: "150%" }).click();
+    await expect(dialog.getByRole("button", { name: "150%" })).toHaveAttribute("aria-pressed", "true");
+    expect(await axeViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
   }
 });
 
@@ -129,26 +157,66 @@ for (const theme of ["light", "dark"] as const) {
   test(`architecture interactive visuals pass accessibility checks in ${theme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.goto("/claims/docs/architecture");
-    await expect(page.locator("#intermediate-representations")).toBeVisible();
+    await expect(page.locator("#story-create-x")).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
 }
 
-test("architecture renders interactive React IR, kernel, and compiler visuals without static mermaid", async ({ page }) => {
+test("architecture renders the parts visual and linear ELI5 stories with pretty linked JSON and pseudocode", async ({ page }) => {
   await page.goto("/claims/docs/architecture");
   await expect(page.locator(".cd-body .cd-diagram")).toHaveCount(0);
+  // Redundant parts table and moved sections (As built, Measured scale) are no longer on Architecture.
+  await expect(page.locator(".cd-body .cd-table")).toHaveCount(0);
+  await expect(page.locator("#as-built")).toHaveCount(0);
+  await expect(page.locator("#measured-scale")).toHaveCount(0);
 
-  // Switch between the two real worked examples and step through the 5 IR stages.
-  const explorer = page.getByLabel("Interactive intermediate representation stage explorer");
-  await expect(explorer).toContainText("paper-create-x-adjuvant-capecitabine-nejm-2017");
-  await explorer.getByRole("tab", { name: /Kernel/ }).click();
-  await expect(explorer).toContainText("capecitabine-os-residual-tnbc-without-io");
-  await explorer.getByRole("tab", { name: "PACIFIC → Stage III NSCLC" }).click();
-  await expect(explorer).toContainText("wave9h-pacific-os-hr-claim");
-  await explorer.getByRole("tab", { name: /Compiler/ }).click();
-  await expect(explorer).toContainText("mdodmddoddmommdo");
+  // Both worked stories and all 5 steps flow linearly without requiring tab clicks.
+  await expect(page.locator(".ca-story-step")).toHaveCount(10);
+  await expect(page.locator(".ca-pseudo-wrap")).toHaveCount(3);
+  await expect(page.locator(".cd-body")).toContainText("function gradeClaim");
+  await expect(page.locator(".cd-body")).toContainText("function eligibilityOf");
+  await expect(page.locator(".cd-body")).toContainText("function runProgram");
 
-  // Exercise the live m/d/o EligibilityProgram evaluator for siii-pacific.
+  // Pretty-printed syntax-highlighted JSON with interactive linked values + contextual tooltips.
+  const firstCode = page.locator(".ca-code-wrap").first();
+  await expect(firstCode.locator(".jh-key").first()).toBeVisible();
+  const stage1Link = firstCode.locator("a.jh-link").first();
+  await stage1Link.hover();
+  await expect(page.getByRole("tooltip")).toContainText("CREATE-X");
+
+  const programLink = page.locator(".ca-code-wrap a.jh-link", { hasText: '"mdodmddoddmommdo"' });
+  await programLink.scrollIntoViewIfNeeded();
+  await expect(programLink).toHaveAttribute("href", "/claims/docs/compiler#decision-compiler");
+  await programLink.focus();
+  await expect(page.getByRole("tooltip")).toContainText("16-char m/d/o branch string");
+
+  const lastCodeText = await page.locator(".ca-code-wrap pre").last().textContent();
+  expect(lastCodeText).toContain('\n  "toolId": "nsclc-stage3-decision",\n  "space": 240,\n  "programBytes": 1618,');
+
+  // External links keep their arrow icon inline without line breaks.
+  const extLink = page.locator(".ca-code-sources a").first();
+  await extLink.scrollIntoViewIfNeeded();
+  const [codeBox, iconBox] = await Promise.all([
+    extLink.locator("code").evaluate((el) => el.getBoundingClientRect().toJSON()),
+    extLink.locator("svg").evaluate((el) => el.getBoundingClientRect().toJSON()),
+  ]);
+  expect(Math.abs(iconBox.top - codeBox.top)).toBeLessThan(12);
+  expect(iconBox.left).toBeGreaterThanOrEqual(codeBox.right - 2);
+
+  // Markdown twin aligns with the simplified narrative Architecture page.
+  const twin = await (await page.request.get("/claims-docs-architecture.md")).text();
+  expect(twin).toContain("Story 1: CREATE-X");
+  expect(twin).toContain("Story 2: PACIFIC");
+  expect(twin).toContain("create-x-os-hr-tnbc");
+  expect(twin).toContain("wave9h-pacific-os-hr");
+  expect(twin).toContain("mdodmddoddmommdo");
+});
+
+test("kernel, compiler, and explorer subpages host their moved interactive visuals and scale sections", async ({ page }) => {
+  await page.goto("/claims/docs/kernel");
+  await expect(page.getByLabel("Reasoning kernel module architecture")).toBeVisible();
+
+  await page.goto("/claims/docs/compiler");
   const compiler = page.getByLabel("Decision compiler pipeline and interactive EligibilityProgram evaluator");
   await expect(compiler.locator(".ca-eval-verdict")).toContainText("runProgram → undetermined");
   await compiler.getByRole("button", { name: "Witness (applies)" }).click();
@@ -156,10 +224,25 @@ test("architecture renders interactive React IR, kernel, and compiler visuals wi
   await compiler.getByRole("button", { name: "EGFR+ (ineligible)" }).click();
   await expect(compiler.locator(".ca-eval-verdict")).toContainText("runProgram → ineligible");
 
-  // Markdown twin aligns with the upgraded IR content and names the OnCo commit.
-  const twin = await (await page.request.get("/claims-docs-architecture.md")).text();
-  expect(twin).toContain("End-to-end IR trace: two real examples");
-  expect(twin).toContain("create-x-os-hr-tnbc");
-  expect(twin).toContain("wave9h-pacific-os-hr");
-  expect(twin).toContain("mdodmddoddmommdo");
+  await page.goto("/claims/docs/explorer");
+  await expect(page.locator("#as-built")).toBeVisible();
+  await expect(page.locator("#measured-scale")).toBeVisible();
+});
+
+test("sidebar TOC lists the active page's sections and updates on scroll", async ({ page }) => {
+  await page.goto("/claims/docs/architecture");
+  const toc = page.locator(".cd-side-toc");
+  await expect(toc.locator("a")).toHaveText([
+    "The parts",
+    "Story 1: CREATE-X — abstract to TNBC card",
+    "Story 2: PACIFIC — full text to Stage III lung aid",
+    "Go deeper",
+  ]);
+  await expect(toc.locator('[aria-current="location"]')).toHaveText("The parts");
+
+  await page.locator("#story-pacific").evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await expect(toc.locator('[aria-current="location"]')).toHaveText("Story 2: PACIFIC — full text to Stage III lung aid");
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(toc.locator('[aria-current="location"]')).toHaveText("Go deeper");
 });

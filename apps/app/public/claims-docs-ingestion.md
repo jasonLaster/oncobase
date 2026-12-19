@@ -153,7 +153,7 @@ page. Planning can also start from the audit's ranked candidates.
 ## Measured at the tip
 
 Measured at `056486323` on 18 December 2026. Rows marked Modal came from the
-[graph count](https://oncobase.io/claims/docs/architecture#count-the-graph) or the audit run there. The others are one-line local
+[graph count](https://oncobase.io/claims/docs/explorer#count-the-graph) or the audit run there. The others are one-line local
 commands from the repository root.
 
 | Measure | Count | Command |
@@ -164,7 +164,7 @@ commands from the repository root.
 | Result rows read from an abstract | 3,975 | Graph count, `bySection` |
 | Result rows a claim can cite | 60,338 | Graph count, `citable` |
 | Result rows that supersede an earlier cut | 450 | Graph count |
-| Paper entities with a full-text result | 1,557 | [Git count](https://oncobase.io/claims/docs/architecture#count-the-git-corpus) |
+| Paper entities with a full-text result | 1,557 | [Git count](https://oncobase.io/claims/docs/explorer#count-the-git-corpus) |
 | Pools in the registry | 293 | Graph count |
 | Pool modules | 465 | `ls src/data/reasoning/ingestion-backfill-pool*.ts \| wc -l` |
 | Result files | 565 | `ls src/data/*paper-results*.json \| wc -l` |

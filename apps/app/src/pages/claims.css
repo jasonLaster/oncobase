@@ -190,6 +190,65 @@
 }
 .ce-code > span { display: block; margin-bottom: 14px; color: #b5baff; }
 .ce-code pre { white-space: pre-wrap; margin: 0; }
+/* JSON / JSONC syntax highlighting tokens (WCAG AA on #191a30 dark code blocks; overridden on light surfaces). */
+.ce-page {
+  --jh-key: #93c5fd;
+  --jh-str: #8ce3d4;
+  --jh-num: #ffbd6a;
+  --jh-bool: #cba0ff;
+  --jh-null: #cba0ff;
+  --jh-comment: #9ba3c9;
+  --jh-punct: #a8aed0;
+}
+.jh-key { color: var(--jh-key); }
+.jh-str { color: var(--jh-str); }
+.jh-num { color: var(--jh-num); }
+.jh-bool { color: var(--jh-bool); }
+.jh-null { color: var(--jh-null); }
+.jh-comment { color: var(--jh-comment); font-style: italic; }
+.jh-punct { color: var(--jh-punct); }
+.jh-link {
+  color: var(--jh-str) !important;
+  text-decoration: underline !important;
+  text-decoration-style: dashed !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 3px !important;
+  border-radius: 3px;
+}
+.jh-link:hover, .jh-link:focus-visible {
+  color: #ffffff !important;
+  background: rgb(140 227 212 / .18);
+  text-decoration-style: solid !important;
+}
+.jh-tooltip {
+  position: fixed;
+  z-index: 95;
+  width: min(320px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid #4b4e7d;
+  border-radius: 10px;
+  background: #121326;
+  color: #ececf4;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: normal;
+  box-shadow: 0 12px 32px rgb(0 0 0 / .42);
+  pointer-events: none;
+  display: grid;
+  gap: 3px;
+}
+.jh-tooltip[data-above] { transform: translateY(-100%); }
+.jh-tooltip-kind {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #8ce3d4;
+}
+.jh-tooltip strong { font-size: 13px; font-weight: 650; color: #ffffff; }
+.jh-tooltip-detail { color: #d5d8ec; }
+.jh-tooltip-dest { margin-top: 3px; font-size: 11.5px; color: #93c5fd; font-weight: 560; }
 .ce-scenario {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -203,7 +262,7 @@
 .ce-scenario .ce-label { color: var(--lp-accent); margin-bottom: 6px; }
 .ce-scenario strong { font-weight: 600; }
 .ce-node .ce-tier { font-size: 13px; margin: 4px 0 0; }
-.ce-model .ce-key { color: #8ce3d4; }
+.ce-model .ce-key { color: #8ce3d4; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .ce-model .ce-code { align-self: center; border-radius: 12px; min-width: 0; }
 .ce-model [data-tone="disputes"] .ce-key { color: #ff91ab; }
 @media (min-width: 801px) {

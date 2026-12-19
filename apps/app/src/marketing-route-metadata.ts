@@ -88,7 +88,7 @@ export function claimsQualityRouteMetadata(): SpecialRouteMetadata {
 export function claimsDocsRouteMetadata(slug?: ClaimsDocSlug): SpecialRouteMetadata {
   const doc = claimsDocs.find(d => d.slug === slug);
   const title = doc ? `${doc.title} · Claims engine docs | Oncobase` : "Claims engine docs | Oncobase";
-  const description = doc?.summary ?? "OnCo's technical documentation: architecture, the argument graph, the reasoning kernel, the decision compiler, ingestion, the Explorer and the evaluation registry.";
+  const description = doc?.summary ?? "OnCo's technical documentation: architecture, ingestion, the argument graph, the reasoning kernel, the decision compiler, the Explorer and the evaluation registry.";
   return {
     title, description, openGraphTitle: title, openGraphDescription: description,
     openGraphImage: "/oncobase-og.jpg", openGraphType: "website",

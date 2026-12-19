@@ -157,7 +157,7 @@ the date it was set, for example the two translation claims still stated as an u
 ## Measured at the tip
 
 Measured on Modal at `056486323` on 18 December 2026 with the
-[graph count](https://oncobase.io/claims/docs/architecture#count-the-graph), except where another command is named.
+[graph count](https://oncobase.io/claims/docs/explorer#count-the-graph), except where another command is named.
 
 | Measure | Count |
 | --- | ---: |

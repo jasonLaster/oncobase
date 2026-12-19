@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { cases, checks, onco, schema, type Example, type TraceProps, type Trial } from "./claims-example";
 import { ClaimExplorer, ExamplePicker } from "./ClaimExplorer";
+import { JsonCode } from "./JsonCode";
 import { VillageTexture } from "./LandingBrands";
 
 function ValidationExample({ data, selected }: { data: Example; selected: Trial }) {
@@ -135,6 +136,8 @@ function Impact({ example, chooseResult, selected }: Pick<TraceProps, "example" 
   );
 }
 
+const EMPHASIZED_CLAIM_KEYS = new Set(["result", "direction", "inference"]);
+
 export function ClaimsGuide(props: TraceProps) {
   const { example, onChange, data, query } = props;
   const selected = props.trial ?? (props.steps ? data.firstResult : data.trials[0]);
@@ -157,9 +160,7 @@ export function ClaimsGuide(props: TraceProps) {
           <ClaimExplorer key={example} {...props} trial={selected}>
             <div className="ce-code" data-tone={selected.evidence.direction}>
               <span>Claim · evidence line {data.trials.indexOf(selected) + 1} of {data.trials.length}</span>
-              <pre><code>{excerpt.split(/("(?:result|direction|inference)")/).map((part, i) =>
-                i % 2 ? <span key={part} className="ce-key">{part}</span> : part
-              )}</code></pre>
+              <pre><code><JsonCode code={excerpt} emphasizeKeys={EMPHASIZED_CLAIM_KEYS} /></code></pre>
             </div>
           </ClaimExplorer>
           <p className="ft-caption">

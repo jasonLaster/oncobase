@@ -198,7 +198,7 @@ These hold by construction or by test. The [gates](https://oncobase.io/claims/do
 ## Measured at the tip
 
 Measured on Modal at `056486323` on 18 December 2026 with the
-[graph count](https://oncobase.io/claims/docs/architecture#count-the-graph). Every claim in the graph was graded.
+[graph count](https://oncobase.io/claims/docs/explorer#count-the-graph). Every claim in the graph was graded.
 
 | Measure | Count |
 | --- | ---: |
