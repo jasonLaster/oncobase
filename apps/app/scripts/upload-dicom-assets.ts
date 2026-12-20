@@ -1,7 +1,8 @@
 import { createBackendClient } from "../server/backend-client";
 import { createHash } from "crypto";
 import { promises as fs } from "fs";
-import "dotenv/config";
+import "./load-env";
+import { hashStream, studyDates, verifiedRelease } from "./dicom-release";
 
 import { api } from "../convex/_generated/api";
 import { siteHead, sitePut } from "../server/blob";
@@ -32,6 +33,15 @@ if (!convexUrl) {
 const convex = createBackendClient(convexUrl);
 
 async function main() {
+  const diana = SITE_SLUG === "diana";
+  if (diana && (!process.env.ONCOBASE_DICOM_ROOT || INCLUDE_PREFIX !== "clean-v1" ||
+      REGISTER_ONLY || RESUME || STUDIES_FILE)) {
+    throw new Error("Use the reviewed release root and --include-prefix clean-v1. Registration, size-only resume and metadata writes are disabled.");
+  }
+  if (diana && DRY_RUN === process.argv.includes("--upload")) {
+    throw new Error("Choose exactly one of --dry-run and --upload");
+  }
+  const release = diana ? await verifiedRelease(process.env.ONCOBASE_DICOM_ROOT!) : null;
   const catalog = await getDicomCatalog();
   if (!catalog.root) {
     throw new Error(`No diagnostics root found. Tried: ${catalog.rootsTried.join(", ")}`);
@@ -52,6 +62,22 @@ async function main() {
     throw new Error(`No DICOM series matched --include-prefix ${INCLUDE_PREFIX}`);
   }
 
+  if (release) {
+    for (const study of release.studies) {
+      const directory = `clean-v1/${study.slug}/dicoms`;
+      const studyDate = studyDates.get(directory);
+      const group = selectedSeries.filter(series => series.relativeDirectory === directory);
+      if (!studyDate || group.length !== study.series || group.some(series =>
+        series.studyDate !== studyDate || !series.seriesKey.startsWith("2.25.") ||
+        series.images.some(image => !image.relativePath.startsWith(directory + "/") || !image.rows || !image.columns))) {
+        throw new Error(`Unexpected date, series or image metadata for ${directory}`);
+      }
+    }
+    const paths = selectedSeries.flatMap(series => series.images.map(image => image.relativePath));
+    if (selectedSeries.length !== release.studies.reduce((n, study) => n + study.series, 0) ||
+        paths.length !== release.images.size || new Set(paths).size !== paths.length ||
+        paths.some(path => !release.images.has(path))) throw new Error("Catalog differs from reviewed release");
+  }
   let resumedSeries = 0;
   if (RESUME) {
     const existingSeries = await convex.query(api.dicom.listSeries, {
@@ -91,6 +117,7 @@ async function main() {
     });
   }
 
+  // Apply the upload concurrency limit across the entire run, even for cine files.
   for (const series of selectedSeries) {
     const uploadedImages = await mapWithConcurrency(
       series.images,
@@ -98,12 +125,16 @@ async function main() {
       async (image) => {
         const resolved = await resolveDicomPath(image.relativePath);
         if (!resolved) {
+          if (release) throw new Error("Missing verified path");
           skipped += 1;
           return null;
         }
 
         const body = await fs.readFile(resolved.absolutePath);
         const contentHash = createHash("sha256").update(body).digest("hex");
+        if (release && release.images.get(image.relativePath) !== contentHash) {
+          throw new Error(`Changed DICOM: ${image.relativePath}`);
+        }
         const blobKey = `dicom/${image.relativePath}`;
 
         let blobUrl = `dry-run://${blobKey}`;
@@ -121,6 +152,7 @@ async function main() {
               addRandomSuffix: false,
               allowOverwrite: ALLOW_OVERWRITE,
               contentType: "application/dicom",
+              multipart: body.length >= 8 * 1024 * 1024,
             });
             blobUrl = blob.url;
           }
@@ -167,6 +199,25 @@ async function main() {
     console.log(
       `${DRY_RUN ? "Would upload" : "Uploaded"} ${images.length} images for ${series.relativeDirectory}`,
     );
+  }
+
+  for (const study of release?.studies ?? []) {
+    const relative = `clean-v1/${study.slug}/source-files.zip`;
+    const path = `diagnostics/viewer-upload/${relative}`;
+    if (!DRY_RUN) {
+      const source = Bun.file(`${catalog.root}/${relative}`);
+      // Uploading the image catalog can take hours. Recheck the archive
+      // immediately before publishing it under the reviewed download key.
+      if (await hashStream(source.stream()) !== study.zipSha256) throw new Error("Archive changed during upload");
+      const blob = await sitePut(SITE_SLUG, `files/${path}`, source, {
+        addRandomSuffix: false, allowOverwrite: ALLOW_OVERWRITE, multipart: true, contentType: "application/zip",
+      });
+      await convex.mutation(api.documents.upsertFileAsset, {
+        siteSlug: SITE_SLUG, path, blobUrl: blob.url, contentHash: study.zipSha256, sizeBytes: study.zipBytes,
+        sensitive: false, ownerSlugs: [],
+      });
+    }
+    console.log(`${DRY_RUN ? "Would upload" : "Uploaded"} verified ZIP for ${study.slug}`);
   }
 
   if (STUDIES_FILE) {

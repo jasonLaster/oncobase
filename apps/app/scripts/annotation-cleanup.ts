@@ -8,8 +8,8 @@ export function emptyOwnedRowIds(seriesKey: string, imageKeys: Set<string>, rows
   if (!ownedKey.test(seriesKey)) throw new Error("Cleanup requires an exact test-owned UUID namespace");
   for (const row of rows) {
     const knownTable = ["imageAnnotations", "dicomImages", "dicomSeries"].includes(row.tableName);
-    const ownedImage = row.tableName === "dicomSeries" ? row.imageKey === `4-10 biopsy/${seriesKey}`
-      : row.imageKey.startsWith(`${seriesKey}/`) && imageKeys.has(row.imageKey);
+    const ownedImage = row.tableName === "dicomSeries" ? row.imageKey === `clean-v1/04-10-axilla-biopsy/dicoms/${seriesKey}`
+      : row.imageKey.startsWith(`clean-v1/04-10-axilla-biopsy/dicoms/${seriesKey}/`) && imageKeys.has(row.imageKey);
     if (!knownTable || row.seriesKey !== seriesKey || !ownedImage || row.annotationCount !== 0 || !row.id) {
       throw new Error("Refusing to delete a nonempty or unowned annotation row");
     }
@@ -60,10 +60,10 @@ export function annotationRowCleanup() {
         siteSlug: "diana", path: sourceImagePath,
       });
       if (!source?.blobUrl || source.deletedAt) throw new Error("Published source image unavailable");
-      const imageKey = `${seriesKey}/fixture.dcm`;
+      const imageKey = `clean-v1/04-10-axilla-biopsy/dicoms/${seriesKey}/fixture.dcm`;
       await client.mutation(makeFunctionReference<"mutation">("dicom:upsertSeriesWithImages"), {
         siteSlug: "diana",
-        series: { seriesKey, label: "QA annotation fixture (temporary)", relativeDirectory: `4-10 biopsy/${seriesKey}`, modality: "US", studyDate: "2026-04-10" },
+        series: { seriesKey, label: "QA annotation fixture (temporary)", relativeDirectory: `clean-v1/04-10-axilla-biopsy/dicoms/${seriesKey}`, modality: "US", studyDate: "2026-04-10" },
         images: [{ path: imageKey, fileName: "fixture.dcm", blobUrl: source.blobUrl,
           sizeBytes: source.sizeBytes, rows: source.rows, columns: source.columns, pixelSpacing: source.pixelSpacing,
           instanceNumber: 1 }],

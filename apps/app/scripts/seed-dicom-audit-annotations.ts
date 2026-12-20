@@ -11,8 +11,8 @@ const auditRulers = [
   {
     id: "audit-june-focus-prior-8",
     text: "June report-anchored prior 8 mm focus",
-    seriesKey: "2.25.92441482697318590819609109145265512417",
-    fileName: "06-26-breast-mri-4165-MR.dcm",
+    seriesKey: "2.25.336711222277927552465113846876915984096",
+    fileName: "004165.dcm",
     x: 432.1 / 512,
     y: 180.6 / 512,
     endX: 438.6 / 512,
@@ -23,8 +23,8 @@ const auditRulers = [
   {
     id: "audit-july-focus-current-5",
     text: "July report-anchored 5 mm focus",
-    seriesKey: "2.25.125273068617921823323029632359324909118",
-    fileName: "07-17-breast-mri-04307-mr.dcm",
+    seriesKey: "2.25.325401620358478530273250138381429448631",
+    fileName: "004307.dcm",
     x: 411.3 / 512,
     y: 187.1 / 512,
     endX: 415.1 / 512,
@@ -35,8 +35,8 @@ const auditRulers = [
   {
     id: "audit-june-focus-prior-11",
     text: "June report-anchored prior 11 mm focus",
-    seriesKey: "2.25.92441482697318590819609109145265512417",
-    fileName: "06-26-breast-mri-4174-MR.dcm",
+    seriesKey: "2.25.336711222277927552465113846876915984096",
+    fileName: "004174.dcm",
     x: 406.8 / 512,
     y: 222.1 / 512,
     endX: 419.2 / 512,
@@ -47,8 +47,8 @@ const auditRulers = [
   {
     id: "audit-july-focus-current-9",
     text: "July report-anchored 9 mm focus",
-    seriesKey: "2.25.125273068617921823323029632359324909118",
-    fileName: "07-17-breast-mri-04316-mr.dcm",
+    seriesKey: "2.25.325401620358478530273250138381429448631",
+    fileName: "004316.dcm",
     x: 403.8 / 512,
     y: 206.5 / 512,
     endX: 414.1 / 512,
@@ -82,11 +82,9 @@ async function main() {
     ),
   );
 
+  const seriesKeys = new Set(series.map(row => row.seriesKey));
   for (const ruler of auditRulers) {
-    const seriesRow = series.find(
-      (candidate) => candidate.seriesKey === ruler.seriesKey,
-    );
-    if (!seriesRow) throw new Error(`Series not found: ${ruler.seriesKey}`);
+    if (!seriesKeys.has(ruler.seriesKey)) throw new Error(`Series not found: ${ruler.seriesKey}`);
     const image = imagesBySeries.get(ruler.seriesKey)?.find(
       (candidate) => candidate.fileName === ruler.fileName,
     );

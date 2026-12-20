@@ -1,3 +1,4 @@
+import { releasedDirectory, releasedImage } from "../../shared/dicom-release";
 import path from "node:path";
 import type { ConvexHttpClient } from "convex/browser";
 import {
@@ -86,10 +87,9 @@ export async function handleDicomStudiesRequest(
           siteSlug,
           includeImages: false,
         });
-    if (rows.length) {
-      const uniqueRows = [
-        ...new Map(rows.map((series) => [series.seriesKey, series])).values(),
-      ];
+    if (rows.length || siteSlug === "diana") {
+      const visible = rows.filter(row => siteSlug !== "diana" || releasedDirectory(row.relativeDirectory));
+      const uniqueRows = [...new Map(visible.map(series => [series.seriesKey, series])).values()];
       return Response.json(
         {
           root: "vercel-blob",
@@ -107,7 +107,7 @@ export async function handleDicomStudiesRequest(
             studyDate: series.studyDate ?? null,
             seriesNumber: series.seriesNumber ?? null,
             imageCount: series.imageCount,
-            images: series.images.map((image, index) => ({
+            images: series.images.filter(image => siteSlug !== "diana" || releasedImage(image.path)).map((image, index) => ({
               id: image._id,
               fileName: image.fileName,
               relativePath: image.path,
@@ -132,9 +132,10 @@ export async function handleDicomStudiesRequest(
       );
     }
   } catch (error) {
-    console.warn("[dicom] Blob-backed catalog unavailable; falling back to local files", error);
+    console.warn("[dicom] Blob-backed catalog unavailable", error);
   }
 
+  if (siteSlug === "diana") return new Response("Catalog unavailable", { status: 503 });
   const catalog = await getDicomCatalog();
   return Response.json(catalog, {
     headers: {
@@ -167,7 +168,7 @@ export async function handleDicomSeriesRequest(
   });
   return Response.json(
     {
-      images: images.map((image, index) => ({
+      images: images.filter(image => siteSlug !== "diana" || releasedImage(image.path)).map((image, index) => ({
         id: image._id,
         fileName: image.fileName,
         relativePath: image.path,
@@ -205,6 +206,9 @@ export async function handleDicomFileRequest(
 
   const url = new URL(request.url);
   const relativePath = url.searchParams.get("path") ?? "";
+  if (siteSlug === "diana" && !releasedImage(relativePath)) {
+    return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
   const requestedVersion = url.searchParams.get(WIKI_VERSION_PARAM);
 
   try {
@@ -243,9 +247,10 @@ export async function handleDicomFileRequest(
       }
     }
   } catch (error) {
-    console.warn("[dicom] Blob-backed file unavailable; falling back to local file", error);
+    console.warn("[dicom] Blob-backed file unavailable", error);
   }
 
+  if (siteSlug === "diana") return new Response(null, { status: 404 });
   const resolved = await resolveDicomPath(relativePath);
   if (!resolved) {
     return Response.json({ error: "DICOM file not found" }, { status: 404 });
@@ -441,7 +446,7 @@ export async function handleDicomAnnotationsRequest(
         seriesKey,
       });
       return Response.json(
-        { images, seriesKey },
+        { images: images.filter(image => siteSlug !== "diana" || releasedImage(image.imagePath)), seriesKey },
         {
           headers: {
             "Cache-Control": "private, no-store",
@@ -487,7 +492,7 @@ export async function handleDicomAnnotationsRequest(
   const imagePath = typeof body.imagePath === "string" ? body.imagePath.trim() : "";
   const annotations = validateAnnotations(body.annotations);
 
-  if (!seriesKey || !imageKey || !imagePath || !annotations) {
+  if (!seriesKey || !imageKey || !imagePath || !annotations || (siteSlug === "diana" && !releasedImage(imagePath))) {
     return Response.json({ error: "Invalid annotation payload" }, { status: 400 });
   }
 

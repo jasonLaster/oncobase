@@ -1,3 +1,4 @@
+import { legacyArchive } from "../../shared/dicom-release";
 import path from "node:path";
 import type { ConvexHttpClient } from "convex/browser";
 import { isPrivateAssetStorageUrl, VERSIONED_PRIVATE_CACHE_CONTROL, WIKI_VERSION_HEADER, WIKI_VERSION_PARAM } from "@oncobase/wiki-content";
@@ -163,6 +164,7 @@ export async function handleFileRequest(
   if (!filePath) return new Response("Missing path parameter", { status: 400 });
 
   const normalized = normalizeFilePath(filePath);
+  if (siteSlug === "diana" && legacyArchive(normalized)) return privateFileNotFound();
   // Every .html response carries a sandbox CSP below, so it never runs with the wiki origin.
   const mimeType = (isEducationSlug(normalized) || isWikiComponentAssetPath(normalized)) &&
     path.extname(normalized).toLowerCase() === ".html"

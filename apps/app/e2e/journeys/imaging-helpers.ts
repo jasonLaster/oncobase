@@ -23,7 +23,8 @@ export const seededStudySet = `playwright-dicom-${Date.now()}`;
 export const studySetParam = `&studySet=${seededStudySet}`;
 
 export const BIOPSY_ID = "biopsy-2026-04-10";
-export const BIOPSY_SERIES_LABEL = "2026-04-10 · US · US Axilla Core BX RT IMGUS0248 · Series 2";
+export const BIOPSY_SERIES_LABEL = "2026-04-10 · US · Ultrasound · Series 2";
+// Keep the synthetic stack odd so navigation tests start at image five.
 export const BIOPSY_IMAGE_COUNT = 9;
 
 export async function seedStudies(request: APIRequestContext, baseURL: string | undefined) {
@@ -152,11 +153,11 @@ export type SyntheticSeries = {
 
 export const biopsySeries: SyntheticSeries = {
   seriesKey: "1.2.826.0.1.3680043.8.498.1001",
-  directory: "4-10 biopsy/LASTERDIANAD (1)/SER00003",
+  directory: "clean-v1/04-10-axilla-biopsy/dicoms",
   studyDate: "2026-04-10",
   modality: "US",
-  studyDescription: "US Axilla Core BX RT IMGUS0248",
-  seriesDescription: "US Axilla Core BX RT IMGUS0248",
+  studyDescription: "",
+  seriesDescription: "Ultrasound",
   seriesNumber: 2,
   count: BIOPSY_IMAGE_COUNT,
 };
@@ -165,7 +166,7 @@ export const biopsySeries: SyntheticSeries = {
 export const comparisonSeries: SyntheticSeries[] = [
   {
     seriesKey: "1.2.826.0.1.3680043.8.498.2001",
-    directory: "04-01-breast-mri/dicoms/0401",
+    directory: "clean-v1/04-01-breast-mri/dicoms",
     studyDate: "2026-04-01",
     modality: "MR",
     studyDescription: "Breast MRI",
@@ -175,7 +176,7 @@ export const comparisonSeries: SyntheticSeries[] = [
   },
   {
     seriesKey: "1.2.826.0.1.3680043.8.498.2002",
-    directory: "06-26-breast-mri/dicoms/0626",
+    directory: "clean-v1/06-26-breast-mri/dicoms",
     studyDate: "2026-06-26",
     modality: "MR",
     studyDescription: "Breast MRI",

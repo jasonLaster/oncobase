@@ -1,4 +1,4 @@
-import { createMultipartUploader, head, put } from "@vercel/blob";
+import { createMultipartUploader, del, head, list, put } from "@vercel/blob";
 
 // Phase 2 multi-tenant invariant: every blob key starts with
 // `sites/<siteSlug>/`. This helper is the single write path; ESLint
@@ -43,4 +43,24 @@ export async function siteCreateMultipartUploader(
     ...options,
     access: "public",
   });
+}
+
+export async function* listSiteBlobs(siteSlug: string, key: string) {
+  const prefix = siteBlobKey(siteSlug, key);
+  let cursor: string | undefined;
+  do {
+    const page = await list({ prefix, cursor, limit: 1000 });
+    for (const blob of page.blobs) {
+      if (!blob.pathname.startsWith(prefix)) throw new Error("Unexpected Blob prefix");
+      yield blob;
+    }
+    cursor = page.cursor;
+    if (page.hasMore && !cursor) throw new Error("Incomplete Blob inventory");
+  } while (cursor);
+}
+
+export async function deleteSiteBlobs(siteSlug: string, keys: string[]) {
+  if (!keys.length || keys.some(key => /[\\%?#]/.test(key) ||
+    key.split("/").some(part => !part || part === "." || part === ".."))) throw new Error("Unsafe Blob keys");
+  await del(keys.map(key => siteBlobKey(siteSlug, key)));
 }

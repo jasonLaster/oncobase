@@ -69,9 +69,11 @@ Expected stacks:
 
 | Biopsy ID | Expected date | Expected directory | Expected count |
 | --- | --- | --- | --- |
-| `biopsy-2026-04-10` | `2026-04-10` | `4-10 biopsy` | `9` |
-| `biopsy-2026-03-23` | `2026-03-23` | `3-23 - US Axilla biopsy` | `45` |
-| `biopsy-2026-03-13` | `2026-03-13` | `3-13 - Biopsy` | `19` |
+| `biopsy-2026-04-10` | `2026-04-10` | `clean-v1/04-10-axilla-biopsy/dicoms` | `8` |
+| `biopsy-2026-03-23` | `2026-03-23` | `clean-v1/03-23-axilla-biopsy/dicoms` | `14` |
+| `biopsy-2026-03-13` | `2026-03-13` | `clean-v1/03-13-breast-biopsy/dicoms` | `18` |
+
+These counts exclude intake forms and repeated copies. See the [release inventory and cutover procedure](../scripts/dicom-deid/README.md).
 
 ## Tool Mode Contract
 

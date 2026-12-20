@@ -1,4 +1,5 @@
 /* eslint-disable no-restricted-syntax */
+import { legacyStudy, releasedBlob, releasedImage } from "../shared/dicom-release";
 import { v } from "convex/values";
 
 import { mutation, query, type MutationCtx, type QueryCtx } from "./lib/serviceFunctions";
@@ -141,8 +142,14 @@ export const getImageByPath = query({
   },
   handler: async (ctx, { siteSlug, path }) => {
     const site = await requireSite(ctx, siteSlug);
+    if (site.siteSlug === "diana" && !releasedImage(path)) return null;
     const image = await findImageByPath(ctx, site, path);
     if (!image || image.deletedAt) return null;
+    if (site.siteSlug === "diana") {
+      if (!releasedBlob(path, image.blobUrl)) return null;
+      const parent = await findSeriesByKey(ctx, site, image.seriesKey);
+      if (!parent || parent.deletedAt || parent.relativeDirectory !== path.slice(0, path.lastIndexOf("/"))) return null;
+    }
     return image;
   },
 });
@@ -224,5 +231,66 @@ export const upsertSeriesWithImages = mutation({
     }
 
     return { upsertedImages };
+  },
+});
+
+// Service-only, bounded inventory includes tombstones and images without a
+// parent series. Browser-facing listSeries intentionally omits both.
+export const retiredImages = query({
+  args: { cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, { cursor }) => {
+    const { siteId } = await requireSite(ctx, "diana");
+    if (!siteId) throw new Error("Site missing");
+    const result = await ctx.db.query("dicomImages")
+      .withIndex("by_site_path", q => q.eq("siteId", siteId))
+      .paginate({ cursor, numItems: 250 });
+    return { ...result, page: result.page.filter(row => legacyStudy(row.path)) };
+  },
+});
+
+export const retiredSeries = query({
+  args: {},
+  handler: async ctx => {
+    const { siteId } = await requireSite(ctx, "diana");
+    if (!siteId) throw new Error("Site missing");
+    return (await ctx.db.query("dicomSeries").withIndex("by_site_updated", q => q.eq("siteId", siteId)).collect())
+      .filter(row => legacyStudy(row.relativeDirectory));
+  },
+});
+
+// Recheck tenant, namespace and row identity at deletion time. The operator
+// script also verifies every replacement byte and all archives before entry.
+export const purgeRetired = mutation({
+  args: {
+    images: v.array(v.object({ id: v.id("dicomImages"), url: v.string(), uploadedAt: v.number() })),
+    series: v.array(v.object({ id: v.id("dicomSeries"), updatedAt: v.number() })),
+    replacementKey: v.string(),
+  },
+  handler: async (ctx, { images, series, replacementKey }) => {
+    const site = await requireSite(ctx, "diana");
+    if (!site.siteId || images.length + series.length > 200) throw new Error("Invalid purge batch");
+    const replacement = await findSeriesByKey(ctx, site, replacementKey);
+    if (!replacement || replacement.deletedAt || !replacement.imageCount) throw new Error("Replacement missing");
+    function check(path: string) {
+      const slug = legacyStudy(path);
+      if (!slug || replacement?.relativeDirectory !== `clean-v1/${slug}/dicoms`) throw new Error("Outside purge scope");
+    }
+    for (const entry of images) {
+      const row = await ctx.db.get(entry.id);
+      if (!row || !rowBelongsToSite(row, site) || row.uploadedAt !== entry.uploadedAt || row.blobUrl !== entry.url) {
+        throw new Error("Retired image changed");
+      }
+      check(row.path);
+      await ctx.db.delete(row._id);
+    }
+    for (const entry of series) {
+      const row = await ctx.db.get(entry.id);
+      if (!row || !rowBelongsToSite(row, site) || row.updatedAt !== entry.updatedAt) throw new Error("Retired series changed");
+      check(row.relativeDirectory);
+      const remaining = await ctx.db.query("dicomImages").withIndex("by_site_series", q =>
+        q.eq("siteId", site.siteId!).eq("seriesKey", row.seriesKey)).first();
+      if (remaining) throw new Error("Series still owns images");
+      await ctx.db.delete(row._id);
+    }
   },
 });

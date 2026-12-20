@@ -21,7 +21,7 @@ let blobListCalls: Array<{ prefix: string; token: string }> = [];
 // Route handlers load lazily, after this mock is installed; keep the rest of
 // the real module (the publisher's blob helpers) available to them.
 const realBlob = { ...await import("@vercel/blob") };
-mock.module("@vercel/blob", () => ({
+await mock.module("@vercel/blob", () => ({
   ...realBlob,
   list: async ({
     prefix,
@@ -458,7 +458,7 @@ function createFakeConvexClient({
               _id: "series-1",
               seriesKey: "1.2.3",
               label: "2026-06-26 · MR · PHASE 2 SUB",
-              relativeDirectory: "06-26-breast-mri/dicoms",
+              relativeDirectory: "clean-v1/06-26-breast-mri/dicoms",
               modality: "MR",
               studyDescription: "BREAST MRI",
               seriesDescription: "PHASE 2 SUB",
@@ -472,8 +472,8 @@ function createFakeConvexClient({
           return [
             {
               _id: "image-1",
-              fileName: "06-26-breast-mri-4013-MR.dcm",
-              path: "06-26-breast-mri/dicoms/06-26-breast-mri-4013-MR.dcm",
+              fileName: "004013.dcm",
+              path: "clean-v1/06-26-breast-mri/dicoms/004013.dcm",
               sizeBytes: 1024,
               contentHash: "dicomhash1",
               uploadedAt: 0,
@@ -485,10 +485,10 @@ function createFakeConvexClient({
             },
           ];
         case "dicom:getImageByPath":
-          return args.path === "06-26-breast-mri/dicoms/06-26-breast-mri-4013-MR.dcm"
+          return args.path === "clean-v1/06-26-breast-mri/dicoms/004013.dcm"
             ? {
                 _id: "image-1",
-                fileName: "06-26-breast-mri-4013-MR.dcm",
+                fileName: "004013.dcm",
                 path: args.path,
                 blobUrl: "data:application/dicom;base64,RElDTQ==",
                 sizeBytes: 4,
@@ -1856,7 +1856,7 @@ describe("wiki Vite API auth and scoped archive behavior", () => {
     expect(catalog.images[0]!.pixelSpacing).toEqual([0.7031, 0.7031]);
   });
 
-  for (const query of ["", "?directory=06-26-breast-mri%2Fdicoms"]) test(`serves DICOM summaries (${query || "unfiltered"}) and lazily loads a selected series`, async () => {
+  for (const query of ["", "?directory=clean-v1%2F06-26-breast-mri%2Fdicoms"]) test(`serves DICOM summaries (${query || "unfiltered"}) and lazily loads a selected series`, async () => {
     const handler = createWikiApiHandler(createFakeConvexClient() as never);
     const catalogResponse = await handler(
       request(`/api/dicom/studies${query}`),
@@ -1882,14 +1882,32 @@ describe("wiki Vite API auth and scoped archive behavior", () => {
     expect(series.images).toHaveLength(1);
     expect(series.images[0]).toMatchObject({
       imageId:
-        "/api/dicom/file?path=06-26-breast-mri%2Fdicoms%2F06-26-breast-mri-4013-MR.dcm&v=dicomhash1",
+        "/api/dicom/file?path=clean-v1%2F06-26-breast-mri%2Fdicoms%2F004013.dcm&v=dicomhash1",
       pixelSpacing: [0.7031, 0.7031],
     });
   });
 
+  test("rejects legacy DICOM paths and ZIPs before storage lookup", async () => {
+    const fake = createFakeConvexClient();
+    const handler = createWikiApiHandler({
+      ...fake,
+      async query(ref: FunctionReference<"query">, args: Record<string, unknown>) {
+        if (getFunctionName(ref) === "dicom:getImageByPath") {
+          return { blobUrl: "data:application/dicom;base64,RElDTQ==", sizeBytes: 4, fileName: "legacy.dcm" };
+        }
+        return fake.query(ref, args);
+      },
+    } as never);
+    for (const path of ["4-10 biopsy/legacy.dcm", "06-26-breast-mri/dicoms/004013.dcm",
+      "clean-v1/06-26-breast-mri/dicoms/../../legacy.dcm"]) {
+      expect((await handler(request(`/api/dicom/file?path=${encodeURIComponent(path)}&v=old`)))?.status).toBe(404);
+    }
+    expect((await handler(request("/api/file?path=diagnostics/viewer-upload/05-10-petct/source-files.zip")))?.status).toBe(404);
+  });
+
   test("caches a DICOM file for two days only when ?v= is its stored hash", async () => {
     const handler = createWikiApiHandler(createFakeConvexClient() as never);
-    const base = "/api/dicom/file?path=06-26-breast-mri%2Fdicoms%2F06-26-breast-mri-4013-MR.dcm";
+    const base = "/api/dicom/file?path=clean-v1%2F06-26-breast-mri%2Fdicoms%2F004013.dcm";
     const matched = await handler(request(`${base}&v=dicomhash1`));
     expect(matched?.status).toBe(200);
     expect(matched!.headers.get("cache-control")).toBe("private, max-age=172800, immutable");

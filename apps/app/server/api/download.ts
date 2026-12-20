@@ -1,3 +1,4 @@
+import { legacyArchive } from "../../shared/dicom-release";
 import archiver from "archiver";
 import type { ConvexHttpClient } from "convex/browser";
 import { api } from "../../convex/_generated/api.js";
@@ -110,7 +111,7 @@ export async function listDownloadAssets(
         cursor,
         numItems: Math.min(500, maxAssets - collected.length),
       })) as { page: DownloadAsset[]; isDone: boolean; continueCursor: string | null };
-      collected.push(...result.page);
+      collected.push(...result.page.filter(asset => siteSlug !== "diana" || !legacyArchive(asset.path)));
       isDone = result.isDone;
       cursor = result.continueCursor;
       if (!isDone && !cursor) break;
