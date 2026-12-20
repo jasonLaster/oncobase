@@ -1,7 +1,7 @@
 import inputsUrl from "./trace-inputs.json?url";
 import { createContext, useSyncExternalStore, useCallback } from "react";
 import cases from "./cases.json";
-import { searchIndex, type Label } from "./atlasData";
+import type { Label } from "./atlasData";
 
 // The Explorer's case mappings are orientation aids, not audited tool targets.
 export const scenarios = cases;
@@ -34,7 +34,6 @@ type Report = {
   caseDetail: { id: string; question: string; arms: Arm[] };
 };
 export const ReadContext = createContext<Set<string>>(new Set());
-const reports = new Map<string, Promise<Report>>();
 async function inspect(c: Scenario): Promise<Report> {
   const r = await fetch("https://expert-gazelle-103.convex.cloud/api/action", {
     method: "POST",
@@ -63,34 +62,6 @@ async function inspect(c: Scenario): Promise<Report> {
   }
   return value;
 }
-function read(c: Scenario) {
-  let ready = reports.get(c.id);
-  if (!ready) {
-    ready = inspect(c);
-    reports.set(c.id, ready);
-    ready.catch(() => reports.delete(c.id));
-  }
-  return ready;
-}
-let lookup: Promise<Map<string, Label>> | undefined;
-function references() {
-  return (lookup ??= searchIndex()
-    .then((items) => {
-      const labels = new Map<string, Label>();
-      for (const item of items) {
-        if (item.type === "claim" || item.type === "decision")
-          labels.set(item.key, item);
-        if (item.type !== "paper" && item.type !== "trial") continue;
-        for (const field of item.detail?.split(" · ") || [])
-          if (/^(?:NCT)?\d{5,}$/.test(field)) labels.set(field, item);
-      }
-      return labels;
-    })
-    .catch((e) => {
-      lookup = undefined;
-      throw e;
-    }));
-}
 type Archive = {
   archive?: Report;
   labels?: Map<string, Label>;
@@ -105,7 +76,10 @@ function publish(id: string, snapshot: Archive) {
 function load(scenario: Scenario) {
   if (snapshots.has(scenario.id)) return;
   publish(scenario.id, {});
-  Promise.all([read(scenario), references()]).then(
+  Promise.all([
+    inspect(scenario),
+    import("./AtlasReport").then((module) => module.references()),
+  ]).then(
     ([archive, labels]) => publish(scenario.id, { archive, labels }),
     () => publish(scenario.id, { failed: true }),
   );

@@ -1,10 +1,19 @@
 import { destination } from "./links";
 import { useMemo, lazy, Suspense, useContext } from "react";
 import { Cases } from "./Cases";
+const DecisionOptions = lazy(async () => ({
+  default: (await import("./CompiledCards")).DecisionOptions,
+}));
+const ResultSummary = lazy(async () => ({
+  default: (await import("./ClaimSummary")).ResultSummary,
+}));
 const Json = lazy(async () => ({
   default: (await import("./ClaimSummary")).Json,
 }));
 const ClaimSummary = lazy(() => import("./ClaimSummary"));
+const CardTray = lazy(async () => ({
+  default: (await import("./CompiledCards")).CardTray,
+}));
 const CardSummary = lazy(async () => ({
   default: (await import("./CompiledCards")).CardSummary,
 }));
@@ -27,13 +36,9 @@ import {
   GitFork,
   Braces,
   PanelRight,
-  ChevronUp,
-  ChevronDown,
-  Layers,
   ShieldQuestion,
   Box,
   ArrowUpRight,
-  Scale,
 } from "lucide-react";
 import { useSelection, warmRecord } from "./navigation";
 import { searchIndex, type Label, type Selection } from "./atlasData";
@@ -659,40 +664,6 @@ function Links({ title, list }: { title: string; list: Label[] }) {
     </section>
   );
 }
-function ResultSummary({ item }: { item: Selection }) {
-  const { label: i, body: b } = item;
-  const ci = b.confidenceInterval;
-  return (
-    <>
-      <p>
-        {i.study} · {b.group} {b.referenceGroup && "vs " + b.referenceGroup}
-      </p>
-      <div className="metric">
-        {i.value}
-        <small>
-          <Context item={i} />
-        </small>
-        {ci && (
-          <small>
-            {ci.levelPercent}% CI &nbsp; {ci.lower} – {ci.upper}
-          </small>
-        )}
-      </div>
-      {b.groups?.map((g: { group: string; percent?: number }) => (
-        <p key={g.group}>
-          {g.group} {g.percent != null && g.percent + "%"}
-        </p>
-      ))}
-      <p>{b.population}</p>
-      {b.source?.text && (
-        <details>
-          <summary>Paper excerpt</summary>
-          <blockquote>{b.source.text}</blockquote>
-        </details>
-      )}
-    </>
-  );
-}
 function RecordSummary({ item }: { item: Selection }) {
   return (
     <>
@@ -784,7 +755,7 @@ function InspectorBody({
   option: string | null;
   pick: (id: string) => void;
 }) {
-  const { body: b, label: i, left, right, siblings } = item;
+  const { body: b, label: i, right, siblings } = item;
   return (
     <article key={String(json)}>
       <div className="kinds">
@@ -805,7 +776,11 @@ function InspectorBody({
         </>
       ) : (
         <>
-          {i.type === "result" && <ResultSummary item={item} />}
+          {i.type === "result" && (
+            <Suspense fallback={null}>
+              <ResultSummary item={item} context={<Context item={i} />} />
+            </Suspense>
+          )}
           {b.pmid && (
             <a
               className="pub"
@@ -829,48 +804,16 @@ function InspectorBody({
               <p>{b.summary}</p>
             </details>
           )}
-          {i.type === "decision" &&
-            b.options?.map((o: any) => (
-              <details key={o.id} open={option === o.id}>
-                <summary
-                  onClick={(e) => {
-                    e.preventDefault();
-                    pick(option === o.id ? "" : o.id);
-                  }}
-                >
-                  {o.label}
-                </summary>
-                {[
-                  ["For", o.argumentsFor],
-                  ["Against", o.argumentsAgainst],
-                  ["Uncertain", o.uncertainties],
-                ].map(([label, args]) =>
-                  args?.length ? (
-                    <div key={label}>
-                      <h3>{label}</h3>
-                      {args.map((a: any) => {
-                        const l = left.find(
-                          (t) => t.key === "claim:" + (a.claim || a),
-                        );
-                        return l ? (
-                          <Jump
-                            key={l.key}
-                            item={{
-                              ...l,
-                              title: a.summary || l.detail || l.title,
-                            }}
-                          />
-                        ) : (
-                          <p key={a.claim || a}>
-                            {a.summary || human(a.claim || a)}
-                          </p>
-                        );
-                      })}
-                    </div>
-                  ) : null,
-                )}
-              </details>
-            ))}
+          {i.type === "decision" && (
+            <Suspense fallback={null}>
+              <DecisionOptions
+                item={item}
+                option={option}
+                pick={pick}
+                Jump={Jump}
+              />
+            </Suspense>
+          )}
           <RecordSummary item={item} />
           <Links title="Other results in this paper" list={siblings} />
           <Links
@@ -919,41 +862,9 @@ function Tray({
       </>
     );
   return (
-    <footer>
-      <button onClick={toggle} aria-expanded={open}>
-        {g && (
-          <span>
-            <Scale />
-            Reasoning <b>{human(g.tier)} certainty</b>
-          </span>
-        )}
-        <span>
-          <Layers />
-          Compiled cards <b>{cards.length}</b>
-        </span>
-        {open ? <ChevronDown /> : <ChevronUp />}
-      </button>
-      {open && (
-        <div className="tray">
-          {g && (
-            <div>
-              <h3>
-                GRADE · {human(g.start)} → {human(g.tier)}
-              </h3>
-              {g.ledger.map((step) => (
-                <p key={step.domain + ":" + step.reason}>
-                  <strong>
-                    {human(step.domain)} {step.steps ? "−" + step.steps : ""}
-                  </strong>{" "}
-                  {step.reason}
-                </p>
-              ))}
-            </div>
-          )}
-          <Links title="Compiled cards" list={cards} />
-        </div>
-      )}
-    </footer>
+    <Suspense fallback={<footer />}>
+      <CardTray g={g} cards={cards} open={open} toggle={toggle} Links={Links} />
+    </Suspense>
   );
 }
 export default function Atlas() {

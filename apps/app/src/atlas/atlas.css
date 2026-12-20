@@ -428,16 +428,6 @@
   flex: none;
   color: var(--dim);
 }
-.atlas .metric {
-  background: var(--bg);
-  padding: 15px 18px;
-  border-radius: 10px;
-  font: 26px Georgia;
-  margin-top: 15px;
-}
-.atlas .metric small {
-  font: 13px system-ui;
-}
 .atlas summary {
   cursor: pointer;
   padding: 14px 0;
@@ -449,19 +439,6 @@
 .atlas blockquote {
   padding-left: 15px;
   border-left: 2px solid var(--blue);
-}
-.atlas pre {
-  font:
-    13px/1.65 ui-monospace,
-    monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.atlas pre b {
-  font-weight: 500;
-  cursor: help;
-  text-decoration: underline dotted #8298be88;
-  text-underline-offset: 3px;
 }
 .atlas footer {
   position: sticky;

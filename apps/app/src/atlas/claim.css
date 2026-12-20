@@ -120,3 +120,26 @@
 .atlas .cs-grade {
   margin-top: 20px;
 }
+.atlas .metric {
+  background: var(--bg);
+  padding: 15px 18px;
+  border-radius: 10px;
+  font: 26px Georgia;
+  margin-top: 15px;
+}
+.atlas .metric small {
+  font: 13px system-ui;
+}
+.atlas pre {
+  font:
+    13px/1.65 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.atlas pre b {
+  font-weight: 500;
+  cursor: help;
+  text-decoration: underline dotted #8298be88;
+  text-underline-offset: 3px;
+}

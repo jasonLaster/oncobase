@@ -418,3 +418,24 @@ function ReportTab({
       );
   }
 }
+
+import { searchIndex, type Label } from "./atlasData";
+let lookup: Promise<Map<string, Label>> | undefined;
+export function references() {
+  return (lookup ??= searchIndex()
+    .then((items) => {
+      const labels = new Map<string, Label>();
+      for (const item of items) {
+        if (item.type === "claim" || item.type === "decision")
+          labels.set(item.key, item);
+        if (item.type !== "paper" && item.type !== "trial") continue;
+        for (const field of item.detail?.split(" · ") || [])
+          if (/^(?:NCT)?\d{5,}$/.test(field)) labels.set(field, item);
+      }
+      return labels;
+    })
+    .catch((e) => {
+      lookup = undefined;
+      throw e;
+    }));
+}

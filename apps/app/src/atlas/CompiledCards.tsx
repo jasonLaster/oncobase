@@ -197,3 +197,116 @@ export function CardSummary({ item }: { item: Selection }) {
     </div>
   );
 }
+
+export function DecisionOptions({
+  item,
+  option,
+  pick,
+  Jump,
+}: {
+  item: Selection;
+  option: string | null;
+  pick: (id: string) => void;
+  Jump: React.ComponentType<{ item: Label }>;
+}) {
+  const { body: b, left } = item;
+  return (
+    <>
+      {" "}
+      {b.options?.map((o: any) => (
+        <details key={o.id} open={option === o.id}>
+          <summary
+            onClick={(e) => {
+              e.preventDefault();
+              pick(option === o.id ? "" : o.id);
+            }}
+          >
+            {o.label}
+          </summary>
+          {[
+            ["For", o.argumentsFor],
+            ["Against", o.argumentsAgainst],
+            ["Uncertain", o.uncertainties],
+          ].map(([label, args]) =>
+            args?.length ? (
+              <div key={label}>
+                <h3>{label}</h3>
+                {args.map((a: any) => {
+                  const l = left.find(
+                    (t) => t.key === "claim:" + (a.claim || a),
+                  );
+                  return l ? (
+                    <Jump
+                      key={l.key}
+                      item={{
+                        ...l,
+                        title: a.summary || l.detail || l.title,
+                      }}
+                    />
+                  ) : (
+                    <p key={a.claim || a}>{a.summary || human(a.claim || a)}</p>
+                  );
+                })}
+              </div>
+            ) : null,
+          )}
+        </details>
+      ))}
+    </>
+  );
+}
+
+import { ChevronUp, ChevronDown, Layers, Scale } from "lucide-react";
+export function CardTray({
+  g,
+  cards,
+  open,
+  toggle,
+  Links,
+}: {
+  g: Selection["grade"];
+  cards: Label[];
+  open: boolean;
+  toggle: () => void;
+  Links: React.ComponentType<{ title: string; list: Label[] }>;
+}) {
+  const formatLabel = (s: string) => human(s.replaceAll("_", " "));
+  return (
+    <footer>
+      <button onClick={toggle} aria-expanded={open}>
+        {g && (
+          <span>
+            <Scale />
+            Reasoning <b>{formatLabel(g.tier)} certainty</b>
+          </span>
+        )}
+        <span>
+          <Layers />
+          Compiled cards <b>{cards.length}</b>
+        </span>
+        {open ? <ChevronDown /> : <ChevronUp />}
+      </button>
+      {open && (
+        <div className="tray">
+          {g && (
+            <div>
+              <h3>
+                GRADE · {formatLabel(g.start)} → {formatLabel(g.tier)}
+              </h3>
+              {g.ledger.map((step) => (
+                <p key={step.domain + ":" + step.reason}>
+                  <strong>
+                    {formatLabel(step.domain)}{" "}
+                    {step.steps ? "−" + step.steps : ""}
+                  </strong>{" "}
+                  {step.reason}
+                </p>
+              ))}
+            </div>
+          )}
+          <Links title="Compiled cards" list={cards} />
+        </div>
+      )}
+    </footer>
+  );
+}

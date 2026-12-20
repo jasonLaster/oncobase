@@ -188,9 +188,52 @@ export function Json({ data }: { data: object }) {
     );
   }
   return (
-    <pre>
-      {parts}
-      {source.slice(offset)}
-    </pre>
+    <>
+      <style>{css}</style>
+      <pre>
+        {parts}
+        {source.slice(offset)}
+      </pre>
+    </>
+  );
+}
+
+export function ResultSummary({
+  item,
+  context,
+}: {
+  item: Selection;
+  context: ReactNode;
+}) {
+  const { label: i, body: b } = item;
+  const ci = b.confidenceInterval;
+  return (
+    <>
+      <style>{css}</style>
+      <p>
+        {i.study} · {b.group} {b.referenceGroup && "vs " + b.referenceGroup}
+      </p>
+      <div className="metric">
+        {i.value}
+        <small>{context}</small>
+        {ci && (
+          <small>
+            {ci.levelPercent}% CI &nbsp; {ci.lower} – {ci.upper}
+          </small>
+        )}
+      </div>
+      {b.groups?.map((g: { group: string; percent?: number }) => (
+        <p key={g.group}>
+          {g.group} {g.percent != null && g.percent + "%"}
+        </p>
+      ))}
+      <p>{b.population}</p>
+      {b.source?.text && (
+        <details>
+          <summary>Paper excerpt</summary>
+          <blockquote>{b.source.text}</blockquote>
+        </details>
+      )}
+    </>
   );
 }
