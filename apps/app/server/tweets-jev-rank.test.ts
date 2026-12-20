@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createTweetsJevRankHandler } from "./tweets-jev-rank";
+import { createTweetsJevRankHandler, describeTweetCandidate } from "./tweets-jev-rank";
 import { isTweetsRequest } from "./tweets-site";
 
 describe("tweets.oncobase.io host matching", () => {
@@ -86,4 +86,14 @@ test("discovery ranks by interest without a search-position boost", async () => 
   }));
   expect(response.status).toBe(200);
   expect((await response.json()).results[0].id).toBe("second");
+});
+
+
+test("a truncated emoji cannot invalidate a batch of ranking questions", () => {
+  const text = describeTweetCandidate({
+    id: "boundary", handle: "author", title: "Trial 🔬",
+    text: "a".repeat(339) + "🧬", quoteText: "b".repeat(159) + "📊",
+  });
+  expect(text).toContain("Trial 🔬");
+  expect(() => encodeURIComponent(text)).not.toThrow();
 });

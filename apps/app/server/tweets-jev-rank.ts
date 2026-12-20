@@ -44,7 +44,10 @@ export function describeTweetCandidate(item: TweetCandidate): string {
     item.title ? `title: ${item.title}` : "",
     `text: ${item.text.replace(/\s+/g, " ").slice(0, 340)}`,
     item.quoteText ? `quoting ${item.quoteAuthor ?? ""}: ${item.quoteText.replace(/\s+/g, " ").slice(0, 160)}` : "",
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(" · ")
+    // A UTF-16 slice here or in the browser can split an emoji. In Unicode mode
+    // this matches only unpaired surrogates, which the gateway rejects.
+    .replace(/[\uD800-\uDFFF]/gu, "\uFFFD");
 }
 
 const INTEREST_LEVELS = [
