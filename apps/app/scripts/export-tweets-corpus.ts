@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
+import { DRUG_DEFS, extractFacets, TARGET_DEFS, TOPIC_DEFS } from "./parse-onco-facets";
 
 const VAULT_DIR = resolve(
   process.env.VAULT_DIR ||
@@ -97,6 +98,10 @@ type CompactItem = {
   rt?: number;
   v?: number;
   m?: Array<[role: "p" | "q" | "n", kind: "p" | "v" | "g", url: string, posterUrl?: string]>;
+  tp?: number[];
+  dr?: number[];
+  tr?: number[];
+  tg?: number[];
 };
 
 const items: CompactItem[] = [];
@@ -271,9 +276,68 @@ for (const cfg of configs) {
 
 items.sort((a, b) => b.ts - a.ts || b.id.localeCompare(a.id));
 
+// Extract deterministic oncology facets across all items
+const topicLabels = new Map(TOPIC_DEFS.map((d) => [d.id, d.label]));
+const drugLabels = new Map(DRUG_DEFS.map((d) => [d.id, d.label]));
+const targetLabels = new Map(TARGET_DEFS.map((d) => [d.id, d.label]));
+const trialLabels = new Map<string, string>();
+
+const topicCounts = new Map<string, number>();
+const drugCounts = new Map<string, number>();
+const targetCounts = new Map<string, number>();
+const trialCounts = new Map<string, number>();
+
+const perItemRaw = items.map((it) => {
+  const fullText = `${it.t ?? ""} ${it.x} ${it.qx ?? ""}`;
+  const f = extractFacets(fullText);
+  for (const id of f.topics) topicCounts.set(id, (topicCounts.get(id) ?? 0) + 1);
+  for (const id of f.drugs) drugCounts.set(id, (drugCounts.get(id) ?? 0) + 1);
+  for (const id of f.targets) targetCounts.set(id, (targetCounts.get(id) ?? 0) + 1);
+  for (const tr of f.trials) {
+    trialLabels.set(tr.id, tr.label);
+    trialCounts.set(tr.id, (trialCounts.get(tr.id) ?? 0) + 1);
+  }
+  return f;
+});
+
+const buildFacetTable = (counts: Map<string, number>, labels: Map<string, string>, minCount = 1) => {
+  const rows = [...counts.entries()]
+    .filter(([, c]) => c >= minCount)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([id, count]) => ({ id, label: labels.get(id) ?? id, count }));
+  const index = new Map(rows.map((r, i) => [r.id, i]));
+  return { rows, index };
+};
+
+const topicsTable = buildFacetTable(topicCounts, topicLabels, 1);
+const drugsTable = buildFacetTable(drugCounts, drugLabels, 2);
+const trialsTable = buildFacetTable(trialCounts, trialLabels, 2);
+const targetsTable = buildFacetTable(targetCounts, targetLabels, 2);
+
+let taggedItems = 0;
+for (let i = 0; i < items.length; i++) {
+  const it = items[i]!;
+  const f = perItemRaw[i]!;
+  const tp = f.topics.map((id) => topicsTable.index.get(id)).filter((n): n is number => n !== undefined);
+  const dr = f.drugs.map((id) => drugsTable.index.get(id)).filter((n): n is number => n !== undefined);
+  const tr = f.trials.map((t) => trialsTable.index.get(t.id)).filter((n): n is number => n !== undefined);
+  const tg = f.targets.map((id) => targetsTable.index.get(id)).filter((n): n is number => n !== undefined);
+  if (tp.length) it.tp = tp;
+  if (dr.length) it.dr = dr;
+  if (tr.length) it.tr = tr;
+  if (tg.length) it.tg = tg;
+  if (tp.length || dr.length || tr.length || tg.length) taggedItems++;
+}
+
 const payload = JSON.stringify({
   generatedAt: new Date().toISOString(),
   authors,
+  facets: {
+    topics: topicsTable.rows,
+    drugs: drugsTable.rows,
+    trials: trialsTable.rows,
+    targets: targetsTable.rows,
+  },
   items,
 });
 const gz = gzipSync(payload, { level: 9 });
@@ -281,5 +345,5 @@ mkdirSync(dirname(OUT_FILE), { recursive: true });
 writeFileSync(OUT_FILE, gz);
 
 console.log(
-  `Wrote ${OUT_FILE}: ${items.length} items, raw ${(payload.length / 1e6).toFixed(2)} MB, gzip ${(gz.length / 1e6).toFixed(2)} MB`,
+  `Wrote ${OUT_FILE}: ${items.length} items (${taggedItems} tagged · ${topicsTable.rows.length} topics, ${drugsTable.rows.length} drugs, ${trialsTable.rows.length} trials, ${targetsTable.rows.length} targets), raw ${(payload.length / 1e6).toFixed(2)} MB, gzip ${(gz.length / 1e6).toFixed(2)} MB`,
 );

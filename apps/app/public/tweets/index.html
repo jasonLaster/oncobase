@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>Oncobase · Tweets</title>
-<meta name="description" content="Explore 15,890+ oncology & biotech influencer posts, newsletters, and essays.">
+<meta name="description" content="Explore 15,890+ oncology & biotech posts, newsletters, and essays by topic, trial, drug, and target.">
 <style>
 :root {
   color-scheme: light dark;
@@ -20,6 +20,10 @@
   --blue-bg: light-dark(rgba(29, 155, 240, 0.1), rgba(29, 155, 240, 0.16));
   --teal: light-dark(#0f766e, #4fd1c5);
   --teal-bg: light-dark(#e8f5f3, #112b29);
+  --violet: light-dark(#6d28d9, #c4b5fd);
+  --violet-bg: light-dark(#f3efff, #22183a);
+  --amber: light-dark(#b45309, #fcd34d);
+  --amber-bg: light-dark(#fef3c7, #2f230e);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -38,38 +42,39 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 
 /* Shell */
 .shell {
-  max-width: 1200px;
+  max-width: 1220px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 248px minmax(0, 600px) 280px;
+  grid-template-columns: 264px minmax(0, 600px) 276px;
   justify-content: center;
   min-height: 100dvh;
 }
 
-/* Left rail */
+/* Left facet rail */
 .left-rail {
   position: sticky;
   top: 0;
   height: 100dvh;
-  overflow-y: auto;
-  padding: 14px 12px 28px;
+  padding: 14px 12px 20px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 10px;
+  overflow: hidden;
 }
-@media (max-width: 1120px) {
-  .shell { grid-template-columns: 224px minmax(0, 600px); }
+@media (max-width: 1140px) {
+  .shell { grid-template-columns: 248px minmax(0, 600px); }
   .right-rail { display: none; }
 }
 @media (max-width: 820px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
   .left-rail { display: none; }
 }
+
 .brand-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px 16px;
+  padding: 4px 8px 2px;
 }
 .brand-mark {
   width: 30px;
@@ -85,54 +90,77 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 }
 .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.025em; }
 
-.author-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 12px;
-  border-radius: 9999px;
+/* Facet group switcher */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.seg button {
   border: none;
   background: transparent;
+  padding: 6px 2px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
   cursor: pointer;
+}
+.seg button.active {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.rail-filter {
+  width: 100%;
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: 13px var(--font);
+  outline: none;
+}
+.rail-filter:focus { border-color: var(--blue); }
+
+.facet-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 2px;
+}
+.facet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
   text-align: left;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
   transition: background 0.12s;
 }
-.author-item:hover { background: var(--hover-nav); }
-.author-item.active { background: var(--surface-2); }
-.author-item.active .author-name { font-weight: 800; }
-
-.avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 9999px;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 13.5px;
-  color: #fff;
-  flex-shrink: 0;
-  user-select: none;
-}
-.avatar.sm { width: 30px; height: 30px; font-size: 11px; }
-.avatar.xs { width: 18px; height: 18px; font-size: 8.5px; }
-.author-meta { min-width: 0; flex: 1; }
-.author-name {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.author-handle {
-  display: block;
+.facet-row:hover { background: var(--hover-nav); }
+.facet-row.active { background: var(--blue-bg); color: var(--blue); font-weight: 700; }
+.facet-row .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.facet-row .cnt {
   font-size: 12px;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
+.facet-row.active .cnt { color: var(--blue); }
 
 /* Center timeline */
 .timeline {
@@ -182,18 +210,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   border: 1px solid transparent;
   background: var(--surface-2);
   color: var(--text);
-  /* 16px prevents iOS Safari zoom on focus */
   font: 16px/1.25 var(--font);
   outline: none;
   transition: border-color 0.15s, background 0.15s;
 }
-@media (min-width: 821px) {
-  .search-input { font-size: 14.5px; }
-}
-.search-input:focus {
-  background: var(--bg);
-  border-color: var(--blue);
-}
+@media (min-width: 821px) { .search-input { font-size: 14.5px; } }
+.search-input:focus { background: var(--bg); border-color: var(--blue); }
+
 .search-spinner {
   position: absolute;
   right: 36px;
@@ -237,12 +260,11 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   color: var(--text);
   cursor: pointer;
   flex-shrink: 0;
-  position: relative;
 }
 .filter-btn.has-filters { border-color: var(--blue); color: var(--blue); }
-@media (max-width: 1120px) { .filter-btn { display: inline-flex; } }
+@media (max-width: 1140px) { .filter-btn { display: inline-flex; } }
 
-/* Mobile author chips */
+/* Mobile facet chips */
 .mobile-bar {
   display: none;
   gap: 6px;
@@ -266,12 +288,42 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 }
 .chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
 
-/* Tabs */
-.tabs {
-  display: flex;
-  overflow-x: auto;
-  scrollbar-width: none;
+/* Active facet bar */
+.active-bar {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
 }
+.active-bar.show { display: flex; }
+.active-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: var(--blue-bg);
+  color: var(--blue);
+  font-size: 12.5px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+}
+.clear-all {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.clear-all:hover { color: var(--text); }
+
+/* Tabs */
+.tabs { display: flex; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
   flex: 1;
@@ -311,42 +363,34 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 }
 .tweet:hover { background: var(--hover); }
 @media (max-width: 520px) {
-  .tweet {
-    grid-template-columns: 36px minmax(0, 1fr);
-    gap: 10px;
-    padding: 12px 14px;
-  }
+  .tweet { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 12px 14px; }
   .tweet .avatar { width: 36px; height: 36px; font-size: 12.5px; }
 }
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #fff;
+  flex-shrink: 0;
+  user-select: none;
+}
+.avatar.xs { width: 18px; height: 18px; font-size: 8.5px; }
 
 .tweet-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 2px;
-}
-.tweet-who {
-  display: flex;
-  align-items: center;
   gap: 4px;
+  margin-bottom: 2px;
   min-width: 0;
   overflow: hidden;
 }
-.tweet-name {
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+.tweet-name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .verified { width: 15px; height: 15px; color: var(--blue); flex-shrink: 0; }
-.tweet-handle, .tweet-dot, .tweet-date {
-  font-size: 14px;
-  color: var(--muted);
-  white-space: nowrap;
-}
+.tweet-handle, .tweet-dot, .tweet-date { font-size: 14px; color: var(--muted); white-space: nowrap; }
 .tweet-handle { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .tweet-date { flex-shrink: 0; }
 
@@ -356,14 +400,30 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--text);
 }
-mark {
-  background: color-mix(in srgb, var(--blue) 18%, transparent);
-  color: inherit;
-  border-radius: 3px;
-  padding: 0 2px;
+mark { background: color-mix(in srgb, var(--blue) 18%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+
+/* Inline entity pills */
+.entity-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
 }
+.etag {
+  border: none;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+.etag:hover { opacity: 0.82; }
+.etag.trials { background: var(--violet-bg); color: var(--violet); }
+.etag.drugs { background: var(--teal-bg); color: var(--teal); }
+.etag.targets { background: var(--amber-bg); color: var(--amber); }
+.etag.topics { background: var(--surface-2); color: var(--muted); }
 
 /* Article / Newsletter card */
 .article-card {
@@ -374,253 +434,75 @@ mark {
   background: var(--surface-2);
 }
 .article-domain { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
-.article-title { font-size: 15px; font-weight: 700; margin: 0 0 4px; color: var(--text); }
+.article-title { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
 .article-excerpt { margin: 0; font-size: 14px; line-height: 1.42; color: var(--muted); white-space: pre-wrap; }
 
 /* Quoted tweet */
-.quote-card {
-  margin-top: 10px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 10px 12px;
-}
-.quote-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-  font-size: 13.5px;
-}
-.quote-handle { font-weight: 700; color: var(--text); }
+.quote-card { margin-top: 10px; border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; }
+.quote-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 13.5px; }
+.quote-handle { font-weight: 700; }
 .quote-text { margin: 0; font-size: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* Twitter photo grids */
-.media-frame {
-  margin-top: 10px;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-}
-.photo-grid {
-  display: grid;
-  gap: 2px;
-  background: var(--border);
-}
+/* Photo grids */
+.media-frame { margin-top: 10px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); }
+.photo-grid { display: grid; gap: 2px; background: var(--border); }
 .photo-grid.count-1 { grid-template-columns: 1fr; }
 .photo-grid.count-2 { grid-template-columns: 1fr 1fr; aspect-ratio: 16 / 9; }
 .photo-grid.count-3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 16 / 9; }
 .photo-grid.count-3 .photo-cell:first-child { grid-row: 1 / span 2; }
 .photo-grid.count-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 16 / 9; }
-.photo-cell {
-  position: relative;
-  overflow: hidden;
-  cursor: zoom-in;
-  background: var(--surface-2);
-  min-height: 0;
-}
-.photo-grid.count-1 .photo-cell img {
-  display: block;
-  width: 100%;
-  max-height: 510px;
-  object-fit: cover;
-}
-.photo-grid:not(.count-1) .photo-cell img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+.photo-cell { position: relative; overflow: hidden; cursor: zoom-in; background: var(--surface-2); min-height: 0; }
+.photo-grid.count-1 .photo-cell img { display: block; width: 100%; max-height: 510px; object-fit: cover; }
+.photo-grid:not(.count-1) .photo-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .video-wrap { position: relative; background: #000; }
 .video-wrap video { display: block; width: 100%; max-height: 510px; background: #000; }
-.gif-badge {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  background: rgba(0, 0, 0, 0.78);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 4px;
-  pointer-events: none;
-}
+.gif-badge { position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.78); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 4px; pointer-events: none; }
 
 /* Action bar */
-.action-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-top: 10px;
-  max-width: 500px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.metrics {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
+.action-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; max-width: 500px; color: var(--muted); font-size: 13px; }
+.metrics { display: flex; align-items: center; gap: 18px; }
 @media (max-width: 440px) { .metrics { gap: 12px; } }
-.act {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-}
+.act { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; font-size: 13px; }
 .act svg { width: 16px; height: 16px; flex-shrink: 0; }
 .act-links { display: flex; align-items: center; gap: 4px; }
-.act-link {
-  display: inline-flex;
-  align-items: center;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--muted);
-  padding: 4px 9px;
-  border-radius: 9999px;
-  white-space: nowrap;
-}
+.act-link { display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 4px 9px; border-radius: 9999px; white-space: nowrap; }
 .act-link:hover { background: var(--blue-bg); color: var(--blue); text-decoration: none; }
 .act-link.diana { color: var(--teal); }
 .act-link.diana:hover { background: var(--teal-bg); color: var(--teal); }
 
 /* Pager */
-.pager-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 16px 24px;
-  gap: 10px;
-}
+.pager-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 24px; gap: 10px; }
 .pager-info { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.btn {
-  padding: 8px 16px;
-  border-radius: 9999px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  font-size: 13.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
+.btn { padding: 8px 16px; border-radius: 9999px; border: 1px solid var(--border); background: var(--bg); font-size: 13.5px; font-weight: 700; cursor: pointer; }
 .btn:hover:enabled { background: var(--hover-nav); }
 .btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 /* Right rail */
-.right-rail {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  overflow-y: auto;
-  padding: 14px 16px 28px;
-}
-.side-card {
-  background: var(--surface-2);
-  border-radius: 16px;
-  padding: 16px;
-}
-.side-card h2 {
-  font-size: 15px;
-  font-weight: 800;
-  margin: 0 0 12px;
-  letter-spacing: -0.01em;
-}
+.right-rail { position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: 14px 16px 28px; }
+.side-card { background: var(--surface-2); border-radius: 16px; padding: 16px; }
+.side-card h2 { font-size: 15px; font-weight: 800; margin: 0 0 12px; letter-spacing: -0.01em; }
 .filter-stack { display: flex; flex-direction: column; gap: 11px; }
-.filter-stack label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-}
-.filter-stack select {
-  padding: 9px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  font: 14px var(--font);
-}
-.check-row {
-  display: flex;
-  flex-direction: row !important;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  color: var(--text) !important;
-  cursor: pointer;
-  padding-top: 2px;
-}
+.filter-stack label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.filter-stack select { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: 14px var(--font); }
+.check-row { display: flex; flex-direction: row !important; align-items: center; gap: 8px; font-size: 14px !important; font-weight: 600 !important; color: var(--text) !important; cursor: pointer; padding-top: 2px; }
 .check-row input { width: 17px; height: 17px; accent-color: var(--blue); }
 
 /* Mobile filter sheet */
-.sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 50;
-  display: none;
-  align-items: flex-end;
-  justify-content: center;
-}
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
 .sheet-backdrop.open { display: flex; }
-.sheet {
-  width: min(520px, 100vw);
-  background: var(--bg);
-  border-radius: 20px 20px 0 0;
-  border-top: 1px solid var(--border);
-  padding: 16px 18px calc(22px + env(safe-area-inset-bottom));
-}
-.sheet-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
-}
+.sheet { width: min(520px, 100vw); max-height: 85dvh; overflow-y: auto; background: var(--bg); border-radius: 20px 20px 0 0; border-top: 1px solid var(--border); padding: 16px 18px calc(22px + env(safe-area-inset-bottom)); }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .sheet-head strong { font-size: 16px; }
 
 /* Lightbox */
-.lightbox {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.94);
-  z-index: 60;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
+.lightbox { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.94); z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; }
 .lightbox.open { display: flex; }
 .lightbox img { max-width: 96vw; max-height: 88dvh; object-fit: contain; border-radius: 6px; }
-.lb-btn {
-  position: fixed;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  border: none;
-  border-radius: 9999px;
-  width: 42px;
-  height: 42px;
-  font-size: 22px;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-}
+.lb-btn { position: fixed; background: rgba(255, 255, 255, 0.16); color: #fff; border: none; border-radius: 9999px; width: 42px; height: 42px; font-size: 22px; cursor: pointer; display: grid; place-items: center; }
 .lb-close { top: calc(14px + env(safe-area-inset-top)); right: 16px; }
 .lb-prev { left: 14px; top: 50%; transform: translateY(-50%); }
 .lb-next { right: 14px; top: 50%; transform: translateY(-50%); }
-.lb-count {
-  position: fixed;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 13px;
-  font-weight: 600;
-}
+.lb-count { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); color: rgba(255,255,255,0.85); font-size: 13px; font-weight: 600; }
 
 .empty { text-align: center; padding: 56px 20px; color: var(--muted); }
 </style>
@@ -632,7 +514,14 @@ mark {
       <div class="brand-mark">O</div>
       <div class="brand-title">Tweets</div>
     </div>
-    <div id="authorRail"></div>
+    <div class="seg" id="facetSeg" role="tablist">
+      <button class="active" data-kind="topics">Topics</button>
+      <button data-kind="drugs">Drugs</button>
+      <button data-kind="trials">Trials</button>
+      <button data-kind="targets">Targets</button>
+    </div>
+    <input id="railFilter" class="rail-filter" type="search" placeholder="Filter topics…" autocomplete="off">
+    <div id="facetList" class="facet-list"></div>
   </aside>
 
   <main class="timeline">
@@ -640,7 +529,7 @@ mark {
       <div class="search-row">
         <div class="search-pill">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="search" class="search-input" type="search" placeholder="Search posts & newsletters" autocomplete="off">
+          <input id="search" class="search-input" type="search" placeholder="Search drugs, trials, topics…" autocomplete="off">
           <span id="searchSpinner" class="search-spinner" aria-hidden="true"></span>
           <button id="clearSearch" class="search-clear" aria-label="Clear search">×</button>
         </div>
@@ -658,6 +547,7 @@ mark {
       </div>
     </div>
 
+    <div id="activeBar" class="active-bar"></div>
     <div id="feed"><div class="empty">Loading timeline…</div></div>
     <div class="pager-bar">
       <button id="prevBtn" class="btn" disabled>← Prev</button>
@@ -711,6 +601,8 @@ const STOPWORDS = new Set([
   "where","why","all","any","more","http","https","com","www","co"
 ]);
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const FACET_KEY = { topics: "tp", drugs: "dr", trials: "tr", targets: "tg" };
+const FACET_SINGULAR = { topics: "Topic", drugs: "Drug", trials: "Trial", targets: "Target" };
 
 const initials = (name) => {
   const parts = String(name || "?").trim().split(/\s+/);
@@ -749,9 +641,22 @@ function formatTweetText(text, query) {
   return out;
 }
 
-const state = { q: "", author: "", kind: "", media: "", year: "", analyzed: false, tab: "smart", page: 0, pageSize: 25 };
+const state = {
+  q: "",
+  author: "",
+  kind: "",
+  media: "",
+  year: "",
+  analyzed: false,
+  tab: "smart",
+  page: 0,
+  pageSize: 25,
+  railKind: "topics",
+  railQuery: "",
+  selected: { topics: null, drugs: null, trials: null, targets: null }, // integer index or null
+};
 
-let corpus = { authors: [], items: [] };
+let corpus = { authors: [], facets: { topics: [], drugs: [], trials: [], targets: [] }, items: [] };
 let authorByHandle = new Map();
 let postings = new Map();
 let docLens = new Uint32Array(0);
@@ -795,6 +700,15 @@ function matchesFilter(it) {
   if (state.kind === "e" && it.k !== "e") return false;
   if ((state.analyzed || state.tab === "analyzed") && !it.a) return false;
   if (state.year && !it.d.startsWith(state.year)) return false;
+
+  for (const fk of ["topics", "drugs", "trials", "targets"]) {
+    const sel = state.selected[fk];
+    if (sel !== null) {
+      const arr = it[FACET_KEY[fk]];
+      if (!arr || !arr.includes(sel)) return false;
+    }
+  }
+
   const mediaMode = state.tab === "media" ? (state.media || "any") : state.media;
   if (mediaMode) {
     const m = it.m;
@@ -849,7 +763,6 @@ function renderMediaBlock(media) {
   const photos = media.filter((m) => m[1] === "p");
   const videos = media.filter((m) => m[1] === "v" || m[1] === "g");
   let html = "";
-
   if (photos.length) {
     const shown = photos.slice(0, 4);
     const urlsJson = esc(JSON.stringify(shown.map((p) => p[2])));
@@ -869,6 +782,22 @@ function renderMediaBlock(media) {
     }</div></div>`;
   }
   return html;
+}
+
+function renderEntityTags(item) {
+  const pills = [];
+  const add = (kind, arr, max) => {
+    if (!arr || !arr.length) return;
+    for (const idx of arr.slice(0, max)) {
+      const f = corpus.facets[kind]?.[idx];
+      if (f) pills.push(`<button class="etag ${kind}" data-facet-kind="${kind}" data-facet-idx="${idx}">${esc(f.label)}</button>`);
+    }
+  };
+  add("trials", item.tr, 2);
+  add("drugs", item.dr, 2);
+  add("targets", item.tg, 2);
+  add("topics", item.tp, 2);
+  return pills.length ? `<div class="entity-row">${pills.slice(0, 5).join("")}</div>` : "";
 }
 
 const VERIFIED_SVG = `<svg class="verified" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg>`;
@@ -910,16 +839,15 @@ function renderTweet(item) {
       <div class="avatar" style="background:${color}">${esc(initials(authorName))}</div>
       <div class="tweet-body">
         <div class="tweet-head">
-          <div class="tweet-who">
-            <span class="tweet-name">${esc(authorName)}</span>
-            ${VERIFIED_SVG}
-            <span class="tweet-handle">@${esc(item.h)}</span>
-            <span class="tweet-dot">·</span>
-            <span class="tweet-date">${esc(fmtDate(item.d))}</span>
-          </div>
+          <span class="tweet-name">${esc(authorName)}</span>
+          ${VERIFIED_SVG}
+          <span class="tweet-handle">@${esc(item.h)}</span>
+          <span class="tweet-dot">·</span>
+          <span class="tweet-date">${esc(fmtDate(item.d))}</span>
         </div>
         ${bodyHtml}
         ${quoteHtml}
+        ${renderEntityTags(item)}
         <div class="action-bar">
           <div class="metrics">
             <span class="act">${RT_SVG}<span>${fmtNum(item.rt)}</span></span>
@@ -936,11 +864,57 @@ function renderTweet(item) {
   `;
 }
 
+function renderFacetRail() {
+  const kind = state.railKind;
+  const rows = corpus.facets[kind] || [];
+  const q = state.railQuery.trim().toLowerCase();
+  const sel = state.selected[kind];
+  const filtered = rows.map((r, idx) => ({ ...r, idx })).filter((r) => !q || r.label.toLowerCase().includes(q));
+  $("#facetList").innerHTML = filtered
+    .map(
+      (r) => `<button class="facet-row${sel === r.idx ? " active" : ""}" data-facet-kind="${kind}" data-facet-idx="${r.idx}"><span class="lbl">${esc(r.label)}</span><span class="cnt">${r.count}</span></button>`,
+    )
+    .join("") || `<div style="padding:16px;font-size:13px;color:var(--muted)">No matches</div>`;
+}
+
+function renderActiveBar() {
+  const bar = $("#activeBar");
+  const pills = [];
+  for (const fk of ["topics", "drugs", "trials", "targets"]) {
+    const idx = state.selected[fk];
+    if (idx !== null) {
+      const f = corpus.facets[fk]?.[idx];
+      if (f) pills.push(`<button class="active-pill" data-clear-facet="${fk}">${FACET_SINGULAR[fk]}: ${esc(f.label)} ×</button>`);
+    }
+  }
+  if (state.author) {
+    const a = authorByHandle.get(state.author);
+    pills.push(`<button class="active-pill" data-clear-author="1">${esc(a?.name ?? state.author)} ×</button>`);
+  }
+  if (pills.length) {
+    bar.innerHTML = pills.join("") + `<button class="clear-all" id="clearAllFacets">Clear</button>`;
+    bar.classList.add("show");
+  } else {
+    bar.innerHTML = "";
+    bar.classList.remove("show");
+  }
+  renderFacetRail();
+  syncFilterUI();
+  updateMobileChips();
+}
+
+function toggleFacet(kind, idx) {
+  state.selected[kind] = state.selected[kind] === idx ? null : idx;
+  state.page = 0;
+  renderActiveBar();
+  runQuery();
+}
+
 function renderList(items, total, isRanked) {
   const feed = $("#feed");
   const start = state.page * state.pageSize;
   if (!items.length) {
-    feed.innerHTML = `<div class="empty">No posts found.</div>`;
+    feed.innerHTML = `<div class="empty">No posts match this filter.</div>`;
     $("#pagerInfo").textContent = "";
   } else {
     feed.innerHTML = items.map(renderTweet).join("");
@@ -1014,14 +988,50 @@ async function runQuery() {
     const ranked = data.results.map((r) => byId.get(r.id)).filter(Boolean);
     renderList(ranked, list.length, true);
   } catch {
-    // Silent fallback to BM25 order
+    // Silent fallback to BM25
   } finally {
     $("#searchSpinner").classList.remove("show");
   }
 }
 
-function buildFilterControls(container, years) {
+function buildFilterControls(container, years, includeFacets) {
+  const facetSelects = includeFacets
+    ? `
+      <label>Topic
+        <select data-facet-select="topics">
+          <option value="">All topics</option>
+          ${corpus.facets.topics.map((f, i) => `<option value="${i}">${esc(f.label)} (${f.count})</option>`).join("")}
+        </select>
+      </label>
+      <label>Drug
+        <select data-facet-select="drugs">
+          <option value="">All drugs</option>
+          ${corpus.facets.drugs.map((f, i) => `<option value="${i}">${esc(f.label)} (${f.count})</option>`).join("")}
+        </select>
+      </label>
+      <label>Trial
+        <select data-facet-select="trials">
+          <option value="">All trials</option>
+          ${corpus.facets.trials.map((f, i) => `<option value="${i}">${esc(f.label)} (${f.count})</option>`).join("")}
+        </select>
+      </label>
+      <label>Target
+        <select data-facet-select="targets">
+          <option value="">All targets</option>
+          ${corpus.facets.targets.map((f, i) => `<option value="${i}">${esc(f.label)} (${f.count})</option>`).join("")}
+        </select>
+      </label>
+    `
+    : "";
+
   container.innerHTML = `
+    ${facetSelects}
+    <label>Author
+      <select data-filter="author">
+        <option value="">All authors</option>
+        ${corpus.authors.map((a) => `<option value="${esc(a.handle)}">${esc(a.name)}</option>`).join("")}
+      </select>
+    </label>
     <label>Content
       <select data-filter="kind">
         <option value="">All content</option>
@@ -1058,8 +1068,48 @@ function syncFilterUI() {
     if (el.type === "checkbox") el.checked = Boolean(state[k]);
     else el.value = state[k];
   });
-  const active = Boolean(state.kind || state.media || state.year || state.analyzed);
+  document.querySelectorAll("[data-facet-select]").forEach((el) => {
+    const fk = el.dataset.facetSelect;
+    el.value = state.selected[fk] === null ? "" : String(state.selected[fk]);
+  });
+  const active = Boolean(
+    state.author || state.kind || state.media || state.year || state.analyzed ||
+    Object.values(state.selected).some((v) => v !== null),
+  );
   $("#filterBtn").classList.toggle("has-filters", active);
+}
+
+const MOBILE_SHORTCUTS = [
+  ["topics", "tnbc"],
+  ["topics", "adc"],
+  ["drugs", "t-dxd"],
+  ["trials", "keynote-522"],
+  ["topics", "ctdna"],
+  ["topics", "immunotherapy"],
+  ["trials", "serena-6"],
+  ["drugs", "dato-dxd"],
+  ["topics", "her2-low"],
+  ["topics", "vaccines"],
+];
+
+function buildMobileChips() {
+  const bar = $("#mobileBar");
+  bar.innerHTML = `<button class="chip active" data-mobile-all="1">All</button>`;
+  for (const [kind, id] of MOBILE_SHORTCUTS) {
+    const idx = corpus.facets[kind]?.findIndex((f) => f.id === id);
+    if (idx !== undefined && idx >= 0) {
+      const f = corpus.facets[kind][idx];
+      bar.innerHTML += `<button class="chip" data-facet-kind="${kind}" data-facet-idx="${idx}">${esc(f.label)}</button>`;
+    }
+  }
+}
+
+function updateMobileChips() {
+  const anyFacet = Object.values(state.selected).some((v) => v !== null);
+  $("#mobileBar").querySelectorAll(".chip").forEach((c) => {
+    if (c.dataset.mobileAll) c.classList.toggle("active", !anyFacet);
+    else c.classList.toggle("active", state.selected[c.dataset.facetKind] === Number(c.dataset.facetIdx));
+  });
 }
 
 function openLightbox(urls, idx) {
@@ -1085,44 +1135,82 @@ async function init() {
   for (const a of corpus.authors) authorByHandle.set(a.handle, a);
   buildIndex(corpus.items);
 
-  const rail = $("#authorRail");
-  const mobileBar = $("#mobileBar");
-  const addAuthor = (handle, name, sub, color, isAll) => {
-    const btn = document.createElement("button");
-    btn.className = "author-item" + (isAll ? " active" : "");
-    btn.dataset.handle = handle;
-    btn.innerHTML = `<div class="avatar sm" style="background:${color}">${isAll ? "ALL" : esc(initials(name))}</div><div class="author-meta"><span class="author-name">${esc(name)}</span><span class="author-handle">${esc(sub)}</span></div>`;
-    rail.append(btn);
-
-    const chip = document.createElement("button");
-    chip.className = "chip" + (isAll ? " active" : "");
-    chip.dataset.handle = handle;
-    chip.textContent = isAll ? "All" : name.split(" ").slice(-1)[0];
-    mobileBar.append(chip);
-  };
-
-  addAuthor("", "All", "7 influencers", "#1d9bf0", true);
-  for (const a of corpus.authors) addAuthor(a.handle, a.name, `@${a.handle}`, AVATAR_COLORS[a.handle] || "#1d9bf0", false);
-
-  const selectAuthor = (handle) => {
-    state.author = handle; state.page = 0;
-    rail.querySelectorAll(".author-item").forEach((b) => b.classList.toggle("active", b.dataset.handle === handle));
-    mobileBar.querySelectorAll(".chip").forEach((b) => b.classList.toggle("active", b.dataset.handle === handle));
-    runQuery();
-  };
-  rail.addEventListener("click", (e) => { const b = e.target.closest(".author-item"); if (b) selectAuthor(b.dataset.handle); });
-  mobileBar.addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (b) selectAuthor(b.dataset.handle); });
-
   const years = [...new Set(corpus.items.map((i) => i.d.slice(0, 4)).filter((y) => /^\d{4}$/.test(y)))].sort().reverse();
-  buildFilterControls($("#desktopFilters"), years);
-  buildFilterControls($("#mobileFilters"), years);
+  buildFilterControls($("#desktopFilters"), years, false);
+  buildFilterControls($("#mobileFilters"), years, true);
+  buildMobileChips();
+  renderFacetRail();
+
+  $("#facetSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-kind]");
+    if (!btn) return;
+    state.railKind = btn.dataset.kind;
+    state.railQuery = "";
+    $("#railFilter").value = "";
+    $("#railFilter").placeholder = `Filter ${state.railKind}…`;
+    $("#facetSeg").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+    renderFacetRail();
+  });
+
+  $("#railFilter").addEventListener("input", (e) => {
+    state.railQuery = e.target.value;
+    renderFacetRail();
+  });
+
+  document.addEventListener("click", (e) => {
+    const facetBtn = e.target.closest("[data-facet-kind]");
+    if (facetBtn) {
+      toggleFacet(facetBtn.dataset.facetKind, Number(facetBtn.dataset.facetIdx));
+      return;
+    }
+    if (e.target.closest("[data-mobile-all]")) {
+      state.selected = { topics: null, drugs: null, trials: null, targets: null };
+      state.page = 0;
+      renderActiveBar();
+      runQuery();
+      return;
+    }
+    const clearFacet = e.target.closest("[data-clear-facet]");
+    if (clearFacet) {
+      state.selected[clearFacet.dataset.clearFacet] = null;
+      state.page = 0;
+      renderActiveBar();
+      runQuery();
+      return;
+    }
+    if (e.target.closest("[data-clear-author]")) {
+      state.author = "";
+      state.page = 0;
+      renderActiveBar();
+      runQuery();
+      return;
+    }
+    if (e.target.closest("#clearAllFacets")) {
+      state.selected = { topics: null, drugs: null, trials: null, targets: null };
+      state.author = "";
+      state.page = 0;
+      renderActiveBar();
+      runQuery();
+      return;
+    }
+    const cell = e.target.closest("[data-lb-list]");
+    if (cell) openLightbox(JSON.parse(cell.dataset.lbList), Number(cell.dataset.lbIdx || 0));
+  });
 
   document.addEventListener("change", (e) => {
+    const fk = e.target.dataset?.facetSelect;
+    if (fk) {
+      state.selected[fk] = e.target.value === "" ? null : Number(e.target.value);
+      state.page = 0;
+      renderActiveBar();
+      runQuery();
+      return;
+    }
     const k = e.target.dataset?.filter;
     if (!k) return;
     state[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     state.page = 0;
-    syncFilterUI();
+    renderActiveBar();
     runQuery();
   });
 
@@ -1154,10 +1242,6 @@ async function init() {
   $("#prevBtn").addEventListener("click", () => { if (state.page > 0) { state.page--; runQuery(); window.scrollTo({ top: 0, behavior: "smooth" }); } });
   $("#nextBtn").addEventListener("click", () => { state.page++; runQuery(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 
-  $("#feed").addEventListener("click", (e) => {
-    const cell = e.target.closest("[data-lb-list]");
-    if (cell) openLightbox(JSON.parse(cell.dataset.lbList), Number(cell.dataset.lbIdx || 0));
-  });
   $("#lbClose").addEventListener("click", () => $("#lightbox").classList.remove("open"));
   $("#lightbox").addEventListener("click", (e) => { if (e.target === $("#lightbox")) $("#lightbox").classList.remove("open"); });
   $("#lbPrev").addEventListener("click", () => { lbIdx = (lbIdx - 1 + lbUrls.length) % lbUrls.length; updateLightbox(); });
@@ -1171,7 +1255,7 @@ async function init() {
       return;
     }
     if (e.key === "Escape") $("#sheetBackdrop").classList.remove("open");
-    else if (e.key === "/" && document.activeElement !== $("#search")) { e.preventDefault(); $("#search").focus(); }
+    else if (e.key === "/" && document.activeElement !== $("#search") && document.activeElement !== $("#railFilter")) { e.preventDefault(); $("#search").focus(); }
   });
 
   runQuery();
