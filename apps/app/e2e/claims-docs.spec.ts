@@ -157,12 +157,12 @@ for (const theme of ["light", "dark"] as const) {
   test(`architecture interactive visuals pass accessibility checks in ${theme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.goto("/claims/docs/architecture");
-    await expect(page.locator("#the-question-and-the-papers")).toBeVisible();
+    await expect(page.locator("#walkthrough")).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
 }
 
-test("architecture renders the parts visual and single-story point-by-point walkthrough with separate linked JSON blocks", async ({ page }) => {
+test("architecture renders the five-parts overview and single-story walkthrough with separate linked JSON blocks", async ({ page }) => {
   await page.goto("/claims/docs/architecture");
   await expect(page.locator(".cd-body .cd-diagram")).toHaveCount(0);
   // Redundant parts table and moved sections (As built, Measured scale) are no longer on Architecture.
@@ -210,7 +210,8 @@ test("architecture renders the parts visual and single-story point-by-point walk
 
   // Markdown twin aligns with the single-story narrative Architecture page.
   const twin = await (await page.request.get("/claims-docs-architecture.md")).text();
-  expect(twin).toContain("The question and the papers");
+  expect(twin).toContain("The five parts");
+  expect(twin).toContain("Walkthrough: the question and the papers");
   expect(twin).toContain("From a quote to a PaperResult");
   expect(twin).toContain("Mapping it with a ResultBinding");
   expect(twin).toContain("create-x-os-hr-tnbc");
@@ -240,8 +241,8 @@ test("sidebar TOC lists the active page's sections and updates on scroll", async
   await page.goto("/claims/docs/architecture");
   const toc = page.locator(".cd-side-toc");
   await expect(toc.locator("a")).toHaveText([
-    "The parts",
-    "The question and the papers",
+    "The five parts",
+    "Walkthrough: the question and the papers",
     "From a quote to a PaperResult",
     "Mapping it with a ResultBinding",
     "Claims, assumptions, and defeaters",
@@ -249,7 +250,7 @@ test("sidebar TOC lists the active page's sections and updates on scroll", async
     "Compiling into a browser card",
     "Go deeper",
   ]);
-  await expect(toc.locator('[aria-current="location"]')).toHaveText("The parts");
+  await expect(toc.locator('[aria-current="location"]')).toHaveText("The five parts");
 
   await page.locator("#building-the-argument-graph").evaluate((el) => el.scrollIntoView({ block: "start" }));
   await expect(toc.locator('[aria-current="location"]')).toHaveText("Claims, assumptions, and defeaters");

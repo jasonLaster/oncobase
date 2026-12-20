@@ -7,15 +7,15 @@ OnCo turns published clinical papers into browser-ready treatment decisions wher
 
 All IDs, figures, verbatim source spans, file paths, and counts on this page are verified against OnCo commit [`36f4e04d4`](https://github.com/jasonLaster/OnCo/tree/36f4e04d47e05e76a63b8727974ad7c6ec5d7f08) (corpus counts measured at `056486323`).
 
-## The parts
+## The five parts
 
-1. **Ingestion (`PaperSpan` + verifier)** — 4,360 papers, 293 registered pools, 1,176 ledger events. Locks every extracted number to a verbatim quote in its source paper. See [Paper ingestion](https://oncobase.io/claims/docs/ingestion).
-2. **Evidence IR (`PaperResult` + `ResultBinding` + `Cohort`)** — 70,579 results, 26,765 entities, 26,493 bindings, 6,731 cohorts. Turns prose into typed facts without guessing unstated details. See [The argument graph](https://oncobase.io/claims/docs/argument-graph).
-3. **Argument graph (`Claim` + `TransferAssumption` + `Defeater` + `DecisionModel`)** — 26,879 claims, 29,208 lines, 105 typed assumptions, 26,220 defeaters, 77 decision models. Connects trials, names every clinical leap, and attaches objections directly to what they challenge. See [The argument graph](https://oncobase.io/claims/docs/argument-graph).
-4. **Reasoning kernel (`gradeClaim` + `eligibilityOf` + `SAFETY_GATES`)** — 373 clinical dimensions, 90,077 GRADE ledger entries, 95 safety gates, 4,825 option pairs. Deterministic TypeScript rules (no LLM, no made-up belief probabilities). See [The reasoning kernel](https://oncobase.io/claims/docs/kernel).
-5. **Decision compiler (`EligibilityProgram` + `ToolCard`)** — 76 compiled aids (0 hand-written served), 943 cards, 2,571 verbatim quotes, 198 compiled safety rules. Proves every card reachable and ships a tiny browser program with zero graph imports. See [The decision compiler](https://oncobase.io/claims/docs/compiler).
+1. **[Ingestion](https://oncobase.io/claims/docs/ingestion)** — Reads published papers and locks every extracted number to a verbatim quote in the source text, verified against an independent refetch.
+2. **[Evidence IR](https://oncobase.io/claims/docs/argument-graph)** — Turns each quoted measurement into a typed `PaperResult`, maps it into OnCo's controlled clinical vocabulary with a `ResultBinding`, and tracks cohort nesting without guessing unstated details.
+3. **[Argument graph](https://oncobase.io/claims/docs/argument-graph)** — Connects trials into direct and translation claims, spells out clinical leaps as typed assumptions, attaches open objections (defeaters), and wires options into decision models.
+4. **[Reasoning kernel](https://oncobase.io/claims/docs/kernel)** — Runs deterministic TypeScript rules (no LLM, no made-up belief probabilities) to grade GRADE certainty, track contested assumptions, evaluate three-valued eligibility, and check separate safety gates.
+5. **[Decision compiler](https://oncobase.io/claims/docs/compiler)** — Lowers a decision model and its projected claims at build time into a compact browser program with zero graph imports, verifying every quote verbatim and proving every card reachable.
 
-## The question and the papers
+## Walkthrough: the question and the papers
 
 Someone with Stage II or III triple-negative breast cancer (TNBC) finishes pre-surgery chemotherapy plus immunotherapy (pembrolizumab, KEYNOTE-522 schedule), has surgery, and still has invasive cancer left behind (residual disease, no inherited *BRCA* variant). Should they add oral **capecitabine** after surgery?
 

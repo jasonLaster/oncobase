@@ -1,23 +1,20 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Code2, Cpu, Layers, ShieldAlert, Workflow } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Code2, Cpu, Layers, ShieldAlert } from "lucide-react";
 import { adoptStyles } from "../lazy-styles";
 import { JsonCode, RefLink } from "./claims-json-code";
 import {
   ARCHITECTURE_JSON_REFS,
   COMPILER_STAGES,
   CREATE_X_STORY,
-  DOWNSTREAM_SURFACES,
   KERNEL_MODULES,
   KERNEL_TIERS,
   ONCO_MEASURED,
   ONCO_SHORT,
   PACIFIC_QUESTIONS,
-  PIPELINE_STAGES,
   PSEUDOCODE_GRADE_CLAIM,
   PSEUDOCODE_RUN_PROGRAM,
   oncoBlob,
   type CompilerQuestion,
-  type PipelineStage,
   type Tone,
 } from "./claims-architecture-data";
 import archStyles from "./claims-architecture.css?inline";
@@ -35,95 +32,6 @@ function DocLink({ href, children }: { href: string; children: ReactNode }) {
       {children}
       {external && <ArrowUpRight size={13} aria-hidden="true" />}
     </a>
-  );
-}
-
-/** 1. End-to-end pipeline overview ("The parts"). */
-function PipelineMap() {
-  const [selectedId, setSelectedId] = useState<PipelineStage["id"]>("ingestion");
-  const active = PIPELINE_STAGES.find((s) => s.id === selectedId) ?? PIPELINE_STAGES[0];
-
-  return (
-    <div className="ca-viz" aria-label="OnCo end-to-end transformation pipeline">
-      <div className="ca-viz-head">
-        <span className="ca-viz-title">
-          <Workflow size={16} aria-hidden="true" />
-          Papers → evidence → argument graph → kernel → compiled decisions
-        </span>
-        <span className="ca-viz-meta">Select any part to inspect · counts at {ONCO_MEASURED}</span>
-      </div>
-
-      <div className="ca-flow" role="group" aria-label="Pipeline stages">
-        {PIPELINE_STAGES.map((stage) => (
-          <button
-            key={stage.id}
-            type="button"
-            className="ca-stage-btn"
-            data-tone={stage.tone}
-            aria-pressed={stage.id === active.id}
-            onClick={() => setSelectedId(stage.id)}
-          >
-            <span className="ca-stage-num">Stage {stage.step}</span>
-            <strong>{stage.shortLabel}</strong>
-            <span className="ca-stage-ir">{stage.irName}</span>
-            <span className="ca-stage-stat">{stage.stat}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="ca-stage-detail" data-tone={active.tone} aria-live="polite">
-        <div className="ca-stage-detail-head">
-          <strong>
-            Stage {active.step}: {active.label}
-          </strong>
-          <span>{active.irName}</span>
-        </div>
-        <p>{active.summary}</p>
-        <dl className="ca-kv-grid">
-          <div className="ca-kv">
-            <dt>Reads (Input IR)</dt>
-            <dd>{active.inputIr}</dd>
-          </div>
-          <div className="ca-kv">
-            <dt>Emits (Output IR)</dt>
-            <dd>{active.outputIr}</dd>
-          </div>
-          <div className="ca-kv">
-            <dt>Enforced invariant</dt>
-            <dd>{active.invariant}</dd>
-          </div>
-        </dl>
-        <div className="ca-links-row">
-          <DocLink href={active.docHref}>Read {active.docLabel} →</DocLink>
-          <span className="ca-links-label">Code at {ONCO_SHORT}:</span>
-          {active.files.map((f) => (
-            <DocLink key={f.label} href={f.href}>
-              <code>{f.label}</code>
-            </DocLink>
-          ))}
-        </div>
-      </div>
-
-      <div className="ca-surfaces">
-        <div className="ca-surfaces-kicker">Downstream surfaces built from these IRs</div>
-        <div className="ca-surfaces-grid">
-          {DOWNSTREAM_SURFACES.map((surface) => {
-            const external = /^https?:/.test(surface.href);
-            return (
-              <a
-                key={surface.name}
-                className="ca-surface-card"
-                href={surface.href}
-                {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              >
-                <strong>{surface.name}</strong>
-                <span>{surface.detail}</span>
-              </a>
-            );
-          })}
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -544,24 +452,47 @@ export default function ClaimsArchitectureDoc() {
       <p>
         OnCo turns published clinical papers into browser-ready treatment decisions where every figure traces back to
         the exact sentence it was read from. Rather than asking a language model to summarize trials on the fly, OnCo
-        moves evidence through five explicit, checkable stages —{" "}
-        <strong>papers → evidence IR → argument graph → reasoning kernel → compiled decision aids</strong>.
+        moves evidence through five explicit, checkable stages.
       </p>
+
+      <h2 id="the-five-parts">The five parts</h2>
       <p>
-        Below is a map of those five stages, followed by one complete story walked through point by point — one concept
-        and one real JSON record at a time. Hover or focus any dashed link — in the text or inside the JSON — to inspect
+        Each stage reads the typed output of the one before it, enforces its own invariants, and hands off a clean
+        record:
+      </p>
+      <ol>
+        <li>
+          <strong><DocLink href="/claims/docs/ingestion">Ingestion</DocLink></strong> — Reads published papers and
+          locks every extracted number to a verbatim quote in the source text, verified against an independent refetch.
+        </li>
+        <li>
+          <strong><DocLink href="/claims/docs/argument-graph">Evidence IR</DocLink></strong> — Turns each quoted
+          measurement into a typed <code>PaperResult</code>, maps it into OnCo’s controlled clinical vocabulary with a{" "}
+          <code>ResultBinding</code>, and tracks cohort nesting without guessing unstated details.
+        </li>
+        <li>
+          <strong><DocLink href="/claims/docs/argument-graph">Argument graph</DocLink></strong> — Connects trials into
+          direct and translation claims, spells out clinical leaps as typed assumptions, attaches open objections
+          (defeaters), and wires options into decision models.
+        </li>
+        <li>
+          <strong><DocLink href="/claims/docs/kernel">Reasoning kernel</DocLink></strong> — Runs deterministic
+          TypeScript rules (no LLM, no made-up belief probabilities) to grade GRADE certainty, track contested
+          assumptions, evaluate three-valued eligibility, and check separate safety gates.
+        </li>
+        <li>
+          <strong><DocLink href="/claims/docs/compiler">Decision compiler</DocLink></strong> — Lowers a decision model
+          and its projected claims at build time into a compact browser program with zero graph imports, verifying
+          every quote verbatim and proving every card reachable.
+        </li>
+      </ol>
+      <p>
+        Below is a single end-to-end walkthrough of how those five parts work on a real clinical question — one concept
+        and one real JSON record at a time. Hover or focus any dashed link, in the text or inside the JSON, to inspect
         where it lives in OnCo <code>{ONCO_SHORT}</code>.
       </p>
 
-      <h2 id="the-parts">The parts</h2>
-      <p>
-        Think of OnCo as a five-station assembly line. Each station reads the typed output of the one before it,
-        enforces its own invariants, and hands off a clean record. Select any stage to inspect its input, output, and
-        source files, then follow the story below to see every piece in action.
-      </p>
-      <PipelineMap />
-
-      <h2 id="the-question-and-the-papers">The question and the papers</h2>
+      <h2 id="walkthrough">Walkthrough: the question and the papers</h2>
       <p>
         Start with the kind of question a patient and oncologist actually face in clinic. Someone with Stage II or III
         triple-negative breast cancer (TNBC) finishes modern pre-surgery chemotherapy <em>plus</em> immunotherapy
