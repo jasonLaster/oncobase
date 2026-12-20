@@ -132,6 +132,7 @@ const MUTATIONS: Record<string, Effect> = {
   "migrations:nativePartsMessagesBatch": NO_MANIFEST_DATA,
   "migrations:nativePartsConversationsBatch": NO_MANIFEST_DATA,
   "dicom:upsertSeriesWithImages": NO_MANIFEST_DATA,
+  "dicom:purgeRetired": NO_MANIFEST_DATA,
   "pathology:upsert": NO_MANIFEST_DATA,
   "pathology:saveRegions": NO_MANIFEST_DATA,
   "wikiEdits:createProposal": NO_MANIFEST_DATA,
