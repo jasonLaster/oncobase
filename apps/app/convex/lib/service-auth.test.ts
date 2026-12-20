@@ -44,8 +44,9 @@ test("every server-only public handler denies before reading or mutating data", 
   // +3: sites.gate, manifestCache.knownState, access.sessionManifestOverlay; -8: retired epicFhir; +11: wikiEdits;
   // +3: documents.listVersions, getVersion, importVersions (page history).
   // +1: users.signInWithGoogle.
-  // 129 existing service endpoints plus three chunk and five slide endpoints.
-  expect(checked).toBe(137);
+  // +3: dicom.retiredImages, retiredSeries, purgeRetired.
+  // 129 existing service endpoints plus three chunk, five slide, and three DICOM retirement endpoints.
+  expect(checked).toBe(140);
 });
 
 test("document reads, legacy bulk reads, sensitive flag and hash lookups require a verified service identity", async () => {
