@@ -17,7 +17,7 @@ export const test = base.extend<{
     const pending = new Set<Request>();
     const failed: string[] = [];
     const writes: string[] = [];
-    const imageKeys = new Set([`${seriesKey}/fixture.dcm`]);
+    const imageKeys = new Set([`clean-v1/04-10-axilla-biopsy/dicoms/${seriesKey}/fixture.dcm`]);
     const cleanupRows = annotationRowCleanup();
     const record = (state: string, extra = {}) => writeFile(journal, JSON.stringify({
       state, seriesKey, baseURL: info.project.use.baseURL, writes, ...extra,
@@ -58,7 +58,7 @@ export const test = base.extend<{
       if (pending.delete(req)) failed.push("Annotation write completion is unknown");
     });
     try {
-      await cleanupRows.seed(seriesKey, "4-10 biopsy/LASTERDIANAD (1)/SER00003/IMG00006.dcm");
+      await cleanupRows.seed(seriesKey, "clean-v1/04-10-axilla-biopsy/dicoms/000008.dcm");
       const response = await request.get(`/api/dicom/series?key=${encodeURIComponent(seriesKey)}`);
       expect(response.ok()).toBe(true);
       expect((await response.json()).images.map((image: { relativePath: string }) => image.relativePath)).toEqual([...imageKeys]);

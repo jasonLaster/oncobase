@@ -10,13 +10,13 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-09-04",
       modality: "US",
       focus: "Right axillary node: recorded stills and all cine frames",
-      directoryIncludes: "09-04-right-axillary-fna/dicoms",
+      directoryIncludes: "clean-v1/09-04-right-axillary-fna/dicoms",
       pathologyReportHref: sourcePageHref("09-04-right-axillary-fna/index"),
       reportLinks: [
         { label: "Image-storage record", href: sourcePageHref("09-04-right-axillary-fna/index") },
         { label: "Descriptive image review", href: sourcePageHref("09-04-right-axillary-fna/analysis") },
       ],
-      downloadHref: fileAssetHref("diagnostics/viewer-upload/09-04-right-axillary-fna/source-files.zip"),
+      downloadHref: fileAssetHref("diagnostics/viewer-upload/clean-v1/09-04-right-axillary-fna/source-files.zip"),
     },
     {
       id: "diagnostic-2026-08-24-breast-mri",
@@ -26,7 +26,7 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-08-24",
       modality: "MR",
       focus: "Bilateral breast MRI stack",
-      directoryIncludes: "08-24-breast-mri",
+      directoryIncludes: "clean-v1/08-24-breast-mri/dicoms",
       pathologyReportHref: sourcePageHref("08-24-breast-mri-side-by-side/index"),
       reportLinks: [
         {
@@ -35,7 +35,7 @@ export const diagnosticStudiesSeed = {
         },
       ],
       downloadHref: fileAssetHref(
-        "diagnostics/viewer-upload/08-24-breast-mri/source-files.zip",
+        "diagnostics/viewer-upload/clean-v1/08-24-breast-mri/source-files.zip",
       ),
     },
     {
@@ -46,7 +46,7 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-07-27",
       modality: "CT",
       focus: "Chest CT stack",
-      directoryIncludes: "07-27-ct-chest",
+      directoryIncludes: "clean-v1/07-27-ct-chest/dicoms",
       pathologyReportHref: sourcePageHref("07-27-ct-chest-with-contrast"),
       reportLinks: [
         {
@@ -55,7 +55,7 @@ export const diagnosticStudiesSeed = {
         },
       ],
       downloadHref: fileAssetHref(
-        "diagnostics/viewer-upload/07-27-ct-chest/source-files.zip",
+        "diagnostics/viewer-upload/clean-v1/07-27-ct-chest/source-files.zip",
       ),
     },
     {
@@ -66,7 +66,7 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-07-17",
       modality: "MR",
       focus: "Bilateral breast MRI stack",
-      directoryIncludes: "07-17-breast-mri",
+      directoryIncludes: "clean-v1/07-17-breast-mri/dicoms",
       pathologyReportHref: sourcePageHref("07-17-breast-mri"),
       reportLinks: [
         {
@@ -75,7 +75,7 @@ export const diagnosticStudiesSeed = {
         },
       ],
       downloadHref: fileAssetHref(
-        "diagnostics/viewer-upload/07-17-breast-mri/source-files.zip",
+        "diagnostics/viewer-upload/clean-v1/07-17-breast-mri/source-files.zip",
       ),
     },
     {
@@ -86,7 +86,7 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-06-26",
       modality: "MR",
       focus: "Breast MRI stack",
-      directoryIncludes: "06-26-breast-mri",
+      directoryIncludes: "clean-v1/06-26-breast-mri/dicoms",
       pathologyReportHref: fileAssetHref(
         "diagnostics/viewer-upload/06-26-breast-mri/report.pdf",
       ),
@@ -97,7 +97,7 @@ export const diagnosticStudiesSeed = {
         },
       ],
       downloadHref: fileAssetHref(
-        "diagnostics/viewer-upload/06-26-breast-mri/source-files.zip",
+        "diagnostics/viewer-upload/clean-v1/06-26-breast-mri/source-files.zip",
       ),
     },
     {
@@ -108,7 +108,7 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-06-10",
       modality: "PET/CT",
       focus: "PET/CT stack",
-      directoryIncludes: "05-10-petct",
+      directoryIncludes: "clean-v1/05-10-petct/dicoms",
       pathologyReportHref: sourcePageHref("06-10-cu-grip-petct"),
       reportLinks: [
         {
@@ -116,7 +116,7 @@ export const diagnosticStudiesSeed = {
           href: sourcePageHref("06-10-cu-grip-petct"),
         },
       ],
-      downloadHref: fileAssetHref("diagnostics/viewer-upload/05-10-petct/source-files.zip"),
+      downloadHref: fileAssetHref("diagnostics/viewer-upload/clean-v1/05-10-petct/source-files.zip"),
     },
     {
       id: "diagnostic-2026-04-01-breast-mri",
@@ -126,7 +126,7 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-04-01",
       modality: "MR",
       focus: "Breast MRI stack",
-      directoryIncludes: "04-01-breast-mri",
+      directoryIncludes: "clean-v1/04-01-breast-mri/dicoms",
       pathologyReportHref: sourcePdfHref("401-breast-mri.pdf"),
       reportLinks: [
         {
@@ -143,7 +143,7 @@ export const diagnosticStudiesSeed = {
         },
       ],
       downloadHref: fileAssetHref(
-        "diagnostics/viewer-upload/04-01-breast-mri/source-files.zip",
+        "diagnostics/viewer-upload/clean-v1/04-01-breast-mri/source-files.zip",
       ),
     },
     {
@@ -154,7 +154,7 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-03-27",
       modality: "PET/CT",
       focus: "PET/CT stack",
-      directoryIncludes: "03-27-petct",
+      directoryIncludes: "clean-v1/03-27-petct/dicoms",
       pathologyReportHref: sourcePageHref("03-27-petct"),
       reportLinks: [
         {
@@ -170,7 +170,7 @@ export const diagnosticStudiesSeed = {
           href: sourcePageHref("03-23-us-axilla-core-biopsy"),
         },
       ],
-      downloadHref: fileAssetHref("diagnostics/viewer-upload/03-27-petct/source-files.zip"),
+      downloadHref: fileAssetHref("diagnostics/viewer-upload/clean-v1/03-27-petct/source-files.zip"),
     },
     {
       id: "diagnostic-2026-03-20-ultrasound",
@@ -180,7 +180,7 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-03-20",
       modality: "US",
       focus: "Breast ultrasound stack",
-      directoryIncludes: "03-20-ultrasound",
+      directoryIncludes: "clean-v1/03-20-ultrasound/dicoms",
       pathologyReportHref: sourcePageHref("03-20-ultrasound"),
       reportLinks: [
         {
@@ -196,7 +196,7 @@ export const diagnosticStudiesSeed = {
           href: sourcePdfHref("03-13-breast-biopsy-report.pdf"),
         },
       ],
-      downloadHref: fileAssetHref("diagnostics/viewer-upload/03-20-ultrasound/source-files.zip"),
+      downloadHref: fileAssetHref("diagnostics/viewer-upload/clean-v1/03-20-ultrasound/source-files.zip"),
     },
     {
       id: "biopsy-2026-04-10",
@@ -206,7 +206,8 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-04-10",
       modality: "Biopsy",
       focus: "Biopsy ultrasound stack",
-      directoryIncludes: "4-10 biopsy",
+      directoryIncludes: "clean-v1/04-10-axilla-biopsy/dicoms",
+      downloadHref: fileAssetHref("diagnostics/viewer-upload/clean-v1/04-10-axilla-biopsy/source-files.zip"),
       pathologyReportHref: fileAssetHref(
         "sources/diagnostics/04-10-kernis-path-report/04-10-kernis-path-report.pdf",
       ),
@@ -219,7 +220,7 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-02-20",
       modality: "US",
       focus: "Breast ultrasound stack",
-      directoryIncludes: "02-20-ultrasound",
+      directoryIncludes: "clean-v1/02-20-ultrasound/dicoms",
       pathologyReportHref: sourcePageHref("02-20-ultrasound"),
       reportLinks: [
         {
@@ -231,7 +232,7 @@ export const diagnosticStudiesSeed = {
           href: sourcePdfHref("03-13-breast-biopsy-report.pdf"),
         },
       ],
-      downloadHref: fileAssetHref("diagnostics/viewer-upload/02-20-ultrasound/source-files.zip"),
+      downloadHref: fileAssetHref("diagnostics/viewer-upload/clean-v1/02-20-ultrasound/source-files.zip"),
     },
     {
       id: "biopsy-2026-03-23",
@@ -241,7 +242,8 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-03-23",
       modality: "Biopsy",
       focus: "Axilla biopsy ultrasound stack",
-      directoryIncludes: "3-23 - US Axilla biopsy",
+      directoryIncludes: "clean-v1/03-23-axilla-biopsy/dicoms",
+      downloadHref: fileAssetHref("diagnostics/viewer-upload/clean-v1/03-23-axilla-biopsy/source-files.zip"),
       pathologyReportHref: sourcePageHref("03-23-us-axilla-core-biopsy"),
     },
     {
@@ -252,7 +254,8 @@ export const diagnosticStudiesSeed = {
       isoDate: "2026-03-13",
       modality: "Biopsy",
       focus: "Biopsy ultrasound stack",
-      directoryIncludes: "3-13 - Biopsy",
+      directoryIncludes: "clean-v1/03-13-breast-biopsy/dicoms",
+      downloadHref: fileAssetHref("diagnostics/viewer-upload/clean-v1/03-13-breast-biopsy/source-files.zip"),
       pathologyReportHref: fileAssetHref("sources/diagnostics/03-13-breast-biopsy-report.pdf"),
     },
   ],

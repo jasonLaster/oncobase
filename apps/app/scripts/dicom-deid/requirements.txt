@@ -1,0 +1,7 @@
+numpy==2.5.5
+pillow==13.0.0
+pydicom==3.0.2
+pylibjpeg==2.1.0
+pylibjpeg-libjpeg==2.5.0
+pylibjpeg-openjpeg==2.6.0
+pyjpegls==1.5.1

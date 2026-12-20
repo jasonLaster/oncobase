@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { emptyOwnedRowIds } from "./annotation-cleanup";
 
 const seriesKey = "playwright-parity-00000000-0000-4000-8000-000000000001";
-const row = { id: "owned-row", tableName: "imageAnnotations", seriesKey, imageKey: `${seriesKey}/fixture.dcm`, annotationCount: 0 };
+const row = { id: "owned-row", tableName: "imageAnnotations", seriesKey, imageKey: `clean-v1/04-10-axilla-biopsy/dicoms/${seriesKey}/fixture.dcm`, annotationCount: 0 };
 const images = new Set([row.imageKey]);
 
 test("cleanup accepts only empty rows in the exact owned namespace and image set", () => {
@@ -21,7 +21,7 @@ for (const [name, change] of [
   });
 }
 test("cleanup accepts only the owned catalog series and image aliases, never blobs", () => {
-  const series = { ...row, id: "series", tableName: "dicomSeries", imageKey: `4-10 biopsy/${seriesKey}` };
+  const series = { ...row, id: "series", tableName: "dicomSeries", imageKey: `clean-v1/04-10-axilla-biopsy/dicoms/${seriesKey}` };
   const image = { ...row, id: "image", tableName: "dicomImages" };
   expect(emptyOwnedRowIds(seriesKey, images, [series, image, row])).toEqual(["series", "image", row.id]);
   expect(() => emptyOwnedRowIds(seriesKey, images, [{ ...series, imageKey: "clinical" }])).toThrow();
