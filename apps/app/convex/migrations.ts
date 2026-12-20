@@ -305,6 +305,7 @@ export const backfillSiteIdsBatch = internalMutation({
 type Finding = { id: Id<"documentVersions">; reasons: string[] };
 type Scan = { scanned: number; findings: Finding[]; cursor: string | null };
 const HISTORY_BATCH = 4; // metadata + live doc + body per row, each <= 1 MiB
+const HISTORY_SCAN_BATCH = 2; // keep huge monthly-log versions well under Convex's 1s query limit
 
 async function classifyHistory(ctx: QueryCtx, rows: Doc<"documentVersions">[]): Promise<Finding[]> {
   const { site, siteId } = await requireSite(ctx, DEFAULT_SITE_SLUG);
@@ -315,11 +316,14 @@ async function classifyHistory(ctx: QueryCtx, rows: Doc<"documentVersions">[]): 
     if (row.siteId !== siteId || row.sensitive) return null;
     const live = await ctx.db.get(row.documentId);
     if (!live || live.siteId !== siteId || live.deletedAt || live.sensitive) return null;
-    const body = await ctx.db.get(row.bodyId);
     const reasons: string[] = [];
     // A later explicit span may hide arbitrary private prose. Conservatively
     // quarantine the page's history even when the old wording has changed.
-    if (hasLiveRedactions(live)) reasons.push("live-redactions");
+    if (hasLiveRedactions(live)) {
+      reasons.push("live-redactions");
+      return { id: row._id, reasons };
+    }
+    const body = await ctx.db.get(row.bodyId);
     if (!body || body.siteId !== siteId) reasons.push("invalid-body");
     const fields = { title: row.title, tags: row.tags.join("\n"), commitMessage: row.commitMessage,
       content: body?.siteId === siteId ? body.content : undefined };
@@ -339,7 +343,7 @@ export const historyPrivacyPage = internalQuery({
     const siteId = await resolveDefaultSiteId(ctx);
     const page = await ctx.db.query("documentVersions")
       .withIndex("by_site_document_time", q => q.eq("siteId", siteId))
-      .paginate({ cursor, numItems: HISTORY_BATCH });
+      .paginate({ cursor, numItems: HISTORY_SCAN_BATCH });
     return { scanned: page.page.length, findings: await classifyHistory(ctx, page.page),
       cursor: page.isDone ? null : page.continueCursor };
   },
