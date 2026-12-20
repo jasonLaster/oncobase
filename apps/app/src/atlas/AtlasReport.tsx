@@ -1,5 +1,6 @@
-const Picker = lazy(() => import("./CompiledCards"));
-import { lazy, Suspense, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { destination } from "./links";
 import type { Selection } from "./atlasData";
 import styles from "./eval.css?inline";
@@ -24,53 +25,74 @@ function Grade({ arm }: { arm: Arm }) {
     </div>
   );
 }
-function Records({
-  evaluation,
-  params,
-}: {
-  evaluation: Eval;
-  params: URLSearchParams;
-}) {
-  const ids = evaluation.arm?.telemetry.readIds ?? [];
+const TABS = ["Question", "Trace", "Answer"] as const;
+type ReviewTab = (typeof TABS)[number];
+const mdPlugins = [remarkGfm];
+const mdComponents = {
+  img: () => null,
+  a: ({ href, children }: { href?: string; children?: ReactNode }) =>
+    href && /^https?:\/\//.test(href) ? (
+      <a href={href} target="_blank" rel="noreferrer">
+        {children}
+      </a>
+    ) : (
+      <>{children}</>
+    ),
+};
+
+function MarkdownBody({ children }: { children: string }) {
   return (
-    <div className="read-records">
-      {!ids.length && <p>No paper or trial IDs were recorded for this arm.</p>}
-      {ids.map((id) => {
-        const label = evaluation.labels?.get(id);
-        const calls = evaluation.arm?.telemetry.toolSteps
-          .filter((step) => step.readIds.includes(id))
-          .map((step) => "#" + step.index)
-          .join(", ");
-        return label ? (
-          <Link key={id} to={destination(label.key, params)}>
-            <small>
-              {id} · {calls}
-            </small>
-            {label.title} ↗
-          </Link>
-        ) : (
-          <a
-            key={id}
-            href={
-              id.startsWith("NCT")
-                ? "https://clinicaltrials.gov/study/" + encodeURIComponent(id)
-                : "https://pubmed.ncbi.nlm.nih.gov/" +
-                  encodeURIComponent(id) +
-                  "/"
-            }
-            target="_blank"
-            rel="noreferrer"
-          >
-            <small>
-              {id} · {calls}
-            </small>
-            Outside Atlas ·{" "}
-            {id.startsWith("NCT") ? "ClinicalTrials.gov" : "PubMed"} ↗
-          </a>
-        );
-      })}
+    <div className="ev-md">
+      <Markdown skipHtml remarkPlugins={mdPlugins} components={mdComponents}>
+        {children}
+      </Markdown>
     </div>
   );
+}
+
+function QuestionBody({ text }: { text: string }) {
+  const marker = "\n\nSynthetic patient chart\n\n";
+  const split = text.indexOf(marker);
+  if (split !== -1) {
+    const entries = text
+      .slice(split + marker.length)
+      .split("\n\n")
+      .map((b) => {
+        const nl = b.indexOf("\n");
+        return nl < 0 ? b : `##### ${b.slice(0, nl)}\n\n${b.slice(nl + 1)}`;
+      })
+      .join("\n\n");
+    return (
+      <MarkdownBody>
+        {`${text.slice(0, split)}\n\n#### Synthetic patient chart\n\n${entries}`}
+      </MarkdownBody>
+    );
+  }
+  return /(?:^|\n)(?:#{1,6}\s|[-*]\s|\d+\.\s|\||---)|\*\*|`/.test(text) ? (
+    <MarkdownBody>{text}</MarkdownBody>
+  ) : (
+    <p className="ev-plain">{text}</p>
+  );
+}
+
+function AnswerBody({ result }: { result: string }) {
+  const trimmed = result.trim();
+  if (/^[{[]/.test(trimmed)) {
+    let text = trimmed;
+    try {
+      text = JSON.stringify(JSON.parse(trimmed), null, 2);
+    } catch {
+      /* keep raw text */
+    }
+    return (
+      <div className="ev-md">
+        <pre>
+          <code>{text}</code>
+        </pre>
+      </div>
+    );
+  }
+  return <MarkdownBody>{result || "No archived response."}</MarkdownBody>;
 }
 function evidenceIds(item: Selection) {
   const ids = new Set(
@@ -327,7 +349,10 @@ export default function Evaluation({
   const panel = useGraphCenter();
   const { scenario: c, arm, archive, failed, retry } = evaluation;
   if (!c) return null;
-  const tab = params.get("review")?.replace(/^Compare$/, "Trace") || "Trace";
+  const requested = params.get("review");
+  const tab: ReviewTab = TABS.includes(requested as ReviewTab)
+    ? (requested as ReviewTab)
+    : "Trace";
   return (
     <section className="eval-body" ref={panel}>
       <style>{styles}</style>
@@ -350,73 +375,37 @@ export default function Evaluation({
       ) : (
         <>
           <div className="ev-tabs">
-            {["Trace", "Compiled cards", "Records", "Question", "Answer"].map(
-              (t) => (
-                <button
-                  key={t}
-                  aria-pressed={t === tab}
-                  onClick={() => update("review", t)}
-                >
-                  {t}
-                </button>
-              ),
-            )}
+            {TABS.map((t) => (
+              <button
+                key={t}
+                aria-pressed={t === tab}
+                onClick={() => update("review", t)}
+              >
+                {t}
+              </button>
+            ))}
           </div>
           <div className="ev-scroll" key={tab + arm.arm}>
-            <ReportTab
-              item={item}
-              evaluation={evaluation}
-              params={params}
-              tab={tab}
-            />
+            {tab === "Question" ? (
+              <QuestionBody text={archive.caseDetail.question} />
+            ) : tab === "Answer" ? (
+              <>
+                <Grade arm={arm} />
+                <AnswerBody result={arm.result} />
+              </>
+            ) : (
+              <Trace
+                item={item}
+                evaluation={evaluation}
+                params={params}
+                steps={arm.telemetry.toolSteps}
+              />
+            )}
           </div>
         </>
       )}
     </section>
   );
-}
-
-function ReportTab({
-  evaluation,
-  params,
-  item,
-  tab,
-}: {
-  evaluation: Eval;
-  params: URLSearchParams;
-  item: Selection;
-  tab: string;
-}) {
-  const { arm, archive } = evaluation;
-  if (!arm || !archive) return null;
-  switch (tab) {
-    case "Compiled cards":
-      return (
-        <Suspense fallback={null}>
-          <Picker item={item} fallback={evaluation.scenario!.decision} />
-        </Suspense>
-      );
-    case "Records":
-      return <Records evaluation={evaluation} params={params} />;
-    case "Question":
-      return <p>{archive.caseDetail.question}</p>;
-    case "Answer":
-      return (
-        <>
-          <Grade arm={arm} />
-          <p>{arm.result}</p>
-        </>
-      );
-    default:
-      return (
-        <Trace
-          item={item}
-          evaluation={evaluation}
-          params={params}
-          steps={arm.telemetry.toolSteps}
-        />
-      );
-  }
 }
 
 import { searchIndex, type Label } from "./atlasData";

@@ -31,26 +31,30 @@
   .atlas .canvas:has(.eval-body) .node:not(.center) {
     padding: 12px 14px;
   }
+  .atlas .canvas:has(.eval-body) .map-scroll {
+    container-type: size;
+  }
+  @container (max-height: 320px) {
+    .atlas .middle .center {
+      padding: 14px 16px;
+    }
+    .atlas .middle .center strong {
+      font-size: 20px;
+      margin: 9px 0;
+      -webkit-line-clamp: 5;
+    }
+  }
 }
 @media (max-width: 700px) {
   .atlas .eval-body {
     padding: 14px;
     height: var(--bottom, 390px);
   }
-  .atlas .ev-trace {
-    display: block;
-  }
-  .atlas .ev-tabs small {
-    display: none;
-  }
   .atlas .ev-heading strong {
     font-size: 16px;
   }
   .atlas .ev-heading a {
     flex: none;
-  }
-  .atlas .ev-trace section {
-    overflow: visible;
   }
 }
 
@@ -76,7 +80,7 @@
 }
 .atlas .ev-tabs button {
   white-space: nowrap;
-  border: 1px solid var(--line);
+  border: 0;
   padding: 5px 9px;
 }
 .atlas .eval-body [aria-pressed="true"],
@@ -85,52 +89,101 @@
   border-color: var(--blue);
   color: var(--blue);
 }
-.atlas .ev-tabs button {
-  border: 0;
-}
-.atlas .ev-tabs small {
-  margin-left: auto;
-}
 .atlas .ev-scroll {
   overflow: auto;
   min-height: 0;
   flex: 1;
-}
-.atlas .ev-scroll p {
-  white-space: pre-wrap;
-  font-size: 14px;
-}
-.atlas .read-records a,
-.atlas .read-records > span {
-  display: block;
-  border-bottom: 1px solid var(--line);
-  padding: 8px 0;
-}
-.atlas .read-records small {
-  display: inline;
-  margin-right: 10px;
-}
-.atlas .ev-tabs small {
-  white-space: nowrap;
-}
-
-@media (min-width: 1061px) {
-  .atlas .canvas:has(.eval-body) .map-scroll {
-    container-type: size;
-  }
-  @container (max-height: 320px) {
-    .atlas .middle .center {
-      padding: 14px 16px;
-    }
-    .atlas .middle .center strong {
-      font-size: 20px;
-      margin: 9px 0;
-      -webkit-line-clamp: 5;
-    }
-  }
-}
-.atlas .ev-scroll {
   container-type: inline-size;
+}
+.atlas .ev-plain {
+  white-space: pre-wrap;
+  max-width: 78ch;
+  margin: 4px 0 14px;
+}
+.atlas .ev-md {
+  line-height: 1.6;
+  padding: 6px 0 16px;
+}
+.atlas .ev-md > :not(table) {
+  max-width: 78ch;
+}
+.atlas .ev-md :is(h1, h2, h3, h4, h5) {
+  margin: 14px 0 5px;
+  font-size: 15px;
+}
+.atlas .ev-md :is(h4, h5) {
+  font-size: 12px;
+  color: var(--dim);
+}
+.atlas .ev-md h4 {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.atlas .ev-md > :first-child {
+  margin-top: 2px;
+}
+.atlas .ev-md :is(p, ul, ol) {
+  margin: 0 0 10px;
+}
+.atlas .ev-md :is(ul, ol) {
+  padding-left: 20px;
+}
+.atlas .ev-md ul {
+  list-style: disc;
+}
+.atlas .ev-md ol {
+  list-style: decimal;
+}
+.atlas .ev-md li {
+  margin: 4px 0;
+}
+.atlas .ev-md hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 14px 0;
+}
+.atlas .ev-md blockquote {
+  border-left: 2px solid var(--line);
+  padding-left: 12px;
+  margin: 10px 0;
+  color: var(--dim);
+}
+.atlas .ev-md :is(code, pre) {
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.atlas .ev-md code {
+  padding: 1px 4px;
+}
+.atlas .ev-md pre {
+  padding: 10px 12px;
+  overflow: auto;
+  margin: 8px 0 14px;
+}
+.atlas .ev-md pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.atlas .ev-md table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 10px 0 14px;
+}
+.atlas .ev-md :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 7px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.atlas .ev-md th {
+  background: var(--bg);
 }
 .atlas .ev-step {
   display: grid;

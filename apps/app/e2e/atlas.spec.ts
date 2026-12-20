@@ -260,12 +260,11 @@ test("call 9 opens the requested claim separately from its trial evidence", asyn
     )
     .toBeLessThan(2);
   await expect(row).not.toContainText("NCT06577025");
-  await page.getByRole("button", { name: "Records", exact: true }).click();
-  await page
-    .locator(".read-records")
-    .getByText("NCT06577025", { exact: false })
-    .click();
-  await expect(center).toHaveAttribute("data-record", "entity:nct06577025");
+  await expect(page.locator(".ev-tabs button")).toHaveText([
+    "Question",
+    "Trace",
+    "Answer",
+  ]);
 });
 
 test("guided trace shows search and decision inputs", async ({ page }) => {
@@ -313,7 +312,7 @@ test("guided trace shows search and decision inputs", async ({ page }) => {
     );
   expect(aligned).toBe(true);
 });
-test("claim evidence, card switching and card grades survive navigation", async ({
+test("claim evidence, eval tabs and markdown formatting work across cases", async ({
   page,
 }) => {
   await page.goto(path + "?node=claim%3Amm-bcma-choice&case=myeloma-bcma");
@@ -321,21 +320,48 @@ test("claim evidence, card switching and card grades survive navigation", async 
     "no reported randomised comparison",
   );
   await expect(page.locator(".cs")).toContainText("HR 0.29");
-  await page.getByRole("button", { name: "Compiled cards" }).click();
-  const cards = page.locator(".cc-picker>div a");
-  await expect(cards).toHaveCount(5);
-  await cards.nth(1).click();
-  await expect(page.locator(".cc")).toContainText("13.8 months");
-  await expect(page.locator(".cc")).toContainText("no clear difference");
-  await page.locator(".cc summary").first().click();
-  await expect(page.locator(".cc details[open]")).toContainText("interval");
-  await cards.first().click();
-  await expect(page.locator(".cc")).toContainText("CARTITUDE-4");
-  await page.reload();
-  await expect(cards).toHaveCount(5);
-  await expect(cards.first()).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".ev-tabs button")).toHaveText([
+    "Question",
+    "Trace",
+    "Answer",
+  ]);
+  await expect(page.getByRole("button", { name: "Trace", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Question", exact: true }).click();
+  await expect(page.locator(".ev-md p").first()).toContainText("BCMA drug");
+  await expect(page.locator(".ev-md h4")).toHaveText("Synthetic patient chart");
+  await expect(page.locator(".ev-md h5").first()).toHaveText(
+    "Hematology history",
+  );
+  await page.getByRole("button", { name: "Answer", exact: true }).click();
+  await expect(page.locator(".ev-md h3").first()).toContainText(
+    "Reconciling your BCMA history",
+  );
+  await expect(page.locator(".ev-md table")).toHaveCount(1);
+  await expect(page.locator(".ev-md")).not.toContainText("###");
   await page.getByRole("button", { name: "Trace", exact: true }).click();
   await expect(page.locator(".ev-trace")).toBeVisible();
+  await page.goto(
+    path +
+      "?node=decision%3Atnbc-residual%2Ftnbc-residual-adjuvant-decision&case=plan-slot&review=Answer",
+  );
+  await expect(page.locator(".ev-md pre code")).toContainText('"contingent"');
+  await page.goto(
+    path + "?node=card%3Amyeloma-treatment-decision%2Fmm-cilta-cel",
+  );
+  await expect(page.locator(".cc")).toContainText("CARTITUDE-4");
+  await page.locator(".cc summary").first().click();
+  const cards = page.locator(".cc-picker>div a");
+  await expect(cards).toHaveCount(11);
+  await cards.filter({ hasText: /ide-cel/i }).first().click();
+  await expect(page.locator(".cc")).toContainText("13.8 months");
+  await expect(page.locator(".cc")).toContainText("no clear difference");
+  await page.locator(".cc summary").nth(1).click();
+  await expect(page.locator(".cc details[open]")).toContainText("interval");
+  await page.reload();
+  await expect(page.locator(".cc")).toContainText("13.8 months");
 });
 
 test("patient guide connects the case, three discussed options, findings and full model", async ({
