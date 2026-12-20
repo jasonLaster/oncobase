@@ -338,6 +338,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .tab {
   flex: 1;
   min-width: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: none;
   background: transparent;
   padding: 11px 6px;
@@ -347,6 +351,17 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   cursor: pointer;
   position: relative;
   white-space: nowrap;
+}
+.tab-count {
+  color: light-dark(#526371,#9da9b2);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.tab.active .tab-count { color: var(--sky); }
+@media (max-width: 539px) {
+  .tab { flex-direction: column; gap: 1px; padding: 6px 2px 8px; }
+  .tab-count { font-size: 11.5px; }
 }
 .tab:hover { background: var(--hover); }
 .tab.active { color: var(--text); font-weight: 700; }
@@ -470,7 +485,7 @@ mark { background: color-mix(in srgb, var(--blue) 18%, transparent); color: inhe
 
 /* Action bar */
 .action-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; max-width: 500px; color: var(--muted); font-size: 13px; }
-.metrics { display: flex; align-items: center; gap: 18px; }
+.metrics { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; }
 @media (max-width: 440px) { .metrics { gap: 12px; } }
 .act { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; font-size: 13px; }
 .act svg { width: 16px; height: 16px; flex-shrink: 0; }
@@ -506,6 +521,7 @@ mark { background: color-mix(in srgb, var(--blue) 18%, transparent); color: inhe
 .kind-switch button:disabled { cursor:default; opacity:.45; }
 .kind-switch button[aria-pressed=true] { background:var(--text); color:var(--bg); }
 .filter-group small { font-size:12px; font-weight:400; }
+.filter-stack [hidden] { display:none; }
 .date-fields:not([hidden]) { display:grid; gap:8px; }
 .author-list { display:grid; margin:0 -7px; gap:2px; }
 .author-option {
@@ -521,6 +537,65 @@ mark { background: color-mix(in srgb, var(--blue) 18%, transparent); color: inhe
 .portrait { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; }
 .action-bar { flex-wrap:wrap; }
 .act-link.diana { background:var(--teal-bg); }
+
+/* Scoped shadcn range picker. Native date fields remain available if the optional module fails. */
+.range-trigger, .range-panel {
+  border:1px solid light-dark(#dce3e7,#31363c); border-radius:10px;
+  color:var(--text); background:var(--bg); font:14px/1.4 var(--font);
+}
+.range-trigger { width:100%; padding:8px 10px; display:flex; align-items:center; gap:8px; min-height:38px; text-align:left; cursor:pointer; }
+.range-trigger span { flex:1; }
+.range-trigger svg { flex:none; color:var(--muted); }
+.sheet .range-trigger { min-height:44px; font-size:16px; }
+.range-trigger[data-state=open] { border-color:var(--blue); }
+.range-panel {
+  z-index:70; width:min(334px,100vw - 20px); max-height:var(--radix-popover-content-available-height);
+  overflow:auto; overscroll-behavior:contain; padding:12px; border-radius:16px;
+  box-shadow:0 10px 42px #0003; outline:none; background:light-dark(white,#101215);
+}
+/* Center the picker when the space below the filter cannot fit a full month. */
+@media (max-width:1140px), (max-height:750px) {
+  [data-radix-popper-content-wrapper]:has(> .range-panel) {
+    top:50%!important; left:50%!important; transform:translate(-50%,-50%)!important;
+  }
+  .range-panel {
+    max-height:calc(100dvh - 24px);
+    box-shadow:0 0 0 100vmax #0007, 0 10px 42px #0003;
+  }
+}
+.range-panel button { display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; border:0; background:none; border-radius:8px; }
+.range-panel button:disabled { cursor:default; opacity:.3; }
+.range-panel button:enabled:hover { background-color:var(--hover-nav); }
+.range-panel button:focus-visible { outline:2px solid var(--blue); outline-offset:-2px; }
+.range-presets { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+.range-presets button { min-height:32px; font-size:12px; font-weight:550; background:var(--surface-2); }
+.range-presets button[aria-pressed=true] { color:var(--sky); background:var(--blue-bg); }
+.range-fields { display:flex; gap:8px; margin:12px 0; }
+.range-field { display:flex; align-items:center; flex:1; border:1px solid light-dark(#dce3e7,#31363c); border-radius:10px; }
+.range-field[data-active=true] { border-color:var(--blue); }
+.range-field button:first-child { flex:1; flex-direction:column; align-items:start; padding:6px 0 6px 9px; gap:2px; font-size:13px; font-weight:600; }
+.range-field button+button { width:26px; height:32px; }
+.range-field small { color:light-dark(#526371,#9da9b2); font-size:12px; font-weight:500; }
+.range-field[data-active=true] small { color:var(--sky); }
+.range-panel .rdp-months { position:relative; }
+.range-panel .rdp-nav { position:absolute; inset:0 0 auto; display:flex; justify-content:space-between; pointer-events:none; }
+.range-panel .rdp-nav button { pointer-events:auto; width:32px; height:32px; border:1px solid var(--border); }
+.range-panel .rdp-dropdowns, .range-panel .rdp-caption_label { display:flex; align-items:center; justify-content:center; gap:4px; height:32px; font-weight:600; }
+.range-panel .rdp-dropdown_root { position:relative; padding:0 5px; border-radius:6px; }
+.range-panel .rdp-dropdown_root:focus-within { outline:2px solid var(--blue); }
+.range-panel .rdp-dropdown { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+.range-panel .rdp-month_grid { width:100%; table-layout:fixed; border-collapse:collapse; }
+.range-panel .rdp-weekday { font-size:12px; font-weight:500; color:light-dark(#526371,#9da9b2); height:30px; }
+.range-panel .rdp-day { padding:2px 0; }
+.range-panel .rdp-day_button { width:100%; height:34px; font-size:13px; font-variant-numeric:tabular-nums; }
+.range-panel .rdp-outside { color:var(--muted); }
+.range-panel .rdp-today button { box-shadow:inset 0 0 0 1px var(--sky); }
+.range-panel .rdp-range_middle button { background:var(--blue-bg); border-radius:0; }
+.range-panel :is(.rdp-range_start,.rdp-range_end) button, .range-actions button:last-child { background:var(--text); color:var(--bg); font-weight:600; }
+.range-panel :is(.rdp-range_start,.rdp-range_end,.range-actions) button:last-child:hover { background:var(--text); color:var(--bg); }
+.range-panel .rdp-vhidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.range-actions { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--border); padding-top:10px; margin-top:10px; }
+.range-actions button { padding:7px 11px; font-size:13px; gap:6px; }
 
 /* Mobile filter sheet */
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
@@ -581,11 +656,11 @@ mark { background: color-mix(in srgb, var(--blue) 18%, transparent); color: inhe
       </div>
       <div id="mobileBar" class="mobile-bar"></div>
       <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="smart" title="Most interesting for your search">Top</button>
-        <button class="tab" data-tab="newest" title="Newest first">Latest</button>
-        <button class="tab" data-tab="likes" title="Most likes and reposts combined">Liked</button>
-        <button class="tab" data-tab="media" title="Tweets with photos">Media</button>
-        <button class="tab" data-tab="analyzed" title="Tweets with Diana analysis">Diana</button>
+        <button class="tab active" data-tab="smart" title="Most interesting for your search">Top <span class="tab-count"></span></button>
+        <button class="tab" data-tab="newest" title="Newest first">Latest <span class="tab-count"></span></button>
+        <button class="tab" data-tab="likes" title="Most likes and reposts combined">Liked <span class="tab-count"></span></button>
+        <button class="tab" data-tab="media" title="Tweets with photos">Media <span class="tab-count"></span></button>
+        <button class="tab" data-tab="analyzed" title="Tweets with Diana analysis">Diana <span class="tab-count"></span></button>
       </div>
     </div>
 
@@ -653,7 +728,8 @@ const fmtDate = (iso) => {
   if (!y || !m || !d) return iso;
   return y === 2026 ? `${MONTHS[m - 1]} ${d}` : `${MONTHS[m - 1]} ${d}, ${y}`;
 };
-const fmtNum = (n) => (!n ? "" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(n));
+const countFormat = new Intl.NumberFormat("en-US");
+const fmtNum = n => n == null ? "" : countFormat.format(n);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const tokenize = (text) => text.toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter((t) => t.length >= 2 && !STOPWORDS.has(t));
 
@@ -733,29 +809,65 @@ function buildIndex(items) {
 }
 
 let startDay = "", endDay = "";
-function matchesFilter(it) {
-  if (state.author && it.h !== state.author) return false;
-  if (tweetTab() && it.k !== "p") return false;
-  if (!tweetTab() && state.kind && (state.kind === "p") !== (it.k === "p")) return false;
-  if (state.tab === "analyzed" && !(it.a && it.du)) return false;
-  if ((startDay && it.d < startDay) || (endDay && it.d > endDay)) return false;
+function matchesBase(it) {
+  return (!state.author || it.h === state.author) &&
+    (!startDay || it.d >= startDay) && (!endDay || it.d <= endDay);
+}
 
-  for (const fk of ["topics", "drugs", "trials", "targets"]) {
-    const sel = state.selected[fk];
-    if (sel !== null) {
-      const arr = it[FACET_KEY[fk]];
-      if (!arr || !arr.includes(sel)) return false;
+function matchesMedia(it, mode) {
+  if (!mode) return true;
+  if (!it.m?.length) return false;
+  if (mode === "any") return true;
+  return it.m.some(([,type]) => type === mode || (mode === "v" && type === "g"));
+}
+
+// Top, Latest and Liked share one set of results. The other two tabs
+// override content type, and Media also overrides the media dropdown.
+const facetKinds = Object.keys(FACET_KEY);
+let facetCounts = {};
+function filterAndCount(matches) {
+  const list = [];
+  const totals = { general:0, media:0, analyzed:0 };
+  const current = tweetTab() ? state.tab : "general";
+  facetCounts = Object.fromEntries(facetKinds.map(kind => [kind, new Uint32Array(corpus.facets[kind].length)]));
+  const selections = facetKinds.filter(kind => state.selected[kind] !== null);
+  items: for (const item of matches) {
+    // Ignore the facet's own selection when counting its replacement options.
+    let excluded = null;
+    for (const kind of selections) {
+      if (item[FACET_KEY[kind]]?.includes(state.selected[kind])) continue;
+      if (excluded) continue items;
+      excluded = kind;
+    }
+    const tweet = item.k === "p";
+    const mediaMatch = matchesMedia(item, state.media);
+    const general = mediaMatch && (!state.kind || (state.kind === "p") === tweet);
+    const media = tweet && matchesMedia(item, "p");
+    const analyzed = tweet && item.a && item.du && mediaMatch;
+    if (!excluded) {
+      if (general) totals.general++;
+      if (media) totals.media++;
+      if (analyzed) totals.analyzed++;
+    }
+    if (!(current === "general" ? general : current === "media" ? media : analyzed)) continue;
+    if (!excluded) list.push(item);
+    for (const kind of facetKinds) {
+      if (excluded && excluded !== kind) continue;
+      const indices = item[FACET_KEY[kind]];
+      if (indices) for (const index of indices) facetCounts[kind][index]++;
     }
   }
-
-  const mediaMode = state.tab === "media" ? "p" : state.media;
-  if (mediaMode) {
-    const m = it.m;
-    if (!m || !m.length) return false;
-    if (mediaMode === "p" && !m.some((x) => x[1] === "p")) return false;
-    if (mediaMode === "v" && !m.some((x) => x[1] === "v" || x[1] === "g")) return false;
+  for (const tab of document.querySelectorAll(".tab")) {
+    tab.querySelector(".tab-count").textContent = fmtNum(totals[tab.dataset.tab] ?? totals.general);
   }
-  return true;
+  for (const select of document.querySelectorAll("[data-facet-select]")) {
+    const kind = select.dataset.facetSelect;
+    corpus.facets[kind].forEach((f, idx) => {
+      select.options[idx+1].textContent = f.label + " (" + fmtNum(facetCounts[kind][idx]) + ")";
+    });
+  }
+  renderFacetRail();
+  return list;
 }
 
 function searchBM25(q) {
@@ -772,7 +884,7 @@ function searchBM25(q) {
     const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
     for (let p = 0; p < list.length; p += 2) {
       const idx = list[p], tf = list[p + 1];
-      if (!matchesFilter(corpus.items[idx])) continue;
+      if (!matchesBase(corpus.items[idx])) continue;
       const dl = docLens[idx] || 1;
       scores.set(idx, (scores.get(idx) || 0) + idf * ((tf * (k1 + 1)) / (tf + k1 * (1 - b + (b * dl) / avgDocLen))));
     }
@@ -780,7 +892,7 @@ function searchBM25(q) {
   if (scores.size === 0 && qLower.length >= 2) {
     for (let i = 0; i < N; i++) {
       const it = corpus.items[i];
-      if (!matchesFilter(it)) continue;
+      if (!matchesBase(it)) continue;
       if (lowerText[i].includes(qLower) || it.id.toLowerCase().includes(qLower)) scores.set(i, 5.0);
     }
   } else if (terms.length >= 2) {
@@ -919,10 +1031,10 @@ function renderFacetRail() {
   const rows = corpus.facets[kind] || [];
   const q = state.railQuery.trim().toLowerCase();
   const sel = state.selected[kind];
-  const filtered = rows.map((r, idx) => ({ ...r, idx })).filter((r) => !q || r.label.toLowerCase().includes(q));
+  const filtered = rows.map((r, idx) => ({ ...r, idx, count: facetCounts[kind]?.[idx] ?? r.count })).filter((r) => !q || r.label.toLowerCase().includes(q));
   $("#facetList").innerHTML = filtered
     .map(
-      (r) => `<button class="facet-row${sel === r.idx ? " active" : ""}" data-facet-kind="${kind}" data-facet-idx="${r.idx}"><span class="lbl">${esc(r.label)}</span><span class="cnt">${r.count}</span></button>`,
+      (r) => `<button class="facet-row${sel === r.idx ? " active" : ""}" data-facet-kind="${kind}" data-facet-idx="${r.idx}"><span class="lbl">${esc(r.label)}</span><span class="cnt">${fmtNum(r.count)}</span></button>`,
     )
     .join("") || `<div style="padding:16px;font-size:13px;color:var(--muted)">No matches</div>`;
 }
@@ -994,7 +1106,6 @@ function renderActiveBar() {
     `<button class="token" data-entity="${e.kind}" aria-label="Remove ${FACET_SINGULAR[e.kind] || "author"} ${esc(e.label)}">${glyph(e)}<span class="token-label">${esc(e.label)}</span><span aria-hidden="true" class="remove">×</span></button>`
   ).join(""));
   updateField();
-  renderFacetRail();
   syncFilterUI();
   updateMobileChips();
 }
@@ -1169,8 +1280,8 @@ function appendBatch() {
   shown += batch.length;
   more.hidden = shown >= results.length;
   $("#feedInfo").textContent = more.hidden
-    ? `${shown.toLocaleString()} ${shown === 1 ? "result" : "results"} · End of feed`
-    : `${shown.toLocaleString()} of ${results.length.toLocaleString()}`;
+    ? `${fmtNum(shown)} ${shown === 1 ? "result" : "results"} · End of feed`
+    : `${fmtNum(shown)} of ${fmtNum(results.length)}`;
   // A fast second scroll can occur before WebKit reports that the button left the viewport.
   observer?.disconnect();
   if (!more.hidden) observer?.observe(more);
@@ -1267,7 +1378,8 @@ async function runQuery(dismiss = true) {
   window.scrollTo(0,0);
   [startDay,endDay] = dateBounds(state.range);
   const q = state.q.trim();
-  let list = q ? searchBM25(q).map(h => h.item) : corpus.items.filter(matchesFilter);
+  const matches = q ? searchBM25(q).map(h => h.item) : corpus.items.filter(matchesBase);
+  let list = filterAndCount(matches);
   if (state.tab === "likes") {
     list.sort((a,b) => engagement(b) - engagement(a) || b.ts - a.ts);
   } else if (state.tab !== "smart" || !q) {
@@ -1299,25 +1411,25 @@ function buildFilterControls(container, includeFacets) {
       <label>Topic
         <select data-facet-select="topics">
           <option value="">All topics</option>
-          ${corpus.facets.topics.map((f, i) => `<option value="${i}">${esc(f.label)} (${f.count})</option>`).join("")}
+          ${corpus.facets.topics.map((f, i) => `<option value="${i}">${esc(f.label)} (${fmtNum(f.count)})</option>`).join("")}
         </select>
       </label>
       <label>Drug
         <select data-facet-select="drugs">
           <option value="">All drugs</option>
-          ${corpus.facets.drugs.map((f, i) => `<option value="${i}">${esc(f.label)} (${f.count})</option>`).join("")}
+          ${corpus.facets.drugs.map((f, i) => `<option value="${i}">${esc(f.label)} (${fmtNum(f.count)})</option>`).join("")}
         </select>
       </label>
       <label>Trial
         <select data-facet-select="trials">
           <option value="">All trials</option>
-          ${corpus.facets.trials.map((f, i) => `<option value="${i}">${esc(f.label)} (${f.count})</option>`).join("")}
+          ${corpus.facets.trials.map((f, i) => `<option value="${i}">${esc(f.label)} (${fmtNum(f.count)})</option>`).join("")}
         </select>
       </label>
       <label>Target
         <select data-facet-select="targets">
           <option value="">All targets</option>
-          ${corpus.facets.targets.map((f, i) => `<option value="${i}">${esc(f.label)} (${f.count})</option>`).join("")}
+          ${corpus.facets.targets.map((f, i) => `<option value="${i}">${esc(f.label)} (${fmtNum(f.count)})</option>`).join("")}
         </select>
       </label>
     `
@@ -1333,7 +1445,8 @@ function buildFilterControls(container, includeFacets) {
       </div>
       <small data-post-hint hidden>Newsletters and essays</small>
     </div>
-    <label>Time range
+    <div class="filter-group" data-range-host hidden>Time range<div></div></div>
+    <label data-native-time>Time range
       <select data-filter="range">
         <option value="">All time</option>
         <option value="7">Last 7 days</option>
@@ -1381,7 +1494,27 @@ function tweetTab() {
   return state.tab === "analyzed" || state.tab === "media";
 }
 
+const rangePickers = [];
+async function enhanceTimeFilters() {
+  const { mountRange } = await import("/tweets/calendar.js");
+  const presets = Array.from($('[data-filter="range"]').options)
+    .filter(o => o.value !== "custom").map(o => [o.value, o.text]);
+  const firstDay = corpus.items.reduce((min,item) => item.d < min ? item.d : min, corpus.items[0].d);
+  for (const host of document.querySelectorAll("[data-range-host]")) {
+    const update = mountRange(host.firstElementChild, presets, firstDay, dates => {
+      Object.assign(state, dates);
+      syncFilterUI();
+      runQuery();
+    });
+    rangePickers.push(update);
+    host.hidden = false;
+    host.parentElement.querySelector("[data-native-time]").hidden = true;
+  }
+  syncFilterUI();
+}
+
 function syncFilterUI() {
+  for (const update of rangePickers) update({range:state.range,from:state.from,through:state.through});
   const images = state.tab === "media";
   document.querySelectorAll("[data-filter]").forEach(el => {
     const key = el.dataset.filter;
@@ -1390,7 +1523,7 @@ function syncFilterUI() {
     if (key === "from") el.max = state.through;
     if (key === "through") el.min = state.from;
   });
-  document.querySelectorAll(".date-fields").forEach(el => el.hidden = state.range !== "custom");
+  document.querySelectorAll(".date-fields").forEach(el => el.hidden = rangePickers.length > 0 || state.range !== "custom");
   document.querySelectorAll("[data-author]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.author === state.author)));
   document.querySelectorAll("[data-kind-filter]").forEach(el => {
     el.disabled = tweetTab() && el.dataset.kindFilter !== "p";
@@ -1466,7 +1599,7 @@ async function init() {
   buildFilterControls($("#mobileFilters"), true);
   syncFilterUI();
   buildMobileChips();
-  renderFacetRail();
+  enhanceTimeFilters().catch(() => { /* Keep the native preset and date fields. */ });
 
   $("#facetSeg").addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-kind]");
@@ -1559,7 +1692,7 @@ async function init() {
       else if (e.key === "ArrowRight" && lbUrls.length > 1) { lbIdx = (lbIdx + 1) % lbUrls.length; updateLightbox(); }
       return;
     }
-    if (e.key === "Escape") $("#sheetBackdrop").classList.remove("open");
+    if (e.key === "Escape" && !$(".range-panel")) $("#sheetBackdrop").classList.remove("open");
     else if (e.key === "/" && document.activeElement !== $("#search") && document.activeElement !== $("#railFilter")) { e.preventDefault(); $("#search").focus(); }
   });
 

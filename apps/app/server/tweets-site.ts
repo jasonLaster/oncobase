@@ -49,14 +49,15 @@ export async function handleTweetsRequest(
       headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" },
     });
   }
-  if (url.pathname === "/tweets/corpus.json.gz") {
-    const filePath = path.join(distDir, "tweets", "corpus.json.gz");
+  if (url.pathname === "/tweets/calendar.js" || url.pathname === "/tweets/corpus.json.gz") {
+    const calendar = url.pathname.endsWith(".js");
+    const filePath = path.join(distDir, "tweets", calendar ? "calendar.js" : "corpus.json.gz");
     if (existsSync(filePath) && statSync(filePath).isFile()) {
       const body = request.method === "HEAD" ? null : await readFile(filePath);
       return new Response(body, {
         headers: {
-          "Content-Type": "application/gzip",
-          "Cache-Control": "public, max-age=3600, s-maxage=86400",
+          "Content-Type": calendar ? "text/javascript" : "application/gzip",
+          "Cache-Control": calendar ? "public, max-age=300" : "public, max-age=3600, s-maxage=86400",
           Vary: "Host",
         },
       });

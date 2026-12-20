@@ -120,3 +120,60 @@ test("date bounds are inclusive and avatars, post type and reset stay in sync", 
   await expect(controls.locator("[data-filter=range]")).toHaveValue("");
   await expect(page.locator(".tweet")).toHaveCount(25);
 });
+
+test("tab totals and replacement facet counts follow the active feed and search", async ({ page }) => {
+  const archive = JSON.parse(gunzipSync(readFileSync(assets("corpus.json.gz"))).toString()).items as
+    Array<{ k: string; a?: boolean; du?: string; tp?: number[]; dr?: number[]; m?: string[][] }>;
+  const photos = archive.filter(item => item.k === "p" && item.m?.some(m => m[1] === "p"));
+  const analyzed = archive.filter(item => item.k === "p" && item.a && item.du);
+  const count = (n: number) => n.toLocaleString("en-US");
+  const tabs = page.locator(".tab-count");
+  await expect(tabs).toHaveText([archive, archive, archive, photos, analyzed].map(items => count(items.length)));
+  const row = (index: number) => page.locator(`#facetList [data-facet-idx="${index}"]`);
+  for (const [tab, items] of [["media", photos], ["analyzed", analyzed]] as const) {
+    await page.locator(`[data-tab="${tab}"]`).click();
+    await expect(row(0).locator(".cnt")).toHaveText(count(items.filter(item => item.tp?.includes(0)).length));
+  }
+  await row(0).click();
+  const selected = analyzed.filter(item => item.tp?.includes(0));
+  await expect(tabs.last()).toHaveText(count(selected.length));
+  await expect(row(1).locator(".cnt")).toHaveText(count(analyzed.filter(item => item.tp?.includes(1)).length));
+  await page.locator("#facetSeg [data-kind=drugs]").click();
+  const matches = count(selected.filter(item => item.dr?.includes(0)).length);
+  await expect(row(0).locator(".cnt")).toHaveText(matches);
+  await expect(page.locator("[data-facet-select=drugs] option").nth(1)).toContainText("(" + matches + ")");
+  await page.locator("#search").fill("noresultxyzzy");
+  await expect(tabs).toHaveText(["0", "0", "0", "0", "0"]);
+  await expect(row(0).locator(".cnt")).toHaveText("0");
+});
+
+test("calendar accepts either endpoint, inclusive ranges and rolling presets on mobile", async ({ page }) => {
+  const { buildTweetsCalendar } = await import("../scripts/tweets-calendar-plugin");
+  const body = Buffer.from(await buildTweetsCalendar());
+  await page.route("**/tweets/calendar.js", route => route.fulfill({ body, contentType: "text/javascript" }));
+  await page.clock.setFixedTime(new Date(2026, 11, 19, 12));
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.reload();
+  await page.locator("#filterBtn").click();
+  const trigger = page.locator("#mobileFilters .range-trigger");
+  const panel = page.locator(".range-panel");
+  const archive = JSON.parse(gunzipSync(readFileSync(assets("corpus.json.gz"))).toString()).items as Array<{ d: string }>;
+  const check = (from = "", through = "") => expect(page.locator(".tab-count").first()).toHaveText(
+    archive.filter(({ d }) => d >= from && (!through || d <= through)).length.toLocaleString("en-US"));
+  await trigger.click();
+  await expect(panel.getByText("Done")).toBeInViewport();
+  await panel.locator('[data-day="2026-12-05"] button').click();
+  await check("2026-12-05");
+  await panel.locator('[data-day="2026-12-12"] button').click();
+  await check("2026-12-05", "2026-12-12");
+  await panel.getByLabel("Clear start").click();
+  await check("", "2026-12-12");
+  await panel.getByText("Done").click();
+  await expect(trigger).toContainText("Through Dec 12, 2026");
+  await trigger.click();
+  await panel.getByText("Last 7 days").click();
+  await check("2026-12-13", "2026-12-19");
+  await page.locator(".sheet .filter-reset").click();
+  await expect(trigger).toContainText("All time");
+  await check();
+});
