@@ -90,6 +90,14 @@ const PUBLIC_FILES = new Set([
   // Public Oncology Influencer Explorer (tweets.oncobase.io): public X posts, Substack metadata, and Jev rank UI.
   "tweets/index.html",
   "tweets/corpus.json.gz",
+  // Public X profile photos for the seven featured authors.
+  "tweets/avatars/ChandrakanthMv.jpg",
+  "tweets/avatars/DrSamuelBHume.jpg",
+  "tweets/avatars/PTarantinoMD.jpg",
+  "tweets/avatars/dr_yakupergun.jpg",
+  "tweets/avatars/elliothershberg.jpg",
+  "tweets/avatars/stolaney1.jpg",
+  "tweets/avatars/teamoncology.jpg",
 ]);
 
 function files(directory: string, prefix = ""): string[] {
