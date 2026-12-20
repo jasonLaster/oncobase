@@ -41,6 +41,14 @@ export async function handleTweetsRequest(
   }
 
   // Fallback static serving for local dev/standalone (Vercel CDN serves /tweets/* before rewrites).
+  const portrait = /^\/tweets\/avatars\/([A-Za-z0-9_]+\.jpg)$/.exec(url.pathname);
+  if (portrait) {
+    const file = path.join(distDir, "tweets", "avatars", portrait[1]!);
+    if (!existsSync(file)) return new Response(null, { status: 404 });
+    return new Response(request.method === "HEAD" ? null : await readFile(file), {
+      headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" },
+    });
+  }
   if (url.pathname === "/tweets/corpus.json.gz") {
     const filePath = path.join(distDir, "tweets", "corpus.json.gz");
     if (existsSync(filePath) && statSync(filePath).isFile()) {

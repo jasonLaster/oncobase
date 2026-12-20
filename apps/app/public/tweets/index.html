@@ -490,19 +490,46 @@ mark { background: color-mix(in srgb, var(--blue) 18%, transparent); color: inhe
 /* Right rail */
 .right-rail { position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: 14px 16px 28px; }
 .side-card { background: var(--surface-2); border-radius: 16px; padding: 16px; }
-.side-card h2 { font-size: 15px; font-weight: 800; margin: 0 0 12px; letter-spacing: -0.01em; }
-.filter-stack { display: flex; flex-direction: column; gap: 14px; }
-.filter-stack label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
-.filter-stack select { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: 14px var(--font); }
-.check-row { display: flex; flex-direction: row !important; align-items: center; gap: 8px; font-size: 14px !important; font-weight: 600 !important; color: var(--text) !important; cursor: pointer; padding-top: 2px; }
-.check-row input { width: 17px; height: 17px; accent-color: var(--blue); }
+.filter-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.filter-head h2 { margin:0; font-size:16px; font-weight:750; }
+.filter-reset { background:none; border:none; color:var(--sky); padding:2px; font-size:13px; font-weight:600; cursor:pointer; }
+.filter-reset:disabled { visibility:hidden; }
+.filter-stack { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+.filter-stack label, .filter-group { display:grid; gap:6px; font-size:13px; font-weight:600; color:light-dark(#536471,#a2adb8); }
+.filter-stack select, .filter-stack input[type=date] {
+  min-width:0; width:100%; min-height:38px; padding:8px 10px;
+  border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text); font:14px var(--font);
+}
+.filter-stack select:disabled { opacity:.7; }
+.kind-switch { display:flex; padding:3px; border-radius:12px; background:var(--bg); border:1px solid var(--border); }
+.kind-switch button { border:0; cursor:pointer; background:none; flex:1; padding:7px 3px; border-radius:9px; }
+.kind-switch button:disabled { cursor:default; opacity:.45; }
+.kind-switch button[aria-pressed=true] { background:var(--text); color:var(--bg); }
+.filter-group small { font-size:12px; font-weight:400; }
+.date-fields:not([hidden]) { display:grid; gap:8px; }
+.author-list { display:grid; margin:0 -7px; gap:2px; }
+.author-option {
+  display:flex; align-items:center; text-align:left; gap:10px; color:var(--text);
+  border:0; cursor:pointer; padding:6px 7px; background:none; border-radius:12px;
+  font-size:14px; font-weight:500;
+}
+.author-option:hover { background:var(--hover-nav); }
+.author-option[aria-pressed=true] { color:var(--sky); background:var(--blue-bg); font-weight:650; }
+.author-option[aria-pressed=true]::after { content:"✓"; margin-left:auto; }
+.author-option .avatar { width:28px; height:28px; font-size:11px; }
+.avatar, .person { position:relative; overflow:hidden; }
+.portrait { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.action-bar { flex-wrap:wrap; }
+.act-link.diana { background:var(--teal-bg); }
 
 /* Mobile filter sheet */
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
 .sheet-backdrop.open { display: flex; }
-.sheet { width: min(520px, 100vw); max-height: 85dvh; overflow-y: auto; background: var(--bg); border-radius: 20px 20px 0 0; border-top: 1px solid var(--border); padding: 16px 18px calc(22px + env(safe-area-inset-bottom)); }
-.sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.sheet { width: min(520px, 100vw); max-height: 85dvh; overflow-y: auto; background: var(--bg); border-radius: 20px 20px 0 0; border-top: 1px solid var(--border); padding: 0 18px calc(22px + env(safe-area-inset-bottom)); }
+.sheet-head { position:sticky; top:0; background:var(--bg); z-index:1; padding:14px 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .sheet-head strong { font-size: 16px; }
+.sheet .author-option { min-height:44px; }
+.sheet .filter-stack select, .sheet .filter-stack input { font-size:16px; min-height:44px; }
 
 /* Lightbox */
 .lightbox { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.94); z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; }
@@ -554,11 +581,11 @@ mark { background: color-mix(in srgb, var(--blue) 18%, transparent); color: inhe
       </div>
       <div id="mobileBar" class="mobile-bar"></div>
       <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="smart">Top</button>
-        <button class="tab" data-tab="newest">Latest</button>
-        <button class="tab" data-tab="likes">Liked</button>
-        <button class="tab" data-tab="media">Media</button>
-        <button class="tab" data-tab="analyzed">Diana</button>
+        <button class="tab active" data-tab="smart" title="Most interesting for your search">Top</button>
+        <button class="tab" data-tab="newest" title="Newest first">Latest</button>
+        <button class="tab" data-tab="likes" title="Most likes and reposts combined">Liked</button>
+        <button class="tab" data-tab="media" title="Tweets with photos">Media</button>
+        <button class="tab" data-tab="analyzed" title="Tweets with Diana analysis">Diana</button>
       </div>
     </div>
 
@@ -571,7 +598,7 @@ mark { background: color-mix(in srgb, var(--blue) 18%, transparent); color: inhe
 
   <aside class="right-rail">
     <div class="side-card">
-      <h2>Filters</h2>
+      <div class="filter-head"><h2>Filters</h2><button class="filter-reset" disabled>Reset</button></div>
       <div id="desktopFilters" class="filter-stack"></div>
     </div>
   </aside>
@@ -580,7 +607,7 @@ mark { background: color-mix(in srgb, var(--blue) 18%, transparent); color: inhe
 <div id="sheetBackdrop" class="sheet-backdrop">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Filters">
     <div class="sheet-head">
-      <strong>Filters</strong>
+      <button class="filter-reset" disabled>Reset</button><strong>Filters</strong>
       <button id="sheetDone" class="btn">Done</button>
     </div>
     <div id="mobileFilters" class="filter-stack"></div>
@@ -659,8 +686,9 @@ const state = {
   author: "",
   kind: "",
   media: "",
-  year: "",
-  analyzed: false,
+  range: "",
+  from: "",
+  through: "",
   tab: "smart",
   pageSize: 25,
   railKind: "topics",
@@ -704,14 +732,13 @@ function buildIndex(items) {
   avgDocLen = N > 0 ? totalLen / N : 1;
 }
 
+let startDay = "", endDay = "";
 function matchesFilter(it) {
   if (state.author && it.h !== state.author) return false;
-  if (state.kind === "p" && it.k !== "p") return false;
-  if (state.kind === "longform" && it.k === "p") return false;
-  if (state.kind === "n" && it.k !== "n") return false;
-  if (state.kind === "e" && it.k !== "e") return false;
-  if ((state.analyzed || state.tab === "analyzed") && !it.a) return false;
-  if (state.year && !it.d.startsWith(state.year)) return false;
+  if (tweetTab() && it.k !== "p") return false;
+  if (!tweetTab() && state.kind && (state.kind === "p") !== (it.k === "p")) return false;
+  if (state.tab === "analyzed" && !(it.a && it.du)) return false;
+  if ((startDay && it.d < startDay) || (endDay && it.d > endDay)) return false;
 
   for (const fk of ["topics", "drugs", "trials", "targets"]) {
     const sel = state.selected[fk];
@@ -721,7 +748,7 @@ function matchesFilter(it) {
     }
   }
 
-  const mediaMode = state.tab === "media" ? (state.media || "any") : state.media;
+  const mediaMode = state.tab === "media" ? "p" : state.media;
   if (mediaMode) {
     const m = it.m;
     if (!m || !m.length) return false;
@@ -817,9 +844,19 @@ const RT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const HEART_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
 const VIEWS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>`;
 
+// Profile photos from the archived X author records. Keep initials underneath as a fallback.
+function avatar(handle, name, classes = "avatar") {
+  const photo = authorByHandle.has(handle)
+    ? `<img class="portrait" alt="" src="/tweets/avatars/${encodeURIComponent(handle)}.jpg">` : "";
+  const fallback = name ? initials(name) : handle.slice(0,2).toUpperCase();
+  return `<span aria-hidden="true" class="${classes}" style="background:${AVATAR_COLORS[handle] || "#536471"}">${esc(fallback)}${photo}</span>`;
+}
+document.addEventListener("error", e => {
+  if (e.target.matches?.(".portrait")) e.target.remove();
+}, true);
+
 function renderTweet(item) {
   const authorName = authorByHandle.get(item.h)?.name ?? item.h;
-  const color = AVATAR_COLORS[item.h] || "#1d9bf0";
   const postMedia = (item.m || []).filter((m) => m[0] === "p");
   const quoteMedia = (item.m || []).filter((m) => m[0] !== "p");
 
@@ -836,9 +873,10 @@ function renderTweet(item) {
   let quoteHtml = "";
   if (item.qx || quoteMedia.length) {
     const qHandle = item.qa || "@post";
+    const quoted = corpus.authors.find(a => "@"+a.handle.toLowerCase() === qHandle.toLowerCase());
     quoteHtml = `<div class="quote-card">
       <div class="quote-head">
-        <span class="avatar xs" style="background:#536471">${esc(qHandle.replace("@", "").slice(0, 2).toUpperCase())}</span>
+        ${avatar(quoted?.handle || qHandle.slice(1), quoted?.name, "avatar xs")}
         <span class="quote-handle">${esc(qHandle)}</span>
       </div>
       ${item.qx ? `<p class="quote-text">${formatTweetText(item.qx, state.q)}</p>` : ""}
@@ -848,7 +886,7 @@ function renderTweet(item) {
 
   return `
     <article class="tweet" data-post="${esc(item.id)}">
-      <div class="avatar" style="background:${color}">${esc(initials(authorName))}</div>
+      ${avatar(item.h, authorName)}
       <div class="tweet-body">
         <div class="tweet-head">
           <span class="tweet-name">${esc(authorName)}</span>
@@ -867,8 +905,8 @@ function renderTweet(item) {
             ${item.v ? `<span class="act">${VIEWS_SVG}<span>${fmtNum(item.v)}</span></span>` : ""}
           </div>
           <div class="act-links">
-            ${item.du ? `<a class="act-link diana" href="${esc(item.du)}" target="_blank" rel="noopener">Analysis ↗</a>` : ""}
-            <a class="act-link" href="${esc(item.u)}" target="_blank" rel="noopener">X ↗</a>
+            ${item.du ? `<a class="act-link diana" href="${esc(item.du)}" target="_blank" rel="noopener">${state.tab === "analyzed" ? "Read analysis" : "Analysis"} ↗</a>` : ""}
+            <a class="act-link" href="${esc(item.u)}" target="_blank" rel="noopener">${item.k === "p" ? "X" : "Read post"} ↗</a>
           </div>
         </div>
       </div>
@@ -916,7 +954,7 @@ const strokes = {
   literal:"M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5"
 };
 function glyph({kind, value, label}) {
-  if (kind === "author") return `<span aria-hidden="true" class="entity-icon person" style="background:${AVATAR_COLORS[value] || "#536471"}">${esc(initials(label))}</span>`;
+  if (kind === "author") return avatar(value, label, "entity-icon person");
   return `<span aria-hidden="true" class="entity-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${strokes[kind]}"/></svg></span>`;
 }
 for (const button of document.querySelectorAll("#facetSeg button")) {
@@ -1117,7 +1155,7 @@ const animationObserver = "IntersectionObserver" in window ? new IntersectionObs
 let results = [], shown = 0;
 const more = $("#loadMore");
 const observer = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
-  if (entries.some(entry => entry.isIntersecting) && more.getBoundingClientRect().top < innerHeight + 800) appendBatch();
+  if (entries.some(entry => entry.isIntersecting) && more.getBoundingClientRect().top < innerHeight + 800) loadMore();
 }, { rootMargin: "800px 0px" }) : null;
 
 function appendBatch() {
@@ -1133,9 +1171,11 @@ function appendBatch() {
   $("#feedInfo").textContent = more.hidden
     ? `${shown.toLocaleString()} ${shown === 1 ? "result" : "results"} · End of feed`
     : `${shown.toLocaleString()} of ${results.length.toLocaleString()}`;
-  if (more.hidden) observer?.disconnect();
+  // A fast second scroll can occur before WebKit reports that the button left the viewport.
+  observer?.disconnect();
+  if (!more.hidden) observer?.observe(more);
 }
-more.addEventListener("click", appendBatch);
+more.addEventListener("click", loadMore);
 
 function resetFeed(list) {
   observer?.disconnect();
@@ -1146,82 +1186,114 @@ function resetFeed(list) {
   $("#feedInfo").textContent = "";
   more.hidden = true;
   appendBatch();
-  if (!more.hidden) observer?.observe(more);
 }
 
-// Promote the ranked prefix while retaining every other result in lexical order.
-function promote(list, ranked) {
-  const remaining = new Map(list.slice(0, 40).map(item => [item.id, item]));
-  const first = [];
+const engagement = item => (item.l || 0) + (item.rt || 0);
+const RANK_BATCH = 40;
+const DISCOVERY = "Most interesting oncology and biotech research, with an emphasis on breast cancer, clinical trials, treatment advances, biomarkers and evidence that could change practice.";
+
+// Give the model a mix of recent research and substantive, widely discussed older items.
+function discoveryOrder(list) {
+  const latest = list[0]?.ts || 0;
+  const scored = list.map(item => {
+    const days = Math.max(0, latest - item.ts) / 86400;
+    const evidence = (item.a ? 2 : 0) + (item.tr ? 2 : 0) + (item.dr || item.tp || item.tg ? 1 : 0);
+    return {item, score:evidence + Math.log1p(engagement(item)) * 0.45 - Math.log1p(days / 14)};
+  });
+  return scored.sort((a,b) => b.score - a.score || b.item.ts - a.item.ts).map(row => row.item);
+}
+
+async function rankBatch(candidates, query, signal) {
+  const key = JSON.stringify([query, candidates.map(c => c.id)]);
+  let ranked = rankCache.get(key);
+  if (!ranked) {
+    const res = await fetch("/api/tweets/jev-rank", {
+      method:"POST", headers:{"Content-Type":"application/json"}, signal,
+      body:JSON.stringify({
+        mode: query ? "search" : "discover",
+        query: query || DISCOVERY,
+        candidates:candidates.map((c,i) => ({
+          id:c.id, handle:c.h, authorName:authorByHandle.get(c.h)?.name,
+          kind:c.k, date:c.d, title:c.t?.slice(0,240), text:c.x.slice(0,560),
+          quoteAuthor:c.qa, quoteText:c.qx?.slice(0,260), analyzed:Boolean(c.a), rank:i+1,
+        })),
+      }),
+    });
+    if (!res.ok) return candidates;
+    ranked = (await res.json()).results;
+    if (!Array.isArray(ranked) || signal.aborted) return candidates;
+    rankCache.set(key,ranked);
+    if (rankCache.size > 100) rankCache.delete(rankCache.keys().next().value);
+  }
+  const remaining = new Map(candidates.map(item => [item.id, item]));
+  const ordered = [];
   for (const {id} of ranked) {
-    if (remaining.has(id)) first.push(remaining.get(id));
+    if (remaining.has(id)) ordered.push(remaining.get(id));
     remaining.delete(id);
   }
-  return first.concat([...remaining.values()], list.slice(40));
+  return ordered.concat([...remaining.values()]);
+}
+
+// Rank later groups only as they are needed. Never reshuffle visible posts.
+let rankedThrough = 0;
+async function loadMore() {
+  if (more.disabled || shown >= results.length) return;
+  const controller = rankController;
+  if (controller && !controller.signal.aborted && rankedThrough < Math.min(shown + state.pageSize, results.length)) {
+    more.disabled = true;
+    more.textContent = "Loading…";
+    const start = rankedThrough;
+    const next = results.slice(start, start + RANK_BATCH);
+    try {
+      const ordered = await rankBatch(next, state.q.trim(), controller.signal);
+      if (!controller.signal.aborted) results.splice(start, next.length, ...ordered);
+    } catch {
+      // The original order is still usable if ranking is unavailable.
+    } finally {
+      more.disabled = false;
+      more.textContent = "Load more";
+    }
+    if (controller.signal.aborted) return;
+    rankedThrough += next.length;
+  }
+  appendBatch();
 }
 
 async function runQuery(dismiss = true) {
   clearTimeout(searchTimer);
   if (dismiss) closeMenu();
   rankController?.abort();
+  rankController = null;
   window.scrollTo(0,0);
+  [startDay,endDay] = dateBounds(state.range);
   const q = state.q.trim();
-  const shouldRerank = Boolean(q.length >= 2 && state.tab === "smart");
-
-  let list = q ? searchBM25(q).map((h) => h.item) : corpus.items.filter(matchesFilter);
-  if (state.tab === "newest" || (!q && state.tab !== "likes")) {
-    list.sort((a, b) => b.ts - a.ts);
-  } else if (state.tab === "likes") {
-    list.sort((a, b) => (b.l || 0) - (a.l || 0) || b.ts - a.ts);
+  let list = q ? searchBM25(q).map(h => h.item) : corpus.items.filter(matchesFilter);
+  if (state.tab === "likes") {
+    list.sort((a,b) => engagement(b) - engagement(a) || b.ts - a.ts);
+  } else if (state.tab !== "smart" || !q) {
+    list.sort((a,b) => b.ts - a.ts);
+    if (state.tab === "smart") list = discoveryOrder(list);
   }
-
-  const candidates = shouldRerank ? list.slice(0,40) : [];
-  const cacheKey = JSON.stringify([q.toLowerCase(), candidates.map(c => c.id)]);
-  const cached = rankCache.get(cacheKey);
-  resetFeed(cached ? promote(list, cached) : list);
-  $("#searchSpinner").classList.toggle("show", Boolean(candidates.length && !cached));
-  if (!candidates.length || cached) return;
+  resetFeed(list);
+  const shouldRank = state.tab === "smart" && list.length > 1 && q.length !== 1 && q.length <= 240;
+  $("#searchSpinner").classList.toggle("show",shouldRank);
+  if (!shouldRank) return;
 
   const controller = rankController = new AbortController();
+  rankedThrough = Math.min(RANK_BATCH, list.length);
   try {
-    const res = await fetch("/api/tweets/jev-rank", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        query: q,
-        candidates: candidates.map((c, idx) => ({
-          id: c.id,
-          handle: c.h,
-          authorName: authorByHandle.get(c.h)?.name,
-          kind: c.k,
-          date: c.d,
-          title: c.t?.slice(0, 240),
-          text: c.x.slice(0, 560),
-          quoteAuthor: c.qa,
-          quoteText: c.qx?.slice(0, 260),
-          analyzed: Boolean(c.a),
-          rank: idx + 1,
-        })),
-      }),
-      signal: controller.signal,
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    if (controller.signal.aborted || !Array.isArray(data.results)) return;
-    rankCache.set(cacheKey, data.results);
-    if (rankCache.size > 100) rankCache.delete(rankCache.keys().next().value);
-    // Never move posts underneath a reader who has already started scrolling.
-    if (window.scrollY === 0 && shown <= state.pageSize && !Array.from(document.querySelectorAll("#feed video[controls]")).some(v => !v.paused)) {
-      resetFeed(promote(list, data.results));
-    }
+    const first = await rankBatch(list.slice(0, rankedThrough), q, controller.signal);
+    if (controller.signal.aborted || more.disabled || shown > state.pageSize || window.scrollY > 0) return;
+    if (Array.from(document.querySelectorAll("#feed video[controls]")).some(v => !v.paused)) return;
+    if (first.some((item,i) => item !== list[i])) resetFeed(first.concat(list.slice(first.length)));
   } catch {
-    // Silent fallback to BM25
+    // Fall back to local results.
   } finally {
     if (!controller.signal.aborted) $("#searchSpinner").classList.remove("show");
   }
 }
 
-function buildFilterControls(container, years, includeFacets) {
+function buildFilterControls(container, includeFacets) {
   const facetSelects = includeFacets
     ? `
       <label>Topic
@@ -1252,22 +1324,30 @@ function buildFilterControls(container, years, includeFacets) {
     : "";
 
   container.innerHTML = `
-    ${facetSelects}
-    <label>Author
-      <select data-filter="author">
-        <option value="">All authors</option>
-        ${corpus.authors.map((a) => `<option value="${esc(a.handle)}">${esc(a.name)}</option>`).join("")}
+    <div class="filter-group" role="group" aria-label="Content">
+      Content
+      <div class="kind-switch">
+        <button data-kind-filter="" aria-pressed="true">All</button>
+        <button data-kind-filter="p" aria-pressed="false">Tweets</button>
+        <button data-kind-filter="longform" aria-pressed="false" title="Newsletters and essays">Posts</button>
+      </div>
+      <small data-post-hint hidden>Newsletters and essays</small>
+    </div>
+    <label>Time range
+      <select data-filter="range">
+        <option value="">All time</option>
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="365">Last 365 days</option>
+        <option value="year">This year</option>
+        <option value="custom">Custom dates</option>
       </select>
     </label>
-    <label>Content
-      <select data-filter="kind">
-        <option value="">All content</option>
-        <option value="p">X posts</option>
-        <option value="longform">Newsletters & essays</option>
-        <option value="n">Breakthrough</option>
-        <option value="e">Century of Biology</option>
-      </select>
-    </label>
+    <div class="date-fields" hidden>
+      <label>From<input type="date" data-filter="from"></label>
+      <label>Through<input type="date" data-filter="through"></label>
+    </div>
     <label>Media
       <select data-filter="media">
         <option value="">Any</option>
@@ -1276,34 +1356,54 @@ function buildFilterControls(container, years, includeFacets) {
         <option value="v">Videos & GIFs</option>
       </select>
     </label>
-    <label>Year
-      <select data-filter="year">
-        <option value="">All years</option>
-        ${years.map((y) => `<option value="${y}">${y}</option>`).join("")}
-      </select>
-    </label>
-    <label class="check-row">
-      <input type="checkbox" data-filter="analyzed">
-      <span>Analyzed for Diana</span>
-    </label>
+    <div class="filter-group" role="group" aria-label="Authors">
+      Authors
+      <div class="author-list">
+        ${corpus.authors.map(a => `<button class="author-option" data-author="${esc(a.handle)}" aria-pressed="false">${avatar(a.handle, a.name)}${esc(a.name)}</button>`).join("")}
+      </div>
+    </div>
+    ${facetSelects}
   `;
 }
 
+// The export stores ISO calendar days. Compare those directly, including both endpoints.
+function dateBounds(range, now = new Date()) {
+  if (!range) return ["", ""];
+  if (range === "custom") return [state.from, state.through];
+  const today = new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
+  const end = today.toISOString().slice(0,10);
+  if (range === "year") today.setUTCMonth(0,1);
+  else today.setUTCDate(today.getUTCDate() - Number(range) + 1);
+  return [today.toISOString().slice(0,10), end];
+}
+
+function tweetTab() {
+  return state.tab === "analyzed" || state.tab === "media";
+}
+
 function syncFilterUI() {
-  document.querySelectorAll("[data-filter]").forEach((el) => {
-    const k = el.dataset.filter;
-    if (el.type === "checkbox") el.checked = Boolean(state[k]);
-    else el.value = state[k];
+  const images = state.tab === "media";
+  document.querySelectorAll("[data-filter]").forEach(el => {
+    const key = el.dataset.filter;
+    el.disabled = images && key === "media";
+    el.value = el.disabled ? "p" : state[key];
+    if (key === "from") el.max = state.through;
+    if (key === "through") el.min = state.from;
   });
-  document.querySelectorAll("[data-facet-select]").forEach((el) => {
-    const fk = el.dataset.facetSelect;
-    el.value = state.selected[fk] === null ? "" : String(state.selected[fk]);
+  document.querySelectorAll(".date-fields").forEach(el => el.hidden = state.range !== "custom");
+  document.querySelectorAll("[data-author]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.author === state.author)));
+  document.querySelectorAll("[data-kind-filter]").forEach(el => {
+    el.disabled = tweetTab() && el.dataset.kindFilter !== "p";
+    el.setAttribute("aria-pressed", String(el.dataset.kindFilter === (tweetTab() ? "p" : state.kind)));
   });
-  const active = Boolean(
-    state.author || state.kind || state.media || state.year || state.analyzed ||
-    Object.values(state.selected).some((v) => v !== null),
-  );
-  $("#filterBtn").classList.toggle("has-filters", active);
+  document.querySelectorAll("[data-post-hint]").forEach(el => el.hidden = tweetTab() || state.kind !== "longform");
+  document.querySelectorAll("[data-facet-select]").forEach(el => {
+    el.value = state.selected[el.dataset.facetSelect] ?? "";
+  });
+  const active = Boolean(state.author || state.kind || state.media || state.range ||
+    Object.values(state.selected).some(v => v !== null));
+  $("#filterBtn").classList.toggle("has-filters",active);
+  document.querySelectorAll(".filter-reset").forEach(el => el.disabled = !active);
 }
 
 const MOBILE_SHORTCUTS = [
@@ -1362,9 +1462,9 @@ async function init() {
   for (const a of corpus.authors) authorByHandle.set(a.handle, a);
   buildIndex(corpus.items);
 
-  const years = [...new Set(corpus.items.map((i) => i.d.slice(0, 4)).filter((y) => /^\d{4}$/.test(y)))].sort().reverse();
-  buildFilterControls($("#desktopFilters"), years, false);
-  buildFilterControls($("#mobileFilters"), years, true);
+  buildFilterControls($("#desktopFilters"), false);
+  buildFilterControls($("#mobileFilters"), true);
+  syncFilterUI();
   buildMobileChips();
   renderFacetRail();
 
@@ -1385,6 +1485,19 @@ async function init() {
   });
 
   document.addEventListener("click", (e) => {
+    const author = e.target.closest("[data-author]");
+    const kind = e.target.closest("[data-kind-filter]");
+    if (author || kind || e.target.closest(".filter-reset")) {
+      if (author) state.author = state.author === author.dataset.author ? "" : author.dataset.author;
+      else if (kind) state.kind = kind.dataset.kindFilter;
+      else {
+        Object.assign(state, {author:"",kind:"",media:"",range:"",from:"",through:""});
+        for (const key of Object.keys(state.selected)) state.selected[key] = null;
+      }
+      renderActiveBar();
+      runQuery();
+      return;
+    }
     const facetBtn = e.target.closest("[data-facet-kind]");
     if (facetBtn) {
       toggleFacet(facetBtn.dataset.facetKind, Number(facetBtn.dataset.facetIdx));
@@ -1411,7 +1524,8 @@ async function init() {
     }
     const k = e.target.dataset?.filter;
     if (!k) return;
-    state[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    if (!e.target.reportValidity()) return;
+    state[k] = e.target.value;
     renderActiveBar();
     runQuery();
   });
@@ -1425,6 +1539,7 @@ async function init() {
       document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
       tab.classList.add("active");
       state.tab = tab.dataset.tab;
+      syncFilterUI();
       runQuery();
     });
   });

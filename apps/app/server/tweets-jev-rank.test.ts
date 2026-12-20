@@ -62,3 +62,28 @@ describe("POST /api/tweets/jev-rank", () => {
     ).toBe(400);
   });
 });
+
+test("discovery ranks by interest without a search-position boost", async () => {
+  const handler = createTweetsJevRankHandler({
+    decide: async (_input, questions) => {
+      expect(questions[0]!.instructions).toContain("interesting");
+      return {
+        model: "typesafe-ai/jev",
+        answers: new Map(questions.map(({ name }, index) => [name, { type: "score", name, score: 2 + index / 100 }])),
+      };
+    },
+  });
+  const response = await handler(new Request("https://tweets.oncobase.io/api/tweets/jev-rank", {
+    method: "POST",
+    body: JSON.stringify({
+      mode: "discover",
+      query: "Interesting oncology research",
+      candidates: [
+        { id: "first", handle: "one", text: "Older update" },
+        { id: "second", handle: "two", text: "A new trial result" },
+      ],
+    }),
+  }));
+  expect(response.status).toBe(200);
+  expect((await response.json()).results[0].id).toBe("second");
+});
