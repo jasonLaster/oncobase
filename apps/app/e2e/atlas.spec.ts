@@ -353,8 +353,10 @@ test("patient guide connects the case, three discussed options, findings and ful
   await expect(page.locator(".plot")).toContainText("Model outputs 11");
   await page.locator("aside nav a").click();
   await page.locator(".plot .node[data-record^='card:']").nth(1).click();
-  await expect(page.locator(".vr-switch ~ h2")).toHaveText("Ide-cel");
-  await page.locator(".vr-switch").getByText("Cilta-cel").click();
+  await expect(page.locator(".vr-back ~ h2")).toHaveText("Ide-cel");
+  await expect(page.locator(".vr a[href*='node=card']")).toHaveCount(0);
+  await page.getByRole("link", { name: "Back to your report" }).click();
+  await page.locator(".vr-compare a").filter({ hasText: "Cilta-cel" }).click();
   await expect(page.locator(".center")).toHaveAttribute(
     "data-record",
     /mm-cilta-cel$/,
@@ -367,13 +369,13 @@ test("patient guide connects the case, three discussed options, findings and ful
     "claim:mm-cartitude-pfs",
   );
   await page.goBack();
-  await expect(page.locator(".vr-switch ~ h2")).toHaveText("Cilta-cel");
+  await expect(page.locator(".vr-back ~ h2")).toHaveText("Cilta-cel");
   await page.reload();
-  await expect(page.locator(".vr-switch ~ h2")).toHaveText("Cilta-cel");
+  await expect(page.locator(".vr-back ~ h2")).toHaveText("Cilta-cel");
   await page.getByRole("button", { name: "JSON", exact: true }).click();
   await expect(page.locator("article pre")).toContainText("mm-cilta-cel");
   await page.locator("aside nav a").click();
-  await expect(page.locator(".vr-switch ~ h2")).toHaveText("Cilta-cel");
+  await expect(page.locator(".vr-back ~ h2")).toHaveText("Cilta-cel");
 });
 
 test("the patient guide comes first on a phone and links back from an option", async ({
@@ -387,7 +389,7 @@ test("the patient guide comes first on a phone and links back from an option", a
   await expect(page.locator(".vr h1")).toBeInViewport();
   expect((await page.locator(".vr").boundingBox())!.width).toBeGreaterThan(350);
   await page.locator(".vr-compare a").last().click();
-  await expect(page.locator(".vr-switch ~ h2")).toHaveText("Elranatamab");
+  await expect(page.locator(".vr-back ~ h2")).toHaveText("Elranatamab");
   await page.getByText("Back to your report", { exact: false }).click();
   await expect(page.locator(".vr h1")).toBeInViewport();
   expect(

@@ -171,19 +171,8 @@ export default function VisitReport({
       ) : selected ? (
         <>
           <Link className="vr-back" to={destination(scenario!.decision, p)}>
-            ← Back to your report
+            <ArrowLeft size={16} /> Back to your report
           </Link>
-          <div className="vr-switch">
-            {studies.map((s) => (
-              <Link
-                key={s.key}
-                aria-current={s === selected ? "page" : undefined}
-                to={destination(s.key, p)}
-              >
-                {s.name}
-              </Link>
-            ))}
-          </div>
           <small>
             {selected.study} · {selected.comparison}
           </small>
