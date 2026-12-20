@@ -10,7 +10,7 @@ import { currentRootPointer, manifestFormat } from "./manifestRoot";
  * token once. access-revision.contract.test.ts fingerprints those sources and
  * fails until this is reviewed and the fingerprint updated.
  */
-export const ACCESS_POLICY_VERSION = 4;
+export const ACCESS_POLICY_VERSION = 5;
 
 /**
  * Record that what some user can read may have changed. Call it in the same

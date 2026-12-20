@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api.js";
-import { applyPiiRedactions, parseSitePiiPatterns, type PiiPattern } from "@oncobase/wiki-content/pii";
+import { applyPiiRedactions, sitePiiPatterns, type PiiPattern } from "@oncobase/wiki-content/pii";
 import { isGlobalManifestAsset, parseWikiManifest, wikiManifestCore } from "@oncobase/wiki-content";
 import { embed } from "./embeddings";
 import { withSiteSlug } from "./reader-access.js";
@@ -152,10 +152,6 @@ function assetKey(asset: { path: string; kind?: "pdf" | "file" }) {
 
 function pathFromAssetKey(key: string) {
   return key.slice(key.indexOf(":") + 1);
-}
-
-function sitePiiPatterns(site: { config?: { piiPatterns?: string[] } }): PiiPattern[] {
-  return parseSitePiiPatterns(site.config?.piiPatterns);
 }
 
 async function currentDocumentHashes(client: ConvexHttpClient, siteSlug: string) {
@@ -820,7 +816,7 @@ export async function publishScopedDocumentsInProcess({
   }
   const site = await client.query(api.sites.getBySlug, { slug: siteSlug });
   if (!site) throw new Error(`Site not found: ${siteSlug}`);
-  const piiPatterns = sitePiiPatterns(site);
+  const piiPatterns = sitePiiPatterns(siteSlug, site.config?.piiPatterns);
   const runId = `${OWNED_RUN_PREFIX}${crypto.randomUUID()}`;
   const runScope = { documents: documents.map((doc) => doc.slug), assets: [] as string[] };
 
@@ -959,7 +955,7 @@ export async function handlePublishRequest({
       return new Response("siteSlug is required", { status: 400 });
     }
     const { site } = await requirePublishSite(request, client, siteSlug);
-    const piiPatterns = sitePiiPatterns(site);
+    const piiPatterns = sitePiiPatterns(siteSlug, site.config?.piiPatterns);
 
     if (step === "status") {
       if ((body.retired !== undefined && !validRetirementPaths(body.retired)) ||

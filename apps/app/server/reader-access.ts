@@ -7,7 +7,7 @@ import type { ConvexHttpClient } from "convex/browser";
 import type { FunctionReturnType } from "convex/server";
 import type { PageWithContent } from "@oncobase/wiki-content/server";
 import { verifyWikiGateSession } from "@oncobase/wiki-content/gate-session";
-import { applyPiiRedactions, parseSitePiiPatterns, type PiiPattern } from "@oncobase/wiki-content/pii";
+import { applyPiiRedactions, redactMetadata, sitePiiPatterns, type PiiPattern } from "@oncobase/wiki-content/pii";
 import { api } from "../convex/_generated/api.js";
 import type { Id } from "../convex/_generated/dataModel.js";
 
@@ -282,11 +282,10 @@ export function sessionTokenFromCookie(cookieHeader: string) {
 }
 
 function piiPatternsFor(siteSlug: string, site: SiteGate) {
-  const configured = parseSitePiiPatterns(site?.piiPatterns);
-  return configured.length > 0 ? configured : siteSlug === DEFAULT_SITE_SLUG ? undefined : [];
+  return sitePiiPatterns(siteSlug, site?.piiPatterns);
 }
 
-export async function getPiiPatterns(client: ConvexHttpClient, siteSlug: string): Promise<PiiPattern[] | undefined> {
+export async function getPiiPatterns(client: ConvexHttpClient, siteSlug: string): Promise<PiiPattern[]> {
   // Shares the gate's cached, single-flighted read. A failed lookup throws
   // rather than turning into cached unredacted content.
   return piiPatternsFor(siteSlug, await getSiteGate(client, siteSlug));
@@ -304,20 +303,10 @@ export async function redactPageContent(
   page: PageWithContent,
   request?: Request,
 ): Promise<PageWithContent> {
-  if (request) {
-    // The gate already fetched the current site policy. Share that read, not
-    // a cached authorization decision or a second serial configuration lookup.
-    const patterns = piiPatternsFor(siteSlug, await siteForRequest(request, client, siteSlug));
-    return { ...page, content: applyPiiRedactions(page.content, { patterns }),
-      description: page.description ? applyPiiRedactions(page.description, { patterns }) : page.description };
-  }
-  return {
-    ...page,
-    content: await redactText(client, siteSlug, page.content),
-    description: page.description
-      ? await redactText(client, siteSlug, page.description)
-      : page.description,
-  };
+  const patterns = request
+    ? piiPatternsFor(siteSlug, await siteForRequest(request, client, siteSlug))
+    : await getPiiPatterns(client, siteSlug);
+  return { ...redactMetadata(page, patterns), content: applyPiiRedactions(page.content, { patterns }) };
 }
 
 export function createClient() {

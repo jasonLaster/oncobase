@@ -12,7 +12,7 @@ import {
   validateNewWikiPage,
   type WikiTextEdit,
 } from "@oncobase/wiki-content/wiki-edit-patch";
-import { applyPiiRedactions, parseSitePiiPatterns, type PiiPattern } from "@oncobase/wiki-content/pii";
+import { applyPiiRedactions, sitePiiPatterns, type PiiPattern } from "@oncobase/wiki-content/pii";
 import { api } from "../convex/_generated/api.js";
 import type { Id } from "../convex/_generated/dataModel.js";
 import { publishScopedDocumentsInProcess, type ScopedDocumentInput } from "./publish-api";
@@ -22,7 +22,7 @@ import {
   type RepoFileCommitInput,
   type VaultRepoAdapter,
 } from "./repo-adapter";
-import { DEFAULT_SITE_SLUG, withSiteSlug } from "./reader-access";
+import { withSiteSlug } from "./reader-access";
 
 const MAX_SUMMARY_CHARS = 500;
 const MAX_COMMIT_SUBJECT_CHARS = 120;
@@ -79,9 +79,7 @@ async function resolveSitePiiPatterns(
   siteSlug: string,
 ): Promise<PiiPattern[] | undefined> {
   const site = await client.query(api.sites.getBySlug, { slug: siteSlug });
-  const configured = parseSitePiiPatterns(site?.config?.piiPatterns);
-  if (configured.length > 0) return configured;
-  return siteSlug === DEFAULT_SITE_SLUG ? undefined : [];
+  return sitePiiPatterns(siteSlug, site?.config?.piiPatterns);
 }
 
 function isLeaseContentionError(error: unknown): boolean {

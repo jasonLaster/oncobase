@@ -5,7 +5,7 @@ import path from "node:path";
 import { createBackendClient } from "../server/backend-client";
 import { api } from "../convex/_generated/api";
 import { sitePut, siteHead } from "../server/blob";
-import type { PathologySlide } from "@oncobase/diagnostics/pathology/model";
+import type { PreparedPathologySlide } from "@oncobase/diagnostics/pathology/model";
 import type { TileManifest } from "../server/pathology-api";
 
 const input = process.argv[process.argv.indexOf("--source") + 1];
@@ -40,7 +40,7 @@ async function uploadVerified(directory: string, file: string, key: string, cont
 for (const name of (await readdir(input)).sort()) {
   const directory = path.join(input, name);
   if (!/^he-[a-f0-9]{20}$/.test(name)) continue;
-  const slide = JSON.parse(await readFile(path.join(directory, "prepared.json"), "utf8")) as PathologySlide;
+  const slide = JSON.parse(await readFile(path.join(directory, "prepared.json"), "utf8")) as PreparedPathologySlide;
   const manifest = JSON.parse(await readFile(path.join(directory, "tiles.json"), "utf8")) as Omit<TileManifest, "packs"> & { packs: Array<{ file: string; url: string; sizeBytes: number; sha256: string }> };
   if (slide.slideId !== name || manifest.slideId !== name || Object.keys(manifest.tiles).length !== slide.tileCount) throw new Error("Prepared slide identity/count mismatch");
   console.log(JSON.stringify({ slideId: name, width: slide.width, height: slide.height, tileCount: slide.tileCount, packs: manifest.packs.length, dryRun }));

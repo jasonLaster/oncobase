@@ -6,7 +6,8 @@ import { traceBackendPhase } from "../backend-tracing";
 import { fetchBlob } from "../blob-fetch";
 import { canReadEducationAsset, isEducationSlug } from "../education-access";
 import { isWikiComponentAssetPath } from "@oncobase/wiki-markdown/mdx";
-import { canUserAccessSlug, getSessionUser, hasValidAuthCookie, withSiteSlug } from "../reader-access";
+import { readableAssets } from "./asset-access";
+import { getSessionUser, hasValidAuthCookie, withSiteSlug } from "../reader-access";
 import { blobRequestHeaders, normalizeFilePath } from "./common";
 
 export const MIME_TYPES: Record<string, string> = {
@@ -81,10 +82,6 @@ export async function recoverActiveFileAsset(
   return null;
 }
 
-export function assetPathToSiblingSlug(assetPath: string) {
-  return assetPath.replace(/\.[^/.]+$/, "");
-}
-
 export function contentDisposition(ext: string, filename: string) {
   const disposition = ext === ".zip" ? "attachment" : "inline";
   return `${disposition}; filename="${filename}"`;
@@ -115,23 +112,6 @@ export function ifNoneMatchMatches(request: Request, etag: string) {
     const tag = candidate.trim();
     return tag === "*" || tag.replace(/^W\//, "") === etag;
   });
-}
-
-export function isStoredFileAssetSensitive(
-  asset:
-    | { ownerSlugs?: string[]; sensitive?: boolean }
-    | null
-    | undefined,
-  siblingDocument: { sensitive?: boolean } | null | undefined,
-) {
-  if (
-    !asset ||
-    typeof asset.sensitive !== "boolean" ||
-    !Array.isArray(asset.ownerSlugs)
-  ) {
-    return true;
-  }
-  return asset.sensitive || siblingDocument?.sensitive === true;
 }
 
 /** PDF navigation goes through the viewer, which applies the site and account gates. */
@@ -181,62 +161,28 @@ export async function handleFileRequest(
     hasValidAuthCookie(request, client, siteSlug),
   ]);
 
-  let siblingDoc;
   let asset;
+  let assetIsSensitive;
   try {
-    [siblingDoc, asset] = await Promise.all([
-      client.query(
-        api.documents.getBySlug,
-        withSiteSlug(siteSlug, {
-          slug: assetPathToSiblingSlug(normalized),
-          includeSensitive: true,
-        }),
-      ),
-      client.query(
-        ext === ".pdf"
-          ? api.documents.getPdfAssetByPath
-          : api.documents.getFileAssetByPath,
-        withSiteSlug(siteSlug, {
-          path: normalized,
-          includeSensitive: true,
-        }),
-      ),
-    ]);
+    asset = await client.query(
+      ext === ".pdf" ? api.documents.getPdfAssetByPath : api.documents.getFileAssetByPath,
+      withSiteSlug(siteSlug, { path: normalized, includeSensitive: true }),
+    );
+    if (!asset?.blobUrl) return privateFileNotFound();
+    const access = await readableAssets(client, siteSlug, sessionUser, [{ ...asset, path: normalized }]);
+    if (!access.has(normalized)) return privateFileNotFound();
+    assetIsSensitive = access.get(normalized) === "session";
   } catch (error) {
     console.error("[file] Convex lookup failed:", error);
     return privateFileNotFound();
   }
 
-  if (!asset?.blobUrl) return privateFileNotFound();
-
-  const assetIsSensitive = isStoredFileAssetSensitive(asset, siblingDoc);
   if (educationOnly && (assetIsSensitive || !(await canReadEducationAsset(
     { ...asset, path: normalized },
     slug => client.query(api.documents.getBySlug, withSiteSlug(siteSlug, { slug, includeSensitive: false })),
   )))) {
     return privateFileNotFound();
   }
-  if (assetIsSensitive) {
-    const ownerSlugs = Array.from(
-      new Set([
-        ...(asset.ownerSlugs ?? []),
-        ...(siblingDoc?.slug ? [siblingDoc.slug] : []),
-      ]),
-    );
-    const canAccessEveryOwner = Boolean(
-      sessionUser &&
-        ownerSlugs.length > 0 &&
-        (
-          await Promise.all(
-            ownerSlugs.map((slug) =>
-              canUserAccessSlug(client, siteSlug, sessionUser, slug),
-            ),
-          )
-        ).every(Boolean),
-    );
-    if (!canAccessEveryOwner) return privateFileNotFound();
-  }
-
   // Assets uploaded to the private Blob store (the earlier single-cell
   // bundle) are read with the store token; access was checked above.
   const privateSource = URL.parse(asset.blobUrl);

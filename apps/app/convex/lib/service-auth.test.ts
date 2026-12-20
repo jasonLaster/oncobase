@@ -14,6 +14,8 @@ import * as imageAnnotations from "../imageAnnotations";
 import * as commentRooms from "../commentRooms";
 import * as guestNames from "../guestNames";
 import * as migrations from "../migrations";
+import * as manifestChunks from "../manifestChunks";
+import * as pathology from "../pathology";
 import * as manifestCache from "../manifestCache";
 import * as prefetch from "../prefetch";
 import * as pageShares from "../pageShares";
@@ -26,7 +28,7 @@ const modules = { "../conversations.ts": () => import("../conversations"), "../d
 
 test("every server-only public handler denies before reading or mutating data", async () => {
   let checked = 0;
-  for (const module of [documents, sites, users, access, dicom, imageAnnotations, commentRooms, guestNames, migrations, conversations, manifestCache, prefetch, pageShares, adminStats, wikiEdits]) {
+  for (const module of [documents, sites, users, access, dicom, imageAnnotations, commentRooms, guestNames, migrations, conversations, manifestCache, manifestChunks, pathology, prefetch, pageShares, adminStats, wikiEdits]) {
     for (const exported of Object.values(module)) {
       const fn = exported as { isPublic?: boolean; _handler?: (ctx: unknown, args: unknown) => unknown };
       if (!fn.isPublic || !fn._handler) continue;
@@ -42,7 +44,8 @@ test("every server-only public handler denies before reading or mutating data", 
   // +3: sites.gate, manifestCache.knownState, access.sessionManifestOverlay; -8: retired epicFhir; +11: wikiEdits;
   // +3: documents.listVersions, getVersion, importVersions (page history).
   // +1: users.signInWithGoogle.
-  expect(checked).toBe(122);
+  // 129 existing service endpoints plus three chunk and five slide endpoints.
+  expect(checked).toBe(137);
 });
 
 test("document reads, legacy bulk reads, sensitive flag and hash lookups require a verified service identity", async () => {

@@ -4,6 +4,7 @@ import {
   findRedactionSpans,
   parseSitePiiPatterns,
   shouldShowPii,
+  sitePiiPatterns,
 } from "./pii.ts";
 
 describe("PII redaction", () => {
@@ -67,7 +68,7 @@ After`;
     );
   });
 
-  test("preserves inline and reference-style link destinations while redacting link text", () => {
+  test("neutralizes private destinations and preserves safe links", () => {
     const input = [
       "[Diana Laster](https://example.test/Diana%20Laster)",
       "",
@@ -78,21 +79,42 @@ After`;
 
     expect(applyPiiRedactions(input)).toBe(
       [
-        "[the patient](https://example.test/Diana%20Laster)",
+        "[the patient](#redacted)",
         "",
         "[MRN [redacted MRN]][patient-record]",
         "",
-        "[patient-record]: https://example.test/files/88855655.pdf",
+        "[patient-record]: #redacted",
       ].join("\n"),
     );
   });
 
   test("restores every destination of a link-heavy page exactly once", () => {
     const links = Array.from({ length: 120 }, (_, index) =>
-      `[Diana Laster ${index}](sources/88855655-${index}.pdf)`);
+      `[Diana Laster ${index}](sources/annual-${index}.pdf)`);
     expect(applyPiiRedactions(links.join("\n"))).toBe(
-      links.map((_, index) => `[the patient ${index}](sources/88855655-${index}.pdf)`).join("\n"),
+      links.map((_, index) => `[the patient ${index}](sources/annual-${index}.pdf)`).join("\n"),
     );
+  });
+
+  test("redacts Diana-only identifiers, even with extra configured rules", () => {
+    const patterns = sitePiiPatterns("diana", ["/SECRET/g=>private"]);
+    for (const value of [
+      "Pechter", "LASTER", "79476001", "64500001", "88855001", "A1830001",
+      "12/11/1989", "12-11-1989", "1989-12-11", "19891211", "11-Dec-1989",
+      "Dec 11, 1989", "December 11, 1989", "12/11/89", "100 Coronado", "Coronado Ave",
+      "Coronado Avenue", "(914) 806-0000", "+1 914.806.0000", "9148060000",
+      "jason. laster. 11@ gmail. com", "diana . pechter [at] gmail [dot] com",
+      "card ending 0000", "s3://diana-omics-test/abc",
+    ]) {
+      expect(applyPiiRedactions(value, { patterns })).toMatch(/^\[.*\]$/);
+      expect(applyPiiRedactions(value, { patterns: sitePiiPatterns("alpha") })).toBe(value);
+    }
+    expect(applyPiiRedactions("Jason Laster, Diana Pechter, SECRET plaster blaster", { patterns }))
+      .toBe("the caregiver, the patient, private plaster blaster");
+    expect(applyPiiRedactions("[mail](mailto:diana.pechter%40gmail.com) [profile](https://example.org/jason-laster-123)"))
+      .toBe("[mail](#redacted) [profile](#redacted)");
+    expect(applyPiiRedactions("[ref]: <mailto:jason.laster.11%40gmail.com>")).toBe("[ref]: #redacted");
+    expect(applyPiiRedactions("[ok](https://example.org/a%20b?q=plaster)")).toBe("[ok](https://example.org/a%20b?q=plaster)");
   });
 
   test("parses truthy showPII query values", () => {

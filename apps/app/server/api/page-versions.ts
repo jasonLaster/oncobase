@@ -1,13 +1,16 @@
 // Page history for the reader: GET ?slug= lists a page's versions, and
-// GET ?slug=&id= returns one past version's markdown. Access mirrors
+// GET ?slug=&id= returns one past version. Diana history requires an admin
+// except for public lessons without live redactions. Otherwise access mirrors
 // /api/page-copy: public pages answer from the public scope, restricted ones
 // need a session that may read the slug. The Convex queries add the version
 // rule (a restricted version stays hidden while the live page is public).
 import type { ConvexHttpClient } from "convex/browser";
 import { api } from "../../convex/_generated/api.js";
 import type { Id } from "../../convex/_generated/dataModel.js";
-import { isPublicEducationPage } from "../education-access";
-import { getSessionUser, redactText, withSiteSlug } from "../reader-access";
+import { isAdminSessionUser } from "../admin-auth";
+import { isEducationSlug, isPublicEducationPage } from "../education-access";
+import { applyPiiRedactions } from "@oncobase/wiki-content/pii";
+import { DEFAULT_SITE_SLUG, getSessionUser, getPiiPatterns, withSiteSlug } from "../reader-access";
 
 const PUBLIC_HEADERS = {
   "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
@@ -15,7 +18,7 @@ const PUBLIC_HEADERS = {
   "X-Wiki-Cache-Scope": "public",
 };
 const SESSION_HEADERS = {
-  "Cache-Control": "private, max-age=30",
+  "Cache-Control": "private, no-store",
   Vary: "Accept, Cookie, Host",
   "X-Wiki-Cache-Scope": "session",
 };
@@ -42,31 +45,31 @@ export async function handlePageVersionsRequest(request: Request, client: Convex
     ? client.query(api.documents.getVersion, { ...args(userId), versionId })
     : client.query(api.documents.listVersions, args(userId));
 
-  let result = await read();
-  let headers = PUBLIC_HEADERS;
+  // Public registration alone cannot confer access to pre-redaction history.
+  const adminOnly = siteSlug === DEFAULT_SITE_SLUG && !isEducationSlug(slug);
+  const admin = adminOnly ? await getSessionUser(request, client, siteSlug) : null;
+  if (adminOnly && (educationOnly || !admin || !(await isAdminSessionUser(client, siteSlug, admin)))) return notFound();
+  let result = await read(admin?._id);
+  let headers = adminOnly ? SESSION_HEADERS : PUBLIC_HEADERS;
   if (educationOnly && !isPublicEducationPage(result)) return notFound();
-  if (!result) {
+  if (!result && !adminOnly) {
     const user = await getSessionUser(request, client, siteSlug);
-    if (!user) return notFound();
+    if (!user || (siteSlug === DEFAULT_SITE_SLUG && !(await isAdminSessionUser(client, siteSlug, user)))) return notFound();
     result = await read(user._id);
-    if (!result) return notFound();
     headers = SESSION_HEADERS;
   }
+  if (!result) return notFound();
 
-  // Commit messages are free text from the vault's git history: redact them like bodies.
-  const redact = (text: string | undefined) => text === undefined ? undefined : redactText(client, siteSlug, text);
+  const patterns = await getPiiPatterns(client, siteSlug);
+  const redact = (text: string) => applyPiiRedactions(text, { patterns });
+  const metadata = <T extends { title: string; commitMessage?: string }>(version: T) => ({
+    ...version, title: redact(version.title),
+    ...(version.commitMessage ? { commitMessage: redact(version.commitMessage) } : {}),
+  });
   if ("content" in result) {
     return Response.json({
-      ...result,
-      title: await redactText(client, siteSlug, result.title),
-      content: await redactText(client, siteSlug, result.content),
-      commitMessage: await redact(result.commitMessage),
+      ...metadata(result), content: redact(result.content), tags: result.tags.map(redact),
     }, { headers });
   }
-  const versions = await Promise.all(result.versions.map(async version => ({
-    ...version,
-    title: await redactText(client, siteSlug, version.title),
-    commitMessage: await redact(version.commitMessage),
-  })));
-  return Response.json({ ...result, versions }, { headers });
+  return Response.json({ ...result, current: metadata(result.current), versions: result.versions.map(metadata) }, { headers });
 }

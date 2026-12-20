@@ -11,6 +11,7 @@ import type { Id } from "../_generated/dataModel";
 import { SERVICE_ISSUER, SERVICE_SUBJECT } from "./serviceAuth";
 import { drainScheduled } from "./drain-scheduled.testutil";
 import { CHUNK_GC_GRACE_MS, ChunkStager, sectionsJson, STAGE_BATCH_BYTES, type RootSections } from "./manifestRoot";
+import { patchDocument } from "./documentMeta";
 import { MANIFEST_SNAPSHOT_VERSION } from "./manifestRevision";
 
 const modules = {
@@ -406,4 +407,30 @@ test("the chunk stager keeps writes under its byte rate (deployment write limit)
   const span = calls[2].at - calls[0].at;
   expect(span).toBeGreaterThanOrEqual(90);
   expect(stager.inserted).toBe(3);
+});
+
+test("Diana manifest metadata is redacted before hashing and legacy private chunks fail closed", async () => {
+  const { t, service: svc, restore } = setup();
+  try {
+    const siteSlug = "diana", slug = "notes";
+    const siteId = await insertSite(t, siteSlug, "shadow");
+    await svc.mutation(api.documents.upsert, { siteSlug, slug, title: 'Note <redact label="L.">Laster</redact>',
+      content: "body", contentHash: "h", tags: [] });
+    await t.run(async ctx => {
+      const doc = await ctx.db.query("documents").withIndex("by_site_slug", q => q.eq("siteId", siteId).eq("slug", slug)).unique();
+      await patchDocument(ctx, doc!, { description: "Jason Laster, Diana Pechter" });
+    });
+    await settle(t);
+    const { pages, sections } = await assembled(t, siteId);
+    expect(pages[0][1]).toBe("Note L.");
+    expect(pages[0][3]).toBe("the caregiver, the patient");
+    expect((await v2Snapshot(t, siteId)).pages[0].title).toBe("Note L.");
+    const [legacy] = chunkRun("pages", [[slug, "Pechter", [], null, "h", false, 4]]);
+    await t.mutation(internal.manifestChunks.stageChunks, { siteSlug, chunks: [
+      { section: "pages", hash: legacy.hash, body: legacy.body, count: legacy.count, bytes: legacy.bytes },
+    ] });
+    const [bad, good] = await svc.query(api.manifestChunks.chunks, { siteSlug, hashes: [legacy.hash, sections.pages.entries[0][1]] });
+    expect(bad).toBeNull();
+    expect(good?.body).toContain("Note L.");
+  } finally { restore(); }
 });

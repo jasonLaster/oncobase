@@ -20,7 +20,7 @@ import {
   composeWikiChatSystemPrompt,
   wikiChatAudience,
 } from "@oncobase/wiki-content/chat-route";
-import { applyPiiRedactions, parseSitePiiPatterns, type PiiPattern } from "@oncobase/wiki-content/pii";
+import { applyPiiRedactions, sitePiiPatterns, type PiiPattern } from "@oncobase/wiki-content/pii";
 import { api } from "../convex/_generated/api.js";
 import { getDocumentsByTag, listDocuments } from "./document-listing";
 import type { Id } from "../convex/_generated/dataModel.js";
@@ -186,12 +186,7 @@ async function getPiiPatterns(client: ConvexHttpClient, siteSlug: string) {
   if (cached && cached.expires > now) return cached.patterns;
 
   const site = await client.query(api.sites.getBySlug, { slug: siteSlug }).catch(() => null);
-  const configuredPatterns = parseSitePiiPatterns(site?.config?.piiPatterns);
-  const patterns = configuredPatterns.length > 0
-    ? configuredPatterns
-    : siteSlug === "diana"
-      ? undefined
-      : [];
+  const patterns = sitePiiPatterns(siteSlug, site?.config?.piiPatterns);
   piiPatternCache.set(siteSlug, {
     patterns,
     expires: now + PII_PATTERN_CACHE_TTL_MS,

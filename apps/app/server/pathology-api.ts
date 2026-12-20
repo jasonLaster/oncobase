@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import type { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api";
-import type { PathologyRegion, PathologySlide } from "@oncobase/diagnostics/pathology/model";
+import type { PathologyRegion, PathologySlide, PreparedPathologySlide } from "@oncobase/diagnostics/pathology/model";
 
-type StoredSlide = PathologySlide & { tileManifestUrl: string; tileManifestSha256: string; thumbnailUrl: string };
+type StoredSlide = PreparedPathologySlide & { tileManifestUrl: string; tileManifestSha256: string; thumbnailUrl: string };
 export interface TileManifest {
   version: number; slideId: string; sourceSha256: string; width: number; height: number;
   tileSize: number; overlap: number; maxLevel: number;
@@ -32,9 +32,11 @@ function cached<T>(cache: Map<string, { expires: number; value: Promise<T> }>, k
 }
 
 export function publicSlide(slide: StoredSlide): PathologySlide {
-  const { slideId, label, stain, accession, sourceFileName, sourceUri, sourceBytes, sourceSha256,
+  const { slideId, stain, sourceBytes, sourceSha256,
     width, height, tileSize, overlap, maxLevel, tileCount, mppX, mppY, objectivePower, scanner, scanDate, colorProfile } = slide;
-  return { slideId, label, stain, accession, sourceFileName, sourceUri, sourceBytes, sourceSha256,
+  // Labels can themselves be accession numbers or original filenames.
+  const label = "Slide " + slideId.slice(-6).toUpperCase();
+  return { slideId, label, stain, sourceBytes, sourceSha256,
     width, height, tileSize, overlap, maxLevel, tileCount, mppX, mppY, objectivePower, scanner, scanDate, colorProfile };
 }
 

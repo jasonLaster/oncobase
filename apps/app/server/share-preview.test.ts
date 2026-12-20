@@ -15,6 +15,7 @@ function clientFor(siteSlug: string) {
       expect(getFunctionName(ref)).toBe("documents:getBySlug");
       expect(args.siteSlug).toBe(siteSlug);
       const pages = [
+        { slug: "wiki/private-names", title: 'Note <redact label="L.">Laster</redact>', description: "Jason Laster, Diana Pechter" },
         { slug: "wiki/linked page", title: `${siteSlug} linked page`, description: 'Page-specific description & "details".' },
         { slug: "wiki/folder/index", title: "Folder overview", description: "Pages in this folder." },
         { slug: "wiki/no-description", title: "Page without a description", description: null },
@@ -142,4 +143,12 @@ test("page summaries omit MDX imports and callout markers", () => {
     .toBe("The default plan is radiation.");
   expect(pageDescription({ title: "Example", content: "> [!note]- Key point\n> Details here." }, "Wiki"))
     .toBe("Key point Details here.");
+});
+
+
+test("anonymous previews redact metadata without crossing adjacent names", async () => {
+  const html = await preview("diana", "/wiki/private-names");
+  expect(html).toContain("Note L.");
+  expect(html).toContain("the caregiver, the patient");
+  expect(html).not.toMatch(/Pechter|Laster/i);
 });

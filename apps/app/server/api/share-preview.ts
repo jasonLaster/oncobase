@@ -10,7 +10,7 @@ import {
   tagFromPathname,
 } from "../legacy-route-metadata.js";
 import { DEFAULT_SITE_SLUG, withSiteSlug } from "../reader-access";
-import { applyPiiRedactions, parseSitePiiPatterns } from "@oncobase/wiki-content/pii";
+import { applyPiiRedactions, sitePiiPatterns } from "@oncobase/wiki-content/pii";
 import { pageDescription, pageSocialImageUrl } from "../page-social-metadata";
 import { educationSlugFromPathname, isEducationHubPathname } from "../../src/education-routes";
 
@@ -94,8 +94,7 @@ export async function sharePreviewMetadata(request: Request, client: ConvexHttpC
   ]);
   // Preview copy and the generated image must share the anonymous PII policy.
   // If configuration cannot be read, omit page data rather than guessing it.
-  const configured = parseSitePiiPatterns(site?.config?.piiPatterns);
-  const patterns = configured.length ? configured : siteSlug === DEFAULT_SITE_SLUG ? undefined : [];
+  const patterns = sitePiiPatterns(siteSlug, site?.config?.piiPatterns);
   const redact = (text: string) => applyPiiRedactions(text, { patterns });
   const page = site && publicPage && publicPage.sensitive !== true ? {
     ...publicPage,

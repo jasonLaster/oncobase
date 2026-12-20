@@ -1,6 +1,7 @@
 // Format v3 (W1 design §2): storage, reads, installation and GC of the
 // content-addressed manifest. The builders live in manifestRootBuilder.ts
 // (default runtime, deltas) and manifestRootFullBuilder.ts (Node, full builds).
+import { redactMetadata, sitePiiPatterns } from "@oncobase/wiki-content/pii";
 import { v } from "convex/values";
 import { CHUNK_RULE, locate, MANIFEST_ROOT_VERSION, parseChunkBody, sha256Hex24Sync, toPageRow, type AssetRow, type ChunkEntry, type PageRow } from "@oncobase/wiki-content/manifest-chunks";
 import { internal } from "./_generated/api";
@@ -57,8 +58,19 @@ export const currentRoot = query({
 export const chunks = query({
   args: { siteSlug: v.string(), hashes: v.array(v.string()) },
   handler: async (ctx, { siteSlug, hashes }) => {
-    const { siteId } = await requireSite(ctx, siteSlug);
-    return readChunks(ctx, siteId, hashes);
+    const { siteId, site } = await requireSite(ctx, siteSlug);
+    const records = await readChunks(ctx, siteId, hashes);
+    // Old hashes remain addressable during GC grace. Never serve a raw
+    // page chunk, or rewrite its bytes under the old content hash.
+    const patterns = sitePiiPatterns(siteSlug, site?.config.piiPatterns);
+    return records.map(record => {
+      if (record?.section !== "pages") return record;
+      for (const [, title, , description] of parseChunkBody("pages", record.body)) {
+        const safe = redactMetadata({ title, description }, patterns);
+        if (safe.title !== title || safe.description !== description) return null;
+      }
+      return record;
+    });
   },
 });
 
@@ -153,7 +165,7 @@ export const buildState = internalQuery({
     return {
       revision: site.manifestRevision ?? 0,
       format: manifestFormat(site),
-      root: isCurrentRootRow(row) ? { revision: row.revision, rootHash: row.rootHash, sections: row.sections } : null,
+      root: site.manifestRoot?.metadataRedacted && isCurrentRootRow(row) ? { revision: row.revision, rootHash: row.rootHash, sections: row.sections } : null,
     };
   },
 });
@@ -178,7 +190,8 @@ export const fullBuildPages = internalQuery({
     // time they made prod's 10k-page full build spend ~34 s in this query.
     const docs = result.page.filter(doc => rowBelongsToSite(doc, site) && !doc.deletedAt && doc.sensitive !== true);
     const versions = await Promise.all(docs.map(doc => pageAssetVersion(ctx, siteId, doc.slug)));
-    const rows: PageRow[] = docs.map((doc, i) => toPageRow({ slug: doc.slug, title: doc.title, tags: doc.tags, description: doc.description ?? null, contentHash: doc.contentHash ?? null, sensitive: false, size: doc.size }, versions[i]?.version));
+    const patterns = sitePiiPatterns(siteSlug, site.site?.config.piiPatterns);
+    const rows: PageRow[] = docs.map((doc, i) => toPageRow(redactMetadata({ slug: doc.slug, title: doc.title, tags: doc.tags, description: doc.description ?? null, contentHash: doc.contentHash ?? null, sensitive: false, size: doc.size }, patterns), versions[i]?.version));
     return { rows, isDone: result.isDone, continueCursor: result.isDone ? null : result.continueCursor };
   },
 });
@@ -255,7 +268,7 @@ export const installRoot = internalMutation({
       rootHash: args.rootHash, sections: args.sections, generatedAt: args.generatedAt,
     });
     await ctx.db.patch(siteId, {
-      manifestRoot: { revision: args.revision, rootVersion: args.rootVersion, rootHash: args.rootHash, rootId },
+      manifestRoot: { metadataRedacted: true, revision: args.revision, rootVersion: args.rootVersion, rootHash: args.rootHash, rootId },
       manifestRootBuildQueuedAt: undefined,
     });
     // Keep the newest ROOTS_KEPT root rows.

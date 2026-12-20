@@ -2,7 +2,7 @@ import { generateText, Output } from "ai";
 import { ConvexHttpClient } from "convex/browser";
 import OpenAI from "openai";
 import { z } from "zod";
-import { applyPiiRedactions, parseSitePiiPatterns } from "@oncobase/wiki-content/pii";
+import { applyPiiRedactions, sitePiiPatterns } from "@oncobase/wiki-content/pii";
 import { api } from "../convex/_generated/api.js";
 import { traceBackendPhase } from "./backend-tracing";
 
@@ -177,12 +177,7 @@ export async function handleAiSearchRequest({
     }
 
     const site = await client.query(api.sites.getBySlug, { slug: siteSlug });
-    const configuredPiiPatterns = parseSitePiiPatterns(site?.config.piiPatterns);
-    const piiPatterns = configuredPiiPatterns.length > 0
-      ? configuredPiiPatterns
-      : siteSlug === "diana"
-        ? undefined
-        : [];
+    const piiPatterns = sitePiiPatterns(siteSlug, site?.config?.piiPatterns);
     const redact = (text: string) => applyPiiRedactions(text, { patterns: piiPatterns });
 
     const [textSlugs, semanticSlugs, diagnosisDoc] = await Promise.all([

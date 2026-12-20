@@ -17,6 +17,7 @@ import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import type { FunctionReturnType } from "convex/server";
 import { convexTest } from "convex-test";
 import schema from "../schema";
 import { api, internal } from "../_generated/api";
@@ -53,6 +54,7 @@ const MUTATIONS: Record<string, Effect> = {
   "sites:restore": "access",
   "documentMeta:backfillBatch": "access",
   "documentMeta:setReady": "access",
+  "migrations:restrictHistory": NO_MANIFEST_DATA,
   "migrations:backfillSiteIdsBatch": "access",
   // Content, sensitivity and asset visibility: manifestRevision (same
   // transaction for unowned writes; at finish/fail/expiry for scoped runs,
@@ -72,6 +74,14 @@ const MUTATIONS: Record<string, Effect> = {
   "sites:failPublish": "manifest",
   "sites:expirePublish": "manifest",
   "manifestCache:install": "manifest",
+  "manifestChunks:installRoot": "manifest",
+  "manifestChunks:setManifestFormat": "manifest",
+  "manifestChunks:requestRootBuild": { none: "queues a build only" },
+  "manifestChunks:rootFailed": { none: "releases a build lease" },
+  "manifestChunks:settleMarks": { none: "GC marks only" },
+  "manifestChunks:stageChunks": { none: "immutable chunks become current only on install" },
+  "manifestChunks:sweepChunks": { none: "collects unreferenced chunks" },
+  "access:requestPdfAccess": { none: "records a request without granting access" },
   // Cannot change a manifest.
   "users:resetPassword": { none: "password and sessions only; every request re-validates its session" },
   "users:createSession": { none: "sessions are validated live per request; the token names the user, not the session" },
@@ -286,6 +296,18 @@ const SCENARIOS: Record<string, (s: Setup) => Promise<unknown>> = {
     await Bun.sleep(20);
     await s.t.finishInProgressScheduledFunctions();
   },
+  "manifestChunks:setManifestFormat": async s => {
+    await s.t.run(ctx => ctx.db.patch(s.fx.siteId, { manifestRootBuildQueuedAt: Date.now() }));
+    await s.t.mutation(internal.manifestChunks.setManifestFormat, { siteSlug: SITE, format: 3 });
+  },
+  "manifestChunks:installRoot": async s => {
+    await s.t.run(async ctx => {
+      const site = await ctx.db.get(s.fx.siteId);
+      await ctx.db.patch(s.fx.siteId, { config: { ...site!.config, manifestFormat: 3 } });
+    });
+    await s.t.mutation(internal.manifestChunks.installRoot, { siteSlug: SITE, revision: 1, rootHash: "redacted-root",
+      rootVersion: 1, ruleId: 1, schemaVersion: 1, sections: "{}", generatedAt: 1 });
+  },
   "manifestCache:install": async s => {
     const storageId = await s.t.run(ctx => ctx.storage.store(new Blob(["{}"])));
     await s.t.run(ctx => ctx.db.patch(s.fx.siteId, { manifestBuildGeneration: 1 }));
@@ -462,7 +484,8 @@ test("overlay files list only the user's readable sensitive files, with stored h
     const paths: string[] = [], hashes: Array<string | null> = [];
     let files: string | null = null;
     for (let i = 0; i < 10; i++) {
-      const result = (await s.t.query(api.access.sessionManifestOverlay, { siteSlug: SITE, userId, numItems: 10, files }))!;
+      const result: NonNullable<FunctionReturnType<typeof api.access.sessionManifestOverlay>> =
+        (await s.t.query(api.access.sessionManifestOverlay, { siteSlug: SITE, userId, numItems: 10, files }))!;
       paths.push(...result.files!); hashes.push(...result.fileHashes!);
       if (result.filesDone) return { paths, hashes, pages: i + 1 };
       files = result.filesCursor!;
@@ -576,5 +599,5 @@ test("the access policy code is fingerprinted with ACCESS_POLICY_VERSION", () =>
     source("lib/accessPolicy.ts"), source("lib/assetVisibility.ts"),
   ].join("\n--\n");
   const fingerprint = createHash("sha256").update(policy).digest("hex").slice(0, 16);
-  expect({ version: ACCESS_POLICY_VERSION, fingerprint }).toEqual({ version: 4, fingerprint: "a73733b4a3afa1c5" });
+  expect({ version: ACCESS_POLICY_VERSION, fingerprint }).toEqual({ version: 5, fingerprint: "af467cedba670b0b" });
 });

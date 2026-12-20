@@ -26,6 +26,7 @@
  */
 
 import {
+  internalAction,
   internalMutation,
   internalQuery,
   type MutationCtx,
@@ -34,9 +35,12 @@ import {
 import { v } from "convex/values";
 import { invalidateManifest } from "./lib/manifestRevision";
 import { bumpAccessRevision } from "./lib/accessRevision";
-import { DEFAULT_SITE_SLUG } from "./lib/site";
+import { DEFAULT_SITE_SLUG, requireSite } from "./lib/site";
+import { hasLiveRedactions } from "./lib/documentVersions";
 import { syncDocumentMeta } from "./lib/documentMeta";
-import type { Doc } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
+import { applyPiiRedactions, normalizeMarkdownWhitespace, sitePiiPatterns } from "@oncobase/wiki-content/pii";
+import type { Doc, Id } from "./_generated/dataModel";
 
 const BATCH_SIZE = 200;
 
@@ -291,5 +295,79 @@ export const backfillSiteIdsBatch = internalMutation({
       hasMore: !page.isDone,
       cursor: page.continueCursor,
     };
+  },
+});
+
+// History remediation is deliberately separate from live document publishing.
+// Never print a slug, text fragment or pattern. Keep the original bodies and
+// hashes for custody and deduplication. Existing version visibility checks
+// suppress sensitive snapshots of public documents, even by direct ID.
+type Finding = { id: Id<"documentVersions">; reasons: string[] };
+type Scan = { scanned: number; findings: Finding[]; cursor: string | null };
+const HISTORY_BATCH = 4; // metadata + live doc + body per row, each <= 1 MiB
+
+async function classifyHistory(ctx: QueryCtx, rows: Doc<"documentVersions">[]): Promise<Finding[]> {
+  const { site, siteId } = await requireSite(ctx, DEFAULT_SITE_SLUG);
+  if (!site || !siteId) throw new Error("Diana site missing");
+  const patterns = sitePiiPatterns(DEFAULT_SITE_SLUG, site.config.piiPatterns);
+  const findings: Finding[] = [];
+  for (const row of rows) {
+    if (row.siteId !== siteId || row.sensitive) continue;
+    const live = await ctx.db.get(row.documentId);
+    if (!live || live.siteId !== siteId || live.deletedAt || live.sensitive) continue;
+    const body = await ctx.db.get(row.bodyId);
+    const reasons: string[] = [];
+    // A later explicit span may hide arbitrary private prose. Conservatively
+    // quarantine the page's history even when the old wording has changed.
+    if (hasLiveRedactions(live)) reasons.push("live-redactions");
+    if (!body || body.siteId !== siteId) reasons.push("invalid-body");
+    const fields = { title: row.title, tags: row.tags.join("\n"), commitMessage: row.commitMessage,
+      content: body?.siteId === siteId ? body.content : undefined };
+    for (const [field, value] of Object.entries(fields)) {
+      if (!value) continue;
+      if (/<redact\b|:::redact|[\w.+-]@[\w.-]{1,253}\.[a-z]{2,}/i.test(value) ||
+          applyPiiRedactions(value, { patterns }) !== normalizeMarkdownWhitespace(value)) reasons.push(field);
+    }
+    if (reasons.length) findings.push({ id: row._id, reasons });
+  }
+  return findings;
+}
+
+export const historyPrivacyPage = internalQuery({
+  args: { cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, { cursor }): Promise<Scan> => {
+    const siteId = await resolveDefaultSiteId(ctx);
+    const page = await ctx.db.query("documentVersions")
+      .withIndex("by_site_document_time", q => q.eq("siteId", siteId))
+      .paginate({ cursor, numItems: HISTORY_BATCH });
+    return { scanned: page.page.length, findings: await classifyHistory(ctx, page.page),
+      cursor: page.isDone ? null : page.continueCursor };
+  },
+});
+
+// Amortize CLI startup without expanding the per-transaction read budget.
+export const historyPrivacyScan = internalAction({
+  args: { cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, { cursor }): Promise<Scan> => {
+    const result: Scan = { scanned: 0, findings: [], cursor };
+    for (let i = 0; i < 25; i++) {
+      const page: Scan = await ctx.runQuery(internal.migrations.historyPrivacyPage, { cursor: result.cursor });
+      result.scanned += page.scanned;
+      result.findings.push(...page.findings);
+      result.cursor = page.cursor;
+      if (result.cursor === null) break;
+    }
+    return result;
+  },
+});
+
+export const restrictHistory = internalMutation({
+  args: { ids: v.array(v.id("documentVersions")) },
+  handler: async (ctx, { ids }) => {
+    if (ids.length > HISTORY_BATCH) throw new Error("History batch too large");
+    const rows = await Promise.all([...new Set(ids)].map(id => ctx.db.get(id)));
+    const findings = await classifyHistory(ctx, rows.filter(row => row !== null));
+    for (const { id } of findings) await ctx.db.patch(id, { sensitive: true });
+    return findings.length;
   },
 });

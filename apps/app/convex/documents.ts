@@ -28,8 +28,8 @@ import {
 } from "./lib/documentMeta";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { applyPiiRedactions, parseSitePiiPatterns } from "@oncobase/wiki-content/pii";
-import { archiveBeforeOverwrite, importVersions as importDocumentVersions, listVisibleVersions, versionVisibleWith } from "./lib/documentVersions";
+import { applyPiiRedactions, redactMetadata, sitePiiPatterns } from "@oncobase/wiki-content/pii";
+import { archiveBeforeOverwrite, hasLiveRedactions, importVersions as importDocumentVersions, listVisibleVersions, versionVisibleWith } from "./lib/documentVersions";
 import { createDocumentAccessCheck } from "./access";
 import { clearEmbeddingJob, enqueueEmbedding } from "./lib/embeddingQueue";
 import { isGlobalManifestAsset, isManifestFileAssetPath } from "@oncobase/wiki-content";
@@ -268,11 +268,13 @@ export const search = query({
       merged.push(doc);
     }
 
+    const patterns = sitePiiPatterns(site.siteSlug, site.site?.config.piiPatterns);
     return merged.slice(0, take).map((doc) => ({
       slug: doc.slug,
       title: doc.title,
       tags: doc.tags,
-      excerpt: extractExcerpt(doc.content, q),
+      // Scrub before slicing so a snippet boundary cannot bisect a span.
+      excerpt: extractExcerpt(applyPiiRedactions(doc.content, { patterns }), q),
     }));
   },
 });
@@ -319,6 +321,7 @@ export const listVersions = query({
     const site = await requireSite(ctx, siteSlug);
     const doc = await findDocBySlug(ctx, site, slug);
     if (!doc || !doc.siteId || !rowBelongsToSite(doc, site) || !canReadDocument(doc, !!userId)) return null;
+    if (!userId && site.siteSlug === "diana" && hasLiveRedactions(doc)) return null;
     const canRead = doc.sensitive && userId ? await createDocumentAccessCheck(ctx, site, userId) : null;
     if (canRead && !canRead(slug, doc)) return null;
     const versions = await listVisibleVersions(ctx, { ...doc, siteId: doc.siteId });
@@ -352,6 +355,7 @@ export const getVersion = query({
     const site = await requireSite(ctx, siteSlug);
     const doc = await findDocBySlug(ctx, site, slug);
     if (!doc || !doc.siteId || !rowBelongsToSite(doc, site) || !canReadDocument(doc, !!userId)) return null;
+    if (!userId && site.siteSlug === "diana" && hasLiveRedactions(doc)) return null;
     const id = ctx.db.normalizeId("documentVersions", versionId);
     const version = id ? await ctx.db.get(id) : null;
     if (!version || version.documentId !== doc._id || version.siteId !== doc.siteId || !versionVisibleWith(doc, version)) return null;
@@ -360,7 +364,7 @@ export const getVersion = query({
       if (!canRead(slug, doc) || !canRead(slug, version)) return null;
     }
     const body = await ctx.db.get(version.bodyId);
-    if (!body) return null;
+    if (!body || body.siteId !== doc.siteId) return null;
     return {
       id: version._id,
       slug: doc.slug,
@@ -681,6 +685,7 @@ export const listManifestPage = query({
       tag = (raw as unknown[])[0] as string;
       position = parsed;
     }
+    const patterns = sitePiiPatterns(site.siteSlug, site.site?.config.piiPatterns);
     const result: MetadataPage = site.siteId
       ? await paginateMetadataSource(ctx, tag === "manifest-v2" ? "documents" : "documentMeta", "by_site_deleted_sensitive_slug",
           visibleRange(site.siteId, position.partition, includeSensitive), { cursor: position.cursor, numItems })
@@ -688,7 +693,7 @@ export const listManifestPage = query({
     return {
       page: result.page
         .filter((doc) => rowBelongsToSite(doc, site) && canReadDocument(doc, includeSensitive))
-        .map(({ slug, title, tags, description, contentHash, sensitive, size }) => ({
+        .map(({ slug, title, tags, description, contentHash, sensitive, size }) => redactMetadata({
           slug,
           title,
           tags,
@@ -696,7 +701,7 @@ export const listManifestPage = query({
           contentHash: contentHash ?? null,
           sensitive: sensitive === true,
           size,
-        })),
+        }, patterns)),
       isDone: result.isDone && (position.partition === 1 || !site.siteId),
       continueCursor: nextVisibleCursor(tag, position.partition, result),
     };
@@ -1794,7 +1799,7 @@ export const publisherState = query({
     if (slugs.length > 16 || assets.length > 128) throw new Error("Publish state batch exceeds limit");
     const site = await requireSite(ctx, siteSlug);
     if (!site.siteId) throw new Error("Publish state requires a registered site");
-    const patterns = parseSitePiiPatterns(site.site?.config.piiPatterns);
+    const patterns = sitePiiPatterns(site.siteSlug, site.site?.config.piiPatterns);
     const digest = (value: unknown) => bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(value)))).slice(0, 16);
     const documents = await Promise.all(slugs.map(async slug => {
       const doc = await findDocBySlug(ctx, site, slug);
@@ -1852,13 +1857,14 @@ export const internal_publisherManifestPages = internalQuery({
   handler: async (ctx, { siteSlug, slugs }) => {
     if (slugs.length > 16) throw new Error("Manifest delta batch exceeds limit");
     const site = await requireSite(ctx, siteSlug);
+    const patterns = sitePiiPatterns(site.siteSlug, site.site?.config.piiPatterns);
     return Promise.all(slugs.map(async slug => {
       const doc = await findDocumentMetadata(ctx, site, slug);
       if (!doc || doc.deletedAt || doc.sensitive === true) return null;
       // The delta moves `assetsVersion` into the manifest's assetVersions.
       const assets = site.siteId ? await pageAssetVersion(ctx, site.siteId, doc.slug) : null;
-      return { slug: doc.slug, title: doc.title, tags: doc.tags, description: doc.description ?? null,
-        contentHash: doc.contentHash ?? null, sensitive: false, size: doc.size, ...(assets ? { assetsVersion: assets.version } : {}) };
+      return redactMetadata({ slug: doc.slug, title: doc.title, tags: doc.tags, description: doc.description ?? null,
+        contentHash: doc.contentHash ?? null, sensitive: false, size: doc.size, ...(assets ? { assetsVersion: assets.version } : {}) }, patterns);
     }));
   },
 });

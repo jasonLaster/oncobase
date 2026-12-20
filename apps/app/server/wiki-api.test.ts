@@ -233,8 +233,10 @@ function createFakeConvexClient({
           const config = passwordGateState ?? { passwordGate, passwordHash };
           return getFunctionName(ref) === "sites:gate"
             ? { passwordGate: config.passwordGate, passwordHash: config.passwordHash ?? null, piiPatterns: [] }
-            : { slug: args.slug, config };
+            : { slug: args.slug, ownerEmail: "history-admin@example.com", config };
         }
+        case "users:getUsersByIds":
+          return (args.ids as string[]).map((id, i) => ({ id, name: i ? null : "Jason Laster", email: "secret@example.com" }));
         case "users:getByEmailForAuth":
           return users.get(String(args.email)) ?? null;
         case "users:getSessionUser": {
@@ -301,7 +303,7 @@ function createFakeConvexClient({
               slug: page.slug,
               title: page.title,
               tags: page.tags,
-              description: null,
+              description: page.description ?? null,
               contentHash: page.slug,
               sensitive: page.sensitive === true,
               size: page.content.length,
@@ -365,6 +367,7 @@ function createFakeConvexClient({
           const includeSensitive = args.includeSensitive === true;
           return {
             page: [
+              ...extraAssets,
               {
                 path: "biopsy/raw/dicom.zip",
                 blobUrl: "data:application/zip;base64,UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==",
@@ -1098,24 +1101,60 @@ describe("wiki Vite API auth and scoped archive behavior", () => {
     }
   });
 
-  test("page history follows page-copy access and redacts bodies and commit messages", async () => {
+  test("public responses remove private metadata and personal contact details", async () => {
+    const handler = createWikiApiHandler(createFakeConvexClient({ extraPages: [{
+      slug: "wiki/example", title: 'Test <redact label="L.">Laster</redact>', tags: [],
+      description: "Jason Laster, Diana Pechter", content: "Public [email](mailto:diana.pechter%40gmail.com)",
+    }] }) as never);
+    for (const path of ["/api/wiki/manifest?scope=public", "/api/wiki/pages?scope=public"]) {
+      const response = await handler(request(path));
+      const text = await response!.text();
+      expect(text).toContain("Test L.");
+      if (path.includes("manifest")) expect(text).toContain("the caregiver, the patient");
+      expect(text).not.toMatch(/laster|pechter|gmail|<redact/i);
+    }
+    expect(await (await handler(request("/api/search?q=914-806-0000")))!.json()).toEqual({ results: [] });
+    const userIds = ["a".repeat(32), "b".repeat(32)];
+    const users = await handler(request("/api/liveblocks-users", { method: "POST", body: JSON.stringify({ userIds }) }));
+    expect(await users!.json()).toEqual({ users: { [userIds[0]]: { name: "Jason" }, [userIds[1]]: { name: "Guest" } } });
+  });
+
+  test("an ancestor index protects a stale public asset in file and archive reads", async () => {
+    const path = "sources/mail/thread/attachments/note.txt";
+    const handler = createWikiApiHandler(createFakeConvexClient({
+      extraPages: [{ slug: "sources/mail/thread/index", title: "Private", content: "Private", tags: [], sensitive: true }],
+      extraAssets: [{ path, ownerSlugs: [], sensitive: false, blobUrl: "data:text/plain,example", sizeBytes: 7 }],
+    }) as never);
+    expect((await handler(request("/api/file?path=" + path)))?.status).toBe(404);
+    const archive = await handler(request("/api/download?type=full&scope=public"));
+    const zip = await JSZip.loadAsync(await archive!.arrayBuffer());
+    expect(Object.keys(zip.files)).not.toContain(path);
+  });
+
+  test("Diana non-education history requires admin access and redacts all text", async () => {
     const handler = createWikiApiHandler(createFakeConvexClient({ deniedSlugs: ["private/shared"] }) as never);
-    const list = await handler(request("/api/page-versions?slug=wiki/public"));
+    const reader = await signupCookie(handler, "history-reader@example.com");
+    for (const url of ["/api/page-versions?slug=wiki/public", "/api/page-versions?slug=wiki/public&id=wikipublicv1"]) {
+      expect((await handler(request(url)))?.status).toBe(404);
+      expect((await handler(request(url, { headers: { Cookie: reader } })))?.status).toBe(404);
+    }
+    const cookie = await signupCookie(handler, "history-admin@example.com");
+    const adminRequest = (url: string) => request(url, { headers: { Cookie: cookie } });
+    const list = await handler(adminRequest("/api/page-versions?slug=wiki/public"));
     expect(list?.status).toBe(200);
-    expect(list!.headers.get("x-wiki-cache-scope")).toBe("public");
+    expect(list!.headers.get("x-wiki-cache-scope")).toBe("session");
     const history = await list!.json();
     expect(history.versions.map((version: { id: string }) => version.id)).toEqual(["wikipublicv1"]);
     expect(JSON.stringify(history)).not.toContain("Diana Laster");
-    const version = await (await handler(request("/api/page-versions?slug=wiki/public&id=wikipublicv1")))!.json();
+    const version = await (await handler(adminRequest("/api/page-versions?slug=wiki/public&id=wikipublicv1")))!.json();
     expect(version.content).toContain("Public wiki body.");
-    expect((await handler(request("/api/page-versions?slug=wiki/public&id=missing")))?.status).toBe(404);
+    expect((await handler(adminRequest("/api/page-versions?slug=wiki/public&id=missing")))?.status).toBe(404);
     for (const path of ["/api/page-versions?slug=../x", "/api/page-versions?slug=wiki/public&id=a-b"]) {
       expect((await handler(request(path)))?.status).toBe(400);
     }
 
     // Restricted pages: 404 without a session, readable with one, never for a denied reader.
     expect((await handler(request("/api/page-versions?slug=private/plan")))?.status).toBe(404);
-    const cookie = await signupCookie(handler, "history-reader@example.com");
     const privateList = await handler(request("/api/page-versions?slug=private/plan", { headers: { Cookie: cookie } }));
     expect(privateList?.status).toBe(200);
     expect(privateList!.headers.get("x-wiki-cache-scope")).toBe("session");

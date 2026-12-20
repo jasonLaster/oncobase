@@ -255,11 +255,11 @@ export function PathologyViewer() {
             </Listbox>
           </TabsPanel>)}
           <details className="pathology-details"><summary>Slide information</summary><dl>
-            <dt>Accession</dt><dd>{slide.accession ?? "Not supplied"}</dd><dt>Stain</dt><dd>{slide.stain}</dd>
+            <dt>Stain</dt><dd>{slide.stain}</dd>
             <dt>Scanned</dt><dd>{slide.scanDate ?? "Not supplied"}</dd><dt>Scanner</dt><dd>{slide.scanner}</dd>
             <dt>Size</dt><dd>{slide.width.toLocaleString()} × {slide.height.toLocaleString()} px</dd>
             <dt>Pixel size</dt><dd>{slide.mppX && slide.mppY ? `${slide.mppX} × ${slide.mppY} µm` : "Not calibrated"}</dd>
-            <dt>Color</dt><dd>{slide.colorProfile}</dd><dt>Source file</dt><dd>{slide.sourceFileName}</dd>
+            <dt>Color</dt><dd>{slide.colorProfile}</dd>
             <dt>Source SHA-256</dt><dd className="pathology-hash">{slide.sourceSha256}</dd>
           </dl><p>Specimen site and collection date have not been supplied.</p></details>
           <details className="pathology-help"><summary>Navigation help</summary><p>Drag to pan. Scroll or pinch to zoom. Double-click to zoom in. Click the overview navigator to move through the tissue.</p><p>With the slide focused: + / − zoom, 0 fits tissue, R rotates, arrow keys pan. Regions and measurements are saved in original image coordinates.</p></details>

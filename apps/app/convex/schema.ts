@@ -94,7 +94,7 @@ export default defineSchema({
     })),
     // W1 (format v3): the installed manifest root. The root body stays in
     // `manifestRoots`, off this hot row. A separate build lease from v2's.
-    manifestRoot: v.optional(v.object({ revision: v.number(), rootVersion: v.number(), rootHash: v.string(), rootId: v.id("manifestRoots") })),
+    manifestRoot: v.optional(v.object({ metadataRedacted: v.optional(v.boolean()), revision: v.number(), rootVersion: v.number(), rootHash: v.string(), rootId: v.id("manifestRoots") })),
     manifestRootBuildQueuedAt: v.optional(v.number()),
     manifestRootBuildGeneration: v.optional(v.number()),
     lastPublishedAt: v.optional(v.number()),

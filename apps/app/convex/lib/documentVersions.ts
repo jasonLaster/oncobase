@@ -27,6 +27,12 @@ export function versionBodyHash(title: string, content: string) {
   return bytesToHex(sha256(new TextEncoder().encode(JSON.stringify({ title, content })))).slice(0, 32);
 }
 
+/** New explicit redactions can cover prose no fallback pattern recognizes. */
+export function hasLiveRedactions(doc: Doc<"documents">) {
+  return /<redact\b|:::redact/i.test(doc.rawContent ?? doc.content) ||
+    /<redact\b|:::redact/i.test(doc.title);
+}
+
 /** Whether a reader of `live` may see `version` (see the module comment). */
 export function versionVisibleWith(live: { sensitive?: boolean }, version: { sensitive: boolean }) {
   return !version.sensitive || live.sensitive === true;

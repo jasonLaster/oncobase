@@ -189,20 +189,21 @@ const ATTRIBUTE_RE =
   /([A-Za-z_:][A-Za-z0-9_:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
 
 const DIANA_FALLBACK_REPLACEMENTS: PiiPattern[] = [
-  {
-    pattern: /\bjason\.laster\.11@gmail\.com\b/gi,
-    replacement: "[redacted email]",
-  },
-  {
-    pattern: /\bdiana\.pechter@gmail\.com\b/gi,
-    replacement: "[redacted email]",
-  },
-  { pattern: /\bDiana Laster\b/gi, replacement: "the patient" },
-  { pattern: /\bLaster,\s*Diana\b/gi, replacement: "the patient" },
-  { pattern: /\bJason Laster\b/gi, replacement: "the caregiver" },
-  { pattern: /\b88855655\b/g, replacement: "[redacted MRN]" },
-  { pattern: /\b12\/11\/1989\b/g, replacement: "[redacted DOB]" },
-  { pattern: /\b11-Dec-1989\b/g, replacement: "[redacted DOB]" },
+  // Email before names, forward names before "surname, first name".
+  { pattern: /\b(?:jason(?:\s*\.)?\s*laster(?:(?:\s*\.)?\s*11)?|diana(?:\s*\.)?\s*(?:pechter|laster))\s*(?:@|\[at\]|\(at\)| at )\s*gmail\s*(?:\.|\[dot\]|\(dot\)| dot )\s*com\b/gi, replacement: "[redacted email]" },
+  { pattern: /\bJason[ ._-]*Laster\b/gi, replacement: "the caregiver" },
+  { pattern: /\bDiana[ ._-]*(?:Laster|Pechter)\b/gi, replacement: "the patient" },
+  { pattern: /\b(?:Laster|Pechter),\s*Diana\b/gi, replacement: "the patient" },
+  { pattern: /\b(?:Laster|Pechter)\b/gi, replacement: "[redacted surname]" },
+  // This package is public. Use ranges rather than publishing additional
+  // exact medical identifiers, contact details or payment information.
+  { pattern: /(?<!\d)(?:88855|79476|64500)\d{3}(?!\d)/g, replacement: "[redacted MRN]" },
+  { pattern: /\bA1830\d{3}\b/gi, replacement: "[redacted patient ID]" },
+  { pattern: /\b(?:12[/-]11[/-](?:19)?89|1989-?12-?11|11[- ]Dec(?:ember)?[- ]1989|Dec(?:ember)?\.?\s+11,?\s+1989)\b/gi, replacement: "[redacted DOB]" },
+  { pattern: /\b(?:\d{1,5}\s+Coronado(?:\s+Ave(?:nue)?\b)?|Coronado\s+Ave(?:nue)?\b)\.?(?:[ ,]+Oakland[ ,]+CA(?:[ ,]+\d{5}(?:-\d{4})?)?)?/gi, replacement: "[redacted address]" },
+  { pattern: /(?:\+?1[ .-]*)?\(?914\)?[\s.\u2010-\u2015-]*806[\s.\u2010-\u2015-]*\d{4}\b/g, replacement: "[redacted phone]" },
+  { pattern: /\bcard ending\s+\d{4}\b/gi, replacement: "[redacted card]" },
+  { pattern: /s3:\/\/diana-omics-[^\s)"'<>]+/gi, replacement: "[private storage]" },
 ];
 
 /**
@@ -250,6 +251,22 @@ export function parseSitePiiPatterns(input: string[] | undefined): PiiPattern[] 
   return out;
 }
 
+/** Site rules can extend, but cannot accidentally disable, Diana's minimum policy. */
+export function sitePiiPatterns(siteSlug: string, entries?: string[]): PiiPattern[] {
+  const configured = parseSitePiiPatterns(entries);
+  return siteSlug === "diana" ? [...DIANA_FALLBACK_REPLACEMENTS, ...configured] : configured;
+}
+
+export function redactMetadata<T extends { title: string; description?: string | null }>(
+  page: T, patterns: PiiPattern[],
+): T {
+  return {
+    ...page,
+    title: applyPiiRedactions(page.title, { patterns }),
+    ...(page.description ? { description: applyPiiRedactions(page.description, { patterns }) } : {}),
+  };
+}
+
 function normalizeReplacement(
   replacement: string,
   isBlock: boolean
@@ -261,7 +278,7 @@ function normalizeReplacement(
   return isBlock ? `\n${replacement}\n` : replacement;
 }
 
-function normalizeMarkdownWhitespace(markdown: string): string {
+export function normalizeMarkdownWhitespace(markdown: string): string {
   return markdown
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
@@ -350,7 +367,12 @@ function preserveMarkdownLinkDestinations(
   const destinations: string[] = [];
   const stash = (destination: string) => {
     const token = `__ONCOBASE_LINK_DEST_${destinations.length}__`;
-    destinations.push(destination);
+    // Preserve safe URLs byte for byte. Never restore a personal mailto,
+    // profile URL or filename under a redacted label (including references).
+    let decoded = destination;
+    try { decoded = decodeURIComponent(destination); } catch { /* literal % */ }
+    destinations.push(transform(destination) === destination &&
+      (decoded === destination || transform(decoded) === decoded) ? destination : "#redacted");
     return token;
   };
 
@@ -392,10 +414,7 @@ export function applyPiiRedactions(
   }: ApplyPiiRedactionsOptions = {}
 ): string {
   // When no explicit patterns are provided, fall back to the Diana
-  // hardcoded list — preserves single-tenant behavior. Multi-site
-  // callers should pass `patterns: parseSitePiiPatterns(site.config.piiPatterns)`
-  // (which yields `[]` for sites without any configured patterns,
-  // disabling the fallback entirely for them).
+  // defaults for legacy callers. Multi-site callers use sitePiiPatterns.
   const effectivePatterns = patterns ?? DIANA_FALLBACK_REPLACEMENTS;
   const grantedSensitiveIncludes = new Set(
     normalizeSensitiveIncludes(sensitiveIncludes),

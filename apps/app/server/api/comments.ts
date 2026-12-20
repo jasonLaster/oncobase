@@ -1,3 +1,4 @@
+import { applyPiiRedactions } from "@oncobase/wiki-content/pii";
 import type { ConvexHttpClient } from "convex/browser";
 import { Liveblocks, WebhookHandler } from "@liveblocks/node";
 import {
@@ -16,7 +17,7 @@ import { api } from "../../convex/_generated/api.js";
 import type { Id } from "../../convex/_generated/dataModel.js";
 import { traceBackendPhase } from "../backend-tracing";
 import { runAfterResponse } from "../background";
-import { DEFAULT_SITE_SLUG, getSessionUser, withSiteSlug, type SessionUser } from "../reader-access";
+import { DEFAULT_SITE_SLUG, getPiiPatterns, getSessionUser, withSiteSlug, type SessionUser } from "../reader-access";
 import { fetchAccessibleSlugs, fetchSlugSensitivity } from "../slug-batch";
 
 export type CachedLiveblocksThreadsResponse = {
@@ -29,6 +30,18 @@ export const liveblocksThreadsResponseCache = new Map<string, CachedLiveblocksTh
 
 export function commentsFeatureEnabled() {
   return process.env.NEXT_PUBLIC_ENABLE_COMMENTS !== "false";
+}
+
+// Account and guest names are free text. Keep only a simple first name,
+// including in presence and thread payloads. Never fall back to an email.
+async function displayNameFor(client: ConvexHttpClient, siteSlug: string) {
+  const patterns = await getPiiPatterns(client, siteSlug);
+  return (name?: string | null) => {
+    if (!name || name.includes("@")) return "Guest";
+    const first = name.trim().split(/\s+/)[0];
+    return /^[\p{L}\p{M}'-]{1,40}$/u.test(first) && applyPiiRedactions(first, { patterns }) === first
+      ? first : "Guest";
+  };
 }
 
 export function liveblocksUserAdapter(client: ConvexHttpClient, siteSlug: string) {
@@ -208,10 +221,8 @@ export async function handleLiveblocksAuthRequest(
 
   const liveblocks = new Liveblocks({ secret: config.creds.secretKey });
   const userId = sessionUser?._id ?? guestUser?.id ?? `guest:${room}`;
-  const userInfo = {
-    name: sessionUser?.name || sessionUser?.email || guestUser?.name || "Guest",
-    email: sessionUser?.email,
-  };
+  const displayName = await displayNameFor(client, siteSlug);
+  const userInfo = { name: displayName(sessionUser?.name || guestUser?.name) };
 
   const session = liveblocks.prepareSession(userId, { userInfo });
   session.allow(room, sessionUser ? session.FULL_ACCESS : session.READ_ACCESS);
@@ -349,8 +360,9 @@ export async function handleLiveblocksThreadsRequest(
       uniqueUserIds,
       liveblocksUserAdapter(client, siteSlug),
     );
+    const displayName = await displayNameFor(client, siteSlug);
     const userNames = Object.fromEntries(
-      Object.entries(resolvedUsers).map(([id, user]) => [id, user.name]),
+      Object.entries(resolvedUsers).map(([id, user]) => [id, displayName(user.name)]),
     );
     timing.resolveNames = Date.now() - resolveStartedAt;
     timing.total = Date.now() - startedAt;
@@ -518,7 +530,10 @@ export async function handleLiveblocksUsersRequest(
     userIds,
     liveblocksUserAdapter(client, siteSlug),
   );
-  return Response.json({ users });
+  const displayName = await displayNameFor(client, siteSlug);
+  return Response.json({
+    users: Object.fromEntries(Object.entries(users).map(([id, user]) => [id, { name: displayName(user.name) }])),
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function handleLiveblocksGuestRequest(

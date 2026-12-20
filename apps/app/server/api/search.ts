@@ -379,7 +379,7 @@ export async function loadIndexedSearchResults(
     filePath: result.slug,
     slug: result.slug,
     title: applyPiiRedactions(result.title, { patterns }),
-    tags: result.tags,
+    tags: result.tags?.map(tag => applyPiiRedactions(tag, { patterns })),
     excerpt: applyPiiRedactions(result.excerpt ?? "", { patterns }),
   }));
 }
@@ -450,6 +450,11 @@ export async function handleSearchRequest(
 
   const includeSensitive = scope === "session" && Boolean(sessionUser);
   const patterns = await getPiiPatterns(client, siteSlug);
+  // A cold index tokenizes phone numbers and can return unrelated hits or
+  // disclose which documents matched a value hidden from the reader.
+  if (applyPiiRedactions(query, { patterns }) !== query) {
+    return Response.json({ results: [] }, { headers: timedResponseHeaders() });
+  }
   const regex = new RegExp(escapeSearchRegex(query), "i");
   const corpus = getSearchCorpus(
     client,

@@ -66,7 +66,7 @@ export function ownsRootBuild(site: Pick<Doc<"sites">, "manifestRootBuildGenerat
 /** The installed root pointer when it describes the current revision in the current format. */
 export function currentRootPointer(site: Doc<"sites">) {
   const pointer = site.manifestRoot;
-  return pointer && pointer.revision === (site.manifestRevision ?? 0) && pointer.rootVersion === MANIFEST_ROOT_VERSION ? pointer : null;
+  return pointer?.metadataRedacted && pointer.revision === (site.manifestRevision ?? 0) && pointer.rootVersion === MANIFEST_ROOT_VERSION ? pointer : null;
 }
 
 export function isCurrentRootRow(row: Doc<"manifestRoots"> | null): row is Doc<"manifestRoots"> {

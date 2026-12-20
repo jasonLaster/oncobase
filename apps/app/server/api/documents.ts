@@ -1,9 +1,10 @@
+import { redactMetadata } from "@oncobase/wiki-content/pii";
 import type { ConvexHttpClient } from "convex/browser";
 import type { WikiApiAccessAdapter, WikiApiDocumentsGateway } from "@oncobase/wiki-content/server";
 import { api } from "../../convex/_generated/api.js";
 import type { Id } from "../../convex/_generated/dataModel.js";
 import { loadAllowedSensitivePages } from "../allowed-sensitive-slugs";
-import { type SessionUser, redactPageContent, withSiteSlug } from "../reader-access";
+import { type SessionUser, getPiiPatterns, redactPageContent, withSiteSlug } from "../reader-access";
 import { fetchAccessibleSlugs, fetchSlugSensitivity } from "../slug-batch";
 
 export type PageDownloadResult = {
@@ -22,8 +23,11 @@ export function createDocumentsGateway(
   siteSlug: string,
 ): WikiApiDocumentsGateway {
   return {
-    listManifestPage: (args) =>
-      client.query(api.documents.listManifestPage, withSiteSlug(siteSlug, args)),
+    listManifestPage: async (args) => {
+      const result = await client.query(api.documents.listManifestPage, withSiteSlug(siteSlug, args));
+      const patterns = await getPiiPatterns(client, siteSlug);
+      return { ...result, page: result.page.map(page => redactMetadata(page, patterns)) };
+    },
     listPageWithContent: async (args) => {
       const result = await client.query(
         api.documents.listPageWithContent,
@@ -99,8 +103,10 @@ export function createAccessAdapter(
       })));
       if (!result) return null;
       const { snapshotUrl, fence, ...rest } = result;
+      const patterns = await getPiiPatterns(client, siteSlug);
       return {
         ...rest,
+        pages: rest.pages.map(page => redactMetadata(page, patterns)),
         fence,
         snapshot: snapshotUrl && fence.snapshotHash ? { hash: fence.snapshotHash, read: () => readSnapshot(snapshotUrl) } : null,
       };
@@ -115,8 +121,12 @@ export function createAccessAdapter(
         api.access.filterAccessibleSlugs,
         withSiteSlug(siteSlug, { userId: user._id as Id<"users">, slugs }),
       ),
-    listAllowedManifestPage: (user, args) => client.query(api.access.listAllowedSensitiveManifestPage,
-      withSiteSlug(siteSlug, { ...args, userId: user._id as Id<"users"> })),
+    listAllowedManifestPage: async (user, args) => {
+      const result = await client.query(api.access.listAllowedSensitiveManifestPage,
+        withSiteSlug(siteSlug, { ...args, userId: user._id as Id<"users"> }));
+      const patterns = await getPiiPatterns(client, siteSlug);
+      return { ...result, page: result.page.map(page => redactMetadata(page, patterns)) };
+    },
     getAllowedSlugs: (user) => loadAllowedSensitivePages(
       (cursor, numItems) => client.query(api.access.listAllowedSensitivePage,
         withSiteSlug(siteSlug, { cursor, numItems, userId: user._id as Id<"users"> })),

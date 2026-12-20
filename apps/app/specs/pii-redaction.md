@@ -18,6 +18,48 @@ Server-side markdown redaction and page-level sensitivity controls for patient-i
 - Client-only hiding of already-rendered sensitive content.
 - Retroactive cleanup of previously generated embeddings in this change set.
 
+## Diana rollout and history remediation
+
+Keep the password gate in place during rollout. Deploy Convex first, then
+the app. The snapshot format and root metadata marker invalidate previous
+manifest builds. Confirm a full rebuild has completed before testing the
+public manifest, individual and batch chunks, and session overlays. Verify
+that known unsafe old chunk hashes no longer return data. Purge stale CDN
+responses and review old public Blob artifacts separately. Offline copies
+and previously downloaded files cannot be recalled.
+
+The Diana fallback applies even when the site has additional configured
+patterns. No configuration write is needed. Numeric ranges avoid publishing
+exact new identifiers and may hide unrelated numbers. Review false positives
+and broken links in the vault. A matching destination becomes `#redacted`.
+
+Diana history requires a site admin except for public education pages without
+live redaction markup. The migration additionally marks matching historical
+rows sensitive, so they disappear from both history listings and direct ID
+reads while the live page is public. It preserves bodies, hashes, and prior
+restrictions. It conservatively includes all history of pages with current
+explicit redactions and snapshots containing email addresses. It cannot
+infer arbitrary private prose removed without markup.
+
+After deploying the internal functions, run from `apps/app` with the intended
+Convex operator credentials. The first command only reads data. Review the
+opaque version IDs, reasons, and count. Set `REVIEW_DIGEST` to the digest
+from that review. Apply during a quiet publishing window, then confirm the
+final scan finds zero candidates.
+
+```sh
+bun scripts/admin/restrict-diana-history.ts --prod --dry-run
+bun scripts/admin/restrict-diana-history.ts --prod --apply "${REVIEW_DIGEST:?Review the dry run first}"
+bun scripts/admin/restrict-diana-history.ts --prod --dry-run
+```
+
+The apply command rescans before writing and rechecks each batch. After
+interruption review a fresh plan for the remaining rows. Recheck history as
+a password-only reader, ordinary account, and admin. Test sensitive folder
+indexes in both direct file reads and full archives. Review binary assets,
+raw message exports, slide annotations, and imaging independently before
+opening the site. Text redaction cannot sanitize their bytes.
+
 ## Authoring Syntax
 
 ### Inline redaction

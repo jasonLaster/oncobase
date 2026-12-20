@@ -1,8 +1,11 @@
 export interface PathologySlide {
-  slideId: string; label: string; stain: string; accession?: string;
-  sourceFileName: string; sourceUri: string; sourceBytes: number; sourceSha256: string;
+  slideId: string; label: string; stain: string;
+  sourceBytes: number; sourceSha256: string;
   width: number; height: number; tileSize: number; overlap: number; maxLevel: number; tileCount: number;
   mppX?: number; mppY?: number; objectivePower?: number; scanner: string; scanDate?: string; colorProfile: string;
+}
+export interface PreparedPathologySlide extends PathologySlide {
+  sourceFileName: string; sourceUri: string; accession?: string;
 }
 export interface PathologyRegion {
   id: string; kind: "region" | "ruler"; x: number; y: number; endX: number; endY: number;

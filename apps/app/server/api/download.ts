@@ -2,7 +2,7 @@ import archiver from "archiver";
 import type { ConvexHttpClient } from "convex/browser";
 import { api } from "../../convex/_generated/api.js";
 import { DEFAULT_SITE_SLUG, type SessionUser, getSessionUser, redactText, withSiteSlug } from "../reader-access";
-import { fetchAccessibleSlugs, fetchSlugSensitivity } from "../slug-batch";
+import { readableAssets } from "./asset-access";
 import { traceBackendPhase } from "../backend-tracing";
 import { normalizeFilePath } from "./common";
 import { filterAccessiblePages, type PageDownloadResult } from "./documents";
@@ -134,24 +134,11 @@ export async function listDownloadAssets(
       cursor = result.continueCursor;
     }
   }
-  // A same-named sensitive page also owns the asset, whatever its own flags say.
-  const siblingSlug = (asset: DownloadAsset) => asset.path.replace(/\.[^/.]+$/, "");
-  const siblingSensitivity = await fetchSlugSensitivity(client, siteSlug, collected.map(siblingSlug));
-  const ownersOf = (asset: DownloadAsset) => {
-    const row = visibility.get(asset.path);
-    if (!row) return null; // no visibility record: fail closed
-    const sibling = siblingSlug(asset);
-    const siblingIsSensitive = siblingSensitivity.get(sibling) === true;
-    if (!row.sensitive && !siblingIsSensitive) return [];
-    return [...new Set([...row.ownerSlugs, ...(siblingIsSensitive ? [sibling] : [])])];
-  };
-  const allowed = await fetchAccessibleSlugs(client, siteSlug, sessionUser, collected.flatMap((asset) => ownersOf(asset) ?? []));
-  return collected.filter((asset) => {
-    const owners = ownersOf(asset);
-    if (owners === null) return false;
-    if (owners.length === 0) return !visibility.get(asset.path)!.sensitive && siblingSensitivity.get(siblingSlug(asset)) !== true;
-    return owners.every((slug) => allowed.has(slug));
-  }).slice(0, maxAssets);
+  const readable = await readableAssets(client, siteSlug, sessionUser, collected.flatMap(({ path }) => {
+    const row = visibility.get(path);
+    return row ? [{ ...row, path }] : [];
+  }));
+  return collected.filter(asset => readable.has(asset.path)).slice(0, maxAssets);
 }
 
 export async function appendAssetsToArchive(arc: archiver.Archiver, assets: DownloadAsset[]) {

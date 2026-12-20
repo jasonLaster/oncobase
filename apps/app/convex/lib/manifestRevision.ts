@@ -6,7 +6,8 @@ import { manifestFormat, queueManifestRootBuild } from "./manifestRoot";
 
 // 2: assets carry content hashes and include image files (P11). A bump makes
 // every installed snapshot stale; readers then request a rebuild.
-export const MANIFEST_SNAPSHOT_VERSION = 2;
+// 3: redact titles and descriptions before hashing. Never reuse a raw base.
+export const MANIFEST_SNAPSHOT_VERSION = 3;
 const BUILD_LEASE_MS = 120_000;
 /** `assets` holds `kind:path` keys of upserted assets; the delta builder re-reads
  * each row, so a key whose row is unchanged patches to the same entry. */

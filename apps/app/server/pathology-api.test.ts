@@ -16,9 +16,10 @@ test("storage origins cannot become an arbitrary server-side fetch", () => {
   }
 });
 test("reader metadata excludes storage URLs and backend identities", () => {
-  const reader = publicSlide({ slideId: "id", tileManifestUrl: "secret", tileManifestSha256: "secret", thumbnailUrl: "secret", _id: "private" } as never);
+  const reader = publicSlide({ slideId: "id", label: "secret", sourceUri: "secret", accession: "secret", sourceFileName: "secret", tileManifestUrl: "secret", tileManifestSha256: "secret", thumbnailUrl: "secret", _id: "private" } as never);
   expect(reader).not.toHaveProperty("tileManifestUrl");
   expect(reader).not.toHaveProperty("_id");
+  expect(JSON.stringify(reader)).not.toContain("secret");
 });
 
 test("note requests cannot override the server's tenant or source and reject foreign origins", async () => {

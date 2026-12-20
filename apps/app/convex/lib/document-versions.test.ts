@@ -2,11 +2,12 @@
 import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "../schema";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import { SERVICE_ISSUER, SERVICE_SUBJECT } from "./serviceAuth";
 import { drainScheduled } from "./drain-scheduled.testutil";
 
 const modules = {
+  "../migrations.ts": () => import("../migrations"),
   "../documents.ts": () => import("../documents"),
   "../_generated/server.js": () => import("../_generated/server"),
 };
@@ -128,5 +129,51 @@ test("git import dedupes against the live page and stored versions", async () =>
   const history = await t.query(api.documents.listVersions, { siteSlug: "alpha", slug: "page" });
   // v1 came from the publish archive (stamped with its publish time); the git copy of it was skipped.
   expect(history?.versions.map(v => [v.source, v.commitMessage ?? null])).toEqual([["publish", null], ["git", "second"], ["git", "first"]]);
+  await drainScheduled(t);
+});
+
+test("Diana history dry run spans batches, restricts selected IDs once, and preserves other tenants", async () => {
+  const { t } = await setup();
+  const siteSlug = "diana", slug = "page";
+  await t.run(async ctx => { await ctx.db.insert("sites", siteRow(siteSlug)); });
+  await publish(t, slug, "Page", "safe", { siteSlug });
+  const versions = ["Pechter", "other@example.test", "Dec 11, 1989", "ok", "different", "more"].map((content, i) => ({
+    title: i === 4 ? "Laster" : "Page", content, tags: [], sensitive: false, versionAt: i,
+    ...(i === 5 ? { commitMessage: "A1830001" } : {}),
+  }));
+  await t.mutation(api.documents.importVersions, { siteSlug, slug, versions });
+  await publish(t, slug, "Page", "Pechter");
+  await publish(t, slug, "Page", "safe");
+  const other = (await t.query(api.documents.listVersions, { siteSlug: "alpha", slug }))!.versions[0];
+  const scan = () => t.action(internal.migrations.historyPrivacyScan, { cursor: null });
+  const { findings, scanned } = await scan();
+  expect(scanned).toBe(6);
+  expect(findings).toHaveLength(5);
+  expect(JSON.stringify(findings)).not.toMatch(/Pechter|Laster|example.test/);
+  expect((await t.query(api.documents.listVersions, { siteSlug, slug }))!.versions).toHaveLength(6);
+  const ids = findings.map(item => item.id);
+  expect(await t.mutation(internal.migrations.restrictHistory, { ids: [other.id, ...ids.slice(0, 3)] })).toBe(3);
+  expect(await t.mutation(internal.migrations.restrictHistory, { ids: ids.slice(3) })).toBe(2);
+  expect(await t.mutation(internal.migrations.restrictHistory, { ids: ids.slice(3) })).toBe(0);
+  expect((await scan()).findings).toEqual([]);
+  expect((await t.query(api.documents.listVersions, { siteSlug, slug }))!.versions).toHaveLength(1);
+  expect(await t.query(api.documents.getVersion, { siteSlug, slug, versionId: ids[0] })).toBeNull();
+  expect(await t.query(api.documents.getVersion, { siteSlug: "alpha", slug, versionId: other.id })).not.toBeNull();
+  await drainScheduled(t);
+});
+
+test("new manual redactions deny prior public snapshots before the backfill runs", async () => {
+  const { t } = await setup();
+  const siteSlug = "diana", slug = "wiki/education/case";
+  await t.run(async ctx => { await ctx.db.insert("sites", siteRow(siteSlug)); });
+  await publish(t, slug, "Lesson", "arbitrary private prose", { siteSlug });
+  await publish(t, slug, "Lesson", "updated", { siteSlug });
+  const version = (await t.query(api.documents.listVersions, { siteSlug, slug }))!.versions[0];
+  await t.mutation(api.documents.upsert, { siteSlug, slug, title: "Lesson", content: "updated", tags: [],
+    rawContent: "updated <redact>arbitrary private prose</redact>", contentHash: "updated" });
+  expect(await t.query(api.documents.listVersions, { siteSlug, slug })).toBeNull();
+  expect(await t.query(api.documents.getVersion, { siteSlug, slug, versionId: version.id })).toBeNull();
+  const plan = await t.action(internal.migrations.historyPrivacyScan, { cursor: null });
+  expect(plan.findings).toEqual([{ id: version.id, reasons: ["live-redactions"] }]);
   await drainScheduled(t);
 });
