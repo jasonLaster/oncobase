@@ -157,12 +157,12 @@ for (const theme of ["light", "dark"] as const) {
   test(`architecture interactive visuals pass accessibility checks in ${theme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.goto("/claims/docs/architecture");
-    await expect(page.locator("#story-create-x")).toBeVisible();
+    await expect(page.locator("#walkthrough")).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });
 }
 
-test("architecture renders the parts visual and linear ELI5 stories with pretty linked JSON and pseudocode", async ({ page }) => {
+test("architecture renders the five-parts overview and single-story walkthrough with separate linked JSON blocks", async ({ page }) => {
   await page.goto("/claims/docs/architecture");
   await expect(page.locator(".cd-body .cd-diagram")).toHaveCount(0);
   // Redundant parts table and moved sections (As built, Measured scale) are no longer on Architecture.
@@ -170,28 +170,33 @@ test("architecture renders the parts visual and linear ELI5 stories with pretty 
   await expect(page.locator("#as-built")).toHaveCount(0);
   await expect(page.locator("#measured-scale")).toHaveCount(0);
 
-  // Both worked stories and all 5 steps flow linearly without requiring tab clicks.
-  await expect(page.locator(".ca-story-step")).toHaveCount(10);
-  await expect(page.locator(".ca-pseudo-wrap")).toHaveCount(3);
-  await expect(page.locator(".cd-body")).toContainText("function gradeClaim");
-  await expect(page.locator(".cd-body")).toContainText("function eligibilityOf");
-  await expect(page.locator(".cd-body")).toContainText("function runProgram");
+  // Separate focused JSON records for every stage of the single CREATE-X story:
+  // PaperResult, ResultBinding, Direct Claim, Translation Claim, Defeater, DecisionOption, ClaimProjection, Compiled Card.
+  await expect(page.locator(".ca-code-wrap")).toHaveCount(8);
+  await expect(page.locator(".ca-pseudo-wrap")).toHaveCount(2);
+  await expect(page.locator(".cd-body")).toContainText("def grade_claim");
+  await expect(page.locator(".cd-body")).toContainText("def run_program");
 
-  // Pretty-printed syntax-highlighted JSON with interactive linked values + contextual tooltips.
-  const firstCode = page.locator(".ca-code-wrap").first();
+  // PaperResult and ResultBinding sit in separate JSON blocks rather than combined.
+  const firstCode = page.locator(".ca-code-wrap").nth(0);
+  const secondCode = page.locator(".ca-code-wrap").nth(1);
+  await expect(firstCode.locator(".ca-code-head")).toContainText("PaperResult");
+  await expect(secondCode.locator(".ca-code-head")).toContainText("ResultBinding");
   await expect(firstCode.locator(".jh-key").first()).toBeVisible();
-  const stage1Link = firstCode.locator("a.jh-link").first();
-  await stage1Link.hover();
+
+  // Interactive linked JSON values + contextual tooltips.
+  const firstLink = firstCode.locator("a.jh-link").first();
+  await firstLink.hover();
   await expect(page.getByRole("tooltip")).toContainText("CREATE-X");
 
-  const programLink = page.locator(".ca-code-wrap a.jh-link", { hasText: '"mdodmddoddmommdo"' });
+  const programLink = page.locator(".ca-code-wrap a.jh-link", { hasText: '"dmmmdmdmmmmm"' });
   await programLink.scrollIntoViewIfNeeded();
   await expect(programLink).toHaveAttribute("href", "/claims/docs/compiler#decision-compiler");
   await programLink.focus();
-  await expect(page.getByRole("tooltip")).toContainText("16-char m/d/o branch string");
+  await expect(page.getByRole("tooltip")).toContainText("12-char m/d/o branch string");
 
   const lastCodeText = await page.locator(".ca-code-wrap pre").last().textContent();
-  expect(lastCodeText).toContain('\n  "toolId": "nsclc-stage3-decision",\n  "space": 240,\n  "programBytes": 1618,');
+  expect(lastCodeText).toContain('\n  "toolId": "tnbc-after-chemotherapy",\n  "card": "capecitabine",');
 
   // External links keep their arrow icon inline without line breaks.
   const extLink = page.locator(".ca-code-sources a").first();
@@ -203,13 +208,16 @@ test("architecture renders the parts visual and linear ELI5 stories with pretty 
   expect(Math.abs(iconBox.top - codeBox.top)).toBeLessThan(12);
   expect(iconBox.left).toBeGreaterThanOrEqual(codeBox.right - 2);
 
-  // Markdown twin aligns with the simplified narrative Architecture page.
+  // Markdown twin aligns with the single-story narrative Architecture page.
   const twin = await (await page.request.get("/claims-docs-architecture.md")).text();
-  expect(twin).toContain("Story 1: CREATE-X");
-  expect(twin).toContain("Story 2: PACIFIC");
+  expect(twin).toContain("The five parts");
+  expect(twin).toContain("Walkthrough: the question and the papers");
+  expect(twin).toContain("From a quote to a PaperResult");
+  expect(twin).toContain("Mapping it with a ResultBinding");
   expect(twin).toContain("create-x-os-hr-tnbc");
-  expect(twin).toContain("wave9h-pacific-os-hr");
-  expect(twin).toContain("mdodmddoddmommdo");
+  expect(twin).toContain("capecitabine-effect-carries-over-after-io");
+  expect(twin).toContain("capecitabine-after-io-extrapolation-untested");
+  expect(twin).toContain("dmmmdmdmmmmm");
 });
 
 test("kernel, compiler, and explorer subpages host their moved interactive visuals and scale sections", async ({ page }) => {
@@ -233,15 +241,19 @@ test("sidebar TOC lists the active page's sections and updates on scroll", async
   await page.goto("/claims/docs/architecture");
   const toc = page.locator(".cd-side-toc");
   await expect(toc.locator("a")).toHaveText([
-    "The parts",
-    "Story 1: CREATE-X — abstract to TNBC card",
-    "Story 2: PACIFIC — full text to Stage III lung aid",
+    "The five parts",
+    "Walkthrough: the question and the papers",
+    "From a quote to a PaperResult",
+    "Mapping it with a ResultBinding",
+    "Claims, assumptions, and defeaters",
+    "Grading certainty deterministically",
+    "Compiling into a browser card",
     "Go deeper",
   ]);
-  await expect(toc.locator('[aria-current="location"]')).toHaveText("The parts");
+  await expect(toc.locator('[aria-current="location"]')).toHaveText("The five parts");
 
-  await page.locator("#story-pacific").evaluate((el) => el.scrollIntoView({ block: "start" }));
-  await expect(toc.locator('[aria-current="location"]')).toHaveText("Story 2: PACIFIC — full text to Stage III lung aid");
+  await page.locator("#building-the-argument-graph").evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await expect(toc.locator('[aria-current="location"]')).toHaveText("Claims, assumptions, and defeaters");
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(toc.locator('[aria-current="location"]')).toHaveText("Go deeper");

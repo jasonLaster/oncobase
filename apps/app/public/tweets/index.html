@@ -1,0 +1,1755 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Oncobase · Tweets</title>
+<meta name="description" content="Explore 15,890+ oncology & biotech posts, newsletters, and essays by topic, trial, drug, and target.">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #000000);
+  --surface-2: light-dark(#f4f6f7, #16181c);
+  --hover: light-dark(rgba(15, 20, 25, 0.03), rgba(231, 233, 234, 0.04));
+  --hover-nav: light-dark(rgba(15, 20, 25, 0.07), rgba(231, 233, 234, 0.1));
+  --border: light-dark(#eff3f4, #26292e);
+  --text: light-dark(#0f1419, #e7e9ea);
+  --muted: light-dark(#536471, #71767b);
+  --blue: #1d9bf0;
+  --sky: light-dark(#0865a1,#71c4ff);
+  --blue-bg: light-dark(rgba(29, 155, 240, 0.1), rgba(29, 155, 240, 0.16));
+  --teal: light-dark(#0f766e, #4fd1c5);
+  --teal-bg: light-dark(#e8f5f3, #112b29);
+  --violet: light-dark(#6d28d9, #c4b5fd);
+  --violet-bg: light-dark(#f3efff, #22183a);
+  --amber: light-dark(#b45309, #fcd34d);
+  --amber-bg: light-dark(#fef3c7, #2f230e);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font: inherit; color: inherit; touch-action: manipulation; }
+
+/* Shell */
+.shell {
+  max-width: 1220px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 264px minmax(0, 600px) 276px;
+  justify-content: center;
+  align-items: start;
+  min-height: 100dvh;
+}
+
+/* Left facet rail */
+.left-rail {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  padding: 14px 12px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+@media (max-width: 1140px) {
+  .shell { grid-template-columns: 248px minmax(0, 600px); }
+  .right-rail { display: none; }
+}
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .left-rail { display: none; }
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 2px;
+}
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--text);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.025em; }
+
+/* Facet group switcher */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.seg button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  padding: 8px 2px 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.seg button:hover { background: var(--hover-nav); color: var(--text); }
+.seg button.active {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.rail-filter {
+  width: 100%;
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: 13px var(--font);
+  outline: none;
+}
+.rail-filter:focus { border-color: var(--blue); }
+
+.facet-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 2px;
+}
+.facet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background 0.12s;
+}
+.facet-row:hover { background: var(--hover-nav); }
+.facet-row.active { background: var(--blue-bg); color: var(--blue); font-weight: 700; }
+.facet-row .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.facet-row .cnt {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.facet-row.active .cnt { color: var(--blue); }
+.facet-row.active[data-facet-kind=topics] .lbl::before { content:"✓ "; }
+.topic-summary:not([hidden]) { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:13px; padding:0 8px; }
+.topic-picker { border:1px solid var(--border); border-radius:10px; color:var(--text); font-weight:400; }
+.topic-picker summary { padding:11px 10px; cursor:pointer; font-size:16px; }
+.topic-picker .facet-row { min-height:44px; font-size:15px; }
+.topic-picker [data-clear-topics] { margin:8px 10px; }
+
+/* Center timeline */
+.timeline {
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  min-width: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (max-width: 820px) {
+  .timeline { border-left: none; border-right: none; }
+}
+
+.timeline-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  padding-top: env(safe-area-inset-top);
+}
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px 4px;
+}
+.search-pill { flex:1; min-width:0; position:relative; }
+.search-box {
+  display:flex; align-items:center; gap:10px; min-height:42px;
+  padding:5px 9px 5px 13px; background:var(--surface-2);
+  border:1px solid transparent; border-radius:22px; cursor:text;
+}
+.search-box:focus-within { border-color:var(--blue); background:var(--bg); }
+.search-box > svg { width:17px; height:17px; color:var(--muted); flex:none; }
+.search-box:focus-within > svg { color:var(--blue); }
+.search-content {
+  flex:1; min-width:0; display:flex; align-items:center; flex-wrap:wrap;
+  gap:6px 10px; overflow-y:auto; max-height:102px; scrollbar-width:thin;
+}
+.search-input {
+  flex:1 1 68px; min-width:0; width:100%; padding:4px 0;
+  border:0; background:transparent; color:var(--text); caret-color:var(--blue);
+  font:16px/1.3 var(--font); outline:none; text-overflow:ellipsis;
+}
+@media (min-width:821px) { .search-input { font-size:15px; } }
+.search-box:has(.token) { border-radius:18px; }
+[data-entity] { --ink:var(--sky); --wash:var(--blue-bg); }
+[data-entity="drugs"] { --ink:var(--teal); --wash:var(--teal-bg); }
+[data-entity="trials"] { --ink:var(--violet); --wash:var(--violet-bg); }
+[data-entity="targets"] { --ink:var(--amber); --wash:var(--amber-bg); }
+.entity-icon { display:grid; place-items:center; color:var(--ink); width:22px; flex:none; }
+.entity-icon svg { width:19px; height:19px; }
+.entity-icon.person { border-radius:50%; height:22px; font:bold 10px var(--font); color:white; }
+.token {
+  display:inline-flex; max-width:100%; align-items:center; gap:6px; height:30px;
+  padding:0 9px; color:var(--ink); background:var(--wash); cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--ink) 21%,transparent);
+  font-size:13px; font-weight:600; border-radius:99px;
+}
+.token:hover { border-color:var(--ink); }
+.token .entity-icon { width:16px; }
+.token .person { height:19px; width:19px; font-size:9px; }
+.token svg { width:15px; height:15px; }
+.token .remove { font:17px/1 var(--font); opacity:.82; }
+.token-label, .suggest-label, .detail { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.suggestions {
+  position:absolute; z-index:3; top:calc(100% + 6px); left:0; right:0;
+  max-height:min(410px, var(--room,50dvh)); overflow-y:auto; overscroll-behavior:contain;
+  padding:5px; border-radius:16px; background:light-dark(white,#111316);
+  border:1px solid light-dark(#dae2e7,#30353b); box-shadow:0 8px 24px #0002;
+}
+.suggestion {
+  min-height:46px; display:flex; align-items:center; gap:11px; padding:7px 11px;
+  cursor:pointer; border-radius:11px; color:var(--text);
+}
+.suggestion[aria-selected=true] { background:light-dark(#edf4fa,#242b35); }
+.suggest-copy { flex:1; min-width:0; }
+.suggest-label { font-size:15px; font-weight:600; }
+.detail,.category { color:light-dark(#526371,#a2adb8); font-size:12.5px; }
+.category { flex:none; }
+.suggestion[aria-selected=true] .category::after { content:" ↵"; margin-left:5px; }
+.literal { border-top:1px solid var(--border); border-radius:0 0 11px 11px; }
+.literal .suggest-label { font-weight:400; }
+.literal .entity-icon { color:var(--muted); }
+@media(max-width:820px) {
+  .search-row { position:relative; padding:10px 14px 8px; }
+  .search-content { column-gap:8px; }
+  .search-pill { position:static; }
+  .suggestions { top:calc(100% - 2px); left:14px; right:14px; }
+  .search-box:has(.token) > svg { display:none; }
+  .search-box:has(.token) { padding-left:6px; gap:6px; }
+}
+
+.search-spinner {
+  flex:none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, var(--muted) 25%, transparent);
+  border-top-color: var(--muted);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: none;
+}
+.search-spinner.show { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.search-clear {
+  flex:none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 9999px;
+  border: none;
+  background: var(--muted);
+  color: var(--bg);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+  place-items: center;
+}
+.search-clear.show { display: grid; }
+
+.filter-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.filter-btn.has-filters { border-color: var(--blue); color: var(--blue); }
+@media (max-width: 1140px) { .filter-btn { display: inline-flex; } }
+
+/* Mobile facet chips */
+.mobile-bar {
+  display: none;
+  gap: 6px;
+  padding: 2px 14px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.mobile-bar::-webkit-scrollbar { display: none; }
+@media (max-width: 820px) { .mobile-bar { display: flex; } }
+.chip {
+  padding: 6px 13px;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* Tabs */
+.tabs { display: flex; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: 1;
+  min-width: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 11px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  position: relative;
+  white-space: nowrap;
+}
+.tab-count {
+  color: light-dark(#526371,#9da9b2);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.tab.active .tab-count { color: var(--sky); }
+@media (max-width: 539px) {
+  .tab { flex-direction: column; gap: 1px; padding: 6px 2px 8px; }
+  .tab-count { font-size: 11.5px; }
+}
+.tab:hover { background: var(--hover); }
+.tab.active { color: var(--text); font-weight: 700; }
+.tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 48px;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--blue);
+}
+
+/* Tweet row */
+.tweet {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.12s;
+}
+.tweet:hover { background: var(--hover); }
+@media (max-width: 520px) {
+  .tweet { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 12px 14px; }
+  .tweet .avatar { width: 36px; height: 36px; font-size: 12.5px; }
+}
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #fff;
+  flex-shrink: 0;
+  user-select: none;
+}
+.avatar.xs { width: 18px; height: 18px; font-size: 8.5px; }
+
+.tweet-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+  min-width: 0;
+  overflow: hidden;
+}
+.tweet-name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.verified { width: 15px; height: 15px; color: var(--blue); flex-shrink: 0; }
+.tweet-handle, .tweet-dot, .tweet-date { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.tweet-handle { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tweet-date { flex-shrink: 0; }
+
+.tweet-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+mark { background: color-mix(in srgb, var(--blue) 18%, transparent); color: inherit; border-radius: 3px; }
+
+/* Inline entity pills */
+.entity-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+}
+.etag {
+  border: none;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+.etag:hover { opacity: 0.82; }
+.etag.trials { background: var(--violet-bg); color: var(--violet); }
+.etag.drugs { background: var(--teal-bg); color: var(--teal); }
+.etag.targets { background: var(--amber-bg); color: var(--amber); }
+.etag.topics { background: var(--surface-2); color: var(--muted); }
+
+/* Article / Newsletter card */
+.article-card {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+}
+.article-domain { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+.article-title { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+.article-excerpt { margin: 0; font-size: 14px; line-height: 1.42; color: var(--muted); white-space: pre-wrap; }
+
+/* Quoted tweet */
+.quote-card { margin-top: 10px; border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; }
+.quote-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 13.5px; }
+.quote-handle { font-weight: 700; }
+.quote-text { margin: 0; font-size: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Photo grids */
+.media-frame { margin-top: 10px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); }
+.photo-grid { display: grid; gap: 2px; background: var(--border); }
+.photo-grid.count-1 { grid-template-columns: 1fr; }
+.photo-grid.count-2 { grid-template-columns: 1fr 1fr; aspect-ratio: 16 / 9; }
+.photo-grid.count-3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 16 / 9; }
+.photo-grid.count-3 .photo-cell:first-child { grid-row: 1 / span 2; }
+.photo-grid.count-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 16 / 9; }
+.photo-cell { position: relative; overflow: hidden; cursor: zoom-in; background: var(--surface-2); min-height: 0; }
+.photo-grid.count-1 .photo-cell img { display: block; width: 100%; max-height: 510px; object-fit: cover; }
+.photo-grid:not(.count-1) .photo-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.video-wrap { position: relative; background: #000; }
+.video-wrap video { display: block; width: 100%; max-height: 510px; background: #000; }
+.gif-badge { position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.78); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 4px; pointer-events: none; }
+
+/* Action bar */
+.action-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; max-width: 500px; color: var(--muted); font-size: 13px; }
+.metrics { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; }
+@media (max-width: 440px) { .metrics { gap: 12px; } }
+.act { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; font-size: 13px; }
+.act svg { width: 16px; height: 16px; flex-shrink: 0; }
+.act-links { display: flex; align-items: center; gap: 4px; }
+.act-link { display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 4px 9px; border-radius: 9999px; white-space: nowrap; }
+.act-link:hover { background: var(--blue-bg); color: var(--blue); text-decoration: none; }
+.act-link.diana { color: var(--teal); }
+.act-link.diana:hover { background: var(--teal-bg); color: var(--teal); }
+
+/* Pager */
+.feed-end { display:grid; justify-items:center; padding:20px; gap:8px; color:var(--muted); font-size:13px; }
+.tweet { content-visibility:auto; contain-intrinsic-block-size:auto 280px; }
+.btn { padding: 8px 16px; border-radius: 9999px; border: 1px solid var(--border); background: var(--bg); font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.btn:hover:enabled { background: var(--hover-nav); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Right rail */
+.right-rail { position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: 14px 16px 28px; }
+.side-card { background: var(--surface-2); border-radius: 16px; padding: 16px; }
+.filter-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.filter-head h2 { margin:0; font-size:16px; font-weight:750; }
+.filter-reset, [data-clear-topics] { background:none; border:none; color:var(--sky); padding:2px; font-size:13px; font-weight:600; cursor:pointer; }
+.filter-reset:disabled { visibility:hidden; }
+.filter-stack { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+.filter-stack label, .filter-group { display:grid; gap:6px; font-size:13px; font-weight:600; color:light-dark(#536471,#a2adb8); }
+.filter-stack select, .filter-stack input[type=date] {
+  min-width:0; width:100%; min-height:38px; padding:8px 10px;
+  border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text); font:14px var(--font);
+}
+.filter-stack select:disabled { opacity:.7; }
+.kind-switch { display:flex; padding:3px; border-radius:12px; background:var(--bg); border:1px solid var(--border); }
+.kind-switch button { border:0; cursor:pointer; background:none; flex:1; padding:7px 3px; border-radius:9px; }
+.kind-switch button:disabled { cursor:default; opacity:.45; }
+.kind-switch button[aria-pressed=true] { background:var(--text); color:var(--bg); }
+.filter-group small { font-size:12px; font-weight:400; }
+.filter-stack [hidden] { display:none; }
+.date-fields:not([hidden]) { display:grid; gap:8px; }
+.author-list { display:grid; margin:0 -7px; gap:2px; }
+.author-option {
+  display:flex; align-items:center; text-align:left; gap:10px; color:var(--text);
+  border:0; cursor:pointer; padding:6px 7px; background:none; border-radius:12px;
+  font-size:14px; font-weight:500;
+}
+.author-option:hover { background:var(--hover-nav); }
+.author-option[aria-pressed=true] { color:var(--sky); background:var(--blue-bg); font-weight:650; }
+.author-option .author-count { margin-left:auto; font-size:12px; font-variant-numeric:tabular-nums; color:var(--muted); }
+.author-option[aria-pressed=true] .author-count { color:inherit; }
+.author-option .author-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.author-option .avatar { width:28px; height:28px; font-size:11px; }
+.avatar, .person { position:relative; overflow:hidden; }
+.portrait { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.action-bar { flex-wrap:wrap; }
+.act-link.diana { background:var(--teal-bg); }
+
+/* Scoped shadcn range picker. Native date fields remain available if the optional module fails. */
+.range-trigger, .range-panel {
+  border:1px solid light-dark(#dce3e7,#31363c); border-radius:10px;
+  color:var(--text); background:var(--bg); font:14px/1.4 var(--font);
+}
+.range-trigger { width:100%; padding:8px 10px; display:flex; align-items:center; gap:8px; min-height:38px; text-align:left; cursor:pointer; }
+.range-trigger span { flex:1; }
+.range-trigger svg { flex:none; color:var(--muted); }
+.sheet .range-trigger { min-height:44px; font-size:16px; }
+.range-trigger[data-state=open] { border-color:var(--blue); }
+.range-panel {
+  z-index:70; width:min(334px,100vw - 20px); max-height:var(--radix-popover-content-available-height);
+  overflow:auto; overscroll-behavior:contain; padding:12px; border-radius:16px;
+  box-shadow:0 10px 42px #0003; outline:none; background:light-dark(white,#101215);
+}
+/* Center the picker when the space below the filter cannot fit a full month. */
+@media (max-width:1140px), (max-height:750px) {
+  [data-radix-popper-content-wrapper]:has(> .range-panel) {
+    top:50%!important; left:50%!important; transform:translate(-50%,-50%)!important;
+  }
+  .range-panel {
+    max-height:calc(100dvh - 24px);
+    box-shadow:0 0 0 100vmax #0007, 0 10px 42px #0003;
+  }
+}
+.range-panel button { display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; border:0; background:none; border-radius:8px; }
+.range-panel button:disabled { cursor:default; opacity:.3; }
+.range-panel button:enabled:hover { background-color:var(--hover-nav); }
+.range-panel button:focus-visible { outline:2px solid var(--blue); outline-offset:-2px; }
+.range-presets { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+.range-presets button { min-height:32px; font-size:12px; font-weight:550; background:var(--surface-2); }
+.range-presets button[aria-pressed=true] { color:var(--sky); background:var(--blue-bg); }
+.range-fields { display:flex; gap:8px; margin:12px 0; }
+.range-field { display:flex; align-items:center; flex:1; border:1px solid light-dark(#dce3e7,#31363c); border-radius:10px; }
+.range-field[data-active=true] { border-color:var(--blue); }
+.range-field button:first-child { flex:1; flex-direction:column; align-items:start; padding:6px 0 6px 9px; gap:2px; font-size:13px; font-weight:600; }
+.range-field button+button { width:26px; height:32px; }
+.range-field small { color:light-dark(#526371,#9da9b2); font-size:12px; font-weight:500; }
+.range-field[data-active=true] small { color:var(--sky); }
+.range-panel .rdp-months { position:relative; }
+.range-panel .rdp-nav { position:absolute; inset:0 0 auto; display:flex; justify-content:space-between; pointer-events:none; }
+.range-panel .rdp-nav button { pointer-events:auto; width:32px; height:32px; border:1px solid var(--border); }
+.range-panel .rdp-dropdowns, .range-panel .rdp-caption_label { display:flex; align-items:center; justify-content:center; gap:4px; height:32px; font-weight:600; }
+.range-panel .rdp-dropdown_root { position:relative; padding:0 5px; border-radius:6px; }
+.range-panel .rdp-dropdown_root:focus-within { outline:2px solid var(--blue); }
+.range-panel .rdp-dropdown { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+.range-panel .rdp-month_grid { width:100%; table-layout:fixed; border-collapse:collapse; }
+.range-panel .rdp-weekday { font-size:12px; font-weight:500; color:light-dark(#526371,#9da9b2); height:30px; }
+.range-panel .rdp-day { padding:2px 0; }
+.range-panel .rdp-day_button { width:100%; height:34px; font-size:13px; font-variant-numeric:tabular-nums; }
+.range-panel .rdp-outside { color:var(--muted); }
+.range-panel .rdp-today button { box-shadow:inset 0 0 0 1px var(--sky); }
+.range-panel .rdp-range_middle button { background:var(--blue-bg); border-radius:0; }
+.range-panel :is(.rdp-range_start,.rdp-range_end) button, .range-actions button:last-child { background:var(--text); color:var(--bg); font-weight:600; }
+.range-panel :is(.rdp-range_start,.rdp-range_end,.range-actions) button:last-child:hover { background:var(--text); color:var(--bg); }
+.range-panel .rdp-vhidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.range-actions { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--border); padding-top:10px; margin-top:10px; }
+.range-actions button { padding:7px 11px; font-size:13px; gap:6px; }
+
+/* Mobile filter sheet */
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
+.sheet-backdrop.open { display: flex; }
+.sheet { width: min(520px, 100vw); max-height: 85dvh; overflow-y: auto; background: var(--bg); border-radius: 20px 20px 0 0; border-top: 1px solid var(--border); padding: 0 18px calc(22px + env(safe-area-inset-bottom)); }
+.sheet-head { position:sticky; top:0; background:var(--bg); z-index:1; padding:14px 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.sheet-head strong { font-size: 16px; }
+.sheet .author-option { min-height:44px; }
+.sheet .filter-stack select, .sheet .filter-stack input { font-size:16px; min-height:44px; }
+
+/* Lightbox */
+.lightbox { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.94); z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; }
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 96vw; max-height: 88dvh; object-fit: contain; border-radius: 6px; }
+.lb-btn { position: fixed; background: rgba(255, 255, 255, 0.16); color: #fff; border: none; border-radius: 9999px; width: 42px; height: 42px; font-size: 22px; cursor: pointer; display: grid; place-items: center; }
+.lb-close { top: calc(14px + env(safe-area-inset-top)); right: 16px; }
+.lb-prev { left: 14px; top: 50%; transform: translateY(-50%); }
+.lb-next { right: 14px; top: 50%; transform: translateY(-50%); }
+.lb-count { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); color: rgba(255,255,255,0.85); font-size: 13px; font-weight: 600; }
+
+.empty { text-align: center; padding: 56px 20px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="left-rail">
+    <div class="brand-row">
+      <div class="brand-mark">O</div>
+      <div class="brand-title">Tweets</div>
+    </div>
+    <div class="seg" id="facetSeg" role="tablist">
+      <button class="active" data-kind="topics">Topics</button>
+      <button data-kind="drugs">Drugs</button>
+      <button data-kind="trials">Trials</button>
+      <button data-kind="targets">Targets</button>
+    </div>
+    <input id="railFilter" class="rail-filter" type="search" placeholder="Filter topics…" autocomplete="off">
+    <div id="topicSummary" class="topic-summary" hidden><span></span><button data-clear-topics>Clear</button></div>
+    <div id="facetList" class="facet-list"></div>
+  </aside>
+
+  <main class="timeline">
+    <div class="timeline-header">
+      <div class="search-row">
+        <div class="search-pill">
+          <div class="search-box">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <div class="search-content">
+              <input id="search" class="search-input" type="text" inputmode="search" enterkeyhint="search" role="combobox" aria-label="Search people, drugs, trials, topics and targets" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" placeholder="Search people, drugs, trials…" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+            </div>
+            <span id="searchSpinner" class="search-spinner" aria-hidden="true"></span>
+            <button id="clearSearch" class="search-clear" aria-label="Clear search and pills">×</button>
+          </div>
+          <div class="suggestions" id="suggestions" role="listbox" aria-label="Search suggestions" hidden></div>
+        </div>
+        <button id="filterBtn" class="filter-btn" aria-label="Filters">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        </button>
+      </div>
+      <div id="mobileBar" class="mobile-bar"></div>
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="smart" title="Most interesting for your search">Top <span class="tab-count"></span></button>
+        <button class="tab" data-tab="newest" title="Newest first">Latest <span class="tab-count"></span></button>
+        <button class="tab" data-tab="likes" title="Most likes and reposts combined">Liked <span class="tab-count"></span></button>
+        <button class="tab" data-tab="media" title="Tweets with photos">Media <span class="tab-count"></span></button>
+        <button class="tab" data-tab="analyzed" title="Tweets with Diana analysis">Diana <span class="tab-count"></span></button>
+      </div>
+    </div>
+
+    <div id="feed"><div class="empty">Loading timeline…</div></div>
+    <div class="feed-end">
+      <span id="feedInfo" role="status"></span>
+      <button id="loadMore" class="btn" hidden>Load more</button>
+    </div>
+  </main>
+
+  <aside class="right-rail">
+    <div class="side-card">
+      <div class="filter-head"><h2>Filters</h2><button class="filter-reset" disabled>Reset</button></div>
+      <div id="desktopFilters" class="filter-stack"></div>
+    </div>
+  </aside>
+</div>
+
+<div id="sheetBackdrop" class="sheet-backdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Filters">
+    <div class="sheet-head">
+      <button class="filter-reset" disabled>Reset</button><strong>Filters</strong>
+      <button id="sheetDone" class="btn">Done</button>
+    </div>
+    <div id="mobileFilters" class="filter-stack"></div>
+  </div>
+</div>
+
+<div id="lightbox" class="lightbox">
+  <button id="lbClose" class="lb-btn lb-close" aria-label="Close">×</button>
+  <button id="lbPrev" class="lb-btn lb-prev" aria-label="Previous">‹</button>
+  <img id="lbImg" src="" alt="" referrerpolicy="no-referrer">
+  <button id="lbNext" class="lb-btn lb-next" aria-label="Next">›</button>
+  <div id="lbCount" class="lb-count"></div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const AVATAR_COLORS = {
+  DrSamuelBHume: "#0f766e",
+  ChandrakanthMv: "#2563eb",
+  dr_yakupergun: "#7c3aed",
+  stolaney1: "#db2777",
+  PTarantinoMD: "#0284c7",
+  elliothershberg: "#d97706",
+  teamoncology: "#059669",
+};
+const STOPWORDS = new Set([
+  "a","an","the","and","or","but","in","on","at","to","for","of","with","by","from","is","are","was","were",
+  "be","been","being","it","its","this","that","these","those","as","into","about","over","after","before",
+  "not","no","so","if","then","than","too","very","can","will","just","should","now","we","our","you","your",
+  "they","their","he","she","his","her","has","have","had","do","does","did","what","which","who","how","when",
+  "where","why","all","any","more","http","https","com","www","co"
+]);
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const FACET_KEY = { topics: "tp", drugs: "dr", trials: "tr", targets: "tg" };
+const FACET_SINGULAR = { topics: "Topic", drugs: "Drug", trials: "Trial", targets: "Target" };
+
+const initials = (name) => {
+  const parts = String(name || "?").trim().split(/\s+/);
+  return ((parts[0]?.[0] || "") + (parts[parts.length - 1]?.[0] || "")).toUpperCase();
+};
+const fmtDate = (iso) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return y === 2026 ? `${MONTHS[m - 1]} ${d}` : `${MONTHS[m - 1]} ${d}, ${y}`;
+};
+const countFormat = new Intl.NumberFormat("en-US");
+const fmtNum = n => n == null ? "" : countFormat.format(n);
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const tokenize = (text) => text.toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter((t) => t.length >= 2 && !STOPWORDS.has(t));
+
+function formatTweetText(text, query) {
+  const terms = query.trim().split(/\s+/).filter((t) => t.length >= 2).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const termRe = terms.length ? new RegExp(`(${terms.join("|")})`, "gi") : null;
+  const hl = (chunk) => { const s = esc(chunk); return termRe ? s.replace(termRe, "<mark>$1</mark>") : s; };
+
+  const tokenRe = /(https?:\/\/[^\s<]+|@[A-Za-z0-9_]{1,20}|#[A-Za-z0-9_]{2,40})/g;
+  let out = "", last = 0, m;
+  while ((m = tokenRe.exec(text)) !== null) {
+    if (m.index > last) out += hl(text.slice(last, m.index));
+    const tok = m[0];
+    if (tok.startsWith("http")) {
+      const label = tok.replace(/^https?:\/\/(www\.)?/, "").slice(0, 34) + (tok.length > 42 ? "…" : "");
+      out += `<a href="${esc(tok)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+    } else if (tok.startsWith("@")) {
+      out += `<a href="https://x.com/${esc(tok.slice(1))}" target="_blank" rel="noopener">${hl(tok)}</a>`;
+    } else {
+      out += `<a href="https://x.com/hashtag/${esc(tok.slice(1))}" target="_blank" rel="noopener">${hl(tok)}</a>`;
+    }
+    last = m.index + tok.length;
+  }
+  if (last < text.length) out += hl(text.slice(last));
+  return out;
+}
+
+const state = {
+  q: "",
+  kind: "",
+  media: "",
+  range: "",
+  from: "",
+  through: "",
+  tab: "smart",
+  pageSize: 25,
+  railKind: "topics",
+  railQuery: "",
+  selected: { topics: new Set(), drugs: new Set(), trials: new Set(), targets: new Set(), author: new Set() },
+};
+
+let corpus = { authors: [], facets: { topics: [], drugs: [], trials: [], targets: [] }, items: [] };
+let authorByHandle = new Map();
+let postings = new Map();
+let docLens = new Uint32Array(0);
+let lowerText = [];
+let avgDocLen = 1;
+let rankCache = new Map();
+let searchTimer = null;
+let rankController = null;
+let lbUrls = [], lbIdx = 0;
+
+function buildIndex(items) {
+  const N = items.length;
+  docLens = new Uint32Array(N);
+  lowerText = new Array(N);
+  postings = new Map();
+  let totalLen = 0;
+  for (let i = 0; i < N; i++) {
+    const it = items[i];
+    const name = authorByHandle.get(it.h)?.name ?? it.h;
+    const combined = `${name} ${it.h} ${it.t || ""} ${it.x} ${it.qa || ""} ${it.qx || ""}`;
+    lowerText[i] = combined.toLowerCase();
+    const toks = tokenize(combined);
+    docLens[i] = toks.length;
+    totalLen += toks.length;
+    const tfMap = new Map();
+    for (let j = 0; j < toks.length; j++) tfMap.set(toks[j], (tfMap.get(toks[j]) || 0) + 1);
+    for (const [tok, tf] of tfMap) {
+      let list = postings.get(tok);
+      if (!list) { list = []; postings.set(tok, list); }
+      list.push(i, tf);
+    }
+  }
+  avgDocLen = N > 0 ? totalLen / N : 1;
+}
+
+let startDay = "", endDay = "";
+function matchesDate(it) {
+  return (!startDay || it.d >= startDay) && (!endDay || it.d <= endDay);
+}
+
+function matchesMedia(it, mode) {
+  if (!mode) return true;
+  if (!it.m?.length) return false;
+  if (mode === "any") return true;
+  return it.m.some(([,type]) => type === mode || (mode === "v" && type === "g"));
+}
+
+// Top, Latest and Liked share one set of results. The other two tabs
+// override content type, and Media also overrides the media dropdown.
+const facetKinds = Object.keys(FACET_KEY);
+let facetCounts = {};
+function filterAndCount(matches) {
+  const list = [];
+  const totals = { general:0, media:0, analyzed:0 };
+  const current = tweetTab() ? state.tab : "general";
+  facetCounts = Object.fromEntries(facetKinds.map(kind => [kind, new Uint32Array(corpus.facets[kind].length)]));
+  const authors = state.selected.author;
+  const authorCounts = new Map();
+  const selections = facetKinds.filter(kind => state.selected[kind].size);
+  items: for (const item of matches) {
+    // Match any selected topic, and require every other filter. An item missing
+    // just one filter still contributes to the available choices in that group.
+    let excluded = authors.size && !authors.has(item.h) ? "author" : null;
+    for (const kind of selections) {
+      if (item[FACET_KEY[kind]]?.some(index => state.selected[kind].has(index))) continue;
+      if (excluded) continue items;
+      excluded = kind;
+    }
+    const tweet = item.k === "p";
+    const mediaMatch = matchesMedia(item, state.media);
+    const general = mediaMatch && (!state.kind || (state.kind === "p") === tweet);
+    const media = tweet && matchesMedia(item, "p");
+    const analyzed = tweet && item.a && item.du && mediaMatch;
+    if (!excluded) {
+      if (general) totals.general++;
+      if (media) totals.media++;
+      if (analyzed) totals.analyzed++;
+    }
+    if (!(current === "general" ? general : current === "media" ? media : analyzed)) continue;
+    if (!excluded || excluded === "author") {
+      authorCounts.set(item.h, (authorCounts.get(item.h) || 0) + 1);
+      if (excluded) continue;
+    }
+    if (!excluded) list.push(item);
+    for (const kind of facetKinds) {
+      if (excluded && excluded !== kind) continue;
+      const indices = item[FACET_KEY[kind]];
+      if (indices) for (const index of indices) facetCounts[kind][index]++;
+    }
+  }
+  // Keep keyboard navigation in the same order as the displayed counts.
+  const countFor = button => authorCounts.get(button.dataset.author) || 0;
+  for (const group of document.querySelectorAll(".author-list")) {
+    const options = Array.from(group.children).sort((a,b) => countFor(b) - countFor(a));
+    options.forEach((option,i) => {
+      option.querySelector(".author-count").textContent = fmtNum(countFor(option));
+      if (group.children[i] !== option) group.insertBefore(option, group.children[i]);
+    });
+  }
+  for (const tab of document.querySelectorAll(".tab")) {
+    tab.querySelector(".tab-count").textContent = fmtNum(totals[tab.dataset.tab] ?? totals.general);
+  }
+  for (const select of document.querySelectorAll("[data-facet-select]")) {
+    const kind = select.dataset.facetSelect;
+    corpus.facets[kind].forEach((f, idx) => {
+      select.options[idx+1].textContent = f.label + " (" + fmtNum(facetCounts[kind][idx]) + ")";
+    });
+  }
+  renderFacetRail();
+  renderFacetRows($("#mobileTopics"), "topics");
+  for (const chip of document.querySelectorAll("#mobileBar [data-facet-kind=topics]")) {
+    chip.hidden = !facetCounts.topics[chip.dataset.facetIdx];
+  }
+  const topics = state.selected.topics;
+  $("#topicLabel").textContent = topics.size > 1 ? "Match any of " + topics.size + " topics" :
+    topics.size ? corpus.facets.topics[topics.values().next().value].label : "All topics";
+  $(".topic-picker [data-clear-topics]").hidden = !topics.size;
+  return list;
+}
+
+function searchBM25(q) {
+  const qLower = q.trim().toLowerCase();
+  const terms = [...new Set(tokenize(qLower))];
+  const N = corpus.items.length;
+  const k1 = 1.4, b = 0.65;
+  const scores = new Map();
+
+  for (const term of terms) {
+    const list = postings.get(term);
+    if (!list) continue;
+    const df = list.length / 2;
+    const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+    for (let p = 0; p < list.length; p += 2) {
+      const idx = list[p], tf = list[p + 1];
+      if (!matchesDate(corpus.items[idx])) continue;
+      const dl = docLens[idx] || 1;
+      scores.set(idx, (scores.get(idx) || 0) + idf * ((tf * (k1 + 1)) / (tf + k1 * (1 - b + (b * dl) / avgDocLen))));
+    }
+  }
+  if (scores.size === 0 && qLower.length >= 2) {
+    for (let i = 0; i < N; i++) {
+      const it = corpus.items[i];
+      if (!matchesDate(it)) continue;
+      if (lowerText[i].includes(qLower) || it.id.toLowerCase().includes(qLower)) scores.set(i, 5.0);
+    }
+  } else if (terms.length >= 2) {
+    for (const [idx, s] of scores) if (lowerText[idx].includes(qLower)) scores.set(idx, s + 3.0);
+  }
+
+  const out = [];
+  for (const [idx, s] of scores) {
+    const it = corpus.items[idx];
+    const bonus = (it.a ? 0.35 : 0) + (it.t && it.t.toLowerCase().includes(qLower) ? 1.5 : 0);
+    out.push({ item: it, score: s + bonus });
+  }
+  out.sort((a, b) => b.score - a.score || b.item.ts - a.item.ts);
+  return out;
+}
+
+function renderMediaBlock(media) {
+  if (!media || !media.length) return "";
+  const photos = media.filter((m) => m[1] === "p");
+  const videos = media.filter((m) => m[1] === "v" || m[1] === "g");
+  let html = "";
+  if (photos.length) {
+    const shown = photos.slice(0, 4);
+    const urlsJson = esc(JSON.stringify(shown.map((p) => p[2])));
+    html += `<div class="media-frame"><div class="photo-grid count-${shown.length}">`;
+    shown.forEach((p, idx) => {
+      html += `<div class="photo-cell" data-lb-list="${urlsJson}" data-lb-idx="${idx}"><img src="${esc(p[2])}" loading="lazy" referrerpolicy="no-referrer" alt=""></div>`;
+    });
+    html += `</div></div>`;
+  }
+  for (const v of videos) {
+    const isGif = v[1] === "g";
+    const posterAttr = v[3] ? ` poster="${esc(v[3])}"` : "";
+    html += `<div class="media-frame"><div class="video-wrap">${
+      isGif
+        ? `<video src="${esc(v[2])}" ${animationObserver ? "" : "autoplay"} loop muted playsinline preload="none"></video><span class="gif-badge">GIF</span>`
+        : `<video src="${esc(v[2])}" controls preload="none"${posterAttr}></video>`
+    }</div></div>`;
+  }
+  return html;
+}
+
+function renderEntityTags(item) {
+  const pills = [];
+  const add = (kind, arr, max) => {
+    if (!arr || !arr.length) return;
+    for (const idx of arr.slice(0, max)) {
+      const f = corpus.facets[kind]?.[idx];
+      if (f) pills.push(`<button class="etag ${kind}" data-facet-kind="${kind}" data-facet-idx="${idx}">${esc(f.label)}</button>`);
+    }
+  };
+  add("trials", item.tr, 2);
+  add("drugs", item.dr, 2);
+  add("targets", item.tg, 2);
+  add("topics", item.tp, 2);
+  return pills.length ? `<div class="entity-row">${pills.slice(0, 5).join("")}</div>` : "";
+}
+
+const VERIFIED_SVG = `<svg class="verified" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg>`;
+const RT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`;
+const HEART_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+const VIEWS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>`;
+
+// Profile photos from the archived X author records. Keep initials underneath as a fallback.
+function avatar(handle, name, classes = "avatar") {
+  const photo = authorByHandle.has(handle)
+    ? `<img class="portrait" alt="" src="/tweets/avatars/${encodeURIComponent(handle)}.jpg">` : "";
+  const fallback = name ? initials(name) : handle.slice(0,2).toUpperCase();
+  return `<span aria-hidden="true" class="${classes}" style="background:${AVATAR_COLORS[handle] || "#536471"}">${esc(fallback)}${photo}</span>`;
+}
+document.addEventListener("error", e => {
+  if (e.target.matches?.(".portrait")) e.target.remove();
+}, true);
+
+function renderTweet(item) {
+  const authorName = authorByHandle.get(item.h)?.name ?? item.h;
+  const postMedia = (item.m || []).filter((m) => m[0] === "p");
+  const quoteMedia = (item.m || []).filter((m) => m[0] !== "p");
+
+  let bodyHtml = "";
+  if (item.k === "p") {
+    bodyHtml = `<p class="tweet-text">${formatTweetText(item.x, state.q)}</p>`;
+    if (item.t) bodyHtml += `<div class="article-card"><div class="article-domain">X Article</div><div class="article-title">${esc(item.t)}</div></div>`;
+    bodyHtml += renderMediaBlock(postMedia);
+  } else {
+    const pub = item.k === "n" ? "Breakthrough" : "Century of Biology";
+    bodyHtml = `<div class="article-card"><div class="article-domain">${pub}</div><div class="article-title">${formatTweetText(item.t || "", state.q)}</div><p class="article-excerpt">${formatTweetText(item.x, state.q)}</p></div>`;
+  }
+
+  let quoteHtml = "";
+  if (item.qx || quoteMedia.length) {
+    const qHandle = item.qa || "@post";
+    const quoted = corpus.authors.find(a => "@"+a.handle.toLowerCase() === qHandle.toLowerCase());
+    quoteHtml = `<div class="quote-card">
+      <div class="quote-head">
+        ${avatar(quoted?.handle || qHandle.slice(1), quoted?.name, "avatar xs")}
+        <span class="quote-handle">${esc(qHandle)}</span>
+      </div>
+      ${item.qx ? `<p class="quote-text">${formatTweetText(item.qx, state.q)}</p>` : ""}
+      ${renderMediaBlock(quoteMedia)}
+    </div>`;
+  }
+
+  return `
+    <article class="tweet" data-post="${esc(item.id)}">
+      ${avatar(item.h, authorName)}
+      <div class="tweet-body">
+        <div class="tweet-head">
+          <span class="tweet-name">${esc(authorName)}</span>
+          ${VERIFIED_SVG}
+          <span class="tweet-handle">@${esc(item.h)}</span>
+          <span class="tweet-dot">·</span>
+          <span class="tweet-date">${esc(fmtDate(item.d))}</span>
+        </div>
+        ${bodyHtml}
+        ${quoteHtml}
+        ${renderEntityTags(item)}
+        <div class="action-bar">
+          <div class="metrics">
+            <span class="act">${RT_SVG}<span>${fmtNum(item.rt)}</span></span>
+            <span class="act">${HEART_SVG}<span>${fmtNum(item.l)}</span></span>
+            ${item.v ? `<span class="act">${VIEWS_SVG}<span>${fmtNum(item.v)}</span></span>` : ""}
+          </div>
+          <div class="act-links">
+            ${item.du ? `<a class="act-link diana" href="${esc(item.du)}" target="_blank" rel="noopener">${state.tab === "analyzed" ? "Read analysis" : "Analysis"} ↗</a>` : ""}
+            <a class="act-link" href="${esc(item.u)}" target="_blank" rel="noopener">${item.k === "p" ? "X" : "Read post"} ↗</a>
+          </div>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderFacetRows(container, kind, q = "") {
+  const sel = state.selected[kind];
+  const rows = corpus.facets[kind]
+    .map(({label}, idx) => ({ label, idx, count: facetCounts[kind][idx] }))
+    .filter(r => (kind !== "topics" || r.count > 0) && r.label.toLowerCase().includes(q))
+    .sort((a,b) => b.count - a.count);
+  const focused = container.contains(document.activeElement) ? document.activeElement.dataset.facetIdx : null;
+  container.innerHTML = rows.map(({label,idx,count}) =>
+    `<button class="facet-row${sel.has(idx) ? " active" : ""}" aria-pressed="${sel.has(idx)}" data-facet-kind="${kind}" data-facet-idx="${idx}"><span class="lbl">${esc(label)}</span><span class="cnt">${fmtNum(count)}</span></button>`
+  ).join("") || `<div style="padding:16px;font-size:13px;color:var(--muted)">No matches</div>`;
+  if (focused != null) container.querySelector(`[data-facet-idx="${focused}"]`)?.focus({preventScroll:true});
+}
+
+function renderFacetRail() {
+  const size = state.selected.topics.size;
+  $("#topicSummary").hidden = state.railKind !== "topics" || size < 2;
+  $("#topicSummary span").textContent = "Match any of " + size + " topics";
+  renderFacetRows($("#facetList"), state.railKind, state.railQuery.trim().toLowerCase());
+}
+
+// Display aliases for the facet IDs in parse-onco-facets.ts.
+const aliases = {
+  tnbc:["Triple-negative breast cancer"], adc:["Antibody-drug conjugates"],
+  ctdna:["Liquid biopsy","Minimal residual disease","Circulating tumor DNA"],
+  "t-dxd":["Enhertu","Trastuzumab deruxtecan","DS-8201"],
+  "dato-dxd":["Datroway","Datopotamab deruxtecan","DS-1062"],
+  "sacituzumab-govitecan":["Trodelvy","IMMU-132"], pembrolizumab:["Keytruda","Pembro"],
+  "her3-dxd":["Patritumab deruxtecan","U3-1402"], "sac-tmt":["Sacituzumab tirumotecan","SKB264","MK-2870"],
+  "iza-bren":["Izalontamab","BL-B01D1"], olaparib:["Lynparza"], capecitabine:["Xeloda"],
+  ribociclib:["Kisqali"], abemaciclib:["Verzenio"], palbociclib:["Ibrance"],
+  camizestrant:["AZD9833"], elacestrant:["Orserdu"], capivasertib:["Truqap"],
+  inavolisib:["Itovebi"], tucatinib:["Tukysa"], "t-dm1":["Kadcyla","Trastuzumab emtansine"],
+  trastuzumab:["Herceptin"], pertuzumab:["Perjeta"], atezolizumab:["Tecentriq"],
+  durvalumab:["Imfinzi"], nivolumab:["Opdivo"], paclitaxel:["Taxol","Abraxane"],
+  fulvestrant:["Faslodex"], neratinib:["Nerlynx"], talazoparib:["Talzenna"],
+  pumitamig:["BNT327","PM8002"], ivonescimab:["AK112","SMT112"], intismeran:["mRNA-4157"],
+  "enfortumab-vedotin":["Padcev"], osimertinib:["Tagrisso"], alpelisib:["Piqray"], everolimus:["Afinitor"],
+  "glp-1":["Semaglutide","Tirzepatide","Ozempic","Wegovy","Mounjaro","Zepbound","Orforglipron","Retatrutide"]
+};
+const strokes = {
+  drugs:"M4 12 12 4a5.66 5.66 0 0 1 8 8l-8 8a5.66 5.66 0 0 1-8-8ZM8 8l8 8",
+  topics:"M5 9h15M4 15h15M10 4 7 20M17 4l-3 16",
+  trials:"M9 3h6m-5 0v7L4 19q-1 2 1 2h14q2 0 1-2l-6-9V3M8 14h8",
+  targets:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+  literal:"M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5"
+};
+function glyph({kind, value, label}) {
+  if (kind === "author") return avatar(value, label, "entity-icon person");
+  return `<span aria-hidden="true" class="entity-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${strokes[kind]}"/></svg></span>`;
+}
+for (const button of document.querySelectorAll("#facetSeg button")) {
+  button.dataset.entity = button.dataset.kind;
+  button.insertAdjacentHTML("afterbegin", glyph({kind: button.dataset.kind}));
+}
+
+const search = $("#search"), menu = $("#suggestions");
+const fold = s => s.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "");
+let entities = [], choices = [], highlighted = -1, selected = [];
+function buildEntities() {
+  entities = corpus.authors.map(a => ({
+    kind:"author", value:a.handle, label:a.name, count:a.totalItems, names:[a.name,"@"+a.handle]
+  }));
+  for (const kind of Object.keys(FACET_KEY)) {
+    corpus.facets[kind].forEach(({id,label,count}, value) => {
+      entities.push({kind,value,label,count,names:[label,...(aliases[id] || []),id]});
+    });
+  }
+}
+function setEntity(kind, value, active = true) {
+  const values = state.selected[kind];
+  if (!active) return values.delete(value);
+  if (kind !== "topics") values.clear();
+  values.add(value);
+}
+function clearEntities() {
+  for (const values of Object.values(state.selected)) values.clear();
+}
+function hasEntities() {
+  return Object.values(state.selected).some(values => values.size);
+}
+function updateField() {
+  $("#clearSearch").classList.toggle("show", Boolean(state.q || selected.length));
+  search.placeholder = selected.length ? "Search…" : "Search people, drugs, trials…";
+}
+function renderActiveBar() {
+  const active = new Set(entities.filter(e => state.selected[e.kind].has(e.value)));
+  // Keep insertion order so Backspace removes the last selection.
+  const retained = selected.filter(e => active.delete(e));
+  selected = [...retained, ...active];
+  document.querySelectorAll(".token").forEach(el => el.remove());
+  search.insertAdjacentHTML("beforebegin", selected.map((e,i) =>
+    `<button class="token" data-token="${i}" data-entity="${e.kind}" aria-label="Remove ${FACET_SINGULAR[e.kind] || "author"} ${esc(e.label)}">${glyph(e)}<span class="token-label">${esc(e.label)}</span><span aria-hidden="true" class="remove">×</span></button>`
+  ).join(""));
+  updateField();
+  search.parentElement.scrollTop = search.parentElement.scrollHeight;
+  syncFilterUI();
+  updateMobileChips();
+}
+function suggest(text) {
+  // Prefer the longest matching suffix, keeping preceding free text intact.
+  const allWords = text.trim().split(/\s+/);
+  const words = allWords.slice(-6);
+  for (let i=0; i<words.length; i++) {
+    const suffix = words.slice(i).join(" ");
+    const term = fold(suffix);
+    if (!term && suffix !== "@") continue;
+    const prefix = allWords.slice(0, allWords.length - words.length + i).join(" ");
+    const matches = [];
+    for (const e of entities) {
+      if (state.selected[e.kind].has(e.value) || (suffix.startsWith("@") && e.kind !== "author")) continue;
+      let score = Infinity, match;
+      for (const name of e.names) {
+        const key = fold(name);
+        const n = key === term ? 0 : key.startsWith(term) ? 1 :
+          name.split(/[\s/-]/).some(s => fold(s).startsWith(term)) ? 2 :
+          term.length >= 3 && key.includes(term) ? 3 : Infinity;
+        if (n < score) { score=n; match=name; }
+      }
+      if (!match) continue;
+      const alias = e.kind !== "author" && match !== e.label && match !== e.names.at(-1);
+      const detail = e.kind === "author" ? "@"+e.value : alias ? e.label : "";
+      matches.push({...e,score,detail,prefix,display:alias ? match : e.label});
+    }
+    if (matches.length) return matches.sort((a,b) => a.score-b.score || b.count-a.count).slice(0,6);
+  }
+  return [];
+}
+function closeMenu() {
+  menu.hidden = true;
+  search.setAttribute("aria-expanded","false");
+  search.removeAttribute("aria-activedescendant");
+  choices = [];
+  highlighted = -1;
+}
+function fitMenu() {
+  const viewport = window.visualViewport;
+  const bottom = viewport ? viewport.height + viewport.offsetTop : innerHeight;
+  menu.style.setProperty("--room", Math.max(90,bottom - menu.getBoundingClientRect().top - 10)+"px");
+}
+function highlight(i) {
+  highlighted = i;
+  for (const el of menu.children) el.setAttribute("aria-selected", String(el === menu.children[i]));
+  search.setAttribute("aria-activedescendant",menu.children[i].id);
+  menu.children[i].scrollIntoView({block:"nearest"});
+}
+function showSuggestions() {
+  closeMenu();
+  if (!state.q.trim() || document.activeElement !== search) return;
+  choices = suggest(state.q);
+  if (!choices.length) return;
+  choices.push({kind:"literal",display:`Search for “${state.q.trim()}”`});
+  menu.innerHTML = choices.map((e,i) => {
+    const action = !state.selected[e.kind]?.size ? "" : e.kind === "topics" ? "Add " : "Replace ";
+    const category = e.kind === "literal" ? "" : action + (FACET_SINGULAR[e.kind] || "Author");
+    return `<div role="option" aria-selected="false" id="option-${i}" data-choice="${i}" data-entity="${e.kind}" class="suggestion ${e.kind}">
+      ${glyph(e)}<div class="suggest-copy"><div class="suggest-label">${esc(e.display)}</div>
+      ${e.detail ? `<div class="detail">${esc(e.detail)}</div>` : ""}</div>
+      <span class="category">${category}</span></div>`;
+  }).join("");
+  menu.hidden = false;
+  menu.scrollTop = 0;
+  fitMenu();
+  search.setAttribute("aria-expanded","true");
+}
+function applySelection(q) {
+  state.q = search.value = q;
+  renderActiveBar();
+  search.focus({preventScroll:true});
+  runQuery();
+}
+function choose(index) {
+  const e = choices[index];
+  if (!e || e.kind === "literal") {
+    runQuery();
+    search.blur();
+    return;
+  }
+  setEntity(e.kind,e.value);
+  applySelection(e.prefix ? e.prefix+" " : "");
+}
+function bindSearch() {
+  search.disabled = false;
+  search.addEventListener("input", e => {
+    clearTimeout(searchTimer);
+    rankController?.abort();
+    $("#searchSpinner").classList.remove("show");
+    state.q = search.value;
+    updateField();
+    if (e.isComposing) return closeMenu();
+    showSuggestions();
+    searchTimer = setTimeout(() => runQuery(false), 260);
+  });
+  search.addEventListener("focus", showSuggestions);
+  search.addEventListener("click", showSuggestions);
+  search.addEventListener("blur", closeMenu);
+  search.addEventListener("keydown", e => {
+    if (e.isComposing) return;
+    if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
+    if (e.key === "Enter") { e.preventDefault(); choose(highlighted); }
+    if (e.key === "Backspace" && !search.value && selected.length && !e.repeat) {
+      e.preventDefault();
+      const last = selected.at(-1);
+      setEntity(last.kind, last.value, false);
+      applySelection("");
+    }
+    if (["ArrowUp","ArrowDown"].includes(e.key)) {
+      if (menu.hidden) showSuggestions();
+      if (!choices.length) return;
+      e.preventDefault();
+      const delta = e.key === "ArrowDown" ? 1 : -1;
+      highlight(highlighted < 0 ? (delta > 0 ? 0 : choices.length-1) : (highlighted+delta+choices.length)%choices.length);
+    }
+  });
+  menu.addEventListener("mousedown",e => e.preventDefault());
+  menu.addEventListener("mousemove", e => {
+    const row = e.target.closest("[data-choice]");
+    if (row && highlighted !== +row.dataset.choice) highlight(+row.dataset.choice);
+  });
+  menu.addEventListener("click",e => {
+    const row = e.target.closest("[data-choice]");
+    if (row) choose(+row.dataset.choice);
+  });
+  $(".search-box").addEventListener("click",e => {
+    const token = e.target.closest(".token");
+    if (token) {
+      const entity = selected[token.dataset.token];
+      setEntity(entity.kind, entity.value, false);
+      applySelection(state.q);
+    } else if (!e.target.closest("button")) search.focus();
+  });
+  $("#clearSearch").addEventListener("click", () => {
+    clearEntities();
+    applySelection("");
+  });
+  window.addEventListener("scroll", () => {
+    if (window.scrollY > 20 && !menu.hidden) search.blur();
+  }, {passive:true});
+  window.visualViewport?.addEventListener("resize", () => { if (!menu.hidden) fitMenu(); });
+}
+
+function toggleFacet(kind, idx) {
+  setEntity(kind, idx, !state.selected[kind].has(idx));
+  renderActiveBar();
+  runQuery();
+}
+
+// Only animate GIFs close to the viewport, even after many batches.
+const animationObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) {
+    if (isIntersecting) target.play().catch(() => {});
+    else target.pause();
+  }
+}, {rootMargin:"100px"}) : null;
+
+let results = [], shown = 0;
+const more = $("#loadMore");
+const observer = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+  if (entries.some(entry => entry.isIntersecting) && more.getBoundingClientRect().top < innerHeight + 800) loadMore();
+}, { rootMargin: "800px 0px" }) : null;
+
+function appendBatch() {
+  if (shown >= results.length) return;
+  const batch = results.slice(shown, shown + state.pageSize);
+  const template = document.createElement("template");
+  template.innerHTML = batch.map(renderTweet).join("");
+  const videos = template.content.querySelectorAll("video[loop]");
+  $("#feed").append(template.content);
+  for (const video of videos) animationObserver?.observe(video);
+  shown += batch.length;
+  more.hidden = shown >= results.length;
+  $("#feedInfo").textContent = more.hidden
+    ? `${fmtNum(shown)} ${shown === 1 ? "result" : "results"} · End of feed`
+    : `${fmtNum(shown)} of ${fmtNum(results.length)}`;
+  // A fast second scroll can occur before WebKit reports that the button left the viewport.
+  observer?.disconnect();
+  if (!more.hidden) observer?.observe(more);
+}
+more.addEventListener("click", loadMore);
+
+function resetFeed(list) {
+  observer?.disconnect();
+  animationObserver?.disconnect();
+  results = list;
+  shown = 0;
+  $("#feed").innerHTML = list.length ? "" : '<div class="empty">No posts match this filter.</div>';
+  $("#feedInfo").textContent = "";
+  more.hidden = true;
+  appendBatch();
+}
+
+const engagement = item => (item.l || 0) + (item.rt || 0);
+const RANK_BATCH = 40;
+const DISCOVERY = "Most interesting oncology and biotech research, with an emphasis on breast cancer, clinical trials, treatment advances, biomarkers and evidence that could change practice.";
+
+// Give the model a mix of recent research and substantive, widely discussed older items.
+function discoveryOrder(list) {
+  const latest = list[0]?.ts || 0;
+  const scored = list.map(item => {
+    const days = Math.max(0, latest - item.ts) / 86400;
+    const evidence = (item.a ? 2 : 0) + (item.tr ? 2 : 0) + (item.dr || item.tp || item.tg ? 1 : 0);
+    return {item, score:evidence + Math.log1p(engagement(item)) * 0.45 - Math.log1p(days / 14)};
+  });
+  return scored.sort((a,b) => b.score - a.score || b.item.ts - a.item.ts).map(row => row.item);
+}
+
+async function rankBatch(candidates, query, signal) {
+  const key = JSON.stringify([query, candidates.map(c => c.id)]);
+  let ranked = rankCache.get(key);
+  if (!ranked) {
+    const res = await fetch("/api/tweets/jev-rank", {
+      method:"POST", headers:{"Content-Type":"application/json"}, signal,
+      body:JSON.stringify({
+        mode: query ? "search" : "discover",
+        query: query || DISCOVERY,
+        candidates:candidates.map((c,i) => ({
+          id:c.id, handle:c.h, authorName:authorByHandle.get(c.h)?.name,
+          kind:c.k, date:c.d, title:c.t?.slice(0,240), text:c.x.slice(0,560),
+          quoteAuthor:c.qa, quoteText:c.qx?.slice(0,260), analyzed:Boolean(c.a), rank:i+1,
+        })),
+      }),
+    });
+    if (!res.ok) return candidates;
+    ranked = (await res.json()).results;
+    if (!Array.isArray(ranked) || signal.aborted) return candidates;
+    rankCache.set(key,ranked);
+    if (rankCache.size > 100) rankCache.delete(rankCache.keys().next().value);
+  }
+  const remaining = new Map(candidates.map(item => [item.id, item]));
+  const ordered = [];
+  for (const {id} of ranked) {
+    if (remaining.has(id)) ordered.push(remaining.get(id));
+    remaining.delete(id);
+  }
+  return ordered.concat([...remaining.values()]);
+}
+
+// Rank later groups only as they are needed. Never reshuffle visible posts.
+let rankedThrough = 0;
+async function loadMore() {
+  if (more.disabled || shown >= results.length) return;
+  const controller = rankController;
+  if (controller && !controller.signal.aborted && rankedThrough < Math.min(shown + state.pageSize, results.length)) {
+    more.disabled = true;
+    more.textContent = "Loading…";
+    const start = rankedThrough;
+    const next = results.slice(start, start + RANK_BATCH);
+    try {
+      const ordered = await rankBatch(next, state.q.trim(), controller.signal);
+      if (!controller.signal.aborted) results.splice(start, next.length, ...ordered);
+    } catch {
+      // The original order is still usable if ranking is unavailable.
+    } finally {
+      more.disabled = false;
+      more.textContent = "Load more";
+    }
+    if (controller.signal.aborted) return;
+    rankedThrough += next.length;
+  }
+  appendBatch();
+}
+
+async function runQuery(dismiss = true) {
+  clearTimeout(searchTimer);
+  if (dismiss) closeMenu();
+  rankController?.abort();
+  rankController = null;
+  window.scrollTo(0,0);
+  [startDay,endDay] = dateBounds(state.range);
+  const q = state.q.trim();
+  const matches = q ? searchBM25(q).map(h => h.item) : corpus.items.filter(matchesDate);
+  let list = filterAndCount(matches);
+  if (state.tab === "likes") {
+    list.sort((a,b) => engagement(b) - engagement(a) || b.ts - a.ts);
+  } else if (state.tab !== "smart" || !q) {
+    list.sort((a,b) => b.ts - a.ts);
+    if (state.tab === "smart") list = discoveryOrder(list);
+  }
+  resetFeed(list);
+  const shouldRank = state.tab === "smart" && list.length > 1 && q.length !== 1 && q.length <= 240;
+  $("#searchSpinner").classList.toggle("show",shouldRank);
+  if (!shouldRank) return;
+
+  const controller = rankController = new AbortController();
+  rankedThrough = Math.min(RANK_BATCH, list.length);
+  try {
+    const first = await rankBatch(list.slice(0, rankedThrough), q, controller.signal);
+    if (controller.signal.aborted || more.disabled || shown > state.pageSize || window.scrollY > 0) return;
+    if (Array.from(document.querySelectorAll("#feed video[controls]")).some(v => !v.paused)) return;
+    if (first.some((item,i) => item !== list[i])) resetFeed(first.concat(list.slice(first.length)));
+  } catch {
+    // Fall back to local results.
+  } finally {
+    if (!controller.signal.aborted) $("#searchSpinner").classList.remove("show");
+  }
+}
+
+function buildFilterControls(container, includeFacets) {
+  const facetSelects = includeFacets
+    ? `
+      <div class="filter-group">Topics
+        <details class="topic-picker">
+          <summary id="topicLabel">All topics</summary>
+          <button data-clear-topics hidden>Clear topics</button>
+          <div id="mobileTopics"></div>
+        </details>
+      </div>
+      <label>Drug
+        <select data-facet-select="drugs">
+          <option value="">All drugs</option>
+          ${corpus.facets.drugs.map((f, i) => `<option value="${i}">${esc(f.label)} (${fmtNum(f.count)})</option>`).join("")}
+        </select>
+      </label>
+      <label>Trial
+        <select data-facet-select="trials">
+          <option value="">All trials</option>
+          ${corpus.facets.trials.map((f, i) => `<option value="${i}">${esc(f.label)} (${fmtNum(f.count)})</option>`).join("")}
+        </select>
+      </label>
+      <label>Target
+        <select data-facet-select="targets">
+          <option value="">All targets</option>
+          ${corpus.facets.targets.map((f, i) => `<option value="${i}">${esc(f.label)} (${fmtNum(f.count)})</option>`).join("")}
+        </select>
+      </label>
+    `
+    : "";
+
+  container.innerHTML = `
+    <div class="filter-group" role="group" aria-label="Content">
+      Content
+      <div class="kind-switch">
+        <button data-kind-filter="" aria-pressed="true">All</button>
+        <button data-kind-filter="p" aria-pressed="false">Tweets</button>
+        <button data-kind-filter="longform" aria-pressed="false" title="Newsletters and essays">Posts</button>
+      </div>
+      <small data-post-hint hidden>Newsletters and essays</small>
+    </div>
+    <div class="filter-group" data-range-host hidden>Time range<div></div></div>
+    <label data-native-time>Time range
+      <select data-filter="range">
+        <option value="">All time</option>
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="365">Last 365 days</option>
+        <option value="year">This year</option>
+        <option value="custom">Custom dates</option>
+      </select>
+    </label>
+    <div class="date-fields" hidden>
+      <label>From<input type="date" data-filter="from"></label>
+      <label>Through<input type="date" data-filter="through"></label>
+    </div>
+    <label>Media
+      <select data-filter="media">
+        <option value="">Any</option>
+        <option value="any">With media</option>
+        <option value="p">Photos</option>
+        <option value="v">Videos & GIFs</option>
+      </select>
+    </label>
+    <div class="filter-group" role="group" aria-label="Authors">
+      Authors
+      <div class="author-list">
+        ${corpus.authors.map(a => `<button class="author-option" data-author="${esc(a.handle)}" aria-pressed="false">${avatar(a.handle, a.name)}<span class="author-name">${esc(a.name)}</span><span class="author-count"></span></button>`).join("")}
+      </div>
+    </div>
+    ${facetSelects}
+  `;
+}
+
+// The export stores ISO calendar days. Compare those directly, including both endpoints.
+function dateBounds(range, now = new Date()) {
+  if (!range) return ["", ""];
+  if (range === "custom") return [state.from, state.through];
+  const today = new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
+  const end = today.toISOString().slice(0,10);
+  if (range === "year") today.setUTCMonth(0,1);
+  else today.setUTCDate(today.getUTCDate() - Number(range) + 1);
+  return [today.toISOString().slice(0,10), end];
+}
+
+function tweetTab() {
+  return state.tab === "analyzed" || state.tab === "media";
+}
+
+const rangePickers = [];
+async function enhanceTimeFilters() {
+  const { mountRange } = await import("/tweets/calendar.js");
+  const presets = Array.from($('[data-filter="range"]').options)
+    .filter(o => o.value !== "custom").map(o => [o.value, o.text]);
+  const firstDay = corpus.items.reduce((min,item) => item.d < min ? item.d : min, corpus.items[0].d);
+  for (const host of document.querySelectorAll("[data-range-host]")) {
+    const update = mountRange(host.firstElementChild, presets, firstDay, dates => {
+      Object.assign(state, dates);
+      syncFilterUI();
+      runQuery();
+    });
+    rangePickers.push(update);
+    host.hidden = false;
+    host.parentElement.querySelector("[data-native-time]").hidden = true;
+  }
+  syncFilterUI();
+}
+
+function syncFilterUI() {
+  for (const update of rangePickers) update({range:state.range,from:state.from,through:state.through});
+  const images = state.tab === "media";
+  document.querySelectorAll("[data-filter]").forEach(el => {
+    const key = el.dataset.filter;
+    el.disabled = images && key === "media";
+    el.value = el.disabled ? "p" : state[key];
+    if (key === "from") el.max = state.through;
+    if (key === "through") el.min = state.from;
+  });
+  document.querySelectorAll(".date-fields").forEach(el => el.hidden = rangePickers.length > 0 || state.range !== "custom");
+  document.querySelectorAll("[data-author]").forEach(el => el.setAttribute("aria-pressed", String(state.selected.author.has(el.dataset.author))));
+  document.querySelectorAll("[data-kind-filter]").forEach(el => {
+    el.disabled = tweetTab() && el.dataset.kindFilter !== "p";
+    el.setAttribute("aria-pressed", String(el.dataset.kindFilter === (tweetTab() ? "p" : state.kind)));
+  });
+  document.querySelectorAll("[data-post-hint]").forEach(el => el.hidden = tweetTab() || state.kind !== "longform");
+  document.querySelectorAll("[data-facet-select]").forEach(el => {
+    el.value = state.selected[el.dataset.facetSelect].values().next().value ?? "";
+  });
+  const active = Boolean(state.kind || state.media || state.range || hasEntities());
+  $("#filterBtn").classList.toggle("has-filters",active);
+  document.querySelectorAll(".filter-reset").forEach(el => el.disabled = !active);
+}
+
+const MOBILE_SHORTCUTS = [
+  ["topics", "tnbc"],
+  ["topics", "adc"],
+  ["drugs", "t-dxd"],
+  ["trials", "keynote-522"],
+  ["topics", "ctdna"],
+  ["topics", "immunotherapy"],
+  ["trials", "serena-6"],
+  ["drugs", "dato-dxd"],
+  ["topics", "her2-low"],
+  ["topics", "vaccines"],
+];
+
+function buildMobileChips() {
+  const bar = $("#mobileBar");
+  bar.innerHTML = `<button class="chip active" data-mobile-all="1">All</button>`;
+  for (const [kind, id] of MOBILE_SHORTCUTS) {
+    const idx = corpus.facets[kind]?.findIndex((f) => f.id === id);
+    if (idx !== undefined && idx >= 0) {
+      const f = corpus.facets[kind][idx];
+      bar.innerHTML += `<button class="chip" data-facet-kind="${kind}" data-facet-idx="${idx}">${esc(f.label)}</button>`;
+    }
+  }
+}
+
+function updateMobileChips() {
+  for (const c of $("#mobileBar").querySelectorAll(".chip")) {
+    const active = c.dataset.mobileAll ? !hasEntities() :
+      state.selected[c.dataset.facetKind].has(Number(c.dataset.facetIdx));
+    c.classList.toggle("active", active);
+    c.setAttribute("aria-pressed", String(active));
+  }
+}
+
+function openLightbox(urls, idx) {
+  lbUrls = urls; lbIdx = idx; updateLightbox(); $("#lightbox").classList.add("open");
+}
+function updateLightbox() {
+  $("#lbImg").src = lbUrls[lbIdx] || "";
+  $("#lbPrev").style.display = lbUrls.length > 1 ? "grid" : "none";
+  $("#lbNext").style.display = lbUrls.length > 1 ? "grid" : "none";
+  $("#lbCount").textContent = lbUrls.length > 1 ? `${lbIdx + 1} / ${lbUrls.length}` : "";
+}
+
+async function init() {
+  try {
+    const res = await fetch("/tweets/corpus.json.gz");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    corpus = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).json();
+  } catch (err) {
+    $("#feed").innerHTML = `<div class="empty">Failed to load archive: ${esc(err.message)}</div>`;
+    return;
+  }
+
+  for (const a of corpus.authors) authorByHandle.set(a.handle, a);
+  buildIndex(corpus.items);
+
+  buildFilterControls($("#desktopFilters"), false);
+  buildFilterControls($("#mobileFilters"), true);
+  syncFilterUI();
+  buildMobileChips();
+  updateMobileChips();
+  enhanceTimeFilters().catch(() => { /* Keep the native preset and date fields. */ });
+
+  $("#facetSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-kind]");
+    if (!btn) return;
+    state.railKind = btn.dataset.kind;
+    state.railQuery = "";
+    $("#railFilter").value = "";
+    $("#railFilter").placeholder = `Filter ${state.railKind}…`;
+    $("#facetSeg").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+    renderFacetRail();
+  });
+
+  $("#railFilter").addEventListener("input", (e) => {
+    state.railQuery = e.target.value;
+    renderFacetRail();
+  });
+
+  document.addEventListener("click", (e) => {
+    const author = e.target.closest("[data-author]");
+    const kind = e.target.closest("[data-kind-filter]");
+    if (author || kind || e.target.closest(".filter-reset, [data-clear-topics]")) {
+      if (author) return toggleFacet("author", author.dataset.author);
+      if (e.target.closest("[data-clear-topics]")) state.selected.topics.clear();
+      else if (kind) state.kind = kind.dataset.kindFilter;
+      else {
+        Object.assign(state, {kind:"",media:"",range:"",from:"",through:""});
+        clearEntities();
+      }
+      renderActiveBar();
+      runQuery();
+      return;
+    }
+    const facetBtn = e.target.closest("[data-facet-kind]");
+    if (facetBtn) {
+      toggleFacet(facetBtn.dataset.facetKind, Number(facetBtn.dataset.facetIdx));
+      return;
+    }
+    if (e.target.closest("[data-mobile-all]")) {
+      clearEntities();
+      renderActiveBar();
+      runQuery();
+      return;
+    }
+    const cell = e.target.closest("[data-lb-list]");
+    if (cell) openLightbox(JSON.parse(cell.dataset.lbList), Number(cell.dataset.lbIdx || 0));
+  });
+
+  document.addEventListener("change", (e) => {
+    const fk = e.target.dataset?.facetSelect;
+    if (fk) {
+      if (e.target.value === "") state.selected[fk].clear();
+      else setEntity(fk, Number(e.target.value));
+      renderActiveBar();
+      runQuery();
+      return;
+    }
+    const k = e.target.dataset?.filter;
+    if (!k) return;
+    if (!e.target.reportValidity()) return;
+    state[k] = e.target.value;
+    renderActiveBar();
+    runQuery();
+  });
+
+  $("#filterBtn").addEventListener("click", () => $("#sheetBackdrop").classList.add("open"));
+  $("#sheetDone").addEventListener("click", () => $("#sheetBackdrop").classList.remove("open"));
+  $("#sheetBackdrop").addEventListener("click", (e) => { if (e.target === $("#sheetBackdrop")) $("#sheetBackdrop").classList.remove("open"); });
+
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      state.tab = tab.dataset.tab;
+      syncFilterUI();
+      runQuery();
+    });
+  });
+
+  buildEntities();
+  bindSearch();
+
+  $("#lbClose").addEventListener("click", () => $("#lightbox").classList.remove("open"));
+  $("#lightbox").addEventListener("click", (e) => { if (e.target === $("#lightbox")) $("#lightbox").classList.remove("open"); });
+  $("#lbPrev").addEventListener("click", () => { lbIdx = (lbIdx - 1 + lbUrls.length) % lbUrls.length; updateLightbox(); });
+  $("#lbNext").addEventListener("click", () => { lbIdx = (lbIdx + 1) % lbUrls.length; updateLightbox(); });
+
+  document.addEventListener("keydown", (e) => {
+    if ($("#lightbox").classList.contains("open")) {
+      if (e.key === "Escape") $("#lightbox").classList.remove("open");
+      else if (e.key === "ArrowLeft" && lbUrls.length > 1) { lbIdx = (lbIdx - 1 + lbUrls.length) % lbUrls.length; updateLightbox(); }
+      else if (e.key === "ArrowRight" && lbUrls.length > 1) { lbIdx = (lbIdx + 1) % lbUrls.length; updateLightbox(); }
+      return;
+    }
+    if (e.key === "Escape" && !$(".range-panel")) $("#sheetBackdrop").classList.remove("open");
+    else if (e.key === "/" && document.activeElement !== $("#search") && document.activeElement !== $("#railFilter")) { e.preventDefault(); $("#search").focus(); }
+  });
+
+  runQuery();
+}
+init();
+</script>
+</body>
+</html>

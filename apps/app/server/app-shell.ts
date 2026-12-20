@@ -11,6 +11,7 @@ import { pageDescription, pageSocialImageUrl } from "./page-social-metadata";
 import { safeStaticPath, staticHeaders } from "./static-files";
 // The marketing site's handler and page metadata load only for oncobase.io requests, off the reader's startup path.
 import { isMarketingRequest, movedToMarketingSite } from "./marketing-host";
+import { isTweetsRequest } from "./tweets-site";
 import { traceBackendAttributes, traceBackendCache, traceBackendPhase, traceConvexClient } from "./backend-tracing";
 import { isProbePath, probeResponse, shellOutcome, shellPathClass } from "./shell-telemetry";
 import { existsSync, statSync } from "node:fs";
@@ -835,6 +836,14 @@ export function createWikiViteHandler({
     if (isMarketingRequest(request)) {
       const { handleMarketingRequest } = await import("./marketing-site");
       return handleMarketingRequest(request, { distDir, indexHtml });
+    }
+    if (isTweetsRequest(request)) {
+      if (pathname.startsWith("/api/")) {
+        const apiResponse = await dispatch(request);
+        if (apiResponse) return apiResponse;
+      }
+      const { handleTweetsRequest } = await import("./tweets-site");
+      return handleTweetsRequest(request, { distDir });
     }
     const moved = movedToMarketingSite(request);
     if (moved) return moved;

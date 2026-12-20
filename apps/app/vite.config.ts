@@ -17,6 +17,7 @@ import { installReaderShortcuts } from "./src/bootstrap/reader-shortcuts";
 import { readerPreloadPlugin } from "./scripts/reader-preload-plugin";
 import { readerBuildMetadataPlugin } from "./scripts/reader-build-metadata";
 import { devLandingPlugin } from "./scripts/dev-landing-plugin";
+import { tweetsCalendarPlugin } from "./scripts/tweets-calendar-plugin";
 import { pdfAssetsPlugin } from "./scripts/pdf-assets-plugin";
 
 const apiOrigin = process.env.VITE_WIKI_API_ORIGIN ?? "";
@@ -194,6 +195,7 @@ export default defineConfig({
   worker: { format: "es" },
   plugins: [
     pdfAssetsPlugin(),
+    tweetsCalendarPlugin(),
     {
       // Mermaid (including the Features demo) uses Langium to parse diagrams.
       // Its document builder needs just two exports from a CommonJS barrel
