@@ -310,11 +310,11 @@ async function classifyHistory(ctx: QueryCtx, rows: Doc<"documentVersions">[]): 
   const { site, siteId } = await requireSite(ctx, DEFAULT_SITE_SLUG);
   if (!site || !siteId) throw new Error("Diana site missing");
   const patterns = sitePiiPatterns(DEFAULT_SITE_SLUG, site.config.piiPatterns);
-  const findings: Finding[] = [];
-  for (const row of rows) {
-    if (row.siteId !== siteId || row.sensitive) continue;
+  // Keep index order stable for the review digest regardless of read order.
+  const findings = await Promise.all(rows.map(async (row): Promise<Finding | null> => {
+    if (row.siteId !== siteId || row.sensitive) return null;
     const live = await ctx.db.get(row.documentId);
-    if (!live || live.siteId !== siteId || live.deletedAt || live.sensitive) continue;
+    if (!live || live.siteId !== siteId || live.deletedAt || live.sensitive) return null;
     const body = await ctx.db.get(row.bodyId);
     const reasons: string[] = [];
     // A later explicit span may hide arbitrary private prose. Conservatively
@@ -328,9 +328,9 @@ async function classifyHistory(ctx: QueryCtx, rows: Doc<"documentVersions">[]): 
       if (/<redact\b|:::redact|[\w.+-]@[\w.-]{1,253}\.[a-z]{2,}/i.test(value) ||
           applyPiiRedactions(value, { patterns }) !== normalizeMarkdownWhitespace(value)) reasons.push(field);
     }
-    if (reasons.length) findings.push({ id: row._id, reasons });
-  }
-  return findings;
+    return reasons.length ? { id: row._id, reasons } : null;
+  }));
+  return findings.filter(finding => finding !== null);
 }
 
 export const historyPrivacyPage = internalQuery({
@@ -351,6 +351,7 @@ export const historyPrivacyScan = internalAction({
   handler: async (ctx, { cursor }): Promise<Scan> => {
     const result: Scan = { scanned: 0, findings: [], cursor };
     for (let i = 0; i < 25; i++) {
+      // Each query needs the opaque continuation cursor from the preceding page.
       const page: Scan = await ctx.runQuery(internal.migrations.historyPrivacyPage, { cursor: result.cursor });
       result.scanned += page.scanned;
       result.findings.push(...page.findings);
@@ -367,7 +368,7 @@ export const restrictHistory = internalMutation({
     if (ids.length > HISTORY_BATCH) throw new Error("History batch too large");
     const rows = await Promise.all([...new Set(ids)].map(id => ctx.db.get(id)));
     const findings = await classifyHistory(ctx, rows.filter(row => row !== null));
-    for (const { id } of findings) await ctx.db.patch(id, { sensitive: true });
+    await Promise.all(findings.map(({ id }) => ctx.db.patch(id, { sensitive: true })));
     return findings.length;
   },
 });

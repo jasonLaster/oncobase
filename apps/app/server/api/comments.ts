@@ -526,11 +526,10 @@ export async function handleLiveblocksUsersRequest(
     );
   }
 
-  const users = await resolveLiveblocksUsers(
-    userIds,
-    liveblocksUserAdapter(client, siteSlug),
-  );
-  const displayName = await displayNameFor(client, siteSlug);
+  const [users, displayName] = await Promise.all([
+    resolveLiveblocksUsers(userIds, liveblocksUserAdapter(client, siteSlug)),
+    displayNameFor(client, siteSlug),
+  ]);
   return Response.json({
     users: Object.fromEntries(Object.entries(users).map(([id, user]) => [id, { name: displayName(user.name) }])),
   }, { headers: { "Cache-Control": "private, no-store" } });
