@@ -177,3 +177,69 @@ test("calendar accepts either endpoint, inclusive ranges and rolling presets on 
   await expect(trigger).toContainText("All time");
   await check();
 });
+
+test("topics combine without duplicates and author counts respect the other filters", async ({ page }) => {
+  const { items, facets, authors } = JSON.parse(gunzipSync(readFileSync(assets("corpus.json.gz"))).toString()) as {
+    items: Array<{ k: string; a?: boolean; du?: string; tp?: number[]; h: string }>;
+    facets: { topics: Array<{ id: string }> };
+    authors: Array<{ handle: string }>;
+  };
+  const topics = facets.topics;
+  const indices = ["tnbc", "adc"].map(id => topics.findIndex(topic => topic.id === id));
+  const analyzed = items.filter(item => item.k === "p" && item.a && item.du);
+  const matching = analyzed.filter(item => item.tp?.some(idx => indices.includes(idx)));
+  const count = (n: number) => n.toLocaleString("en-US");
+  const rail = page.locator("#facetList");
+  const checkTopics = async (pool: typeof items) => {
+    const expected = topics.map((_, idx) => pool.filter(item => item.tp?.includes(idx)).length)
+      .filter(n => n > 0).sort((a,b) => b - a).map(count);
+    await expect(rail.locator(".cnt")).toHaveText(expected);
+    await expect(page.locator("#mobileTopics .cnt")).toHaveText(expected);
+  };
+  await checkTopics(items);
+  await page.locator("[data-tab=analyzed]").click();
+  await checkTopics(analyzed);
+  await rail.getByText("TNBC", { exact: true }).click();
+  await page.locator("#search").fill("adc");
+  await page.locator(".suggestion.topics").filter({ hasText: "ADCs" }).click();
+  await expect(rail.locator('[aria-pressed=true]')).toHaveCount(2);
+  const total = page.locator(".tab.active .tab-count");
+  await expect(total).toHaveText(count(matching.length));
+  const counts = authors.map(author => matching.filter(item => item.h === author.handle).length);
+  await expect(page.locator("#desktopFilters .author-count")).toHaveText([...counts].sort((a,b) => b - a).map(count));
+  const handle = matching[0]!.h;
+  await page.locator(`#desktopFilters [data-author="${handle}"]`).click();
+  await expect(total).toHaveText(count(matching.filter(item => item.h === handle).length));
+  await checkTopics(analyzed.filter(item => item.h === handle));
+  for (const author of authors) {
+    const n = count(matching.filter(item => item.h === author.handle).length);
+    await expect(page.locator(`[data-author="${author.handle}"] .author-count`)).toHaveText([n,n]);
+  }
+  await page.getByRole("button", { name: "Remove Topic TNBC" }).click();
+  await expect(page.locator(".token[data-entity=topics]")).toHaveText(/ADCs/);
+  await page.locator("#search").fill("noresultxyzzy");
+  await expect(rail.locator(".facet-row")).toHaveCount(0);
+  await expect(page.locator(".token")).toHaveCount(2);
+  await page.locator("#clearSearch").click();
+  await checkTopics(analyzed);
+});
+
+test("mobile topic buttons, pills and keyboard selection stay in sync", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#mobileBar").getByText("TNBC").click();
+  await page.locator("#filterBtn").click();
+  await page.locator("#topicLabel").click();
+  const topics = page.locator("#mobileTopics");
+  await topics.getByText("ADCs", { exact: true }).click();
+  await expect(topics.locator("[aria-pressed=true]")).toHaveCount(2);
+  await expect(page.locator("#topicLabel")).toHaveText("Match any of 2 topics");
+  await page.locator("#sheetDone").click();
+  await page.locator("#search").press("Backspace");
+  await expect(page.locator(".token")).toHaveText(/TNBC/);
+  await page.locator("#mobileBar").getByText("ADCs", { exact: true }).click();
+  await expect(page.locator(".token")).toHaveCount(2);
+  await page.locator("#filterBtn").click();
+  await page.locator(".topic-picker [data-clear-topics]").click();
+  await expect(page.locator(".token")).toHaveCount(0);
+  await expect(page.locator("#topicLabel")).toHaveText("All topics");
+});
