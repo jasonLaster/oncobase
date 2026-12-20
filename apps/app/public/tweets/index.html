@@ -34,7 +34,7 @@ html, body {
   color: var(--text);
   font: 15px/1.45 var(--font);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 a { color: var(--blue); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -47,6 +47,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   display: grid;
   grid-template-columns: 264px minmax(0, 600px) 276px;
   justify-content: center;
+  align-items: start;
   min-height: 100dvh;
 }
 
