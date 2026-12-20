@@ -1,7 +1,9 @@
+import { decisionOptions } from "./workbench-fields";
 import { readable, claimTitle, resultLabel } from "./workbench-labels";
 import { WorkbenchGraph, type Vertex, type Branch } from "./WorkbenchGraph";
 import { WorkbenchJson } from "./WorkbenchJson";
-import { useEffect, useState } from "react";
+import { useWorkbenchRead } from "./use-workbench-read";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { PublicThemeControl } from "../PublicThemeControl";
 import edition from "./workbench-data/edition.json";
@@ -43,7 +45,12 @@ type Row = {
   decisions: { id: string; title: string; sliceId: string }[];
   body: unknown;
   evidenceItems: Evidence[];
-  premises: { evidenceCount: number; sliceId: string; id: string; statement: string }[];
+  premises: {
+    evidenceCount: number;
+    sliceId: string;
+    id: string;
+    statement: string;
+  }[];
   assumptions: { id: string; statement: string; status: string }[];
   defeaters: { id: string; statement: string; status: string }[];
 };
@@ -107,8 +114,8 @@ function Ledger({ g, highlight }: { g: Grade; highlight: string }) {
         )}
       </div>
       <small>Claim certainty · {g.basis} route</small>
-      {g.ledger.map((l, i) => (
-        <div key={i}>
+      {g.ledger.map((l) => (
+        <div key={l.domain + ":" + l.reason}>
           <details
             className={highlight && l.basis.includes(highlight) ? "aw-hit" : ""}
             open={!!highlight && l.basis.includes(highlight)}
@@ -128,12 +135,8 @@ function Ledger({ g, highlight }: { g: Grade; highlight: string }) {
 // Source code stays at its recorded revision. The optional mirror peek is always a separate read.
 export function MirrorPeek({ id, field, value }: { id: string; field: string; value: string }) {
   const [open, setOpen] = useState(false);
-  const [result, setResult] = useState<unknown>();
-  useEffect(() => {
-    if (!open) return;
-    const ctrl = new AbortController();
-    const signal = ctrl.signal;
-    async function read() {
+  const read = useCallback(
+    async (signal: AbortSignal) => {
       if (field === "entityId") {
         const paper = await query<{ entity: unknown; payload: unknown }>(
           "getEntity",
@@ -148,7 +151,7 @@ export function MirrorPeek({ id, field, value }: { id: string; field: string; va
           { pmid: value.split("/")[0] },
           signal,
         );
-        return data.rows.find((r) => r.key === value);
+        return data.rows.find((r) => r.key === value) ?? null;
       }
       const claim = field.endsWith("Json") ? "capecitabine-effect-carries-over-after-io" : id;
       const claimKey =
@@ -156,19 +159,18 @@ export function MirrorPeek({ id, field, value }: { id: string; field: string; va
       const row = (await query<{ items: Row[] }>("searchClaims", { claimKey }, signal)).items.find(
         (r) => r.key === claimKey,
       );
-      if (field === "assumptionsJson") return row?.assumptions.find((a) => a.id === id);
-      if (field === "defeatersJson") return row?.defeaters.find((a) => a.id === id);
-      return row;
-    }
-    read()
-      .then((data) => {
-        if (!signal.aborted) setResult(data ?? "No matching live record");
-      })
-      .catch(() => {
-        if (!signal.aborted) setResult("Convex unavailable. Close and reopen to retry.");
-      });
-    return () => ctrl.abort();
-  }, [id, field, value, open]);
+      if (field === "assumptionsJson") return row?.assumptions.find((a) => a.id === id) ?? null;
+      if (field === "defeatersJson") return row?.defeaters.find((a) => a.id === id) ?? null;
+      return row ?? null;
+    },
+    [id, field, value],
+  );
+  const { data, failed } = useWorkbenchRead(open ? read : null);
+  const result = failed
+    ? "Convex unavailable. Close and reopen to retry."
+    : data === null
+      ? "No matching live record"
+      : data;
   return (
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>Live Convex · inspect record</summary>
@@ -245,10 +247,25 @@ function configPath(tool: string) {
 function ClaimSummary({ grade, highlight = "" }: { grade: Grade; highlight?: string }) {
   return (
     <>
-      <Ledger g={grade} highlight={highlight} />
-      <div id="compiler">
+      <details className="wi-bottom" id="compiler">
+        <summary>
+          Compiled cards <span>{grade.cards.length}</span>
+        </summary>
         <Output grade={grade} />
-      </div>
+      </details>
+      <details className="wi-bottom">
+        <summary>
+          Reasoning{" "}
+          <span>
+            {readable(grade.start)} → {readable(grade.tier)}
+          </span>
+        </summary>
+        <Ledger g={grade} highlight={highlight} />
+        <p>
+          OnCo grades the claim, not a person’s chance of benefit. Build {commit.slice(0, 9)} · live revision
+          matched.
+        </p>
+      </details>
     </>
   );
 }
@@ -286,8 +303,8 @@ function Output({ grade }: { grade: Grade }) {
                 : "The strongest graded argument for this option sets its tier."}{" "}
               Untested claims are skipped. Eligibility is separate.
             </p>
-            {card.claims.map((c, i) => (
-              <a href={href(c.id)} className="aw-pair" key={i}>
+            {card.claims.map((c) => (
+              <a href={href(c.id)} className="aw-pair" key={c.id + ":" + c.role}>
                 <code>{c.id}</code>
                 <b>
                   {c.role} · {tier(c.tier)}
@@ -313,7 +330,7 @@ function EvidenceMap({
   const lines = source.evidenceItems.filter((e) => e.resultId),
     quotes = source.evidenceItems.filter((e) => !e.resultId);
   const item = lines.find((e) => e.resultId === picked);
-  const grid = true;
+
   return (
     <>
       <h3>
@@ -323,24 +340,22 @@ function EvidenceMap({
         </span>
       </h3>
       {lines.length > 0 && (
-        <div className={grid ? "aw-grid" : "aw-fan"}>
-          {grid && (
-            <div>
-              <span>Cohort / PMID</span>
-              <span>Estimate</span>
-              <span>Inference</span>
-              <span>Direction</span>
-            </div>
-          )}
-          {lines.map((e, i) => (
+        <div className="aw-grid">
+          <div>
+            <span>Cohort / PMID</span>
+            <span>Estimate</span>
+            <span>Inference</span>
+            <span>Direction</span>
+          </div>
+          {lines.map((e) => (
             <button
-              key={i}
+              key={e.key || e.resultId}
               aria-pressed={picked === e.resultId}
               onClick={() => pick(picked === e.resultId ? "" : e.resultId)}
               title={e.paperTitle}
             >
               <strong>
-                {e.body?.cohort || e.resultId}
+                {readable(e.body?.cohort || e.resultId)}
                 <small>{e.pmid && "PMID " + e.pmid}</small>
               </strong>
               <span>
@@ -350,22 +365,11 @@ function EvidenceMap({
                   <small>{e.body?.endpoint || e.resultId}</small>
                 )}
               </span>
-              {grid && <small>{tier(e.inference ?? "")}</small>}
+              <small>{tier(e.inference ?? "")}</small>
               <b className={e.direction === "disputes" ? "aw-dispute" : ""}>{e.direction}</b>
             </button>
           ))}
         </div>
-      )}
-      {!grid && !item && lines.length > 0 && (
-        <svg viewBox="0 0 600 42" preserveAspectRatio="none" aria-hidden="true">
-          {lines.map((e, i) => (
-            <path
-              key={i}
-              d={`M${(600 * (i + 0.5)) / lines.length} 0 C${(600 * (i + 0.5)) / lines.length} 27 300 14 300 42`}
-              stroke={e.direction === "disputes" ? "var(--ce-amber)" : "var(--t)"}
-            />
-          ))}
-        </svg>
       )}
       {item && (
         <div className="aw-peek">
@@ -389,141 +393,79 @@ function EvidenceMap({
   );
 }
 function Trace({ row, stats }: { row: Row; stats: Stats }) {
-  const [picked, setPicked] = useState(() => params.get("result") ?? "");
-  function pick(id: string) {
-    setPicked(id);
-    const url = new URL(location.href);
-    if (id) url.searchParams.set("result", id);
-    else url.searchParams.delete("result");
-    history.replaceState(history.state, "", url);
-  }
-  const [grade, setGrade] = useState<Grade | null>();
-  const [parent, setParent] = useState<Row>();
-  const [error, setError] = useState(false);
   const premise = row.evidenceItems.some((e) => e.resultId)
     ? undefined
     : row.premises.find((p) => p.evidenceCount > 0);
-  useEffect(() => {
-    const ctrl = new AbortController();
-    gradeFor(row, stats, ctrl.signal)
-      .then((g) => setGrade(g ?? null))
-      .catch(() => setError(true));
-    if (premise)
-      claimFor(premise.sliceId + "/" + premise.id, ctrl.signal)
-        .then(setParent)
-        .catch(() => setParent(undefined));
-    return () => ctrl.abort();
-  }, [row, stats, premise]);
+  const { data: grade, failed: error } = useWorkbenchRead(
+    useCallback(async (signal: AbortSignal) => (await gradeFor(row, stats, signal)) ?? null, [row, stats]),
+  );
+  const loadParent = useCallback(
+    (signal: AbortSignal) => claimFor(premise!.sliceId + "/" + premise!.id, signal),
+    [premise],
+  );
+  const { data: parent } = useWorkbenchRead(premise ? loadParent : null);
   const source = parent ?? row;
+  const graph = graphFor(stats);
+  const root = graph.claim(row.key, row);
   return (
     <WorkbenchGraph
       summary={linkedSummary}
-      root={graphFor(stats).claim(row.key, row)}
-      matrix={
-        <section className="aw-map">
-          <div className="aw-tools">
-            <small>
-              Convex · Edition {stats.editionSeq} · {row.sliceId}
-            </small>
-          </div>
-          <h2>{claimTitle(row.claimId)}</h2>
-          <EvidenceMap source={source} picked={picked} pick={pick} />
-          <div className="aw-claims">
-            {parent && (
-              <a href={href(parent.key)}>
-                <small>L3 · Premise · {parent.endpoint}</small>
-                <strong>[[{parent.claimId}]]</strong>
+      root={root}
+      matrix={(focus, go) => {
+        const picked =
+          source.evidenceItems.find((e) => focus === "result:" + e.key)?.resultId ??
+          (focus === root.key ? (new URLSearchParams(location.search).get("result") ?? "") : "");
+        function pick(id: string) {
+          const e = source.evidenceItems.find((item) => item.resultId === id);
+          if (!e) {
+            go(root);
+            return;
+          }
+          const from = parent ? graph.claim(parent.key, parent) : root;
+          go(graph.result(e.key, e.body, e.paperTitle), from);
+        }
+        return (
+          <section className="aw-map">
+            <div className="aw-tools">
+              <small>
+                Convex · Edition {stats.editionSeq} · {row.sliceId}
+              </small>
+            </div>
+            <h2>{claimTitle(row.claimId)}</h2>
+            <EvidenceMap source={source} picked={picked} pick={pick} />
+            <div className="aw-claims">
+              {parent && (
+                <a href={href(parent.key)}>
+                  <small>L3 · Premise · {parent.endpoint}</small>
+                  <strong>{claimTitle(parent.claimId)}</strong>
+                </a>
+              )}
+              <a aria-current="true" href={href(row.key)}>
+                <small>L3 · {row.claimKind} · explorerClaims</small>
+                <strong>{row.endpoint || row.claimId}</strong>
+                {grade && <b>{tier(grade.tier)}</b>}
               </a>
+            </div>
+            <p>{row.statement}</p>
+            <Json label={"Claim record · " + row.key} data={row.body} />
+            {row.assumptions.map((a) => (
+              <details key={a.id}>
+                <summary>
+                  {a.status} · {a.id}
+                </summary>
+                <p>{a.statement}</p>
+                <Json label="Assumption fields" data={a} />
+              </details>
+            ))}
+            {row.defeaters.length > 0 && (
+              <Json label={row.defeaters.length + " defeaters"} data={row.defeaters} />
             )}
-            <a aria-current="true" href={href(row.key)}>
-              <small>L3 · {row.claimKind} · explorerClaims</small>
-              <strong>{row.endpoint || row.claimId}</strong>
-              {grade && <b>{tier(grade.tier)}</b>}
-            </a>
-          </div>
-          <p>{row.statement}</p>
-          <Json label={"Claim record · " + row.key} data={row.body} />
-          {row.assumptions.map((a) => (
-            <details key={a.id}>
-              <summary>
-                {a.status} · {a.id}
-              </summary>
-              <p>{a.statement}</p>
-              <Json label="Assumption fields" data={a} />
-            </details>
-          ))}
-          {row.defeaters.length > 0 && (
-            <Json label={row.defeaters.length + " defeaters"} data={row.defeaters} />
-          )}
-          <div className="wb-links">
-            <section>
-              <h3>References</h3>
-              {row.premises.map((p) => (
-                <div className="wb-link" key={p.id}>
-                  <small>premise · {p.sliceId}</small>
-                  <a href={href(p.sliceId + "/" + p.id)}>[[{p.id}]]</a>
-                  <Json label="Premise fields" data={p} />
-                </div>
-              ))}
-              {row.evidenceItems
-                .filter((e) => e.resultId)
-                .map((e, i) => (
-                  <div className="wb-link" key={i}>
-                    <small>
-                      {e.direction} · {e.pmid}
-                    </small>
-                    <button
-                      onClick={() => {
-                        pick(e.resultId);
-                        document.querySelector(".aw-map")?.scrollTo(0, 0);
-                        window.scrollTo(0, 0);
-                      }}
-                    >
-                      [[{e.resultId}]]
-                    </button>
-                    <Json label="PaperResult" data={e} />
-                  </div>
-                ))}
-            </section>
-            <section>
-              <h3>Referenced by</h3>
-              {grade?.backlinks.map((id) => (
-                <div className="wb-link" key={id}>
-                  <small>claim · premise</small>
-                  <a href={href(id)}>[[{id}]]</a>
-                </div>
-              ))}
-              {row.decisions.map((d) => (
-                <div className="wb-link" key={d.id}>
-                  <small>decision · {d.sliceId}</small>
-                  <a href={recordLink("decision-model", d.sliceId + "/" + d.id)}>{d.title}</a>
-                  <Json label={d.id} data={d} />
-                </div>
-              ))}
-              {grade?.cards.map((c) => (
-                <div className="wb-link" key={c.tool + c.card}>
-                  <small>compiled card · {c.tier}</small>
-                  <a href="#compiler">
-                    [[{c.tool} / {c.card}]]
-                  </a>
-                </div>
-              ))}
-            </section>
-          </div>
-        </section>
-      }
+          </section>
+        );
+      }}
     >
-      <div className="wg-focus">
-        <small>
-          {row.sliceId} · {row.claimKind}
-        </small>
-        <h2>{claimTitle(row.claimId)}</h2>
-        <p>{row.statement}</p>
-        <Json label="Claim JSON · explorerClaims" data={row.body} />
-      </div>
-
       {grade ? (
-        <ClaimSummary grade={grade} highlight={picked} />
+        <ClaimSummary grade={grade} />
       ) : (
         <p>
           {error
@@ -533,13 +475,6 @@ function Trace({ row, stats }: { row: Row; stats: Stats }) {
               : "Loading reasoning ledger…"}
         </p>
       )}
-      <small>
-        OnCo build · {commit.slice(0, 9)} / {grade ? "Live revision matched" : "Source projection"}
-      </small>
-      <p className="aw-disclosure">
-        OnCo’s model grades a claim, not a person’s chance of benefit. Direction labels are assigned by the
-        corpus. Results can overlap within a trial.
-      </p>
     </WorkbenchGraph>
   );
 }
@@ -547,21 +482,22 @@ function Browse({ stats }: { stats: Stats }) {
   const q = params.get("q") ?? "",
     sliceId = params.get("slice") ?? "",
     offset = Math.max(0, Number(params.get("offset")) || 0);
-  const [data, setData] = useState<Search | null>(),
-    [failed, fail] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    query<Search>(
-      "searchClaims",
-      { ...(q ? { q } : {}), ...(sliceId ? { sliceId } : {}), limit: 16, offset },
-      controller.signal,
-    )
-      .then(setData)
-      .catch(() => {
-        if (!controller.signal.aborted) fail(true);
-      });
-    return () => controller.abort();
-  }, [q, sliceId, offset]);
+  const { data, failed } = useWorkbenchRead(
+    useCallback(
+      (signal: AbortSignal) =>
+        query<Search>(
+          "searchClaims",
+          {
+            ...(q ? { q } : {}),
+            ...(sliceId ? { sliceId } : {}),
+            limit: 16,
+            offset,
+          },
+          signal,
+        ),
+      [q, sliceId, offset],
+    ),
+  );
   const more = (start: number) => "?" + new URLSearchParams({ q, slice: sliceId, offset: String(start) });
   return (
     <section className="aw-browse">
@@ -585,7 +521,7 @@ function Browse({ stats }: { stats: Stats }) {
             </option>
           ))}
         </select>
-        <button>Search</button>
+        <button type="submit">Search</button>
       </form>
       {data?.items.map((r) => (
         <a className="aw-result" key={r.key} href={href(r.key)}>
@@ -609,35 +545,30 @@ function Browse({ stats }: { stats: Stats }) {
     </section>
   );
 }
+function LiveContent({ stats, row }: { stats: Stats; row?: Row }) {
+  if (row) return <Trace row={row} stats={stats} />;
+  if (params.has("entity") || params.has("record")) return <RecordView stats={stats} />;
+  return params.has("catalog") ? <Catalog stats={stats} /> : <Browse stats={stats} />;
+}
 export default function LiveWorkbench() {
   const key = params.get("claim");
-  const [stats, setStats] = useState<Stats>(),
-    [row, setRow] = useState<Row>(),
-    [failed, fail] = useState(false);
   useEffect(() => {
     updateClientRouteMetadata(claimsWorkbenchRouteMetadata());
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => {
-      ctrl.abort();
-      fail(true);
-    }, 20000);
-    Promise.all([
-      query<{ stats: Stats }>("overview", {}, ctrl.signal),
-      key ? claimFor(key, ctrl.signal) : undefined,
-    ])
-      .then(([s, r]) => {
-        setStats(s.stats);
-        setRow(r);
-      })
-      .catch(() => {
-        if (!ctrl.signal.aborted) fail(true);
-      })
-      .finally(() => clearTimeout(timer));
-    return () => {
-      clearTimeout(timer);
-      ctrl.abort();
-    };
-  }, [key]);
+  }, []);
+  const { data, failed } = useWorkbenchRead(
+    useCallback(
+      async (signal: AbortSignal) => {
+        const [s, row] = await Promise.all([
+          query<{ stats: Stats }>("overview", {}, signal),
+          key ? claimFor(key, signal) : undefined,
+        ]);
+        return { stats: s.stats, row };
+      },
+      [key],
+    ),
+    20000,
+  );
+  const { stats, row } = data ?? {};
   return (
     <div className="landing-page ce-page wb aw">
       <header>
@@ -654,15 +585,7 @@ export default function LiveWorkbench() {
           Couldn’t load the requested record. <a href="/claims/workbench">Browse corpus</a>
         </section>
       ) : stats ? (
-        row ? (
-          <Trace row={row} stats={stats} />
-        ) : params.has("entity") || params.has("record") ? (
-          <RecordView stats={stats} />
-        ) : params.has("catalog") ? (
-          <Catalog stats={stats} />
-        ) : (
-          <Browse stats={stats} />
-        )
+        <LiveContent stats={stats} row={row} />
       ) : (
         <section className="aw-state">Reading the live OnCo corpus…</section>
       )}
@@ -683,14 +606,24 @@ type Entity = {
   resultCount: number;
   pmid?: string;
 };
-type Edge = { direction: string; toId: string; toKind: string; relation: string; toName: string };
+type Edge = {
+  direction: string;
+  toId: string;
+  toKind: string;
+  relation: string;
+  toName: string;
+};
 type EntityData = {
   entity: Entity;
   payload: unknown;
   edgesByKind: Record<string, Edge[]>;
   paperResults: { key: string; body?: { endpoint?: string } }[];
 };
-type Revision = { body: Record<string, unknown> | null; head: { rev: string } | null; revisions: unknown[] };
+type Revision = {
+  body: Record<string, unknown> | null;
+  head: { rev: string } | null;
+  revisions: unknown[];
+};
 function CatalogTabs({ stats }: { stats: Stats }) {
   return (
     <nav className="aw-tabs" aria-label="Explore corpus">
@@ -716,36 +649,32 @@ function Catalog({ stats }: { stats: Stats }) {
   const q = params.get("q") ?? "",
     kind = params.get("kind") ?? "",
     offset = Math.max(0, Number(params.get("offset")) || 0);
-  const [data, setData] = useState<DirectoryEntry[]>(),
-    [error, fail] = useState(false);
   const live = params.has("live") || stats.commit !== commit;
-  useEffect(() => {
-    const ctrl = new AbortController();
-    async function read() {
-      if (!live) return directory<DirectoryEntry[]>(catalog, ctrl.signal);
-      const args = { ...(q ? { q } : {}), ...(kind ? { kind } : {}), limit: 50 };
-      const rows: DirectoryEntry[] = entities
-        ? (await query<{ items: Entity[] }>("searchEntities", args, ctrl.signal)).items.map((e) => [
-            e.kind,
-            e.entityId,
-            e.name,
-          ])
-        : (
-            await query<{ items: { key: string; kind: string; title: string }[] }>(
-              "searchEvidence",
-              args,
-              ctrl.signal,
-            )
-          ).items.map((e) => [e.kind, e.key, e.title]);
-      return rows;
-    }
-    read()
-      .then(setData)
-      .catch(() => {
-        if (!ctrl.signal.aborted) fail(true);
-      });
-    return () => ctrl.abort();
-  }, [catalog, entities, live, kind, q]);
+  const { data, failed: error } = useWorkbenchRead(
+    useCallback(
+      async (signal: AbortSignal) => {
+        if (!live) return directory<DirectoryEntry[]>(catalog, signal);
+        const args = {
+          ...(q ? { q } : {}),
+          ...(kind ? { kind } : {}),
+          limit: 50,
+        };
+        const rows: DirectoryEntry[] = entities
+          ? (await query<{ items: Entity[] }>("searchEntities", args, signal)).items.map((e) => [
+              e.kind,
+              e.entityId,
+              e.name,
+            ])
+          : (
+              await query<{
+                items: { key: string; kind: string; title: string }[];
+              }>("searchEvidence", args, signal)
+            ).items.map((e) => [e.kind, e.key, e.title]);
+        return rows;
+      },
+      [catalog, entities, live, kind, q],
+    ),
+  );
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
   const hits = live
     ? data
@@ -769,8 +698,8 @@ function Catalog({ stats }: { stats: Stats }) {
             </option>
           ))}
         </select>
-        <button>Search</button>
-        <button name="live" value="1">
+        <button type="submit">Search</button>
+        <button type="submit" name="live" value="1">
           Live full text
         </button>
       </form>
@@ -798,42 +727,66 @@ function RecordView({ stats }: { stats: Stats }) {
   const id = params.get("entity"),
     key = params.get("record") ?? "",
     kind = params.get("kind") ?? "";
-  const [entity, setEntity] = useState<EntityData>(),
-    [history, setHistory] = useState<Revision>(),
-    [refs, setRefs] = useState<string[]>([]),
-    [error, fail] = useState(false);
-  useEffect(() => {
-    const ctrl = new AbortController(),
-      signal = ctrl.signal;
-    async function read() {
-      if (id) {
-        const result = await query<EntityData>("getEntity", { entityId: id }, signal);
-        if (!result) throw Error();
-        setEntity(result);
-      } else {
-        const result = await query<Revision>("getRevisionHistory", { kind, key }, signal);
-        if (!result.head) throw Error();
-        setHistory(result);
-        if (kind === "paper-result" && stats.commit === commit && typeof result.body?.id === "string") {
-          const index = await directory<Record<string, string[]>>("citations", signal);
-          setRefs([...new Set(index[result.body.id] ?? [])]);
+  const { data, failed: error } = useWorkbenchRead(
+    useCallback(
+      async (signal: AbortSignal) => {
+        if (id) {
+          const entity = await query<EntityData>("getEntity", { entityId: id }, signal);
+          if (!entity) throw Error("Missing entity");
+          return { entity };
         }
-      }
-    }
-    read().catch(() => {
-      if (!signal.aborted) fail(true);
-    });
-    return () => ctrl.abort();
-  }, [id, kind, key, stats]);
+        const history = await query<Revision>("getRevisionHistory", { kind, key }, signal);
+        if (!history.head) throw Error("Missing revision");
+        return { history };
+      },
+      [id, kind, key],
+    ),
+  );
+  const { entity, history } = data ?? {};
+  const resultId = history?.body?.id;
+  const citations = useCallback(
+    async (signal: AbortSignal) => {
+      const index = await directory<Record<string, string[]>>("citations", signal);
+      return [...new Set(index[String(resultId)] ?? [])];
+    },
+    [resultId],
+  );
+  const { data: refs = [] } = useWorkbenchRead(
+    kind === "paper-result" && stats.commit === commit && typeof resultId === "string" ? citations : null,
+  );
   if (!entity && !history)
     return <div className="aw-state">{error ? "Record unavailable" : "Fetching live record…"}</div>;
+  return (
+    <RecordGraph entity={entity} history={history} refs={refs} recordKey={key} kind={kind} stats={stats} />
+  );
+}
+function RecordGraph({
+  entity,
+  history,
+  refs,
+  recordKey: key,
+  kind,
+  stats,
+}: {
+  entity?: EntityData;
+  history?: Revision;
+  refs: string[];
+  recordKey: string;
+  kind: string;
+  stats: Stats;
+}) {
   const edges = Object.values(entity?.edgesByKind ?? {}).flat();
   return (
     <WorkbenchGraph
       summary={linkedSummary}
       root={
         entity
-          ? graphFor(stats).entity(entity.entity.entityId, entity.entity.name, entity.entity.kind, entity)
+          ? graphFor(stats).entity(
+              entity.entity.pmid || entity.entity.entityId,
+              entity.entity.name,
+              entity.entity.kind,
+              entity,
+            )
           : graphFor(stats).record(kind, key, history?.body)
       }
       matrix={
@@ -868,8 +821,12 @@ function RecordView({ stats }: { stats: Stats }) {
               {edges.length} of {entity.entity.edgeCount} edges loaded
             </small>
           )}
-          {edges.map((e, i) => (
-            <a className="aw-result" key={i} href={entityLink(e.toId)}>
+          {edges.map((e) => (
+            <a
+              className="aw-result"
+              key={[e.direction, e.relation, e.toId].join(":")}
+              href={entityLink(e.toId)}
+            >
               <small>
                 {e.direction === "in" ? "Referenced by" : "References"} · {e.relation} · {e.toKind}
               </small>
@@ -891,17 +848,30 @@ function RecordView({ stats }: { stats: Stats }) {
           )}
         </section>
       }
-    >
-      <small>Live · {entity ? "explorerEntities" : "heads / bodies"}</small>
-      <WorkbenchJson data={entity?.payload ?? history?.body} />
-    </WorkbenchGraph>
+    ></WorkbenchGraph>
   );
 }
 
 // The same graph is used for any clinical area. Each loader resolves just one neighborhood.
+type StudyLink = [
+  trialId: string,
+  trialName: string,
+  paperId: string,
+  pmid: string,
+  title: string,
+  year: number | null,
+  role: string | null,
+  source: string,
+  journal: string | null,
+];
 function graphFor(stats: Stats) {
+  let studies: { signal: AbortSignal; rows: Promise<StudyLink[]> } | undefined;
   let citations: Record<string, string[]> | undefined;
-  const edge = (node: Vertex, label: string) => ({ node, label });
+  const edge = (node: Vertex, label: string, incoming = false) => ({
+    node,
+    label,
+    incoming,
+  });
   function claim(id: string, row?: Row): Vertex {
     const name = id.split("/").at(-1)!;
     return {
@@ -926,7 +896,7 @@ function graphFor(stats: Stats) {
                   name: e.quoteLabel || "Source quote",
                   kind: "Quote",
                   data: e,
-                  load: async () => [edge(claim(r.key, r), "quoted by")],
+                  load: async () => [edge(claim(r.key, r), "quoted by", true)],
                 },
                 "cites",
               ),
@@ -935,7 +905,10 @@ function graphFor(stats: Stats) {
         for (const p of r.premises)
           connections.push(edge({ ...claim(p.sliceId + "/" + p.id), data: p }, "premise"));
         for (const a of r.assumptions) {
-          const data = a as typeof a & { from?: string[]; untestedPer?: string };
+          const data = a as typeof a & {
+            from?: string[];
+            untestedPer?: string;
+          };
           connections.push(
             edge(
               {
@@ -945,7 +918,7 @@ function graphFor(stats: Stats) {
                 level: 3,
                 data: a,
                 load: async () => [
-                  edge(claim(r.key, r), "assumed by"),
+                  edge(claim(r.key, r), "assumed by", true),
                   ...(data.from ?? []).map((k) => edge(claim(k), "from")),
                   ...(data.untestedPer ? [edge(claim(data.untestedPer), "untested per")] : []),
                 ],
@@ -962,10 +935,11 @@ function graphFor(stats: Stats) {
                 load: async () => [edge(claim(r.key, r), "targets")],
               },
               d.status,
+              true,
             ),
           );
         for (const d of r.decisions)
-          connections.push(edge(record("decision-model", d.sliceId + "/" + d.id, d), "decision"));
+          connections.push(edge(record("decision-model", d.sliceId + "/" + d.id, d), "decision", true));
         const g = await gradeFor(r, stats, signal);
         if (g) {
           connections.push(
@@ -1010,9 +984,10 @@ function graphFor(stats: Stats) {
                   load: async () => card.claims.map((c) => edge(claim(c.id), c.role + " · " + tier(c.tier))),
                 },
                 "compiled into",
+                true,
               ),
             );
-          for (const k of g.backlinks) connections.push(edge(claim(k), "premise of"));
+          for (const k of g.backlinks) connections.push(edge(claim(k), "premise of", true));
         }
         return connections;
       },
@@ -1031,7 +1006,7 @@ function graphFor(stats: Stats) {
         const out = [edge(entity(pmid, paperTitle || "PMID " + pmid, "Paper"), "paper")];
         if (stats.commit === commit) {
           citations ??= await directory<Record<string, string[]>>("citations", signal);
-          for (const k of new Set(citations[rid] ?? [])) out.push(edge(claim(k), "cited by"));
+          for (const k of new Set(citations[rid] ?? [])) out.push(edge(claim(k), "cited by", true));
         }
         return out;
       },
@@ -1048,15 +1023,71 @@ function graphFor(stats: Stats) {
       async load(signal, describe) {
         const d = existing ?? (await query<EntityData>("getEntity", { entityId: id }, signal));
         if (!d) throw Error("Entity unavailable");
-        describe(d.payload);
-        return [
-          ...d.paperResults.map((r) => edge(result(r.key, r.body), "result")),
-          ...Object.values(d.edgesByKind)
-            .flat()
-            .map((e) =>
-              edge(entity(e.toId, e.toName, e.toKind), (e.direction === "in" ? "← " : "→ ") + e.relation),
+        describe(d.payload ?? d.entity);
+        const paper = d.entity.kind === "paper",
+          trial = d.entity.kind === "trial";
+        const connected: Branch[] = [];
+        const mapped = new Set<string>();
+        if ((paper || trial) && stats.commit === commit) {
+          if (studies?.signal !== signal)
+            studies = {
+              signal,
+              rows: directory<StudyLink[]>("studies", signal).catch(() => []),
+            };
+          const rows = (await studies.rows).filter(
+            ([tid, , pid]) => (paper ? pid : tid) === d.entity.entityId,
+          );
+          rows.sort((a, b) => (a[5] ?? Infinity) - (b[5] ?? Infinity));
+          for (const [tid, trialName, pid, pmid, title, year, role, source, journal] of rows) {
+            const other = paper ? entity(tid, trialName, "trial") : entity(pmid || pid, title, "paper");
+            const cited = source === "DOI" || source === "PMID";
+            const count =
+              trial && pmid ? d.paperResults.filter((r) => r.key.startsWith(pmid + "/")).length : 0;
+            const label = cited
+              ? "Trial citation · " + source
+              : source === "paper"
+                ? "Linked trial"
+                : "Key paper";
+            const subtitle = paper
+              ? undefined
+              : [
+                  year,
+                  journal,
+                  role && readable(role),
+                  count ? count + (count === 1 ? " result loaded" : " results loaded") : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+            connected.push(
+              edge(
+                { ...other, subtitle },
+                trial && source === "paper" ? "Linked paper" : label,
+                paper ? source !== "paper" : source === "paper",
+              ),
+            );
+            mapped.add(paper ? tid : pid);
+          }
+        }
+        const edges = Object.values(d.edgesByKind)
+          .flat()
+          .filter((e) => !mapped.has(e.toId))
+          .map((e) =>
+            edge(
+              entity(e.toId, e.toName, e.toKind),
+              (e.direction === "in" ? "← " : "→ ") + e.relation,
+              e.direction === "in",
             ),
-        ];
+          );
+        const isStudy = (b: Branch) => (paper ? b.node.kind === "trial" : trial && b.node.kind === "paper");
+        const studiesFirst = edges.filter(isStudy);
+        // A trial's results belong to the individual publications, not to a single pooled result set.
+        const results =
+          trial && (connected.length || studiesFirst.length)
+            ? []
+            : d.paperResults.map((r) =>
+                edge(result(r.key, r.body, paper ? d.entity.name : undefined), "result", true),
+              );
+        return [...connected, ...studiesFirst, ...results, ...edges.filter((b) => !isStudy(b))];
       },
     };
   }
@@ -1076,6 +1107,8 @@ function graphFor(stats: Stats) {
         const d = await query<Revision>("getRevisionHistory", { kind, key }, signal);
         describe(d.body);
         const ids = new Set<string>();
+        for (const o of decisionOptions(d.body))
+          for (const group of o.groups) for (const item of group.items) ids.add(item.id);
         JSON.stringify(d.body, (field, v) => {
           if (field === "claim" && typeof v === "string") ids.add(v);
           if (field === "claims" && Array.isArray(v))
@@ -1086,5 +1119,5 @@ function graphFor(stats: Stats) {
       },
     };
   }
-  return { claim, entity, record };
+  return { claim, entity, record, result };
 }

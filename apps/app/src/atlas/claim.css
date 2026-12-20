@@ -1,0 +1,122 @@
+.atlas .cs-grade {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 14px 16px 6px;
+  border-radius: 12px;
+  margin-bottom: 22px;
+}
+.atlas .cs-path,
+.atlas .cs-tier,
+.atlas .cs-row a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.atlas .cs-path {
+  justify-content: space-between;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.atlas .cs-tier {
+  font-weight: 500;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--dim);
+  gap: 6px;
+}
+.atlas .cs-tier > span {
+  display: flex;
+  gap: 2px;
+}
+.atlas .cs-tier i {
+  height: 8px;
+  width: 6px;
+  border-radius: 1px;
+  background: var(--line);
+}
+.atlas .cs-tier i[data-on="true"] {
+  background: var(--green);
+}
+.atlas
+  .cs-tier:is([data-tier="low"], [data-tier="very-low"])
+  i[data-on="true"] {
+  background: var(--orange);
+}
+.atlas .cs-path .cs-tier {
+  color: var(--ink);
+  font-size: 14px;
+}
+.atlas .cs-grade details {
+  color: var(--dim);
+  font-size: 13px;
+}
+.atlas .cs-grade details[open] {
+  padding-bottom: 10px;
+}
+.atlas .cs-grade summary {
+  padding: 9px 0;
+  color: var(--ink);
+}
+.atlas .cs-grade strong {
+  float: right;
+  color: var(--orange);
+}
+.atlas .cs-group h4 {
+  font-size: 12px;
+  color: var(--dim);
+  margin: 17px 0 6px;
+  font-weight: 550;
+}
+.atlas .cs-row {
+  border-left: 2px solid var(--line);
+  padding: 6px 0 6px 12px;
+  line-height: 1.4;
+}
+.atlas .cs-row:hover {
+  border-color: var(--blue);
+}
+.atlas .cs-row a {
+  justify-content: space-between;
+  font-weight: 500;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.atlas .cs-row a > span:first-child {
+  flex: 1 1 140px;
+}
+.atlas .cs-row a + a {
+  font-size: 13px;
+  color: var(--dim);
+  margin-top: 4px;
+  font-weight: 400;
+}
+.atlas .cs-row strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  color: var(--ink);
+}
+.atlas .cs-row a:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.atlas .cs-gap {
+  padding: 10px 14px;
+  border-left: 3px solid var(--orange);
+  background: var(--bg);
+  margin: 14px 0 20px;
+}
+.atlas .cs-gap h3 {
+  color: var(--orange);
+  margin-bottom: 4px;
+}
+.atlas .cs-gap a:hover {
+  color: var(--blue);
+}
+.atlas .cs-row p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 6px 0;
+}
+.atlas .cs-grade {
+  margin-top: 20px;
+}

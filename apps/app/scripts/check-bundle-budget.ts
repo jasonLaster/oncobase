@@ -496,11 +496,45 @@ const workbench = assets.filter(a => /^ClaimsWorkbenchPage-.*\.js$/.test(a.name)
 const workbenchBytes = workbench.reduce((sum, a) => sum + a.gzipBytes, 0);
 if (!workbench.length || workbench.some(a => eagerNames.has(a.name)) || workbenchBytes > 32_768)
   failures.push(`Claims workbench must be lazy and at most 32 KiB gzip, measured ${formatBytes(workbenchBytes)}`);
-const lazyAssets = assets.filter((asset) => !eagerNames.has(asset.name) && !claimsMarketingPattern.test(asset.name) && !workbench.includes(asset));
+// Atlas is loaded only on its own public route. Account for it independently of the wiki reader.
+const atlasChunks = assets.filter(asset => /^Atlas-[\w-]+\.js$/.test(asset.name));
+const atlasSize = atlasChunks.reduce((total, chunk) => total + chunk.gzipBytes, 0);
+if (atlasChunks.length !== 1 || atlasSize > 16 * 1024 || atlasChunks.some(chunk => eagerNames.has(chunk.name))) {
+  failures.push(`Expected one lazy Atlas entry within 16 KiB gzip, found ${atlasChunks.length} at ${formatBytes(atlasSize)}`);
+}
+const reports = assets.filter(asset => /^AtlasReport-[\w-]+\.js$/.test(asset.name));
+const reportSize = reports.reduce((sum, chunk) => sum + chunk.gzipBytes, 0);
+if (reports.length !== 1 || reportSize > 5 * 1024 || reports.some(chunk => eagerNames.has(chunk.name))) {
+  failures.push("The on-demand evaluation report must be a single lazy chunk within 5 KiB gzip.");
+}
+const summaries = assets.filter(asset => /^ClaimSummary-[\w-]+\.js$/.test(asset.name));
+const summarySize = summaries.reduce((sum, chunk) => sum + chunk.gzipBytes, 0);
+if (summaries.length !== 1 || summarySize > 3 * 1024 || summaries.some(chunk => eagerNames.has(chunk.name))) {
+  failures.push("The on-demand claim summary must be a single lazy chunk within 3 KiB gzip.");
+}
+const cardViews = assets.filter(asset => /^CompiledCards-[\w-]+\.js$/.test(asset.name));
+const cardSize = cardViews.reduce((sum, chunk) => sum + chunk.gzipBytes, 0);
+if (cardViews.length !== 1 || cardSize > 3 * 1024 || cardViews.some(chunk => eagerNames.has(chunk.name))) {
+  failures.push("The compiled card viewer must be a single lazy chunk within 3 KiB gzip.");
+}
+const atlasSupport = assets.filter(asset => /^(atlasData-[\w-]+\.js|trace-inputs-[\w-]+\.json)$/.test(asset.name));
+const supportSize = atlasSupport.reduce((sum, chunk) => sum + chunk.gzipBytes, 0);
+// Share the 19 KiB envelope between the Atlas entry, its extracted loader and trace data.
+// Keep the independent entry limit above and cap the on-demand JSON at 3 KiB.
+if (atlasSize + supportSize > 19 * 1024 || atlasSupport.some(a => a.name.endsWith(".json") && a.gzipBytes > 3 * 1024) || atlasSupport.some(chunk => eagerNames.has(chunk.name))) {
+  failures.push("Atlas and its data must stay lazy and within 19 KiB gzip, with at most 3 KiB of holdout inputs.");
+}
+const visitViews = assets.filter(a => /^VisitReport-[\w-]+\.js$/.test(a.name));
+const visitSize = visitViews.reduce((sum, a) => sum + a.gzipBytes, 0);
+if (visitViews.length !== 1 || visitSize > 5 * 1024 || visitViews.some(a => eagerNames.has(a.name))) {
+  failures.push("The patient report must be a single on-demand chunk within 5 KiB gzip.");
+}
+const standaloneChunks = new Set([...visitViews,...atlasChunks, ...reports, ...summaries, ...cardViews, ...atlasSupport, ...workbench]);
+const lazyAssets = assets.filter((asset) => !eagerNames.has(asset.name) && !claimsMarketingPattern.test(asset.name) && !standaloneChunks.has(asset));
 const eagerGzipBytes = eagerAssets.reduce((sum, asset) => sum + asset.gzipBytes, 0);
 const lazyGzipBytes = lazyAssets.reduce((sum, asset) => sum + asset.gzipBytes, 0);
 const claimsMarketingGzipBytes = claimsMarketingAssets.reduce((sum, asset) => sum + asset.gzipBytes, 0);
-const totalGzipBytes = workbenchBytes + eagerGzipBytes + lazyGzipBytes + claimsMarketingGzipBytes;
+const totalGzipBytes = visitSize + supportSize + cardSize + summarySize + reportSize + atlasSize + workbenchBytes + eagerGzipBytes + lazyGzipBytes + claimsMarketingGzipBytes;
 if (claimsMarketingAssets.length === 0) {
   failures.push(`claims marketing pages: missing chunks matching ${claimsMarketingPattern}`);
 }
@@ -527,7 +561,7 @@ if (lazyGzipBytes > lazyGzipBudget) {
 console.log("Wiki Vite bundle budget");
 console.log(
   `dist assets gzip total: ${formatBytes(totalGzipBytes)} ` +
-    `(eager ${formatBytes(eagerGzipBytes)} = paint ${formatBytes(paintGzipBytes)} + store ${formatBytes(storeGzipBytes)} / lazy ${formatBytes(lazyGzipBytes)} / workbench ${formatBytes(workbenchBytes)} / claims marketing ${formatBytes(claimsMarketingGzipBytes)})`,
+    `(eager ${formatBytes(eagerGzipBytes)} = paint ${formatBytes(paintGzipBytes)} + store ${formatBytes(storeGzipBytes)} / lazy ${formatBytes(lazyGzipBytes)} / Atlas ${formatBytes(atlasSize)} + visit ${formatBytes(visitSize)} + data ${formatBytes(supportSize)} + cards ${formatBytes(cardSize)} + summary ${formatBytes(summarySize)} + report ${formatBytes(reportSize)} / workbench ${formatBytes(workbenchBytes)} / claims marketing ${formatBytes(claimsMarketingGzipBytes)})`,
 );
 for (const asset of assets) {
   const marker = classes.paint.has(asset.name) ? "paint" : classes.store.has(asset.name) ? "store" : "lazy ";

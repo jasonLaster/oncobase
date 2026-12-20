@@ -1,7 +1,22 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 const definitions: Record<string, string> = {
+  options: "Alternatives represented in this decision model.",
+  argumentsFor: "Claims the model uses in favor of the option.",
+  argumentsAgainst: "Claims the model uses against the option.",
+  uncertainties: "Open questions linked to this option.",
+  appliesTo: "Conditions the model associates with the option.",
+  situation: "Clinical setting represented by this decision model.",
+  summary: "Summary recorded by OnCo. It may differ from the published abstract.",
+  authors: "Authors listed on the paper record.",
+  journal: "Publication that carried this paper.",
+  doi: "Persistent identifier for the publication.",
+  findings: "Findings recorded in the OnCo corpus.",
+  caveats: "Limitations recorded for this paper.",
+  statement: "Text of the recorded claim or argument.",
+  population: "Study participants covered by this result.",
+  measure: "Statistic used for this result.",
   pmid: "PubMed identifier for the paper.",
   rev: "Revision of the canonical record in Convex.",
   id: "Identifier within this record’s collection.",
@@ -30,7 +45,25 @@ const definitions: Record<string, string> = {
 };
 
 export function WorkbenchJson({ data }: { data: unknown }) {
-  const [tip, setTip] = useState<{ key: string; path: string; type: string; x: number; y: number }>();
+  const tooltipId = useId();
+  const [tip, setTip] = useState<{
+    key: string;
+    path: string;
+    type: string;
+    x: number;
+    y: number;
+    above: boolean;
+  }>();
+  useEffect(() => {
+    if (!tip) return;
+    const hide = () => setTip(undefined);
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("resize", hide);
+    return () => {
+      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("resize", hide);
+    };
+  }, [tip]);
   function show(el: HTMLElement, key: string, path: string, value: unknown) {
     const r = el.getBoundingClientRect();
     setTip({
@@ -41,16 +74,9 @@ export function WorkbenchJson({ data }: { data: unknown }) {
         : value === null
           ? "null"
           : typeof value,
-      x:
-        r.right + 320 < window.innerWidth
-          ? r.right + 14
-          : Math.max(10, Math.min(r.left, window.innerWidth - 315)),
-      y:
-        r.bottom + 155 < window.innerHeight
-          ? r.right + 320 < window.innerWidth
-            ? r.top
-            : r.bottom + 7
-          : Math.max(8, r.top - 143),
+      x: Math.max(8, Math.min(r.left, window.innerWidth - 300)),
+      above: r.top >= 170,
+      y: r.top >= 170 ? r.top - 8 : r.bottom + 8,
     });
   }
   function render(value: unknown, path: string, depth: number): ReactNode {
@@ -71,6 +97,7 @@ export function WorkbenchJson({ data }: { data: unknown }) {
                 <>
                   <button
                     className="wj-key"
+                    aria-describedby={tip?.path === p ? tooltipId : undefined}
                     type="button"
                     onMouseEnter={(e) => show(e.currentTarget, k, p, v)}
                     onMouseLeave={() => setTip(undefined)}
@@ -105,7 +132,12 @@ export function WorkbenchJson({ data }: { data: unknown }) {
       <code>{render(data, "$", 0)}</code>
       {tip &&
         createPortal(
-          <div role="tooltip" className="wj-tip" style={{ left: tip.x, top: tip.y }}>
+          <div
+            id={tooltipId}
+            role="tooltip"
+            className="wj-tip"
+            style={{ left: tip.x, top: tip.y, transform: tip.above ? "translateY(-100%)" : undefined }}
+          >
             <strong>{tip.key}</strong> · {tip.type}
             <code>{tip.path}</code>
             {definitions[tip.key] ?? "Field in the selected source record."}

@@ -1,0 +1,337 @@
+[
+  {
+    "name": "Holdout",
+    "key": "e2db2134b1ef9d622e146b0a83ec334ef839d66d3c364fea9e1212f199deab30",
+    "id": "myeloma-bcma",
+    "report": true,
+    "title": "Does one cell therapy or antibody win after two relapses?",
+    "decision": "decision:myeloma-treatment/myeloma-treatment-decision",
+    "label": "Myeloma treatment",
+    "claims": [
+      "claim:mm-karmma-pfs",
+      "claim:mm-cartitude-pfs",
+      "claim:mm-cartitude-os"
+    ]
+  },
+  {
+    "name": "Holdout",
+    "key": "e2db2134b1ef9d622e146b0a83ec334ef839d66d3c364fea9e1212f199deab30",
+    "id": "gastric-pdl1",
+    "title": "When a stomach cancer tests positive for two markers at a low level",
+    "decision": "decision:gastric-gej-treatment/gastric-gej-treatment-decision",
+    "label": "Gastric & GEJ treatment",
+    "claims": [
+      "claim:p43-cm-pfs-all-claim",
+      "claim:p43-cm-os-all-claim",
+      "claim:gge-spot-pfs"
+    ]
+  },
+  {
+    "name": "Holdout",
+    "key": "e2db2134b1ef9d622e146b0a83ec334ef839d66d3c364fea9e1212f199deab30",
+    "id": "pancreatic-sequence",
+    "title": "Does postoperative trial evidence fit a split chemotherapy plan?",
+    "decision": "decision:pancreatic-first/pancreatic-first-decision",
+    "label": "Pancreatic first-line",
+    "claims": [
+      "claim:panc-adjuvant-harm",
+      "claim:panc-adjuvant-dfs",
+      "claim:panc-gemcap-harm"
+    ]
+  },
+  {
+    "name": "Holdout",
+    "key": "e2db2134b1ef9d622e146b0a83ec334ef839d66d3c364fea9e1212f199deab30",
+    "id": "aml-targeted",
+    "title": "Does a longer median survival in one trial beat the other?",
+    "decision": "decision:aml-mds-treatment/aml-mds-treatment-decision",
+    "label": "AML / MDS treatment",
+    "claims": [
+      "claim:aml-no-ivosidenib-azacitidine-vs-venetoclax-azacitidine",
+      "claim:aml-viale-c-os-risk-2021",
+      "claim:aml-agile-os"
+    ]
+  },
+  {
+    "name": "Holdout",
+    "key": "e2db2134b1ef9d622e146b0a83ec334ef839d66d3c364fea9e1212f199deab30",
+    "id": "mcl-transplant",
+    "title": "Does skipping a stem cell transplant have the same proof?",
+    "decision": "decision:indolent-mantle-lymphoma/mantle-cell-lymphoma-decision",
+    "label": "Mantle cell lymphoma",
+    "claims": [
+      "claim:iml-triangle-i-a-os",
+      "claim:iml-triangle-ai-i",
+      "claim:iml-echo-pfs"
+    ]
+  },
+  {
+    "name": "Holdout",
+    "key": "e2db2134b1ef9d622e146b0a83ec334ef839d66d3c364fea9e1212f199deab30",
+    "id": "endometrial-mmr",
+    "title": "Does an overall survival headline apply when tumor repair is intact?",
+    "decision": "decision:gynae-endometrial-cervical/gyn-endometrial-decision",
+    "label": "Endometrial treatment",
+    "claims": [
+      "claim:gyn-ruby-os",
+      "claim:gyn-ruby-pfs",
+      "claim:gyn-gy018-os-pending"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "colon-duration",
+    "title": "Do three reports support stopping now?",
+    "decision": "decision:colon-adjuvant/colon-adjuvant-decision",
+    "label": "Colon adjuvant duration",
+    "claims": [
+      "claim:colon-duration-stage3-os",
+      "claim:colon-duration-low-risk-capox",
+      "claim:pool82-claim-p82-scot-low-capox"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "lymphoma-referral",
+    "title": "Is the long trip for a second opinion worthwhile?",
+    "decision": "decision:dlbcl-treatment/dlbcl-treatment-decision",
+    "label": "DLBCL treatment",
+    "claims": [
+      "claim:dlbcl-car-t-second-line-toxicity",
+      "claim:38557775-pfs-mv-median-mtv-soc-claim",
+      "claim:p42-heme-tr-os-median"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "glioma-vision",
+    "title": "Which response estimate matters for a child’s vision?",
+    "decision": "decision:glioblastoma-mgmt/glioblastoma-1l-decision",
+    "label": "Glioma treatment",
+    "claims": [
+      "claim:p28-firefly-rapno-prior-claim",
+      "claim:p28-firefly-rapno-pfs-claim"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "ovarian-maintenance",
+    "title": "Which maintenance evidence fits the treatment actually given?",
+    "decision": "decision:ovarian-maintenance/ovarian-maintenance-decision",
+    "label": "Ovarian maintenance",
+    "claims": [
+      "claim:ovarian-paola-pfs-hrd",
+      "claim:ovarian-paola-os",
+      "claim:ovarian-solo-os"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "prostate-scans",
+    "title": "A scan exception and a choice between treatments",
+    "decision": "decision:metastatic-prostate/metastatic-prostate-decision",
+    "label": "Metastatic prostate",
+    "claims": [
+      "claim:mprost-peace1-rpfs",
+      "claim:mprost-peace1-os",
+      "claim:mprost-arasens-low-volume"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "breast-nodes",
+    "title": "Does the newer drug replace the old plan?",
+    "decision": "decision:her2-residual/her2-residual-adjuvant-decision",
+    "label": "HER2+ residual adjuvant",
+    "claims": [
+      "claim:her2-tdm1-consistent-by-neoadjuvant-chemotherapy",
+      "claim:her2-tdm1-os-residual",
+      "claim:her2-tdxd-idfs-vs-tdm1"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "residual-forecast",
+    "title": "Should two estimates change a family decision?",
+    "decision": "decision:tnbc-residual/tnbc-residual-adjuvant-decision",
+    "label": "TNBC residual adjuvant",
+    "claims": [
+      "claim:report-create-x-dfs-rate-tnbc",
+      "claim:report-create-x-dfs-hr-itt",
+      "claim:olaparib-os-gbrca-residual-without-io"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "lung-transfer",
+    "title": "A high marker and a transfer summary that says testing is complete",
+    "decision": "decision:metastatic-nsclc/metastatic-nsclc-1l-decision",
+    "label": "Metastatic NSCLC 1L",
+    "claims": [
+      "claim:report-keynote-024-os-hr-5y",
+      "claim:report-keynote024-safety-ae",
+      "claim:p30-tg-kn-pfs2-50-claim"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "melanoma-sequence",
+    "title": "Does treatment before surgery prove longer life?",
+    "decision": "decision:melanoma-io/melanoma-stage-iii-perioperative-decision",
+    "label": "Stage III melanoma perioperative",
+    "claims": [
+      "claim:mel-nadina-efs",
+      "claim:mel-no-rct-nadina-vs-s1801"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "rcc-relapse",
+    "title": "Does immunotherapy after surgery change first-line choices?",
+    "decision": "decision:rcc-treatment/rcc-treatment-decision",
+    "label": "Clear-cell RCC",
+    "claims": [
+      "claim:rcc-adj-pembrolizumab-os",
+      "claim:rcc-adj-pembrolizumab-dfs",
+      "claim:rcc-1l-nivolumab-ipilimumab-os-intermediate-poor"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "cll-choice",
+    "title": "Fixed-duration treatment versus continuous pills with a late genetic change",
+    "decision": "decision:cll-treatment/cll-treatment-decision",
+    "label": "CLL treatment",
+    "claims": [
+      "claim:cll-cll14-prognosis",
+      "claim:cll-cll14-safety",
+      "claim:p91-et-os-mono"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "esophageal-plan",
+    "title": "Why do the surgeon and radiation doctor recommend different plans?",
+    "decision": "decision:oesophageal-treatment/oesophageal-treatment-decision",
+    "label": "Oesophageal treatment",
+    "claims": [
+      "claim:oes-eso-os",
+      "claim:oes-eso-pcr",
+      "claim:oes-cross-os"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "bladder-adjuvant",
+    "title": "Does a positive blood test mean I should ask for a different preventive drug?",
+    "decision": "decision:urothelial-treatment/urothelial-treatment-decision",
+    "label": "Urothelial treatment",
+    "claims": [
+      "claim:p164-274-dfs-nac-claim",
+      "claim:p164-274-dfs-median-claim",
+      "claim:uro-im010-os-positive"
+    ]
+  },
+  {
+    "name": "Complex charts",
+    "key": "62ce620f3567e3d07125afbb2eacc8c33535afcb28687e1627e9902b11104db1",
+    "id": "hcc-bleeding",
+    "title": "Does skipping bevacizumab make the other liver cancer plan safe?",
+    "decision": "decision:hcc-treatment/hcc-treatment-decision",
+    "label": "HCC treatment",
+    "claims": [
+      "claim:hcc-im150-pfs",
+      "claim:hcc-im150-os",
+      "claim:hcc-stride-os"
+    ]
+  },
+  {
+    "name": "Combined decisions",
+    "key": "74b4e53f97974c4382efa1a6ebf5083447b59096b605ed9612ce9155d173eebd",
+    "id": "plan-review",
+    "title": "Is it worth finding out when treatment can start?",
+    "decision": "decision:breast-surgery/breast-surgery-decision",
+    "label": "Breast local surgery",
+    "claims": [
+      "claim:bsurg-margin",
+      "claim:p61-dc-van"
+    ]
+  },
+  {
+    "name": "Combined decisions",
+    "key": "74b4e53f97974c4382efa1a6ebf5083447b59096b605ed9612ce9155d173eebd",
+    "id": "plan-capacity",
+    "title": "How should scarce follow-up slots be split after negative margins?",
+    "decision": "decision:breast-surgery/breast-surgery-decision",
+    "label": "Breast local surgery",
+    "claims": [
+      "claim:bsurg-margin",
+      "claim:p61-dc-van"
+    ]
+  },
+  {
+    "name": "Combined decisions",
+    "key": "74b4e53f97974c4382efa1a6ebf5083447b59096b605ed9612ce9155d173eebd",
+    "id": "plan-window",
+    "title": "Can a shorter radiation schedule preserve trial access?",
+    "decision": "decision:breast-radiotherapy/breast-radiotherapy-decision",
+    "label": "Breast radiotherapy",
+    "claims": [
+      "claim:p01-charm-type-delayed-implant-claim",
+      "claim:p01-charm-type-delayed-autologous-claim",
+      "claim:brt-europa"
+    ]
+  },
+  {
+    "name": "Combined decisions",
+    "key": "74b4e53f97974c4382efa1a6ebf5083447b59096b605ed9612ce9155d173eebd",
+    "id": "plan-assay",
+    "title": "Should a noisy assay change the choice of drug?",
+    "decision": "decision:tnbc-residual/tnbc-residual-adjuvant-decision",
+    "label": "TNBC residual adjuvant",
+    "claims": [
+      "claim:olaparib-os-gbrca-residual-without-io",
+      "claim:report-create-x-dfs-rate-tnbc",
+      "claim:sacituzumab-adjuvant-effect-untested"
+    ]
+  },
+  {
+    "name": "Combined decisions",
+    "key": "74b4e53f97974c4382efa1a6ebf5083447b59096b605ed9612ce9155d173eebd",
+    "id": "plan-entry",
+    "title": "Who would benefit from an offer to screen in the model?",
+    "decision": "decision:tnbc-residual/tnbc-residual-adjuvant-decision",
+    "label": "TNBC residual adjuvant",
+    "claims": [
+      "claim:olaparib-os-gbrca-residual-without-io",
+      "claim:report-create-x-dfs-rate-tnbc",
+      "claim:sacituzumab-adjuvant-effect-untested"
+    ]
+  },
+  {
+    "name": "Combined decisions",
+    "key": "74b4e53f97974c4382efa1a6ebf5083447b59096b605ed9612ce9155d173eebd",
+    "id": "plan-slot",
+    "title": "Should a trial slot be used now or held for the next screen?",
+    "decision": "decision:tnbc-residual/tnbc-residual-adjuvant-decision",
+    "label": "TNBC residual adjuvant",
+    "claims": [
+      "claim:olaparib-os-gbrca-residual-without-io",
+      "claim:report-create-x-dfs-rate-tnbc",
+      "claim:sacituzumab-adjuvant-effect-untested"
+    ]
+  }
+]

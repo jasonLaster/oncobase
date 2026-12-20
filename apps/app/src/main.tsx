@@ -94,6 +94,7 @@ const FeaturesPage = lazy(() =>
 );
 const ClaimsPage = lazy(() => import("./pages/ClaimsPage"));
 const ClaimsDecisionsPage = lazy(() => import("./pages/ClaimsDecisionsPage"));
+const Atlas = lazy(() => import("./atlas/Atlas"));
 const ClaimsWorkbenchPage = lazy(() => import("./pages/ClaimsWorkbenchPage"));
 const ClaimsExplorerPage = lazy(() => import("./pages/ClaimsExplorerPage"));
 const ClaimsReasoningPage = lazy(() => import("./pages/ClaimsReasoningPage"));
@@ -119,6 +120,23 @@ const TermsAndConditionsPage = lazy(() =>
   })),
 );
 
+function marketingPage(route: ReturnType<typeof rootRouteFor>) {
+  switch (route) {
+    case "oncobase-home": return <><OncobaseHomePage /><MarketingAgentTools /></>;
+    case "features": return <><FeaturesPage /><MarketingAgentTools /></>;
+    case "claims":
+    case "claims-guide": return <><ClaimsPage guide={route === "claims-guide"} /><MarketingAgentTools /></>;
+    case "claims-decisions": return <><ClaimsDecisionsPage /><MarketingAgentTools /></>;
+    case "atlas": return <Atlas />;
+    case "claims-workbench": return <ClaimsWorkbenchPage />;
+    case "claims-explorer": return <><ClaimsExplorerPage /><MarketingAgentTools /></>;
+    case "claims-reasoning": return <><ClaimsReasoningPage /><MarketingAgentTools /></>;
+    case "claims-quality": return <><ClaimsQualityPage /><MarketingAgentTools /></>;
+    case "claims-ingestion": return <><ClaimsIngestionPage /><MarketingAgentTools /></>;
+    case "claims-docs": return <><ClaimsDocsPage /><MarketingAgentTools /></>;
+  }
+}
+
 function RootRouteBoundary() {
   const { pathname, search, hash } = useLocation();
   // Only reader routes need a wiki session or database. This single boundary
@@ -135,17 +153,6 @@ function RootRouteBoundary() {
     case "education": return <EducationApp />;
     case "login": return <LoginPage />;
     case "sign-in": return <SignInPage />;
-    case "oncobase-home": return <><OncobaseHomePage /><MarketingAgentTools /></>;
-    case "features": return <><FeaturesPage /><MarketingAgentTools /></>;
-    case "claims":
-    case "claims-guide": return <><ClaimsPage guide={route === "claims-guide"} /><MarketingAgentTools /></>;
-    case "claims-decisions": return <><ClaimsDecisionsPage /><MarketingAgentTools /></>;
-    case "claims-workbench": return <ClaimsWorkbenchPage />;
-    case "claims-explorer": return <><ClaimsExplorerPage /><MarketingAgentTools /></>;
-    case "claims-reasoning": return <><ClaimsReasoningPage /><MarketingAgentTools /></>;
-    case "claims-quality": return <><ClaimsQualityPage /><MarketingAgentTools /></>;
-    case "claims-ingestion": return <><ClaimsIngestionPage /><MarketingAgentTools /></>;
-    case "claims-docs": return <><ClaimsDocsPage /><MarketingAgentTools /></>;
     case "design-guide": return <DesignGuide />;
     case "compare": return <CompareMoved />;
     case "not-found": return <><MarketingNotFound /><MarketingAgentTools /></>;
@@ -154,6 +161,7 @@ function RootRouteBoundary() {
     case "pdf": return <PdfViewerPage />;
     case "dicom": return <ImmersiveDicomRoot />;
     case "reader": return ReadyWikiViteRoot ? <ReadyWikiViteRoot /> : <WikiViteRoot />;
+    default: return marketingPage(route);
   }
 }
 

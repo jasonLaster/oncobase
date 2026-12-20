@@ -1,7 +1,8 @@
+import { studyLinks } from "./workbench-studies.mjs";
 // Run with Bun from a clean OnCo checkout at the public Explorer edition.
 // bun /path/to/build-workbench.mjs /path/to/apps/app
 // Only publish derived grades, references and card bindings. Paper text stays in Convex.
-import { readdirSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
@@ -15,9 +16,18 @@ const { buildCardEvidenceMeta, compiledModelIds } = await import(
 );
 const { COMPILED_DECISION_TOOLS } = await import(resolve("src/lib/compiled-decision-tools.ts"));
 const { canonical } = await import(resolve("packages/convex-mirror/convex/lib/canonical.js"));
+// Match the JSON wire representation Convex hashes. Optional fields are
+// omitted on objects, but an absent array element occupies a null slot.
+function wireValue(value) {
+  if (Array.isArray(value)) return Array.from(value, (entry) => wireValue(entry ?? null));
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value)
+    .filter(([, field]) => field !== undefined)
+    .map(([key, field]) => [key, wireValue(field)]));
+}
 const rev = (value) =>
   createHash("sha256")
-    .update(canonical(JSON.parse(JSON.stringify(value))))
+    .update(canonical(wireValue(value)))
     .digest("hex");
 const graph = argumentGraph();
 const links = new Map(),
@@ -69,7 +79,7 @@ for (const [slice, data] of namedSlices)
     count++;
   }
 for (const [i, b] of buckets.entries())
-  await Bun.write(join(dir, i + ".gz"), gzipSync(JSON.stringify(b), { level: 9 }));
+  writeFileSync(join(dir, i + ".gz"), gzipSync(JSON.stringify(b), { level: 9 }));
 await Bun.write(
   join(root, "src/pages/workbench-data/edition.json"),
   JSON.stringify(
@@ -122,7 +132,12 @@ for (const protocol of cohortProtocols)
   evidence.push(["cohort-protocol", protocol.trial + "/" + protocol.cohorts[0]]);
 for (const [pmid, rows] of Object.entries(paperResults))
   rows.forEach((r, i) => evidence.push(["paper-result", pmid + "/" + (r.id || "@" + i)]));
-for (const [name, data] of Object.entries({ entities, evidence, citations: Object.fromEntries(citations) })) {
+for (const [name, data] of Object.entries({
+  studies: studyLinks(catalogue().entities),
+  entities,
+  evidence,
+  citations: Object.fromEntries(citations),
+})) {
   console.log(name, Object.keys(data).length);
-  await Bun.write(join(dir, name + ".gz"), gzipSync(JSON.stringify(data), { level: 9 }));
+  writeFileSync(join(dir, name + ".gz"), gzipSync(JSON.stringify(data), { level: 9 }));
 }

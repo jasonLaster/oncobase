@@ -1,0 +1,254 @@
+.atlas .eval-body {
+  height: var(--bottom, 310px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding: 14px 24px 4px;
+}
+.atlas .eval-body :is(a, button) {
+  font-size: 13px;
+}
+.atlas .ev-heading,
+.atlas .ev-tabs,
+.atlas .marks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.atlas .marks {
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--dim);
+}
+@media (min-width: 1061px) {
+  .atlas .canvas:has(.eval-body) .branch:not(.middle) {
+    padding-bottom: 20px;
+  }
+  .atlas .canvas:has(.eval-body) .stack {
+    gap: 12px;
+  }
+  .atlas .canvas:has(.eval-body) .node:not(.center) {
+    padding: 12px 14px;
+  }
+}
+@media (max-width: 700px) {
+  .atlas .eval-body {
+    padding: 14px;
+    height: var(--bottom, 390px);
+  }
+  .atlas .ev-trace {
+    display: block;
+  }
+  .atlas .ev-tabs small {
+    display: none;
+  }
+  .atlas .ev-heading strong {
+    font-size: 16px;
+  }
+  .atlas .ev-heading a {
+    flex: none;
+  }
+  .atlas .ev-trace section {
+    overflow: visible;
+  }
+}
+
+.atlas .ev-heading {
+  justify-content: space-between;
+}
+.atlas .ev-heading strong {
+  font:
+    19px Georgia,
+    serif;
+}
+.atlas .eval-body a,
+.atlas .node small.ev-read {
+  color: var(--blue);
+}
+.atlas .eval-body a:hover {
+  text-decoration: underline;
+}
+.atlas .ev-tabs {
+  overflow: auto;
+  flex: none;
+  gap: 5px;
+}
+.atlas .ev-tabs button {
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  padding: 5px 9px;
+}
+.atlas .eval-body [aria-pressed="true"],
+.atlas .ev-trace a[aria-current="page"] {
+  background: var(--sel);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.atlas .ev-tabs button {
+  border: 0;
+}
+.atlas .ev-tabs small {
+  margin-left: auto;
+}
+.atlas .ev-scroll {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+.atlas .ev-scroll p {
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+.atlas .read-records a,
+.atlas .read-records > span {
+  display: block;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+.atlas .read-records small {
+  display: inline;
+  margin-right: 10px;
+}
+.atlas .ev-tabs small {
+  white-space: nowrap;
+}
+
+@media (min-width: 1061px) {
+  .atlas .canvas:has(.eval-body) .map-scroll {
+    container-type: size;
+  }
+  @container (max-height: 320px) {
+    .atlas .middle .center {
+      padding: 14px 16px;
+    }
+    .atlas .middle .center strong {
+      font-size: 20px;
+      margin: 9px 0;
+      -webkit-line-clamp: 5;
+    }
+  }
+}
+.atlas .ev-scroll {
+  container-type: inline-size;
+}
+.atlas .ev-step {
+  display: grid;
+  grid-template-columns: 34px 154px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px;
+  align-items: start;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 20px;
+}
+.atlas .ev-step > span,
+.atlas .ev-muted,
+.atlas .ev-return > span,
+.atlas .ev-filter {
+  color: var(--dim);
+  font-size: 12px;
+}
+.atlas .ev-step > span {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  padding-right: 4px;
+}
+.atlas .ev-step:hover {
+  background: var(--bg);
+}
+.atlas .ev-step[data-match="true"] {
+  background: var(--sel);
+  box-shadow: inset 2px 0 var(--blue);
+}
+.atlas .ev-step .ev-tool,
+.atlas .ev-step code {
+  font:
+    12px/20px ui-monospace,
+    monospace;
+  position: relative;
+  padding: 0;
+  width: fit-content;
+  cursor: help;
+}
+.atlas .ev-tool [role="tooltip"] {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 3;
+  background: var(--ink);
+  color: var(--white);
+  font: 13px/1.45 system-ui;
+  width: min(270px, 70cqw);
+  padding: 9px 12px;
+  border-radius: 7px;
+  text-align: left;
+}
+.atlas .ev-tool:is(:hover, :focus-visible) [role="tooltip"] {
+  display: block;
+}
+.atlas .ev-step:nth-last-child(-n + 3) .ev-tool [role="tooltip"] {
+  bottom: 100%;
+  top: auto;
+}
+.atlas .ev-target,
+.atlas .ev-return {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  overflow-wrap: anywhere;
+}
+.atlas .ev-link {
+  display: inline-grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+  max-width: 100%;
+}
+.atlas .ev-link svg {
+  margin-top: 3px;
+}
+.atlas .ev-filter {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  line-height: 18px;
+  padding: 0 6px;
+}
+.atlas .ev-filter :is(q, strong) {
+  color: var(--ink);
+  font-weight: 500;
+}
+.atlas .ev-target .ev-inputs {
+  border: 0;
+  min-width: 0;
+}
+.atlas .ev-inputs[open] {
+  flex-basis: 100%;
+}
+.atlas .ev-inputs summary {
+  padding: 0;
+  color: var(--blue);
+  font-size: 12px;
+}
+.atlas .ev-inputs div {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 8px;
+  padding: 3px 0;
+}
+.atlas .ev-inputs span {
+  color: var(--dim);
+}
+@container (max-width:570px) {
+  .atlas .ev-step {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 2px 8px;
+    padding: 7px 0;
+  }
+  .atlas .ev-target {
+    grid-column: 2;
+  }
+}

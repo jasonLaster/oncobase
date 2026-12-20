@@ -1,3 +1,4 @@
+import { useWorkbenchRead } from "./use-workbench-read";
 import { WorkbenchGraph, type Vertex } from "./WorkbenchGraph";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, BookOpen, Code, GitBranch, Search } from "lucide-react";
@@ -26,7 +27,10 @@ const layers = [
 ];
 
 const filename = (entry: Entry) => entry.file.split("/").at(-1);
-const defaults = { "create-x": "ratio-holds-after-io", pacific: "siii-pacific" };
+const defaults = {
+  "create-x": "ratio-holds-after-io",
+  pacific: "siii-pacific",
+};
 
 function selection(records: Entry[]) {
   const params = new URLSearchParams(location.search);
@@ -40,9 +44,10 @@ function selection(records: Entry[]) {
 function connections(list: Entry[], current: Entry) {
   const outgoing: Link[] = [],
     incoming: Link[] = [];
+  const byId = new Map(list.map((e) => [e.id, e]));
   for (const source of list) {
     for (const { to, relation } of source.refs) {
-      const target = list.find((e) => e.id === to);
+      const target = byId.get(to);
       if (!target) continue;
       if (source === current) outgoing.push({ entry: target, relation });
       if (target === current) incoming.push({ entry: source, relation });
@@ -51,6 +56,22 @@ function connections(list: Entry[], current: Entry) {
   return { outgoing, incoming };
 }
 
+function highlightSource(code: string) {
+  const parts: React.ReactNode[] = [];
+  const tokens = /"(?:[^"\\]|\\.)*"|\b(?:export|function|const|return|if|true|false)\b/g;
+  let offset = 0;
+  for (const match of code.matchAll(tokens)) {
+    const token = match[0];
+    parts.push(
+      code.slice(offset, match.index),
+      <span key={match.index} className={token.startsWith('"') ? "wb-string" : "wb-keyword"}>
+        {token}
+      </span>,
+    );
+    offset = match.index! + token.length;
+  }
+  return [...parts, code.slice(offset)];
+}
 function Source({ entry, commit, expanded = false }: { entry: Entry; commit: string; expanded?: boolean }) {
   const [open, setOpen] = useState(expanded);
   return (
@@ -72,19 +93,7 @@ function Source({ entry, commit, expanded = false }: { entry: Entry; commit: str
           <WorkbenchJson data={JSON.parse(entry.code)} />
         ) : (
           <pre tabIndex={0}>
-            <code>
-              {entry.code
-                .split(/("(?:[^"\\]|\\.)*"|\b(?:export|function|const|return|if|true|false)\b)/g)
-                .map((token, i) =>
-                  i % 2 ? (
-                    <span key={i} className={token.startsWith('"') ? "wb-string" : "wb-keyword"}>
-                      {token}
-                    </span>
-                  ) : (
-                    token
-                  ),
-                )}
-            </code>
+            <code>{highlightSource(entry.code)}</code>
           </pre>
         ))}
     </details>
@@ -142,9 +151,10 @@ function Wires({ current, entries }: { current: Entry; entries: Entry[] }) {
       const rect = (entry: Entry) =>
         buttons.find((b) => b.dataset.node === entry.id)?.getBoundingClientRect();
       const lines: typeof paths = [];
+      const byId = new Map(entries.map((e) => [e.id, e]));
       for (const source of entries)
         for (const { to } of source.refs) {
-          const target = entries.find((e) => e.id === to);
+          const target = byId.get(to);
           if (!target) continue;
           const a = rect(source),
             b = rect(target);
@@ -156,7 +166,10 @@ function Wires({ current, entries }: { current: Entry; entries: Entry[] }) {
           const y = (same || a.top > b.top ? a.top : a.bottom) - box.top;
           const v = (same || b.top > a.top ? b.top : b.bottom) - box.top;
           const mid = same ? y - 19 : (y + v) / 2;
-          lines.push({ active, d: `M${x},${y} C${x},${mid} ${u},${mid} ${u},${v}` });
+          lines.push({
+            active,
+            d: `M${x},${y} C${x},${mid} ${u},${mid} ${u},${v}`,
+          });
         }
       setPaths(lines);
     };
@@ -180,18 +193,17 @@ export default function ClaimsWorkbenchPage() {
   if (!params.has("trace") && !params.has("node")) return <LiveWorkbench />;
   return <Guided />;
 }
+async function loadGuide(signal: AbortSignal): Promise<typeof guided> {
+  const response = await fetch("/workbench/guided.json", { signal });
+  if (!response.ok) throw Error("Unable to load guided traces");
+  return response.json();
+}
 function Guided() {
-  const [data, setData] = useState<typeof guided | null>();
-  useEffect(() => {
-    fetch("/workbench/guided.json")
-      .then((r) => r.json())
-      .then(setData)
-      .catch(() => setData(null));
-  }, []);
+  const { data, failed } = useWorkbenchRead(loadGuide);
   return data ? (
     <SnapshotWorkbench {...data} />
   ) : (
-    <p>{data === null ? "Unable to load the guided traces." : "Loading guided traces…"}</p>
+    <p>{failed ? "Unable to load the guided traces." : "Loading guided traces…"}</p>
   );
 }
 function SnapshotWorkbench({ commit, records }: typeof guided) {
@@ -209,8 +221,15 @@ function SnapshotWorkbench({ commit, records }: typeof guided) {
       data: e,
       url: "?trace=" + trace + "&node=" + encodeURIComponent(e.id),
       load: async () => [
-        ...outgoing.map((l) => ({ node: vertex(l.entry), label: "→ " + l.relation })),
-        ...incoming.map((l) => ({ node: vertex(l.entry), label: "← " + l.relation })),
+        ...outgoing.map((l) => ({
+          node: vertex(l.entry),
+          label: "→ " + l.relation,
+        })),
+        ...incoming.map((l) => ({
+          node: vertex(l.entry),
+          label: "← " + l.relation,
+          incoming: true,
+        })),
       ],
     };
   }
@@ -235,7 +254,7 @@ function SnapshotWorkbench({ commit, records }: typeof guided) {
     };
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, []);
+  }, [records]);
   useLayoutEffect(() => {
     note.current?.scrollTo(0, 0);
     if (jump.current) {
@@ -308,8 +327,6 @@ function SnapshotWorkbench({ commit, records }: typeof guided) {
       </header>
       {explore ? (
         <WorkbenchGraph key={current.id} root={vertex(current)}>
-          <h2>{current.title}</h2>
-          <p>{current.description}</p>
           <Fields base={base} entry={current} />
           <Source entry={current} commit={commit} expanded />
         </WorkbenchGraph>

@@ -82,3 +82,21 @@ test("evidence labels use the reported endpoint and estimate without assuming a 
   });
   expect(resultLabel(record.value, undefined).subtitle).toBe("");
 });
+
+test("trial links resolve to corpus records and distinguish publication citations", () => {
+  const index = projection("studies") as [string, string, string, string, string, number, string, string][];
+  const ids = new Map((projection("entities") as [string, string, string][]).map(([kind, id]) => [id, kind]));
+  const pairs = new Set<string>();
+  for (const [trial, , paper] of index) {
+    if (ids.get(trial) !== "trial" || ids.get(paper) !== "paper") throw Error(trial + " / " + paper);
+    pairs.add(trial + "/" + paper);
+  }
+  expect(pairs.size).toBe(index.length);
+  expect(
+    index
+      .filter((row) => row[0] === "geicam-ciboma")
+      .map((row) => row[3])
+      .sort(),
+  ).toEqual(["31804894", "36346687", "40569606"]);
+  expect(index.find((row) => row[0] === "create-x" && row[3] === "28564564")?.[7]).toBe("DOI");
+});

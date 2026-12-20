@@ -1,0 +1,99 @@
+.atlas .cc-picker > a {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 10px;
+}
+.atlas .cc-picker > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 8px;
+}
+.atlas .cc-picker > div a {
+  padding: 12px;
+  line-height: 1.4;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--bg);
+}
+.atlas .cc-picker a[aria-current],
+.atlas .cc-picker > div a:hover {
+  border-color: var(--blue);
+  background: var(--sel);
+  color: var(--blue);
+}
+.atlas .cc-tier,
+.atlas .cc-counts,
+.atlas .cc section a,
+.atlas .cc-sources {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.atlas .cc-tier {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.atlas .cc-tier strong {
+  font: 24px Georgia;
+  color: var(--ink);
+}
+.atlas .cc small {
+  margin: 0;
+}
+.atlas .cc-counts {
+  font-size: 12px;
+  color: var(--dim);
+  margin: 14px 0;
+  gap: 7px;
+}
+.atlas .cc-counts strong {
+  display: block;
+  font-size: 17px;
+  color: var(--ink);
+}
+.atlas .cc section {
+  margin: 22px 0;
+  --tone: var(--dim);
+}
+.atlas .cc section[data-role="for"] {
+  --tone: var(--green);
+}
+.atlas .cc section[data-role="against"] {
+  --tone: var(--orange);
+}
+.atlas .cc section > div {
+  border-left: 2px solid var(--tone);
+  padding-left: 12px;
+  margin-top: 14px;
+}
+.atlas .cc a {
+  color: var(--blue);
+  font-size: 13px;
+}
+.atlas .cc a:hover {
+  text-decoration: underline;
+}
+.atlas .cc p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 5px 0 9px;
+}
+.atlas .cc section details {
+  border: 0;
+}
+.atlas .cc section summary {
+  font-size: 12px;
+  padding: 0;
+  color: var(--dim);
+}
+.atlas .cc-sources {
+  justify-content: start;
+  margin: 14px 0;
+}

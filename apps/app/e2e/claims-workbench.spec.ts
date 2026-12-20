@@ -72,6 +72,7 @@ test("expanded branches and field inspection survive overview switching", async 
   await button("Expand Untested extrapolation").click();
   await button("Overview").click();
   await page.locator("[data-point]").filter({ hasText: "Untested extrapolation" }).click();
+  await button("JSON").click();
   await page.locator(".wj-key").first().hover();
   await expect(page.getByRole("tooltip")).toContainText("$.");
   await button("Graph").click();
@@ -99,4 +100,33 @@ test("a shared URL restores nested selection, output layers and branch state", a
   await shared.getByRole("button", { name: "Reset" }).click();
   await expect(shared).not.toHaveURL(/[?&](open|focus)=/);
   await shared.close();
+});
+
+test("inspector links preserve selection and JSON state in browser history", async ({ page }) => {
+  await page.goto(path);
+  await page.getByRole("button", { name: "Expand graph" }).click();
+  const note = page.getByRole("article");
+  await expect(note.getByRole("heading", { name: /Referenced by/ })).toBeVisible();
+  const initial = page.url();
+  await note.locator(".wi-refs").getByText("Survival without IO", { exact: true }).click();
+  await expect(note.locator("h2")).toHaveText("Survival without IO");
+  await note.getByRole("button", { name: "JSON", exact: true }).click();
+  await expect(page).toHaveURL(/panel=json/);
+  const selected = page.url();
+  await note.locator(".wj-key").first().focus();
+  await expect(page.getByRole("tooltip")).toContainText("$.");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(initial);
+  await expect(note.locator("h2")).toHaveText("Does the effect carry over?");
+  await page.goForward();
+  await expect(page).toHaveURL(selected);
+  await expect(note.getByRole("button", { name: "JSON", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.reload();
+  await expect(note.locator("h2")).toHaveText("Survival without IO");
+  await expect(note.locator(".wj-key").first()).toBeVisible();
 });

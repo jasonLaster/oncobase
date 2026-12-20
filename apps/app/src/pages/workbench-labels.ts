@@ -33,10 +33,7 @@ const terms = new Map(
     pcr: "pCR",
   }),
 );
-const token = new RegExp(
-  "\\b(" + [...terms.keys()].sort((a, b) => b.length - a.length).join("|") + ")\\b",
-  "gi",
-);
+const token = /\b(?:create-x|geicam-ciboma|sysucc-001|ascent-03|[a-z0-9]+)\b/gi;
 export function readable(id: string) {
   const words = id
     .replace(/^wave\d+[a-z]*-/i, "")
@@ -70,10 +67,21 @@ export function claimTitle(id: string) {
 }
 export function resultLabel(key: string, data: unknown) {
   const body = data as
-    | { cohort?: string; endpoint?: string; measure?: string; estimate?: number }
+    | {
+        cohort?: string;
+        landmark?: { value?: number; unit?: string };
+        endpoint?: string;
+        measure?: string;
+        estimate?: number;
+      }
     | undefined;
   const cohort = readable((typeof body?.cohort === "string" && body.cohort) || key.split("/").at(-1)!);
   const metric = body?.measure === "hazard-ratio" ? "HR" : body?.measure ? readable(body.measure) : "";
   const value = typeof body?.estimate === "number" ? [metric, body.estimate].filter(Boolean).join(" ") : "";
-  return { name: cohort, subtitle: [body?.endpoint, value].filter(Boolean).join(" · ") };
+  const time =
+    body?.landmark?.value != null ? [body.landmark.value, body.landmark.unit].filter(Boolean).join(" ") : "";
+  return {
+    name: cohort,
+    subtitle: [body?.endpoint, time, value].filter(Boolean).join(" · "),
+  };
 }

@@ -19,6 +19,12 @@ const PAGES: Record<string, () => SpecialRouteMetadata> = {
   "/claims": () => claimsRouteMetadata(),
   "/claims/how-it-works": () => claimsRouteMetadata(true),
   "/claims/decisions": claimsDecisionsRouteMetadata,
+  "/claims/workbench/v2": () => {
+    const title = "Atlas · Oncobase";
+    const description = "Explore the evidence behind oncology claims and follow each result back to its paper.";
+    return { title, description, openGraphTitle: title, openGraphDescription: description,
+      openGraphImage: "/oncobase-og.jpg", openGraphType: "website", twitterTitle: title, twitterDescription: description };
+  },
   "/claims/workbench": claimsWorkbenchRouteMetadata,
   "/claims/explorer": claimsExplorerRouteMetadata,
   "/claims/reasoning": claimsReasoningRouteMetadata,

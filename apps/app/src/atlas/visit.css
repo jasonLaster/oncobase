@@ -1,0 +1,149 @@
+.atlas .vr {
+  padding: 28px clamp(20px, 2.6vw, 52px) 50px;
+  line-height: 1.55;
+  font-size: 15px;
+  container-type: inline-size;
+}
+.atlas .vr h1,
+.atlas .vr h2 {
+  font:
+    normal clamp(28px, 7.6cqw, 41px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  margin: 16px 0;
+}
+.atlas .vr h2 {
+  font-size: clamp(23px, 5.9cqw, 31px);
+  margin: 26px 0 8px;
+}
+.atlas .vr p {
+  margin: 10px 0 18px;
+  color: var(--ink);
+  line-height: 1.55;
+}
+.atlas .vr small,
+.atlas .vr-label {
+  display: block;
+  font: 600 12px/1.45 system-ui;
+  color: var(--blue);
+  margin: 0;
+}
+.atlas .vr-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.atlas .vr-label span {
+  letter-spacing: 0;
+  text-transform: none;
+  background: var(--sel);
+  border-radius: 4px;
+  padding: 3px 7px;
+}
+.atlas .vr summary,
+.atlas .vr a {
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 550;
+}
+.atlas .vr details {
+  border-block: 1px solid var(--line);
+}
+.atlas .vr details + details {
+  border-top: none;
+}
+.atlas .vr details p {
+  font-size: 14px;
+}
+.atlas .vr-chart {
+  white-space: pre-wrap;
+}
+.atlas .vr .vr-finding {
+  display: block;
+  font-weight: 400;
+  color: var(--ink);
+  padding: 12px 4px;
+}
+.atlas .vr-finding small {
+  margin-top: 5px;
+}
+.atlas .vr-compare {
+  margin: 9px 0 16px;
+}
+.atlas .vr-compare a {
+  display: grid;
+  grid-template-columns: 1fr 14px;
+  gap: 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.atlas .vr-result {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
+  font-weight: 400;
+}
+.atlas .vr .vr-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  padding: 5px 10px;
+  background: var(--sel);
+  border-radius: 20px;
+}
+.atlas .vr p a {
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.atlas .vr-compare a:hover,
+.atlas .vr-back:hover,
+.atlas .vr-switch a:hover,
+.atlas .vr summary:hover {
+  background: var(--sel);
+}
+.atlas .vr-note {
+  font:
+    21px/1.35 Georgia,
+    serif;
+  background: var(--sel);
+  padding: 18px 20px;
+  border-radius: 10px;
+  margin: 20px 0 15px;
+}
+.atlas .vr-note small {
+  margin-bottom: 8px;
+}
+.atlas .vr-back,
+.atlas .vr-switch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+.atlas .vr-switch a {
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.atlas .vr-switch a[aria-current] {
+  color: var(--blue);
+  background: var(--sel);
+}
+@media (min-width: 1061px) {
+  .atlas main:has(.visit-open) {
+    grid-template-columns: minmax(0, 1fr) clamp(
+        300px,
+        var(--side, 40vw),
+        calc(100vw - 610px)
+      );
+  }
+}
