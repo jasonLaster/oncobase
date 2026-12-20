@@ -936,9 +936,10 @@ function updateField() {
   search.placeholder = selected.length ? "Search…" : "Search people, drugs, trials…";
 }
 function renderActiveBar() {
-  const active = entities.filter(e => current(e.kind) === e.value);
+  const active = new Set(entities.filter(e => current(e.kind) === e.value));
   // Keep insertion order so Backspace removes the last selection.
-  selected = [...selected.filter(e => active.includes(e)), ...active.filter(e => !selected.includes(e))];
+  const retained = selected.filter(e => active.delete(e));
+  selected = [...retained, ...active];
   document.querySelectorAll(".token").forEach(el => el.remove());
   search.insertAdjacentHTML("beforebegin", selected.map(e =>
     `<button class="token" data-entity="${e.kind}" aria-label="Remove ${FACET_SINGULAR[e.kind] || "author"} ${esc(e.label)}">${glyph(e)}<span class="token-label">${esc(e.label)}</span><span aria-hidden="true" class="remove">×</span></button>`
@@ -959,7 +960,7 @@ function suggest(text) {
     const prefix = allWords.slice(0, allWords.length - words.length + i).join(" ");
     const matches = [];
     for (const e of entities) {
-      if (selected.includes(e) || (suffix.startsWith("@") && e.kind !== "author")) continue;
+      if (current(e.kind) === e.value || (suffix.startsWith("@") && e.kind !== "author")) continue;
       let score = Infinity, match;
       for (const name of e.names) {
         const key = fold(name);
