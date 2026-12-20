@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Check, Code2, Cpu, Layers, ShieldAlert, Workflow } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Code2, Cpu, Layers, ShieldAlert, Workflow } from "lucide-react";
 import { adoptStyles } from "../lazy-styles";
-import { JsonCode } from "./claims-json-code";
+import { JsonCode, RefLink } from "./claims-json-code";
 import {
   ARCHITECTURE_JSON_REFS,
   COMPILER_STAGES,
+  CREATE_X_STORY,
   DOWNSTREAM_SURFACES,
   KERNEL_MODULES,
   KERNEL_TIERS,
@@ -12,14 +13,12 @@ import {
   ONCO_SHORT,
   PACIFIC_QUESTIONS,
   PIPELINE_STAGES,
-  PSEUDOCODE_ELIGIBILITY,
   PSEUDOCODE_GRADE_CLAIM,
   PSEUDOCODE_RUN_PROGRAM,
-  WORKED_EXAMPLES,
   oncoBlob,
   type CompilerQuestion,
   type PipelineStage,
-  type WorkedExample,
+  type Tone,
 } from "./claims-architecture-data";
 import archStyles from "./claims-architecture.css?inline";
 
@@ -129,7 +128,7 @@ function PipelineMap() {
 }
 
 /** Highlight verified numbers inside a verbatim paper quotation. */
-function HighlightedQuote({ text, numbers }: { text: string; numbers: string[] }) {
+function HighlightedQuote({ text, numbers }: { text: string; numbers: readonly string[] }) {
   const escaped = numbers.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const parts = text.split(new RegExp(`(${escaped.join("|")})`, "g"));
   const numSet = new Set(numbers);
@@ -152,7 +151,7 @@ function CodeBlock({
 }: {
   title: string;
   code: string;
-  sources?: { label: string; href: string }[];
+  sources?: readonly { label: string; href: string }[];
 }) {
   return (
     <div className="ca-code-wrap">
@@ -177,6 +176,75 @@ function CodeBlock({
   );
 }
 
+const PY_KEYWORDS = new Set([
+  "def",
+  "for",
+  "in",
+  "if",
+  "else",
+  "elif",
+  "and",
+  "or",
+  "not",
+  "return",
+  "True",
+  "False",
+  "None",
+]);
+
+const PY_BUILTINS = new Set(["set"]);
+
+const PY_TOKEN = /(#[^\n]*)|("(?:\\.|[^"\\])*")|(-?\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*\b)(?=\s*\()|(\b[A-Za-z_]\w*\b)/g;
+
+function PythonCode({ code }: { code: string }) {
+  const nodes: ReactNode[] = [];
+  let last = 0;
+  for (const m of code.matchAll(PY_TOKEN)) {
+    const start = m.index ?? 0;
+    if (start > last) nodes.push(code.slice(last, start));
+    const [text, comment, str, num, fnCall, ident] = m;
+    if (comment) {
+      nodes.push(
+        <span key={start} className="jh-comment">
+          {text}
+        </span>,
+      );
+    } else if (str) {
+      nodes.push(
+        <span key={start} className="jh-str">
+          {text}
+        </span>,
+      );
+    } else if (num) {
+      nodes.push(
+        <span key={start} className="jh-num">
+          {text}
+        </span>,
+      );
+    } else if (fnCall) {
+      const cls = PY_KEYWORDS.has(fnCall) ? "jh-bool" : PY_BUILTINS.has(fnCall) ? "jh-key" : "jh-key";
+      nodes.push(
+        <span key={start} className={cls}>
+          {text}
+        </span>,
+      );
+    } else if (ident) {
+      if (PY_KEYWORDS.has(ident)) {
+        nodes.push(
+          <span key={start} className="jh-bool">
+            {text}
+          </span>,
+        );
+      } else {
+        nodes.push(text);
+      }
+    }
+    last = start + text.length;
+  }
+  if (last < code.length) nodes.push(code.slice(last));
+  return <>{nodes}</>;
+}
+
 function PseudoBlock({ title, code }: { title: string; code: string }) {
   return (
     <div className="ca-pseudo-wrap">
@@ -185,183 +253,24 @@ function PseudoBlock({ title, code }: { title: string; code: string }) {
         <span>{title}</span>
       </div>
       <pre>
-        <code>{code}</code>
+        <code>
+          <PythonCode code={code} />
+        </code>
       </pre>
     </div>
   );
 }
 
-function StoryStep({
-  step,
-  tone,
-  stage,
-  title,
-  children,
-}: {
-  step: number;
-  tone: "teal" | "accent" | "violet" | "amber" | "rose";
-  stage: string;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="ca-story-step" data-tone={tone}>
-      <div className="ca-story-step-head">
-        <span className="ca-story-badge">
-          Step {step} · {stage}
-        </span>
-        <h3>{title}</h3>
-      </div>
-      <div className="ca-story-step-body">{children}</div>
-    </section>
-  );
+function Ref({ id, children }: { id: keyof typeof ARCHITECTURE_JSON_REFS; children?: ReactNode }) {
+  const refData = ARCHITECTURE_JSON_REFS[id];
+  if (!refData) return <code>{children ?? id}</code>;
+  return <RefLink refData={refData}>{children ?? <code>{id}</code>}</RefLink>;
 }
 
-function StoryWalkthrough({
-  example,
-  narratives,
-  kernelPseudo,
-  compilerPseudo,
-}: {
-  example: WorkedExample;
-  narratives: {
-    ingestion: ReactNode;
-    evidence: ReactNode;
-    graph: ReactNode;
-    kernel: ReactNode;
-    compiler: ReactNode;
-  };
-  kernelPseudo: { title: string; code: string };
-  compilerPseudo?: { title: string; code: string };
-}) {
-  const { ingestion, evidence, graph, kernel, compiler } = example.stages;
+function ChapterTag({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
-    <div className="ca-story-flow">
-      <StoryStep step={1} tone="teal" stage="Ingestion" title={ingestion.headline}>
-        <div className="ca-prose">{narratives.ingestion}</div>
-        <div className="ca-quote-box">
-          <div className="ca-quote-meta">
-            <span>
-              <strong>{ingestion.citation}</strong> · {ingestion.sectionLabel}
-            </span>
-            <span className="ca-quote-tags">
-              {ingestion.identifiers.map((id) => (
-                <code key={id}>{id}</code>
-              ))}
-            </span>
-          </div>
-          <blockquote>
-            “<HighlightedQuote text={ingestion.quote} numbers={ingestion.verifiedNumbers} />”
-          </blockquote>
-          <div className="ca-quote-note">
-            Highlighted figures are checked verbatim against the source text before the row can merge.
-          </div>
-        </div>
-        <ul className="ca-check-list">
-          {ingestion.checks.map((c) => (
-            <li key={c}>
-              <Check size={15} aria-hidden="true" />
-              <span>{c}</span>
-            </li>
-          ))}
-        </ul>
-        <CodeBlock title={ingestion.codeTitle} code={ingestion.code} sources={ingestion.sources} />
-      </StoryStep>
-
-      <StoryStep step={2} tone="accent" stage="Evidence IR" title={evidence.headline}>
-        <div className="ca-prose">{narratives.evidence}</div>
-        <dl className="ca-fact-grid">
-          {evidence.facts.map((f) => (
-            <div key={f.label} className="ca-fact">
-              <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <CodeBlock title={evidence.codeTitle} code={evidence.code} sources={evidence.sources} />
-      </StoryStep>
-
-      <StoryStep step={3} tone="violet" stage="Argument graph" title={graph.headline}>
-        <div className="ca-prose">{narratives.graph}</div>
-        <div className="ca-cards-grid">
-          {graph.highlights.map((h) => (
-            <div key={h.title} className="ca-mini-card" data-tone={h.tone}>
-              <span>{h.badge}</span>
-              <strong>{h.title}</strong>
-              <p>{h.detail}</p>
-            </div>
-          ))}
-        </div>
-        <CodeBlock title={graph.codeTitle} code={graph.code} sources={graph.sources} />
-      </StoryStep>
-
-      <StoryStep step={4} tone="amber" stage="Reasoning kernel" title={kernel.headline}>
-        <div className="ca-prose">{narratives.kernel}</div>
-        <PseudoBlock title={kernelPseudo.title} code={kernelPseudo.code} />
-        <div className="ca-ledger-box">
-          <div className="ca-ledger-head">
-            <span>
-              GRADE ledger for <code>{kernel.claimId}</code>
-            </span>
-            <span className="ca-tier-flow">
-              <span className="ca-pill" data-tone="teal">
-                start: {kernel.startTier}
-              </span>
-              <ArrowRight size={14} aria-hidden="true" />
-              <span className="ca-pill" data-tone="amber">
-                tier: {kernel.finalTier}
-              </span>
-            </span>
-          </div>
-          <ol className="ca-ledger-rows">
-            {kernel.ledger.map((row) => (
-              <li key={`${row.domain}-${row.reason}`}>
-                <span className="ca-ledger-domain">{row.domain}</span>
-                <span className="ca-ledger-step" data-down={row.steps > 0}>
-                  {row.steps > 0 ? `−${row.steps}` : "0"}
-                </span>
-                <span className="ca-ledger-reason">{row.reason}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <dl className="ca-fact-grid" aria-label={kernel.extraTitle}>
-          {kernel.extraItems.map((item) => (
-            <div key={item.label} className="ca-fact">
-              <dt>{item.label}</dt>
-              <dd>{item.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <CodeBlock title={kernel.codeTitle} code={kernel.code} sources={kernel.sources} />
-      </StoryStep>
-
-      <StoryStep step={5} tone="rose" stage="Decision compiler" title={compiler.headline}>
-        <div className="ca-prose">{narratives.compiler}</div>
-        {compilerPseudo && <PseudoBlock title={compilerPseudo.title} code={compilerPseudo.code} />}
-        <dl className="ca-fact-grid">
-          {compiler.stats.map((s) => (
-            <div key={s.label} className="ca-fact">
-              <dt>{s.label}</dt>
-              <dd>{s.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="ca-card-preview">
-          <div className="ca-card-preview-top">
-            <strong>{compiler.cardTitle}</strong>
-            <span className="ca-pill" data-tone="amber">
-              tier: {compiler.cardTier} ({compiler.cardTierRule})
-            </span>
-          </div>
-          <blockquote>“{compiler.cardQuote}”</blockquote>
-          <div className="ca-card-preview-meta">
-            Source: {compiler.cardQuoteSource} · Reachability witness: <code>{compiler.witness}</code> · Branch
-            program: <code>{compiler.programRel}</code>
-          </div>
-        </div>
-        <CodeBlock title={compiler.codeTitle} code={compiler.code} sources={compiler.sources} />
-      </StoryStep>
+    <div className="ca-chapter-tag" data-tone={tone}>
+      {children}
     </div>
   );
 }
@@ -614,7 +523,7 @@ export function CompilerArchitectureSection() {
   );
 }
 
-/** Simplified, narrative-first /claims/docs/architecture page. */
+/** Point-by-point single-story narrative for /claims/docs/architecture. */
 export default function ClaimsArchitectureDoc() {
   useEffect(() => {
     if (!location.hash) return;
@@ -627,162 +536,399 @@ export default function ClaimsArchitectureDoc() {
     document.getElementById(id)?.scrollIntoView();
   }, []);
 
-  const createX = WORKED_EXAMPLES[0];
-  const pacific = WORKED_EXAMPLES[1];
+  const { quote, paperResult, resultBinding, directClaim, translationClaim, defeater, decisionOption, kernel, compiler } =
+    CREATE_X_STORY;
 
   return (
     <>
       <p>
-        OnCo turns published clinical papers into browser-ready treatment decisions where every number traces back to
-        the exact sentence it was read from. Rather than asking a language model to summarize papers on the fly, OnCo
-        moves information through five explicit, checkable stages —{" "}
-        <strong>papers → evidence IR → argument graph → reasoning kernel → compiled decision aids</strong>. Every value
-        highlighted in the real JSON records below is interactive: hover or focus any linked ID to inspect where it
-        lives in OnCo <code>{ONCO_SHORT}</code>.
+        OnCo turns published clinical papers into browser-ready treatment decisions where every figure traces back to
+        the exact sentence it was read from. Rather than asking a language model to summarize trials on the fly, OnCo
+        moves evidence through five explicit, checkable stages —{" "}
+        <strong>papers → evidence IR → argument graph → reasoning kernel → compiled decision aids</strong>.
+      </p>
+      <p>
+        Below is a map of those five stages, followed by one complete story walked through point by point — one concept
+        and one real JSON record at a time. Hover or focus any dashed link — in the text or inside the JSON — to inspect
+        where it lives in OnCo <code>{ONCO_SHORT}</code>.
       </p>
 
       <h2 id="the-parts">The parts</h2>
       <p>
-        Think of OnCo as a five-station assembly line. Each station reads the output of the one before it, enforces its
-        own rules, and hands off a clean typed record. Click any stage to inspect its input, output, invariant, and
-        source files — or keep reading below to follow two real clinical stories from start to finish.
+        Think of OnCo as a five-station assembly line. Each station reads the typed output of the one before it,
+        enforces its own invariants, and hands off a clean record. Select any stage to inspect its input, output, and
+        source files, then follow the story below to see every piece in action.
       </p>
       <PipelineMap />
 
-      <h2 id="story-create-x">Story 1: CREATE-X — abstract to TNBC card</h2>
-      <p className="ca-story-lede">
-        <strong>The clinical question:</strong> Suppose a patient with triple-negative breast cancer (TNBC) finishes
-        chemotherapy and immunotherapy (pembrolizumab) before surgery, and still has residual cancer left. Should they
-        take adjuvant capecitabine? The landmark trial — <strong>CREATE-X</strong> (2017) — ran <em>before</em>{" "}
-        immunotherapy existed. Here is how OnCo walks one sentence from that abstract all the way to a finished
-        decision card without sweeping the era gap under the rug.
+      <h2 id="the-question-and-the-papers">The question and the papers</h2>
+      <p>
+        Start with the kind of question a patient and oncologist actually face in clinic. Someone with Stage II or III
+        triple-negative breast cancer (TNBC) finishes modern pre-surgery chemotherapy <em>plus</em> immunotherapy
+        (pembrolizumab, the KEYNOTE-522 schedule). At surgery, some invasive cancer is still left behind — residual
+        disease — and germline testing finds no inherited <em>BRCA</em> variant. The practical question is direct:
+        should they add oral <strong>capecitabine</strong> after surgery?
       </p>
-      <StoryWalkthrough
-        example={createX}
-        narratives={{
-          ingestion: (
-            <p>
-              Before OnCo trusts any number, it pins down the exact sentence it came from. Here, only the NEJM abstract
-              was extracted, so OnCo stores the exact quote verbatim and runs <code>check-results.ts</code> to prove
-              every digit (<code>0.52</code>, <code>0.30</code>, <code>0.90</code>) really appears in that text. Notice
-              what OnCo refuses to do: the abstract never says when survival measurement started, so OnCo records{" "}
-              <code>timeOrigin: "not-stated"</code> instead of guessing.
-            </p>
-          ),
-          evidence: (
-            <p>
-              A human can read that sentence easily, but a program needs structured facts it can compare across trials.
-              So OnCo splits the evidence into two small records: a <code>PaperResult</code> (what the paper literally
-              measured) and a <code>ResultBinding</code> (mapping the patients into OnCo’s 373-dimension clinical
-              vocabulary, explicitly tagging <code>neoadjuvantImmunotherapy: ["not-given"]</code>). Meanwhile, the
-              subgroup <code>create-x-tnbc</code> nests inside the parent trial cohort <code>create-x-itt</code> (n =
-              910) and automatically inherits who was allowed to enroll.
-            </p>
-          ),
-          graph: (
-            <p>
-              One trial is rarely the whole story. First, OnCo groups CREATE-X and SYSUCC-001 (both supporting) alongside
-              GEICAM/CIBOMA (disputing) into a direct claim about capecitabine <em>without</em> prior immunotherapy.
-              Then, to answer our patient’s question <em>after</em> pembrolizumab, OnCo builds a{" "}
-              <strong>translation claim</strong> that must spell out its leap as a typed assumption (
-              <code>ratio-holds-after-io</code>) — and an open objection (defeater) points straight at that assumption
-              so nobody can miss that no randomized trial has tested the post-immunotherapy setting yet.
-            </p>
-          ),
-          kernel: (
-            <p>
-              Now the reasoning kernel reads the graph like a strict referee following a written rulebook — no language
-              model, no invented percentages. It checks whether the trial matches the claim, raises doubts about the
-              unprespecified subgroup, and walks a GRADE certainty ledger where each domain can drop the score at most
-              once. Because CREATE-X loses a step for risk-of-bias, a step for indirectness, and a step for the
-              disputing trial, the direct claim drops from <code>high</code> to <code>very-low</code> — and the
-              translation claim can never outrank its weakest premise.
-            </p>
-          ),
-          compiler: (
-            <p>
-              A patient’s browser shouldn’t have to download 70,579 trial rows just to answer three questions. At build
-              time, the decision compiler lowers the graph into a compact 2.3 KB browser program for{" "}
-              <code>tnbc-after-chemotherapy</code>. It refuses to compile if a quote drifts by even a single number
-              (rewriting a rounded “79 in 100” back to CREATE-X’s exact “78.8%”), proves all 11 cards are reachable, and
-              attaches all 4 open defeaters straight onto the finished card.
-            </p>
-          ),
-        }}
-        kernelPseudo={{
-          title: "Pseudocode · how gradeClaim builds a certainty ledger (reasoner.ts)",
-          code: PSEUDOCODE_GRADE_CLAIM,
-        }}
+      <p>
+        To answer that honestly, you cannot lean on a single paper. You have to pull a shelf of very different studies
+        and reconcile them:
+      </p>
+      <ul className="ca-prose-list">
+        <li>
+          <strong>CREATE-X</strong> (Masuda et al., <em>N Engl J Med</em> 2017) — the landmark randomized trial where
+          adjuvant capecitabine lowered the risk of death in patients with residual triple-negative disease. The catch:
+          it enrolled between 2007 and 2015, before neoadjuvant immunotherapy existed.
+        </li>
+        <li>
+          <strong>SYSUCC-001</strong> and <strong>GEICAM/CIBOMA</strong> — two other pre-immunotherapy randomized
+          trials of adjuvant capecitabine in early TNBC, pointing in different directions (SYSUCC-001 positive for
+          disease-free survival with a borderline 10-year overall survival HR of <code>0.67</code>, 95% CI{" "}
+          <code>0.45–1.01</code>; GEICAM/CIBOMA overall negative, OS HR <code>0.92</code>, 95% CI{" "}
+          <code>0.66–1.28</code>).
+        </li>
+        <li>
+          <strong>Retrospective cohorts and trial registries</strong> — four observational series (Strahan, Ma/Henan,
+          Tavares, Graciano) with mixed survival estimates, plus dated PubMed and ClinicalTrials.gov searches showing
+          that no randomized trial has yet tested capecitabine <em>after</em> neoadjuvant pembrolizumab.
+        </li>
+      </ul>
+      <p>
+        A free-text summary tends to blur those papers together and quietly gloss over the era gap. Watch what happens
+        when OnCo walks one sentence from CREATE-X all the way through its pipeline, keeping every seam visible.
+      </p>
+
+      <ChapterTag tone="teal">Stage 1 · Ingestion</ChapterTag>
+      <h2 id="from-quote-to-paper-result">From a quote to a PaperResult</h2>
+
+      <h3 id="source-span">Pulling and verifying the verbatim span</h3>
+      <p>
+        Before OnCo trusts a single number, it pins down the exact sentence the number came from. For CREATE-X, the
+        extraction reads the abstract of Masuda et al., <em>N Engl J Med</em> 2017 (<code>PMID 28564564</code>,{" "}
+        <code>DOI 10.1056/NEJMoa1612645</code>), and locks the sentence verbatim:
+      </p>
+
+      <div className="ca-quote-box">
+        <div className="ca-quote-meta">
+          <span>
+            <strong>{quote.citation}</strong> · {quote.sectionLabel}
+          </span>
+          <span className="ca-quote-tags">
+            {quote.identifiers.map((id) => (
+              <code key={id}>{id}</code>
+            ))}
+          </span>
+        </div>
+        <blockquote>
+          “<HighlightedQuote text={quote.text} numbers={quote.verifiedNumbers} />”
+        </blockquote>
+        <div className="ca-quote-note">
+          <Ref id="check-results.ts" /> verifies that every extracted number (<code>0.52</code>, <code>0.30</code>,{" "}
+          <code>0.90</code>) appears verbatim in <code>source.text</code> before the record can merge.
+        </div>
+      </div>
+
+      <p>
+        Just as important is what OnCo refuses to invent. That abstract sentence never says when survival follow-up
+        began, never states how many patients were in the triple-negative subgroup, and never says whether the subgroup
+        was prespecified. Instead of filling in a plausible guess, OnCo records those gaps explicitly.
+      </p>
+
+      <h3 id="paper-result">Turning the quote into a PaperResult</h3>
+      <p>
+        Next, that verified sentence becomes a <strong><code>PaperResult</code></strong> — one immutable, typed JSON
+        row per reported estimate. Notice how closely a <code>PaperResult</code> stays to the paper’s own words: it
+        carries the paper’s free-text <code>endpoint</code> (<code>"Overall survival"</code>), free-text{" "}
+        <code>population</code>, comparison arm names, exact hazard ratio and 95% confidence interval, subgroup nesting
+        (<code>containedIn:</code> <Ref id="create-x-itt" />), <code>timeOrigin:</code> <Ref id="not-stated" />, and
+        the verbatim <code>source</code> span itself.
+      </p>
+      <CodeBlock title={paperResult.title} code={paperResult.code} sources={paperResult.sources} />
+
+      <ChapterTag tone="accent">Stage 2 · Evidence IR</ChapterTag>
+      <h2 id="mapping-with-result-binding">Mapping it with a ResultBinding</h2>
+
+      <p>
+        A <code>PaperResult</code> records what one paper literally said, but free-text strings like{" "}
+        <code>"Patients with triple-negative residual invasive breast cancer..."</code> cannot be compared mechanically
+        across dozens of trials. To make CREATE-X computable alongside SYSUCC-001 and GEICAM/CIBOMA, OnCo creates a
+        separate <strong><code>ResultBinding</code></strong> that maps <Ref id="create-x-os-hr-tnbc" /> into OnCo’s
+        controlled 373-dimension clinical vocabulary (<code>Situation</code>).
+      </p>
+
+      <div className="ca-contrast">
+        <div className="ca-contrast-col">
+          <strong>PaperResult — what the paper reported</strong>
+          <ul>
+            <li>Stays in the paper’s own wording (free-text endpoint, arm labels, and population description).</li>
+            <li>Holds the raw measurement (<code>0.52</code>, 95% CI <code>0.30–0.90</code>), subgroup metadata, and verbatim quote.</li>
+            <li>Immutable extraction fact: one row per reported figure in the paper.</li>
+          </ul>
+        </div>
+        <div className="ca-contrast-col">
+          <strong>ResultBinding — what it means in OnCo’s vocabulary</strong>
+          <ul>
+            <li>
+              Translates into typed IDs (<code>endpoint:</code> <Ref id="overall-survival" />,{" "}
+              <code>intervention:</code> [<Ref id="capecitabine" />], <code>comparatorKind: "observation"</code>).
+            </li>
+            <li>Can incorporate registry facts outside the quote — here, CREATE-X enrolled 2007–2015 (UMIN000000843), so <code>neoadjuvantImmunotherapy: ["not-given"]</code>.</li>
+            <li>Leaves unstated dimensions open (notice <code>clinicalStage</code> and <code>germlineBrca</code> are omitted, never guessed).</li>
+          </ul>
+        </div>
+      </div>
+
+      <p>
+        Here is the exact <code>ResultBinding</code> for <Ref id="create-x-os-hr-tnbc" />. Because{" "}
+        <code>clinicalStage</code> is omitted here, any claim that asks specifically about Stage II–III disease will
+        automatically detect that CREATE-X’s abstract did not restrict stage:
+      </p>
+      <CodeBlock title={resultBinding.title} code={resultBinding.code} sources={resultBinding.sources} />
+
+      <p>
+        Alongside the binding, OnCo tracks who was studied through a{" "}
+        <DocLink href={oncoBlob("src/data/reasoning/tnbc-residual/cohorts.json", "L98-L109")}>
+          <code>Cohort</code>
+        </DocLink>{" "}
+        hierarchy: <Ref id="create-x-tnbc" /> nests inside the parent intention-to-treat cohort{" "}
+        <Ref id="create-x-itt" /> (<code>n = 910</code>, <code>trial: "create-x"</code>). Nesting does two quiet jobs:
+        it stops the engine from counting two results from the same trial as independent confirmation, and it lets the
+        subgroup inherit CREATE-X’s quoted protocol enrolment bounds (ECOG ≤ 1, age 20–74, CrCl &gt; 50 mL/min, no
+        distant metastases).
+      </p>
+
+      <ChapterTag tone="violet">Stage 3 · Argument graph</ChapterTag>
+      <h2 id="building-the-argument-graph">Claims, assumptions, and defeaters</h2>
+
+      <p>
+        A bound result is still just one measurement from one trial. Clinical reasoning requires weighing multiple
+        studies, separating what trials directly measured from what we extrapolate to today’s patients, and recording
+        explicit objections. In OnCo’s argument graph, those are distinct, typed records.
+      </p>
+
+      <h3 id="direct-claim">First, a direct claim for what the trials actually measured</h3>
+      <p>
+        We start with a <strong>direct effect claim</strong> (<code>kind: "effect"</code>) scoped strictly to the
+        population the randomized trials actually enrolled: residual Stage II–III TNBC with{" "}
+        <code>neoadjuvantImmunotherapy: ["not-given"]</code>. Rather than cherry-picking CREATE-X alone, the claim
+        places supporting randomized lines (CREATE-X and SYSUCC-001) right beside the disputing trial (GEICAM/CIBOMA).
+      </p>
+      <p>
+        Notice the <code>applicability</code> object on each evidence line. Whenever a bound result leaves a dimension
+        open or differs from the claim’s target situation (for example, CREATE-X leaving <code>clinicalStage</code>{" "}
+        open, or SYSUCC-001 and GEICAM/CIBOMA enrolling mostly after upfront surgery), OnCo’s graph gates fail the
+        build unless the author explains that gap explicitly:
+      </p>
+      <CodeBlock title={directClaim.title} code={directClaim.code} sources={directClaim.sources} />
+
+      <h3 id="translation-claim">Next, a translation claim to bridge into the immunotherapy era</h3>
+      <p>
+        That direct claim answers a chemotherapy-only question, but our patient <em>did</em> receive neoadjuvant
+        pembrolizumab (<code>neoadjuvantImmunotherapy: ["given"]</code>). OnCo will not silently reuse a
+        pre-immunotherapy claim for a post-immunotherapy patient. To cross that boundary, we write a{" "}
+        <strong>translation claim</strong> (<code>kind: "translation"</code>).
+      </p>
+      <p>
+        A translation claim names its <code>premises</code> — here, our direct overall-survival claim (
+        <Ref id="capecitabine-os-residual-tnbc-without-io" />), its companion disease-free-survival claim (
+        <Ref id="capecitabine-dfs-residual-tnbc-without-io" />), and a dated <strong>absence claim</strong> (
+        <Ref id="no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab" />) built from PubMed and
+        ClinicalTrials.gov searches — and then declares every leap as a <strong>typed transfer assumption</strong>:
+      </p>
+      <ul className="ca-prose-list">
+        <li>
+          <Ref id="ratio-holds-after-io" /> (<Ref id="effect-homogeneity" />): explicitly bridges{" "}
+          <code>neoadjuvantImmunotherapy</code>, carries only the <code>relative-effect</code> (never raw survival
+          percentages), and specifies <code>failsTo: "no-effect"</code> if the assumption breaks.
+        </li>
+        <li>
+          <Ref id="dfs-benefit-points-to-survival" /> (<Ref id="endpoint-equivalence" />): bridges{" "}
+          <code>endpoint</code>, reading the disease-free-survival premise for <code>direction-only</code> rather than
+          copying its magnitude.
+        </li>
+      </ul>
+      <p>
+        Four retrospective observational cohorts sit in <code>evidence</code> alongside those premises, each noting its
+        own limitation on prior pembrolizumab:
+      </p>
+      <CodeBlock title={translationClaim.title} code={translationClaim.code} sources={translationClaim.sources} />
+
+      <h3 id="defeater">Then, a defeater aimed directly at the untested assumption</h3>
+      <p>
+        Naming an assumption is only half the safeguard; OnCo also records structured reasons to doubt it as{" "}
+        <strong><code>Defeater</code></strong> records. A defeater has a kind — <code>rebutting</code> (argues the
+        opposite), <code>undermining</code> (challenges a premise or source), or <code>undercutting</code> (weakens
+        the inference link without claiming the opposite) — and a status (<code>open</code>, <code>residual</code>, or{" "}
+        <code>resolved</code>).
+      </p>
+      <p>
+        Here, <Ref id="capecitabine-after-io-extrapolation-untested" /> is an <code>open</code>,{" "}
+        <Ref id="undercutting" /> defeater. Look closely at its <code>target</code>: it aims surgically at{" "}
+        <code>assumption:</code> <Ref id="ratio-holds-after-io" /> inside our translation claim, backed by the dated
+        absence search (<Ref id="no-reported-rct-capecitabine-after-neoadjuvant-pembrolizumab" />, which also tracks
+        ongoing trials like NCT07869628 and CAPPA / NCT05973864):
+      </p>
+      <CodeBlock title={defeater.title} code={defeater.code} sources={defeater.sources} />
+
+      <h3 id="decision-option">Connecting the claims into a decision option</h3>
+      <p>
+        Finally, the argument graph wires our direct claims, our translation claim, six opposing claims (covering
+        combined capecitabine-pembrolizumab toxicity, subtype disagreement, and observational confounding), and our
+        open uncertainty into a single <strong><code>DecisionOption</code></strong> (
+        <Ref id="opt-tnbc-adjuvant-capecitabine" />) inside the 8-option model{" "}
+        <Ref id="tnbc-residual-adjuvant-decision" />. Across all 28 pairs of options in that model (capecitabine,
+        olaparib, continuing or stopping pembrolizumab, radiotherapy timing, ctDNA escalation),{" "}
+        <strong>0 pairs have a head-to-head randomized trial</strong> — so OnCo keeps every pair explicitly
+        incomparable rather than inventing a ranking:
+      </p>
+      <CodeBlock title={decisionOption.title} code={decisionOption.code} sources={decisionOption.sources} />
+
+      <ChapterTag tone="amber">Stage 4 · Reasoning kernel</ChapterTag>
+      <h2 id="reasoning-kernel">Grading certainty deterministically</h2>
+
+      <p>
+        With the argument graph assembled, the <strong>reasoning kernel</strong> reads it like a strict referee
+        following a written rulebook — pure deterministic TypeScript, no language model, and no made-up numeric
+        probabilities on belief.
+      </p>
+
+      <h3 id="grade-direct-claim">Walking the GRADE ledger on the direct claim</h3>
+      <p>
+        First, <Ref id="gradeClaim" /> grades our direct claim (<Ref id="capecitabine-os-residual-tnbc-without-io" />).
+        Because it cites randomized trials, it starts at <code>high</code>. The kernel then checks each GRADE domain at
+        most once — no domain is ever double-counted — and logs every downgrade with its exact cause:
+      </p>
+
+      <div className="ca-ledger-box">
+        <div className="ca-ledger-head">
+          <span>
+            GRADE ledger for <Ref id="capecitabine-os-residual-tnbc-without-io" />
+          </span>
+          <span className="ca-tier-flow">
+            <span className="ca-pill" data-tone="teal">
+              start: {kernel.startTier}
+            </span>
+            <ArrowRight size={14} aria-hidden="true" />
+            <span className="ca-pill" data-tone="amber">
+              tier: {kernel.finalTier}
+            </span>
+          </span>
+        </div>
+        <ol className="ca-ledger-rows">
+          {kernel.directLedger.map((row) => (
+            <li key={`${row.domain}-${row.reason}`}>
+              <span className="ca-ledger-domain">{row.domain}</span>
+              <span className="ca-ledger-step" data-down={row.steps > 0}>
+                {row.steps > 0 ? `−${row.steps}` : "0"}
+              </span>
+              <span className="ca-ledger-reason">{row.reason}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <PseudoBlock
+        title="Python pseudocode · how gradeClaim builds a deterministic certainty ledger (reasoner.ts)"
+        code={PSEUDOCODE_GRADE_CLAIM}
       />
 
-      <h2 id="story-pacific">Story 2: PACIFIC — full text to Stage III lung aid</h2>
-      <p className="ca-story-lede">
-        <strong>The contrasting question:</strong> Now imagine a patient with unresectable Stage III lung cancer (NSCLC)
-        who finished concurrent chemoradiotherapy without progression, has no EGFR or ALK mutation, and{" "}
-        <strong>does not know their PD-L1 score yet</strong>. Tracing the 5-year <strong>PACIFIC</strong> update shows
-        four more things OnCo handles: full-text verification, replacing stale data cuts, three-valued{" "}
-        <code>undetermined</code> answers, and separate safety gates.
+      <h3 id="project-translation-claim">Projecting the translation claim and its contested assumption</h3>
+      <p>
+        Next, <Ref id="projectClaim" /> and <code>standing</code> evaluate our translation claim (
+        <Ref id="capecitabine-effect-carries-over-after-io" />). Its own four observational cohorts start at{" "}
+        <Ref id="low" /> and step down once for <code>indirectness</code> to <Ref id="very-low" /> (the two extra
+        indirectness defeaters on Tavares and Graciano log <code>0</code> steps because indirectness was already
+        lowered), and its route through the direct premises also reaches <Ref id="very-low" />.
       </p>
-      <StoryWalkthrough
-        example={pacific}
-        narratives={{
-          ingestion: (
-            <p>
-              Unlike CREATE-X’s abstract-only row, PACIFIC’s 5-year update was read from the full-text article on PubMed
-              Central (<code>PMC9015199</code>). OnCo captures two separate verbatim spans — the main survival result
-              and a second <code>context</code> span recording how long patients were followed (34.2 and 61.6 months) —
-              and the span verifier independently refetches PMC to confirm every character.
-            </p>
-          ),
-          evidence: (
-            <p>
-              Trials publish updates over the years, and stale numbers are a classic trap. PACIFIC’s 5-year row (HR{" "}
-              <code>0.72</code>) explicitly declares <code>supersedes: "siii-pacific-update"</code> (the older 3-year HR{" "}
-              <code>0.69</code> cut). From that point on, graph gates reject any claim that tries to lean only on the
-              retired cut, while the binding leaves PD-L1 and EGFR open because PACIFIC enrolled all-comers.
-            </p>
-          ),
-          graph: (
-            <p>
-              Inside the 11-option Stage III lung decision model, OnCo pairs the PACIFIC trial claim with three accepted
-              limits (residual defeaters) and NICE’s guideline requiring PD-L1 ≥ 1%. Just as importantly, out of 55
-              possible pairs of options in this model, only 1 pair has a head-to-head trial (radiation dose in RTOG
-              0617); OnCo keeps the other 54 pairs explicitly incomparable rather than faking a ranking.
-            </p>
-          ),
-          kernel: (
-            <p>
-              Two things shine here. First, when grading certainty, three different indirectness defeaters only lower
-              the tier <strong>once</strong> (<code>high → low</code>), because the kernel never double-counts the same
-              GRADE domain. Second, when checking eligibility for a patient whose PD-L1 is <code>unknown</code>, the
-              kernel refuses to guess yes or no — it returns <code>undetermined</code> and tells you exactly which test
-              is missing. Meanwhile, if the patient has a history of interstitial lung disease (ILD), a separate safety
-              gate fires a warning on durvalumab without altering or hiding the trial’s survival result.
-            </p>
-          ),
-          compiler: (
-            <p>
-              Finally, the compiler turns all 4 questions (16 answer buttons in total) for option{" "}
-              <code>siii-pacific</code> into a single 16-character string: <code>mdodmddoddmommdo</code>. Each character
-              says whether clicking that button matches (<code>m</code>), disqualifies (<code>d</code>), or leaves the
-              answer open (<code>o</code>). In the browser, evaluating eligibility takes a 6-line loop over that string
-              — zero graph imports, 1,618 bytes total, with 6 verbatim quotes baked into the card.
-            </p>
-          ),
-        }}
-        kernelPseudo={{
-          title: "Pseudocode · three-valued eligibility & separate safety gates (decision.ts / patient-safety.ts)",
-          code: PSEUDOCODE_ELIGIBILITY,
-        }}
-        compilerPseudo={{
-          title: "Pseudocode · browser-side m/d/o evaluation (decision-tool-core.ts)",
-          code: PSEUDOCODE_RUN_PROGRAM,
-        }}
+      <p>
+        Crucially, because our open defeater (<Ref id="capecitabine-after-io-extrapolation-untested" />) targets{" "}
+        <Ref id="ratio-holds-after-io" />, the kernel marks that assumption <Ref id="contested" /> (while{" "}
+        <Ref id="dfs-benefit-points-to-survival" /> remains <Ref id="unchallenged" />), and rolls up <code>3</code>{" "}
+        open doubts and <code>32</code> accepted residual doubts across the claim and its premises. One cached{" "}
+        <code>ClaimProjection</code> feeds the API, record pages, Ask, and the decision compiler so every surface
+        agrees:
+      </p>
+      <CodeBlock
+        title={kernel.projectionTitle}
+        code={kernel.projectionCode}
+        sources={kernel.projectionSources}
       />
+
+      <p>
+        When a patient’s own clinical facts are supplied, the kernel runs two companion passes: three-valued{" "}
+        <Ref id="eligibilityOf" /> (which returns <code>applies</code>, <code>ineligible</code>, or{" "}
+        <code>undetermined</code> with the exact missing test when a fact is unknown — never guessing yes or no) and{" "}
+        <code>95</code> label-quoted safety gates that warn without altering trial efficacy. Inspect all 8 kernel
+        modules and the 26,879-claim GRADE distribution on{" "}
+        <DocLink href="/claims/docs/kernel">The reasoning kernel</DocLink>.
+      </p>
+
+      <ChapterTag tone="rose">Stage 5 · Decision compiler</ChapterTag>
+      <h2 id="decision-compiler">Compiling into a browser card</h2>
+
+      <p>
+        A patient’s browser shouldn’t have to download 70,579 paper results or 26,879 claims just to answer three
+        questions (<code>response</code>, <code>brca</code>, and <code>pembro</code>). At build time,{" "}
+        <Ref id="decision-compiler.ts" /> lowers <Ref id="tnbc-residual-adjuvant-decision" /> and its cached
+        projections into a self-contained <strong>2,323-byte</strong> browser program for{" "}
+        <Ref id="tnbc-after-chemotherapy" /> with <strong>zero graph imports</strong>.
+      </p>
+      <p>
+        Before emitting that JSON, the compiler enforces three strict checks on our <code>capecitabine</code> card:
+      </p>
+      <ul className="ca-prose-list">
+        <li>
+          <strong>Zero figure drift</strong> — The older hand-written aid rounded CREATE-X’s survival numbers to{" "}
+          <em>“about 79 in 100 with capecitabine and 70 in 100 without it.”</em> Because no quote in the graph says{" "}
+          <code>79</code>, the compiler refuses to build until the wording matches CREATE-X’s exact{" "}
+          <code>78.8%</code> and <code>70.3%</code>, with the verbatim quote baked directly onto the card.
+        </li>
+        <li>
+          <strong>Verified reachability and <code>m</code>/<code>d</code>/<code>o</code> encoding</strong> — Across all
+          24 combinations of answers, the compiler proves the card is reachable with a concrete witness (
+          <code>{compiler.witness}</code>) and encodes every answer button into a 12-character string:{" "}
+          <Ref id="dmmmdmdmmmmm" /> (<code>m</code> matches, <code>d</code> disqualifies, <code>o</code> leaves open).
+        </li>
+        <li>
+          <strong>Attached certainty and open objections</strong> — <code>CardEvidenceMeta</code> stamps the card with{" "}
+          <code>tier:</code> <Ref id="very-low" /> (<Ref id="weakest-claim" />), <code>7</code> linked claims,{" "}
+          <code>12</code> cited PubMed papers, and all <code>4</code> open defeaters — including{" "}
+          <Ref id="capecitabine-after-io-extrapolation-untested" /> — so the era gap stays visible all the way to the
+          patient’s screen.
+        </li>
+      </ul>
+
+      <PseudoBlock
+        title="Python pseudocode · browser-side m/d/o evaluation with zero graph imports (decision-tool-core.ts)"
+        code={PSEUDOCODE_RUN_PROGRAM}
+      />
+
+      <p>Here is the finished patient-facing card that emerges at the end of the pipeline:</p>
+
+      <div className="ca-card-preview">
+        <div className="ca-card-preview-top">
+          <strong>{compiler.cardTitle}</strong>
+          <span className="ca-pill" data-tone="amber">
+            tier: {compiler.cardTier} ({compiler.cardTierRule})
+          </span>
+        </div>
+        <p className="ca-card-preview-meaning">{compiler.cardMeaning}</p>
+        <blockquote>“{compiler.cardQuote}”</blockquote>
+        <div className="ca-card-preview-meta">
+          Source: {compiler.cardQuoteSource} · Reachability witness: <code>{compiler.witness}</code> · Branch program:{" "}
+          <Ref id="dmmmdmdmmmmm" />
+        </div>
+      </div>
+
+      <p>
+        And here is the exact compiled program entry, reachability witness, and <code>CardEvidenceMeta</code> JSON
+        shipped for that card:
+      </p>
+      <CodeBlock title={compiler.codeTitle} code={compiler.code} sources={compiler.sources} />
 
       <h2 id="go-deeper">Go deeper</h2>
       <p>
-        Each stage above has its own deep-dive specification and interactive tooling on its dedicated doc page:
+        Every stage in this story has its own deep-dive specification and interactive tooling on its dedicated doc
+        page:
       </p>
       <div className="ca-deep-grid">
         <a className="ca-deep-card" href="/claims/docs/kernel">
@@ -791,7 +937,7 @@ export default function ClaimsArchitectureDoc() {
         </a>
         <a className="ca-deep-card" href="/claims/docs/compiler#decision-compiler">
           <strong>The decision compiler →</strong>
-          <span>Try the live m/d/o browser program evaluator for PACIFIC and inspect compile invariants.</span>
+          <span>Try the live m/d/o browser program evaluator and inspect the 64 compile-time gates.</span>
         </a>
         <a className="ca-deep-card" href="/claims/docs/explorer#measured-scale">
           <strong>Explorer &amp; measured scale →</strong>

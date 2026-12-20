@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useState, type FocusEvent, type MouseEvent } from "react";
+import { Fragment, useEffect, useId, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 import { formatJsonPretty, tokenizeJson } from "./json-highlight";
 
 export type JsonValueRef = {
@@ -9,13 +9,95 @@ export type JsonValueRef = {
   dest?: string;
 };
 
-type ActiveTip = {
-  ref: JsonValueRef;
-  tokenStart: number;
+type TipPosition = {
   left: number;
   top: number;
   above: boolean;
 };
+
+type ActiveTip = TipPosition & {
+  ref: JsonValueRef;
+  tokenStart: number;
+};
+
+function computeTipPosition(el: HTMLElement): TipPosition {
+  const rect = el.getBoundingClientRect();
+  const width = Math.min(320, window.innerWidth - 24);
+  const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12);
+  const above = rect.top > 168;
+  const top = above ? rect.top - 8 : rect.bottom + 8;
+  return { left, top, above };
+}
+
+function useDismissOnEscapeOrScroll(open: boolean, dismiss: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const onDismiss = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+      dismiss();
+    };
+    window.addEventListener("keydown", onDismiss);
+    window.addEventListener("scroll", onDismiss, true);
+    return () => {
+      window.removeEventListener("keydown", onDismiss);
+      window.removeEventListener("scroll", onDismiss, true);
+    };
+  }, [open, dismiss]);
+}
+
+function RefTooltip({ id, refData, pos }: { id: string; refData: JsonValueRef; pos: TipPosition }) {
+  return (
+    <span
+      id={id}
+      role="tooltip"
+      className="jh-tooltip"
+      data-above={pos.above || undefined}
+      style={{ left: `${pos.left}px`, top: `${pos.top}px` }}
+    >
+      <span className="jh-tooltip-kind">{refData.kind}</span>
+      <strong>{refData.title}</strong>
+      <span className="jh-tooltip-detail">{refData.detail}</span>
+      <span className="jh-tooltip-dest">
+        {refData.dest ?? (/^https?:/.test(refData.href) ? "Open source in OnCo ↗" : "Read doc →")}
+      </span>
+    </span>
+  );
+}
+
+/** Inline prose link that shares the same rich hover/focus tooltip as JsonCode. */
+export function RefLink({
+  refData,
+  children,
+  className = "ca-ref-link",
+}: {
+  refData: JsonValueRef;
+  children: ReactNode;
+  className?: string;
+}) {
+  const tipId = useId();
+  const [pos, setPos] = useState<TipPosition | null>(null);
+  const dismiss = () => setPos(null);
+  useDismissOnEscapeOrScroll(pos !== null, dismiss);
+
+  const external = /^https?:/.test(refData.href);
+  return (
+    <>
+      <a
+        href={refData.href}
+        className={className}
+        aria-describedby={pos ? tipId : undefined}
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        onMouseEnter={(e: MouseEvent<HTMLAnchorElement>) => setPos(computeTipPosition(e.currentTarget))}
+        onMouseLeave={dismiss}
+        onFocus={(e: FocusEvent<HTMLAnchorElement>) => setPos(computeTipPosition(e.currentTarget))}
+        onBlur={dismiss}
+      >
+        {children}
+      </a>
+      {pos && <RefTooltip id={tipId} refData={refData} pos={pos} />}
+    </>
+  );
+}
 
 export function JsonCode({
   code,
@@ -30,27 +112,10 @@ export function JsonCode({
   const [active, setActive] = useState<ActiveTip | null>(null);
   const tokens = tokenizeJson(formatJsonPretty(code));
 
-  useEffect(() => {
-    if (!active) return;
-    const onDismiss = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
-      setActive(null);
-    };
-    window.addEventListener("keydown", onDismiss);
-    window.addEventListener("scroll", onDismiss, true);
-    return () => {
-      window.removeEventListener("keydown", onDismiss);
-      window.removeEventListener("scroll", onDismiss, true);
-    };
-  }, [active]);
+  useDismissOnEscapeOrScroll(active !== null, () => setActive(null));
 
   function showTip(ref: JsonValueRef, tokenStart: number, el: HTMLElement) {
-    const rect = el.getBoundingClientRect();
-    const width = Math.min(320, window.innerWidth - 24);
-    const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12);
-    const above = rect.top > 168;
-    const top = above ? rect.top - 8 : rect.bottom + 8;
-    setActive({ ref, tokenStart, left, top, above });
+    setActive({ ref, tokenStart, ...computeTipPosition(el) });
   }
 
   return (
@@ -87,22 +152,7 @@ export function JsonCode({
           </span>
         );
       })}
-      {active && (
-        <span
-          id={tipId}
-          role="tooltip"
-          className="jh-tooltip"
-          data-above={active.above || undefined}
-          style={{ left: `${active.left}px`, top: `${active.top}px` }}
-        >
-          <span className="jh-tooltip-kind">{active.ref.kind}</span>
-          <strong>{active.ref.title}</strong>
-          <span className="jh-tooltip-detail">{active.ref.detail}</span>
-          <span className="jh-tooltip-dest">
-            {active.ref.dest ?? (/^https?:/.test(active.ref.href) ? "Open source in OnCo ↗" : "Read doc →")}
-          </span>
-        </span>
-      )}
+      {active && <RefTooltip id={tipId} refData={active.ref} pos={active} />}
     </>
   );
 }
