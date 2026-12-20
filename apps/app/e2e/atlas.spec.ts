@@ -433,3 +433,20 @@ test("the visit explains its evidence inline and preserves chart navigation", as
   await page.goBack();
   await expect(page.locator(".vr-source")).toBeVisible();
 });
+
+test("backlinks scroll independently and respect reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(path + "?node=entity:multiple-myeloma");
+  const list = page.getByRole("region", { name: "Referenced by" });
+  await expect(list).toBeVisible();
+  const center = await page.locator(".center").boundingBox();
+  await list.press("End");
+  await expect(list.locator("a").last()).toBeInViewport({ ratio: 0.95 });
+  await list.press("Home");
+  await expect(list.locator("a").first()).toBeInViewport({ ratio: 0.95 });
+  await expect(list.locator(".node").nth(4)).not.toHaveCSS("opacity", "1");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(list).toHaveCSS("scroll-behavior", "auto");
+  await expect(list.locator(".node").nth(4)).toHaveCSS("opacity", "1");
+  expect(await page.locator(".center").boundingBox()).toEqual(center);
+});

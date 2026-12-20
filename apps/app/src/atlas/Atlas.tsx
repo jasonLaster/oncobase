@@ -283,6 +283,7 @@ function Branch({
     new Set(items.filter((i) => i.type === "result").map((i) => i.title)),
   );
   const visible = filter ? items.filter((i) => i.title === filter) : items;
+  const scroll = side === "Referenced by" && visible.length > size;
   page = Math.min(page, Math.max(0, Math.ceil(visible.length / size) - 1));
   return (
     <section className="branch">
@@ -301,8 +302,26 @@ function Branch({
           ))}
         </select>
       )}
-      <div className="stack">
-        {visible.slice(page * size, page * size + size).map((i) => (
+      <div
+        key={filter}
+        className={scroll ? "stack backlinks" : "stack"}
+        role={scroll ? "region" : undefined}
+        aria-label={scroll ? side : undefined}
+        tabIndex={scroll ? 0 : undefined}
+        onFocus={
+          scroll
+            ? (event) => {
+                const link = event.target;
+                if (link.matches("a:focus-visible"))
+                  link.scrollIntoView({ block: "center", inline: "nearest" });
+              }
+            : undefined
+        }
+      >
+        {(scroll
+          ? visible
+          : visible.slice(page * size, page * size + size)
+        ).map((i) => (
           <Jump key={i.key + ":" + i.relation} item={i} preview>
             <div
               className="node"
@@ -344,7 +363,7 @@ function Branch({
           </span>
         )}
       </div>
-      {visible.length > size && (
+      {!scroll && visible.length > size && (
         <div className="pager">
           <button
             disabled={!page}
@@ -403,6 +422,111 @@ function graphColumns(item: Selection, params: URLSearchParams) {
     right: item.right,
   };
 }
+function Wires({ item, viewKey }: { item: Selection; viewKey: string }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [paths, draw] = useState<
+    { d: string; relation?: string; opacity: number }[]
+  >([]);
+  useLayoutEffect(() => {
+    const el = ref.current!.parentElement!;
+    const stack = el.querySelector<HTMLElement>(".backlinks");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const desktop = matchMedia("(min-width: 701px)");
+    // Cache unscaled link positions on layout changes. Scrolling only shifts
+    // the endpoints, so it never needs to remeasure every card.
+    let paint = () => {};
+    const measure = () => {
+      const box = el.getBoundingClientRect();
+      const center = el.querySelector(".center")!.getBoundingClientRect();
+      const top = (stack?.getBoundingClientRect().top ?? 0) - box.top;
+      const height = stack?.clientHeight ?? 0;
+      const max = (stack?.scrollHeight ?? 0) - height;
+      const nodes = Array.from(
+        el.querySelectorAll<HTMLElement>(".stack .node"),
+        (node) => {
+          const link = node.parentElement!;
+          const r = link.getBoundingClientRect();
+          const left = r.left < center.left;
+          const moves = stack !== null && stack === link.parentElement;
+          return {
+            node,
+            moves,
+            x: (left ? r.right : r.left) - box.left,
+            base:
+              r.top + r.height / 2 - box.top + (moves ? stack.scrollTop : 0),
+            u: (left ? center.left : center.right) - box.left,
+            v: center.top + center.height / 2 - box.top,
+          };
+        },
+      );
+      paint = () => {
+        const offset = stack?.scrollTop ?? 0;
+        const band = Math.min(240, height * 0.4);
+        if (stack) {
+          stack.style.setProperty("--fade-top", `${Math.min(32, offset)}px`);
+          stack.style.setProperty(
+            "--fade-bottom",
+            `${Math.min(32, max - offset)}px`,
+          );
+        }
+        const next = [];
+        for (const { node, moves, x, base, u, v } of nodes) {
+          const y = base - (moves ? offset : 0);
+          let opacity = 1;
+          if (moves && desktop.matches && band) {
+            const edge = Math.min(y - top, top + height - y);
+            if (edge < -band) continue;
+            const depth = reduced.matches
+              ? 0
+              : Math.max(
+                  0,
+                  Math.min(1, (band - y + top) / band, offset / band),
+                  Math.min(
+                    1,
+                    (band + y - top - height) / band,
+                    (max - offset) / band,
+                  ),
+                );
+            opacity =
+              (1 - 0.86 * depth * depth) *
+              (reduced.matches ? 1 : Math.min(1, edge / 32));
+            node.style.setProperty("--depth", String(depth * depth));
+            if (edge < 0) continue;
+          }
+          const m = (x + u) / 2;
+          next.push({
+            d: `M${x} ${y} C${m} ${y} ${m} ${v} ${u} ${v}`,
+            relation: node.dataset.relation,
+            opacity,
+          });
+        }
+        draw(next);
+      };
+      paint();
+    };
+    const scroll = () => paint();
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (stack) observer.observe(stack);
+    el.querySelectorAll(".node").forEach((e) => observer.observe(e));
+    stack?.addEventListener("scroll", scroll);
+    reduced.addEventListener("change", scroll);
+    return () => {
+      observer.disconnect();
+      stack?.removeEventListener("scroll", scroll);
+      reduced.removeEventListener("change", scroll);
+    };
+  }, [item, viewKey]);
+  return (
+    <svg className="wires" ref={ref} aria-hidden>
+      {paths.map((p, k) => (
+        <path key={k} d={p.d} opacity={p.opacity} data-relation={p.relation} />
+      ))}
+    </svg>
+  );
+}
+
 function MapView({
   item,
   params,
@@ -412,38 +536,7 @@ function MapView({
   params: URLSearchParams;
   update: (field: string, v: string) => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [paths, draw] = useState<{ d: string; relation?: string }[]>([]);
   const viewKey = params.toString();
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    const measure = () => {
-      const box = el.getBoundingClientRect(),
-        center = el.querySelector(".center")!.getBoundingClientRect();
-      draw(
-        Array.from(el.querySelectorAll<HTMLElement>(".stack .node")).map(
-          (node) => {
-            const r = node.getBoundingClientRect(),
-              left = r.left < center.left;
-            const x = (left ? r.right : r.left) - box.left,
-              y = r.top + r.height / 2 - box.top,
-              u = (left ? center.left : center.right) - box.left,
-              v = center.top + center.height / 2 - box.top,
-              m = (x + u) / 2;
-            return {
-              d: `M${x} ${y} C${m} ${y} ${m} ${v} ${u} ${v}`,
-              relation: node.dataset.relation,
-            };
-          },
-        ),
-      );
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    el.querySelectorAll(".node").forEach((e) => observer.observe(e));
-    return () => observer.disconnect();
-  }, [item, viewKey]);
   const branch = (field: string, side: string, all: Label[]) => {
     const list = all.filter(
       (l) => l.type !== "card" || item.label.type === "decision",
@@ -454,6 +547,7 @@ function MapView({
     );
     return (
       <Branch
+        key={item.label.key + field}
         local={item.label.type === "paper"}
         filter={params.get(field + "Filter") || ""}
         choose={(s) => {
@@ -500,12 +594,8 @@ function MapView({
       )
     : columns.left;
   return (
-    <div className="plot" ref={ref}>
-      <svg className="wires" aria-hidden>
-        {paths.map((p, k) => (
-          <path key={k} d={p.d} data-relation={p.relation} />
-        ))}
-      </svg>
+    <div className="plot">
+      <Wires item={item} viewKey={viewKey} />
       {branch("before", option ? "Option inputs" : columns.before, inputs)}
       <section className="branch middle">
         <div className="caption">Selected</div>
