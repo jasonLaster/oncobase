@@ -76,6 +76,7 @@ test("a room token for a sensitive page is only issued to a viewer who can read 
     expect(await auth(viewer, "markdown:private/care-team-notes")).toEqual({ status: 404, authorized: false });
   }
   expect(await auth("care", "markdown:private/unprotected")).toEqual({ status: 404, authorized: false });
+  expect(await auth("anonymous", "markdown:retired/nonexistent-page")).toEqual({ status: 404, authorized: false });
   expect(await auth("care", "markdown:private/care-team-notes")).toEqual({ status: 200, authorized: true });
   expect(await auth("reader", "markdown:wiki/public-note")).toEqual({ status: 200, authorized: true });
 });

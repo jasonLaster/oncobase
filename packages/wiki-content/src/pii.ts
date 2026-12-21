@@ -191,10 +191,11 @@ const ATTRIBUTE_RE =
 const DIANA_FALLBACK_REPLACEMENTS: PiiPattern[] = [
   // Email before names, forward names before "surname, first name".
   { pattern: /\b(?:jason(?:\s*\.)?\s*laster(?:(?:\s*\.)?\s*11)?|diana(?:\s*\.)?\s*(?:pechter|laster))\s*(?:@|\[at\]|\(at\)| at )\s*gmail\s*(?:\.|\[dot\]|\(dot\)| dot )\s*com\b/gi, replacement: "[redacted email]" },
+  { pattern: /\bdiana(?:l)?@privatehealth\.com\b/gi, replacement: "[redacted email]" },
   { pattern: /\bJason[ ._-]*Laster\b/gi, replacement: "the caregiver" },
   { pattern: /\bDiana[ ._-]*(?:Laster|Pechter)\b/gi, replacement: "the patient" },
   { pattern: /\b(?:Laster|Pechter),\s*Diana\b/gi, replacement: "the patient" },
-  { pattern: /\b(?:Laster|Pechter)\b/gi, replacement: "[redacted surname]" },
+  { pattern: /\b(?:Lasters?|Pechters?)\b/gi, replacement: "[redacted surname]" },
   // This package is public. Use ranges rather than publishing additional
   // exact medical identifiers, contact details or payment information.
   { pattern: /(?<!\d)(?:88855|79476|64500)\d{3}(?!\d)/g, replacement: "[redacted MRN]" },

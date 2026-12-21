@@ -108,7 +108,7 @@ export async function unreadableCommentRooms(
   const allowed = await fetchAccessibleSlugs(client, siteSlug, user, sensitiveSlugs);
   return new Set(roomIds.filter((roomId) => {
     const slug = roomSlug(roomId);
-    return slug !== null && sensitivity.get(slug) === true && !allowed.has(slug);
+    return slug !== null && sensitivity.get(slug) !== false && !allowed.has(slug);
   }));
 }
 
