@@ -129,12 +129,11 @@ test.describe("tools index", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Synthetic single-nucleus map");
   });
 
-  test("the sidebar links to the tools index", async ({ page }) => {
+  test("the sidebar does not link to the tools index", async ({ page }) => {
     await mockSingleCell(page, { allowed: false });
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/wiki/logistics/insurance");
-    await page.getByTestId("sidebar-view-tools").click();
-    await expect(page).toHaveURL(/\/tools$/);
-    await expect(page.getByTestId("tools-page")).toBeVisible();
+    await expect(page.getByTestId("sidebar-view-diagnostics")).toBeVisible();
+    await expect(page.getByTestId("sidebar-view-tools")).toHaveCount(0);
   });
 });

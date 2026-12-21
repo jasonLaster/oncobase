@@ -13,7 +13,7 @@ import {
   type WikiNavigationNode,
   type WikiTreePageLinkRenderArgs,
 } from "@oncobase/wiki-shell";
-import { ChevronDown, ClipboardCheck, MessageSquareText, Search, WandSparkles, Wrench } from "lucide-react";
+import { ChevronDown, ClipboardCheck, MessageSquareText, Search, WandSparkles } from "lucide-react";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@oncobase/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@oncobase/ui/tooltip";
 import { MobileChatIcon, nodeIcon } from "./navigation-icons";
@@ -143,10 +143,9 @@ function AppRouteTreeLink({
 
 function AppRouteTreeLinks({ activePathname, onNavigate, testPrefix = "sidebar-view" }: { activePathname: string; onNavigate?: () => void; testPrefix?: string }) {
   return (
-    // One row, so adding Tools does not lengthen the sidebar.
+    // Tools stays reachable from /tools and the command palette, not the sidebar.
     <div className="app-route-tree-links">
       <AppRouteTreeLink activePathname={activePathname} icon={ClipboardCheck} label="Diagnostics" onNavigate={onNavigate} testId={`${testPrefix}-diagnostics`} to="/diagnostics" />
-      <AppRouteTreeLink activePathname={activePathname} icon={Wrench} label="Tools" onNavigate={onNavigate} testId={`${testPrefix}-tools`} to="/tools" />
     </div>
   );
 }
