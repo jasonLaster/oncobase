@@ -18,6 +18,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 - [How Oncobase compares](https://oncobase.io/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison on the features page](https://oncobase.io/features#compare).
 - [Source code and README](https://github.com/jasonLaster/oncobase): MIT licensed.
 - [Diana's knowledge base](https://diana-tnbc.com/): the first site built on Oncobase.
+- [Agent access guide (Diana's wiki)](https://diana-tnbc.com/about/agent-access): how external agents authenticate, browse the manifest, call `/api/tools`, or connect over MCP (`/api/mcp`).
 
 ## Two ways to use it with an agent
 
@@ -28,4 +29,6 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 
 - The reader is a client-rendered web app; most content needs a signed-in session or the site password.
 - The public guides at https://diana-tnbc.com/education need no password, and neither do this site's pages (the home page, features, and claims).
+- Remote MCP and JSON tools: `POST https://diana-tnbc.com/api/mcp` (Streamable HTTP, `Authorization: Bearer <token-or-site-password>`) and `POST https://diana-tnbc.com/api/tools` expose `search_wiki`, `grep_wiki`, `read_page`, `find_in_page`, `list_pages`, `get_pages_by_tag`, and `list_tags` with the same server-side access checks and redactions as the reader.
+- Privacy and de-identification: public/guest reads receive server-redacted pages, manifests, search excerpts, share previews, and exports; sensitive pages, non-education page history (`/api/page-versions`), and restricted comment rooms (`/api/liveblocks-auth`) fail closed without an authorized account; DICOM studies are served from de-identified archives and pathology slides omit raw storage URIs.
 - In browsers with WebMCP, every page registers tools (`document.modelContext`): search_wiki, read_page, browse, open_page, show_passage and more on the reader; search_education and read_section on education pages; read_docs here.

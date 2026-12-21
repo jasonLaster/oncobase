@@ -29,7 +29,7 @@ Three ways to find things: exact words, meaning, and a conversation. Each one on
 - **Chat with the knowledge base.** An agent searches, reads the best pages, follows links, and answers with inline citations. Conversations are saved, and you can stop, queue, and resume. Where: Ask wiki, /chat. Interface: `POST /api/chat`.
 - **AI search.** Semantic search that returns the most relevant pages, each scored out of 10 with a one-line reason. Where: /search (AI Mode). Interface: `POST /api/ai-search`.
 - **Text search.** Exact matches with line numbers and highlighted snippets, grouped by page, with an interim answer while the full scan finishes. Where: /search (Text Search). Interface: `GET /api/search`.
-- **Agent tools.** The same search and read tools the chat agent uses, as a JSON endpoint: search_wiki, read_page, get_pages_by_tag, list_tags, list_pages. Where: API only. Interface: `POST /api/tools`.
+- **Agent tools.** The same seven search, grep, and read tools the chat agent uses, as a JSON API and a stateless remote MCP server: search_wiki, grep_wiki, read_page, find_in_page, get_pages_by_tag, list_tags, list_pages. Where: API and MCP. Interface: `POST /api/tools, POST /api/mcp`.
 - **Claims engine preview.** Explore how OnCo links a published result to a claim and records the assumptions behind it. Where: /claims.
 - **In-browser agent tools.** Every page registers WebMCP tools, so an AI agent in the browser can search, read, browse and follow links, and show the reader what it found: open a page at a section, highlight the quoted sentence, or start a chat. Agents see only what the reader can, and private pages stay withheld until the reader allows it on that device. Where: Every reader, education and Oncobase page. Interface: `document.modelContext (WebMCP)`.
 
@@ -39,11 +39,11 @@ Privacy is built in layers, so a mistake in one doesn’t expose everything.
 
 - **Password gate.** A shared password in front of the whole site, with a signed cookie and no-store responses. Where: Sign-in page. Interface: `POST /api/login`.
 - **Accounts and roles.** Give each person a role and choose which folders and tags they can open. A sensitive page that no role matches is visible to nobody. Where: Admin, Roles. Interface: `/api/admin/roles`.
-- **Sensitive pages.** Mark a page sensitive in its frontmatter and it drops out of guest manifests, search, AI search, chat, tags, downloads, link previews, and comments. Where: Frontmatter. Interface: `oncobase check`.
+- **Sensitive pages.** Mark a page sensitive in its frontmatter and it drops out of guest manifests, search, AI search, chat, tags, downloads, link previews, page history, and comments. Where: Frontmatter. Interface: `oncobase check`.
 - **Inline redaction.** Wrap a span in <redact> or a block in :::redact and readers without access see the label, not the text. Where: Markdown.
-- **Redaction patterns.** Per-site patterns catch identifiers that slip through, applied on page reads, search, AI search, chat, copy, and downloads. Where: Site config.
+- **Redaction patterns.** Per-site patterns catch identifiers that slip through, applied server-side on page reads, manifests, search, AI search, chat, share previews, copy, and downloads. Where: Site config.
 - **Admin screens.** Filter pages by who can see them, assign roles in bulk, and preview what a role includes before saving. Where: /admin/pages, /admin/users, /admin/roles.
-- **Agent skills for redaction.** Written rules teach agents what to redact, what to leave visible, and what to mark sensitive, with a linter that checks. Where: Vault skills (Diana’s vault).
+- **Agent skills for redaction.** Written rules and a repeatable adversarial pii-sweep skill teach agents what to redact, what to mark sensitive, and how to verify pages, PDFs, images, and DICOMs before publishing. Where: Vault skills (Diana’s vault).
 
 ## Results and scans, right beside the notes.
 
@@ -51,7 +51,7 @@ Clinical data is easier to understand next to the conversation about it. These v
 
 - **Diagnostics timeline.** Swim-lanes for imaging, pathology, ctDNA, and blood counts, with a draggable overview, zoom, filter, and source links. Where: /diagnostics. Interface: `GET /api/timeline`.
 - **Imaging list.** Every study with its reports, images, comparisons, and download, as a table or a phone list. Where: /diagnostics/imaging. Interface: `GET /api/diagnostic-studies`.
-- **DICOM viewer.** Stack and series browsing, window/level, pan, zoom, cine, touch gestures, deep links, and saved annotations with a calibrated ruler. Where: /tools/dicom-viewer. Interface: `/api/dicom/*`.
+- **DICOM viewer.** Stack and series browsing, window/level, pan, zoom, cine, touch gestures, deep links, and saved annotations with a calibrated ruler over de-identified imaging archives. Where: /tools/dicom-viewer. Interface: `/api/dicom/*`.
 - **DICOM compare.** Two synced viewports with presets such as subtraction, z-matched, and projection, and a clear match state. Where: /tools/dicom-compare.
 - **Tools index.** One page listing every interactive tool with who it is for, what it shows, the question it answers and the help it is asking for; tools a role cannot open are marked. Where: /tools.
 - **Single-cell viewer.** A WebGL map of tens of thousands of nuclei from single-nucleus RNA-seq, colored by cell type or a gene, with a per-cell-type expression table. Its data is gated like the most private diagnostics. Where: /tools/single-cell. Interface: `/api/file`.
@@ -106,7 +106,7 @@ Caring for someone is full of small moments where software either helps or gets 
 ### Safe and accessible
 
 - **Checked for accessibility.** Automated checks run over the reader, search, comments, and viewers in light and dark.
-- **Private by default.** Signed-in pages are never cached, sensitive pages are never indexed, and crawlers are told to stay out.
+- **Private by default.** Signed-in pages are never cached, sensitive pages are never indexed, page history and restricted comment rooms fail closed without access, and crawlers are told to stay out.
 
 ## Have your agent build your own knowledge base.
 
@@ -152,7 +152,8 @@ Auth: Gate = the site's shared-password cookie; Session = an account cookie; Pub
 | `GET /api/search?q=` | API | Exact-text search with line hits | Gate |
 | `POST /api/ai-search` | API | Semantic search with relevance scores and summaries | Gate |
 | `POST /api/chat` | API | Streaming agent chat with citations | Gate |
-| `POST /api/tools` | API | Run search_wiki, read_page, get_pages_by_tag, list_tags, list_pages | Gate |
+| `POST /api/tools` | API | Run search_wiki, grep_wiki, read_page, find_in_page, get_pages_by_tag, list_tags, list_pages | Gate |
+| `POST /api/mcp` | API | Stateless Streamable HTTP MCP server exposing the seven wiki tools | Bearer token or gate password |
 
 ### Clinical data
 
@@ -173,4 +174,4 @@ Auth: Gate = the site's shared-password cookie; Session = an account cookie; Pub
 
 ## Not available today
 
-Sorting or filtering inside tables, and an MCP server.
+Sorting or filtering inside tables.

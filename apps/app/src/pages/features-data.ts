@@ -50,21 +50,21 @@ export const features: Feature[] = [
   { group: "ask", name: "Chat with the knowledge base", summary: "An agent searches, reads the best pages, follows links, and answers with inline citations. Conversations are saved, and you can stop, queue, and resume.", where: "Ask wiki, /chat", surface: "POST /api/chat" },
   { group: "ask", name: "AI search", summary: "Semantic search that returns the most relevant pages, each scored out of 10 with a one-line reason.", where: "/search (AI Mode)", surface: "POST /api/ai-search" },
   { group: "ask", name: "Text search", summary: "Exact matches with line numbers and highlighted snippets, grouped by page, with an interim answer while the full scan finishes.", where: "/search (Text Search)", surface: "GET /api/search" },
-  { group: "ask", name: "Agent tools", summary: "The same search and read tools the chat agent uses, as a JSON endpoint: search_wiki, read_page, get_pages_by_tag, list_tags, list_pages.", where: "API only", surface: "POST /api/tools" },
+  { group: "ask", name: "Agent tools", summary: "The same seven search, grep, and read tools the chat agent uses, as a JSON API and a stateless remote MCP server: search_wiki, grep_wiki, read_page, find_in_page, get_pages_by_tag, list_tags, list_pages.", where: "API and MCP", surface: "POST /api/tools, POST /api/mcp" },
   { group: "ask", name: "Claims engine preview", summary: "Explore how OnCo links a published result to a claim and records the assumptions behind it.", where: "/claims" },
   { group: "ask", name: "In-browser agent tools", summary: "Every page registers WebMCP tools, so an AI agent in the browser can search, read, browse and follow links, and show the reader what it found: open a page at a section, highlight the quoted sentence, or start a chat. Agents see only what the reader can, and private pages stay withheld until the reader allows it on that device.", where: "Every reader, education and Oncobase page", surface: "document.modelContext (WebMCP)" },
   // Protect
   { group: "protect", name: "Password gate", summary: "A shared password in front of the whole site, with a signed cookie and no-store responses.", where: "Sign-in page", surface: "POST /api/login" },
   { group: "protect", name: "Accounts and roles", summary: "Give each person a role and choose which folders and tags they can open. A sensitive page that no role matches is visible to nobody.", where: "Admin, Roles", surface: "/api/admin/roles" },
-  { group: "protect", name: "Sensitive pages", summary: "Mark a page sensitive in its frontmatter and it drops out of guest manifests, search, AI search, chat, tags, downloads, link previews, and comments.", where: "Frontmatter", surface: "oncobase check" },
+  { group: "protect", name: "Sensitive pages", summary: "Mark a page sensitive in its frontmatter and it drops out of guest manifests, search, AI search, chat, tags, downloads, link previews, page history, and comments.", where: "Frontmatter", surface: "oncobase check" },
   { group: "protect", name: "Inline redaction", summary: "Wrap a span in <redact> or a block in :::redact and readers without access see the label, not the text.", where: "Markdown" },
-  { group: "protect", name: "Redaction patterns", summary: "Per-site patterns catch identifiers that slip through, applied on page reads, search, AI search, chat, copy, and downloads.", where: "Site config" },
+  { group: "protect", name: "Redaction patterns", summary: "Per-site patterns catch identifiers that slip through, applied server-side on page reads, manifests, search, AI search, chat, share previews, copy, and downloads.", where: "Site config" },
   { group: "protect", name: "Admin screens", summary: "Filter pages by who can see them, assign roles in bulk, and preview what a role includes before saving.", where: "/admin/pages, /admin/users, /admin/roles" },
-  { group: "protect", name: "Agent skills for redaction", summary: "Written rules teach agents what to redact, what to leave visible, and what to mark sensitive, with a linter that checks.", where: "Vault skills (Diana’s vault)" },
+  { group: "protect", name: "Agent skills for redaction", summary: "Written rules and a repeatable adversarial pii-sweep skill teach agents what to redact, what to mark sensitive, and how to verify pages, PDFs, images, and DICOMs before publishing.", where: "Vault skills (Diana’s vault)" },
   // See the data
   { group: "data", name: "Diagnostics timeline", summary: "Swim-lanes for imaging, pathology, ctDNA, and blood counts, with a draggable overview, zoom, filter, and source links.", where: "/diagnostics", surface: "GET /api/timeline" },
   { group: "data", name: "Imaging list", summary: "Every study with its reports, images, comparisons, and download, as a table or a phone list.", where: "/diagnostics/imaging", surface: "GET /api/diagnostic-studies" },
-  { group: "data", name: "DICOM viewer", summary: "Stack and series browsing, window/level, pan, zoom, cine, touch gestures, deep links, and saved annotations with a calibrated ruler.", where: "/tools/dicom-viewer", surface: "/api/dicom/*" },
+  { group: "data", name: "DICOM viewer", summary: "Stack and series browsing, window/level, pan, zoom, cine, touch gestures, deep links, and saved annotations with a calibrated ruler over de-identified imaging archives.", where: "/tools/dicom-viewer", surface: "/api/dicom/*" },
   { group: "data", name: "DICOM compare", summary: "Two synced viewports with presets such as subtraction, z-matched, and projection, and a clear match state.", where: "/tools/dicom-compare" },
   { group: "data", name: "Tools index", summary: "One page listing every interactive tool with who it is for, what it shows, the question it answers and the help it is asking for; tools a role cannot open are marked.", where: "/tools" },
   { group: "data", name: "Single-cell viewer", summary: "A WebGL map of tens of thousands of nuclei from single-nucleus RNA-seq, colored by cell type or a gene, with a per-cell-type expression table. Its data is gated like the most private diagnostics.", where: "/tools/single-cell", surface: "/api/file" },
@@ -130,7 +130,8 @@ export const interfaces: { name: string; category: InterfaceCategory; kind: "API
   { name: "GET /api/search?q=", category: "ask", kind: "API", does: "Exact-text search with line hits", auth: "Gate" },
   { name: "POST /api/ai-search", category: "ask", kind: "API", does: "Semantic search with relevance scores and summaries", auth: "Gate" },
   { name: "POST /api/chat", category: "ask", kind: "API", does: "Streaming agent chat with citations", auth: "Gate" },
-  { name: "POST /api/tools", category: "ask", kind: "API", does: "Run search_wiki, read_page, get_pages_by_tag, list_tags, list_pages", auth: "Gate" },
+  { name: "POST /api/tools", category: "ask", kind: "API", does: "Run search_wiki, grep_wiki, read_page, find_in_page, get_pages_by_tag, list_tags, list_pages", auth: "Gate" },
+  { name: "POST /api/mcp", category: "ask", kind: "API", does: "Stateless Streamable HTTP MCP server exposing the seven wiki tools", auth: "Bearer token or gate password" },
   { name: "GET /api/page-copy?slug=", category: "content", kind: "API", does: "A page as a markdown download", auth: "Gate" },
   { name: "GET /api/download?type=", category: "content", kind: "API", does: "The whole wiki as a zip", auth: "Gate" },
   { name: "GET /api/file?path=", category: "content", kind: "API", does: "A PDF, image, or data file, with range requests", auth: "Gate" },
@@ -163,7 +164,7 @@ export const detailItems: { group: DetailGroup; title: string; text: string }[] 
   { group: "speed", title: "Shortcuts work right away", text: "Press ⌘K while the page is still starting up and the palette opens as soon as it’s ready." },
   { group: "safe", title: "Checked for accessibility", text: "Automated checks run over the reader, search, comments, and viewers in light and dark." },
   { group: "search", title: "Search stays in step", text: "A slow answer for an old search never replaces the one you just ran." },
-  { group: "safe", title: "Private by default", text: "Signed-in pages are never cached, sensitive pages are never indexed, and crawlers are told to stay out." },
+  { group: "safe", title: "Private by default", text: "Signed-in pages are never cached, sensitive pages are never indexed, page history and restricted comment rooms fail closed without access, and crawlers are told to stay out." },
   { group: "search", title: "One-tap markdown handoff", text: "Copy a page as markdown with a single click and a check-mark. What you copy is already redacted." },
   { group: "search", title: "Publishing you can trust", text: "A dry run first, an explicit flag for deletions, and success reported only after the pages are live." },
 ];
@@ -190,6 +191,7 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 - [How Oncobase compares](${SITE_URL}/compare.md): when to use Notion, Obsidian, Yuga Bio, and others instead, and what to reuse if you are building your own. The same content as the [comparison on the features page](${SITE_URL}/features#compare).
 - [Source code and README](${REPO_URL}): MIT licensed.
 - [Diana's knowledge base](${DIANA_URL}/): the first site built on Oncobase.
+- [Agent access guide (Diana's wiki)](${DIANA_URL}/about/agent-access): how external agents authenticate, browse the manifest, call \`/api/tools\`, or connect over MCP (\`/api/mcp\`).
 
 ## Two ways to use it with an agent
 
@@ -200,6 +202,8 @@ It was inspired by Sid Sijbrandij's osteosarc.com (https://osteosarc.com/).
 
 - The reader is a client-rendered web app; most content needs a signed-in session or the site password.
 - The public guides at ${DIANA_URL}/education need no password, and neither do this site's pages (the home page, features, and claims).
+- Remote MCP and JSON tools: \`POST ${DIANA_URL}/api/mcp\` (Streamable HTTP, \`Authorization: Bearer <token-or-site-password>\`) and \`POST ${DIANA_URL}/api/tools\` expose \`search_wiki\`, \`grep_wiki\`, \`read_page\`, \`find_in_page\`, \`list_pages\`, \`get_pages_by_tag\`, and \`list_tags\` with the same server-side access checks and redactions as the reader.
+- Privacy and de-identification: public/guest reads receive server-redacted pages, manifests, search excerpts, share previews, and exports; sensitive pages, non-education page history (\`/api/page-versions\`), and restricted comment rooms (\`/api/liveblocks-auth\`) fail closed without an authorized account; DICOM studies are served from de-identified archives and pathology slides omit raw storage URIs.
 - In browsers with WebMCP, every page registers tools (\`document.modelContext\`): search_wiki, read_page, browse, open_page, show_passage and more on the reader; search_education and read_section on education pages; read_docs here.
 `;
 }
@@ -254,6 +258,6 @@ ${sections}
 
 ## Not available today
 
-Sorting or filtering inside tables, and an MCP server.
+Sorting or filtering inside tables.
 `;
 }
