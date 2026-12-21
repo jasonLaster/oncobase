@@ -37,16 +37,16 @@ export function useActiveSection(ids: readonly string[]) {
 export type PublicPage = "claims" | "features";
 
 /** oncobase.io's primary row. It never changes between that site's pages. The features page (which
- * now holds the comparison too) is labelled Knowledge Base. */
+ * now holds the comparison too) is labelled Knowledge Base. The Claims engine pages are still served at
+ * /claims but are hidden from the header for now. */
 const primaryPages: { id: PublicPage; href: string; label: string }[] = [
   { id: "features", href: "/features", label: "Knowledge Base" },
-  { id: "claims", href: "/claims", label: "Claims Engine" },
 ];
 
 /**
  * The header the public pages share, with one branding per site.
  *
- * - The primary row (brand, Knowledge Base, Claims Engine, theme, GitHub) is the same on every page. The Claims
+ * - The primary row (brand, Knowledge Base, theme, GitHub) is the same on every page. The Claims
  *   pages show only that row. The features page adds a sub header below it that lists its sections and
  *   tracks the one in view. Home and the guide use the single row too; their sections are not in the header. On phones the primary links join the sub header's single scrolling row, pinned at its left
  *   edge, so the header stays two rows tall.

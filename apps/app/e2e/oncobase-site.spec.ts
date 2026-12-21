@@ -18,7 +18,7 @@ test("the home page says what Oncobase is and sends people on to the details", a
   await page.locator(".ob-answer summary").press("Enter");
   await expect(page.locator(".ob-answer blockquote")).toBeVisible();
   // The header lists the site's pages, not this page's sections.
-  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link")).toHaveText(["Knowledge Base", "Claims Engine"]);
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link")).toHaveText(["Knowledge Base"]);
   // The tour cards open the matching part of the features page, on this site.
   const cards = page.locator(".lp-tour > a");
   await expect(cards).toHaveCount(3);
@@ -40,7 +40,7 @@ test("the primary links appear on every page of the site, and the logo goes home
     seen.push(await page.getByRole("navigation", { name: "Main navigation" }).locator("a:not([href^='#'])").allTextContents());
     await expect(page.locator("header").getByRole("link", { name: "Oncobase home" })).toHaveAttribute("href", "/");
   }
-  expect(seen).toEqual(Array(5).fill(["Knowledge Base", "Claims Engine"]));
+  expect(seen).toEqual(Array(5).fill(["Knowledge Base"]));
   await page.getByRole("link", { name: "Oncobase home" }).first().click();
   await expect(page).toHaveURL(/\/$/);
 });
@@ -121,7 +121,7 @@ test("the mobile menu opens, dismisses and navigates from a single row", async (
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await menu.click();
-  await page.locator(".ob-menu").getByText("Claims Engine").click();
-  await expect(page).toHaveURL(/\/claims$/);
+  await page.locator(".ob-menu").getByText("Knowledge Base").click();
+  await expect(page).toHaveURL(/\/features$/);
   await expect(page.locator("h1")).toBeVisible();
 });

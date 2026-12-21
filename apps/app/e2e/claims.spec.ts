@@ -237,8 +237,7 @@ test("the header holds only the site links, and section anchors keep one example
   await page.setViewportSize({ width: 890, height: 850 });
   await page.goto("/claims?example=olaparib");
   const links = page.getByRole("navigation", { name: "Main navigation" });
-  await expect(links.getByRole("link")).toHaveText(["Knowledge Base", "Claims Engine"]);
-  await expect(links.getByRole("link", { name: "Claims Engine" })).toHaveAttribute("aria-current", "page");
+  await expect(links.getByRole("link")).toHaveText(["Knowledge Base"]);
   for (const id of ["estimates", "certainty", "graph"]) {
     await page.evaluate((hash) => { location.hash = hash; }, id);
     await expect(page.locator(`#${id}-title`)).toBeInViewport();

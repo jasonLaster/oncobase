@@ -36,11 +36,11 @@ test("the comparison answers 'which should I use?' before it sells Oncobase", as
   await expect(page.locator("#compare-build-title")).toBeInViewport();
 });
 
-test("the primary header is Knowledge Base and Claims Engine, with the features sections under it", async ({ page }) => {
+test("the primary header is Knowledge Base, with the features sections under it", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/features");
   const nav = page.getByRole("navigation", { name: "Main navigation" });
-  await expect(nav.getByRole("link")).toHaveText(["Knowledge Base", "Claims Engine"]);
+  await expect(nav.getByRole("link")).toHaveText(["Knowledge Base"]);
   await expect(nav.locator("[aria-current='page']")).toHaveText(["Knowledge Base"]);
   const sub = page.locator("header").getByRole("navigation", { name: "Feature groups" });
   const primaryBox = (await page.locator(".ft-primary").boundingBox())!;
@@ -49,7 +49,7 @@ test("the primary header is Knowledge Base and Claims Engine, with the features 
   // On a phone the primary links join the sub header's one scrolling row, so the header stays two rows tall.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(nav).toBeHidden();
-  await expect(sub.getByRole("link", { name: "Claims Engine" })).toBeVisible();
+  await expect(sub.getByRole("link", { name: "Claims Engine" })).toHaveCount(0);
   await expect(sub.getByRole("link", { name: "Knowledge Base" })).toHaveAttribute("aria-current", "page");
   expect((await page.locator(".ft-header").boundingBox())!.height).toBeLessThanOrEqual(112);
 });
