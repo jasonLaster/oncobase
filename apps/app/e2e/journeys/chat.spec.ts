@@ -36,6 +36,8 @@ test.describe("chat (real backend, fake model)", () => {
     await expect(chat(page)).toBeVisible();
     await expect(page.getByTestId("chat-suggested-prompts")).toBeVisible();
 
+    await expect(sidebar.getByTestId("chat-back-to-wiki")).toHaveAttribute("href", "/");
+
     await sidebar.getByTestId("conversation-list-archived").click();
     await expect(page).toHaveURL(/\/chat\/archived$/);
     await expect(page.getByRole("heading", { name: "Archived Chats" })).toBeVisible();

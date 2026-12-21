@@ -13,7 +13,7 @@ import {
   type WikiNavigationNode,
   type WikiTreePageLinkRenderArgs,
 } from "@oncobase/wiki-shell";
-import { ChevronDown, ClipboardCheck, MessageSquareText, Search, WandSparkles } from "lucide-react";
+import { ArrowLeft, ChevronDown, ClipboardCheck, MessageSquareText, Search, WandSparkles } from "lucide-react";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@oncobase/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@oncobase/ui/tooltip";
 import { MobileChatIcon, nodeIcon } from "./navigation-icons";
@@ -28,6 +28,7 @@ import {
   type CSSProperties,
   type MouseEvent,
   type ReactElement,
+  type ReactNode,
 } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { bootstrappedNavigation } from "../bootstrap/seed-state";
@@ -39,6 +40,7 @@ import {
 import { ViteActionsMenu, openCommandPalette, useWikiViteAuth } from "./Header";
 import { revealDirectories, toggleDirectory, useExpandedDirectories } from "./tree-expansion";
 import { NavigationStatus } from "./ReaderStatus";
+import { rememberWikiPath, wikiReturnPath } from "./wiki-return-path";
 import { isDocumentRoute, isTalkRoute, pathnameMatchesRoutePrefix } from "./document-routes";
 import { PhoneIcon } from "../talk/PhoneIcon";
 import { loadTalkPanel, openTalk, useTalkState } from "../talk/talk-store";
@@ -242,9 +244,39 @@ function useTreeExpansion(tree: WikiNavigationNode[]) {
   return { expandedSlugs, toggleDirectory };
 }
 
+function useRememberWikiPath() {
+  const { hash, pathname, search } = useLocation();
+  useEffect(() => rememberWikiPath(pathname, search, hash), [hash, pathname, search]);
+}
+
+function BackToWikiLink({
+  className,
+  testId,
+  children,
+}: {
+  className: string;
+  testId: string;
+  children?: ReactNode;
+}) {
+  const { search } = useLocation();
+  return (
+    <Link
+      aria-label="Back to wiki"
+      className={className}
+      data-test-id={testId}
+      title="Back to wiki"
+      to={wikiReturnPath(search)}
+    >
+      <ArrowLeft size={ICON_SIZE} aria-hidden="true" />
+      {children}
+    </Link>
+  );
+}
+
 export const Sidebar = memo(function Sidebar({ freshness }: { freshness: NavigationFreshness }) {
   const store = useReaderStore();
   const { pathname } = useLocation();
+  useRememberWikiPath();
   if (isAdminRoute(pathname)) {
     return (
       <aside aria-label="Admin" className="wiki-shell-sidebar sidebar admin-sidebar" data-test-id="admin-sidebar">
@@ -259,6 +291,15 @@ export const Sidebar = memo(function Sidebar({ freshness }: { freshness: Navigat
           className="hidden h-full min-h-0 flex-col overflow-hidden bg-[var(--sidebar-bg)] md:flex"
           data-test-id="chat-sidebar"
         >
+          <div className="wiki-shell-sidebar-heading"><WorkspaceHeader /></div>
+          <div className="wiki-vite-chat-sidebar-back">
+            <BackToWikiLink
+              className="wiki-shell-tree-link tree-link"
+              testId="chat-back-to-wiki"
+            >
+              <span className="wiki-shell-tree-label">Back to wiki</span>
+            </BackToWikiLink>
+          </div>
           <nav className="flex-1 min-h-0 overflow-y-auto p-2">
             <Suspense fallback={<p role="status">Loading chats…</p>}>
               <ChatNavigation />
@@ -432,6 +473,7 @@ export const MobileNav = memo(function MobileNav({ pendingDocumentTitle, freshne
   const renderPageLink = usePageLinkRenderer();
   const store = useReaderStore();
   const isChatRoute = !!store && pathname.startsWith("/chat");
+  useRememberWikiPath();
   const activeSlug = navigationActiveSlug(pathname);
   const { expandedSlugs, toggleDirectory } = useTreeExpansion(tree);
   const [navState, setNavState] = useState({ open: false, pathname });
@@ -498,13 +540,37 @@ export const MobileNav = memo(function MobileNav({ pendingDocumentTitle, freshne
 
   if (isChatRoute) {
     return (
+      <>
+        <header
+          className="wiki-vite-mobile-page-header wiki-vite-mobile-chat-header"
+          data-test-id="mobile-chat-header"
+        >
+          <BackToWikiLink
+            className="wiki-vite-mobile-header-button"
+            testId="mobile-chat-back-to-wiki"
+          />
+          <div className="wiki-vite-mobile-title">Ask wiki</div>
+          <button
+            type="button"
+            aria-label="Open chats"
+            title="Open chats"
+            data-test-id="mobile-chat-list-trigger"
+            onClick={(event) => {
+              event.currentTarget.focus();
+              setOpen(true);
+            }}
+          >
+            <MessageSquareText size={17} aria-hidden="true" />
+          </button>
+        </header>
         <WikiMobileNavigationSheet
           heading="Chats"
           onOpenChange={setOpen}
           open={open}
           sheetAriaLabel="Chat navigation"
           sheetId="mobile-chat-navigation"
-          title="Chat with wiki"
+          title="Ask wiki"
+          trigger={false}
         >
           <nav data-test-id="bottom-nav-chat-list">
             <Suspense fallback={<p role="status">Loading chats…</p>}>
@@ -512,6 +578,7 @@ export const MobileNav = memo(function MobileNav({ pendingDocumentTitle, freshne
             </Suspense>
           </nav>
         </WikiMobileNavigationSheet>
+      </>
     );
   }
 

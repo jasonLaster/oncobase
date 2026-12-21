@@ -684,6 +684,16 @@ a {
   grid-template-columns: minmax(0, 1fr);
 }
 
+.wiki-vite-chat-sidebar-back {
+  border-bottom: 1px solid var(--sidebar-border);
+  padding: 0 8px 8px;
+}
+
+.wiki-vite-chat-sidebar-back .wiki-shell-tree-link {
+  gap: 8px;
+  padding-left: 8px;
+}
+
 .wiki-vite-chat-workspace {
   display: flex;
   height: 100%;
@@ -1727,7 +1737,8 @@ a {
     white-space: nowrap;
   }
 
-  .wiki-vite-mobile-page-header button {
+  .wiki-vite-mobile-page-header button,
+  .wiki-vite-mobile-header-button {
     align-items: center;
     background: var(--background);
     border: 1px solid var(--sidebar-border);
@@ -1743,16 +1754,24 @@ a {
   }
 
   /* Keep the 36px visual size but expand the hit area to 44x44. */
-  .wiki-vite-mobile-page-header button::after {
+  .wiki-vite-mobile-page-header button::after,
+  .wiki-vite-mobile-header-button::after {
     content: "";
     inset: -4px;
     position: absolute;
   }
 
   .wiki-vite-mobile-page-header button:hover,
-  .wiki-vite-mobile-page-header button:focus-visible {
+  .wiki-vite-mobile-page-header button:focus-visible,
+  .wiki-vite-mobile-header-button:hover,
+  .wiki-vite-mobile-header-button:focus-visible {
     border-color: var(--brand);
     color: var(--foreground);
+  }
+
+  /* The chat list opens from the header, so no bottom bar to clear. */
+  .wiki-vite-chat-page .wiki-shell-chat-main {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .wiki-vite-mobile-sheet-tabs {
