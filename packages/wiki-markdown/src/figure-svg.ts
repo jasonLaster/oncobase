@@ -36,6 +36,8 @@ function toneFill(tone: FigureTone | undefined): string {
       return "var(--figure-benefit-soft, #a9c9f0)";
     case "cost":
       return "var(--figure-cost, #eb6834)";
+    case "cost-soft":
+      return "var(--figure-cost-soft, #f6b699)";
     case "ink":
       return INK;
     default:
@@ -60,12 +62,20 @@ function toneText(tone: FigureTone | undefined): string {
     case "benefit-soft":
       return "var(--figure-benefit-text, #1f5fae)";
     case "cost":
+    case "cost-soft":
       return "var(--figure-cost-text, #b9481c)";
     case "ink":
       return INK;
     default:
       return INK_MUTED;
   }
+}
+
+/** Text drawn on top of a filled segment, legible on that fill in both themes. */
+function toneOnFill(tone: FigureTone | undefined): string {
+  if (tone === "benefit" || tone === "ink") return SURFACE;
+  // The cost orange is mid-bright in both themes, so it takes dark text in both.
+  return tone === "cost" ? "#1c1c1a" : INK;
 }
 
 function wrapLines(text: string, maxChars: number): string[] {
@@ -149,7 +159,7 @@ function titleNode(title: string | undefined, width: number): SvgChild[] {
 
 function buildHorizontalBars(spec: BarsFigureSpec, ariaLabel: string, opts: FigureLayoutOptions): SvgElementNode {
   const width = clampWidth(opts.width, 420);
-  const scaleMax = spec.max ?? Math.max(...spec.data.map((d) => Math.abs(d.value)), 1);
+  const scaleMax = spec.max ?? Math.max(...spec.data.map((d) => Math.max(Math.abs(d.value), d.high ?? 0)), 1);
   const valueLabels = spec.data.map((d) => formatBarValue(d, spec.unit));
   const valueAllowance = Math.max(...valueLabels.map((v) => textWidth(v, FS.value)), 24) + 10;
   const longestLabel = Math.max(...spec.data.map((d) => textWidth(d.label, FS.label)), 40);
@@ -173,6 +183,17 @@ function buildHorizontalBars(spec: BarsFigureSpec, ariaLabel: string, opts: Figu
     const rowY = titleOffset + index * rowStep;
     const y = rowY + (stacked ? 18 : 0);
     const barW = Math.max(3, (Math.min(Math.abs(item.value), scaleMax) / scaleMax) * barMaxWidth);
+    let valueX = labelWidth + barW + 6;
+    let whisker: SvgElementNode | undefined;
+    if (item.low !== undefined && item.high !== undefined) {
+      const at = (v: number) => labelWidth + (Math.max(0, Math.min(v, scaleMax)) / scaleMax) * barMaxWidth;
+      const [x1, x2, mid] = [at(item.low), at(item.high), y + 12];
+      whisker = el("path", {
+        d: `M${x1} ${mid}H${x2}M${x1} ${mid - 4}V${mid + 4}M${x2} ${mid - 4}V${mid + 4}`,
+        stroke: INK, "stroke-width": 1.5, fill: "none",
+      });
+      valueX = Math.max(valueX, x2 + 6);
+    }
     const label = stacked
       ? el("text", { x: 0, y: rowY + 13, "font-size": FS.label, fill: INK }, [item.label])
       : el("text", { x: labelWidth - 8, y: y + 16, "text-anchor": "end", "font-size": FS.label, fill: INK }, [item.label]);
@@ -180,7 +201,8 @@ function buildHorizontalBars(spec: BarsFigureSpec, ariaLabel: string, opts: Figu
       el("g", undefined, [
         label,
         el("rect", { x: labelWidth, y: y + 3, width: barW, height: 18, rx: 4, fill: toneFill(item.tone ?? "benefit") }),
-        el("text", { x: labelWidth + barW + 6, y: y + 16, "font-size": FS.value, "font-weight": 700, fill: INK }, [valueLabels[index]!]),
+        ...(whisker ? [whisker] : []),
+        el("text", { x: valueX, y: y + 16, "font-size": FS.value, "font-weight": 700, fill: INK }, [valueLabels[index]!]),
       ]),
     );
   });
@@ -503,9 +525,11 @@ function buildGroupedBars(spec: GroupedBarsFigureSpec, ariaLabel: string, opts: 
   const width = clampWidth(opts.width, 460);
   const tones = spec.series.map((s, i) => s.tone ?? GROUPED_DEFAULT_TONES[i % GROUPED_DEFAULT_TONES.length]!);
   const allValues = spec.data.flatMap((d) => d.values.map(Math.abs));
-  const scaleMax = spec.max ?? Math.max(...allValues, Number.EPSILON);
+  const totals = spec.data.map((d) => d.values.reduce((sum, v) => sum + v, 0));
+  const scaleMax = Math.max(spec.max ?? 0, ...(spec.stacked ? totals : spec.max ? [] : allValues), Number.EPSILON);
   const valueLabels = spec.data.map((d) => d.values.map((_, i) => formatGroupedValue(d, i, spec.unit)));
-  const valueAllowance = Math.max(...valueLabels.flat().map((v) => textWidth(v, FS.value)), 24) + 10;
+  // Stacked segments carry their labels inside, so the bar can use the full width.
+  const valueAllowance = spec.stacked ? 0 : Math.max(...valueLabels.flat().map((v) => textWidth(v, FS.value)), 24) + 10;
   const longestLabel = Math.max(...spec.data.map((d) => textWidth(d.label, FS.label)), 40);
   // Narrow screens: put each category label above its bars instead of in a column.
   const stacked = longestLabel + valueAllowance + 120 > width;
@@ -538,7 +562,7 @@ function buildGroupedBars(spec: GroupedBarsFigureSpec, ariaLabel: string, opts: 
   const barGap = 4;
   const groupGap = 14;
   spec.data.forEach((item, index) => {
-    const groupHeight = item.values.length * (barHeight + barGap) - barGap;
+    const groupHeight = spec.stacked ? 24 : item.values.length * (barHeight + barGap) - barGap;
     const groupChildren: SvgChild[] = [];
     if (stacked) {
       groupChildren.push(el("text", { x: 0, y: y + 12, "font-size": FS.label, "font-weight": 600, fill: INK }, [item.label]));
@@ -548,7 +572,24 @@ function buildGroupedBars(spec: GroupedBarsFigureSpec, ariaLabel: string, opts: 
         el("text", { x: labelWidth - 8, y: y + groupHeight / 2 + 4, "text-anchor": "end", "font-size": FS.label, "font-weight": 600, fill: INK }, [item.label]),
       );
     }
+    let segmentX = labelWidth;
     item.values.forEach((value, i) => {
+      if (spec.stacked) {
+        if (value <= 0) return;
+        const segmentW = (value / scaleMax) * barMaxWidth;
+        const text = valueLabels[index]![i]!;
+        groupChildren.push(
+          el("rect", { x: segmentX, y, width: Math.max(1.5, segmentW - 1.5), height: groupHeight, rx: 2, fill: toneFill(tones[i]) }),
+        );
+        // A segment too narrow for its label stays unlabelled; the data table still has it.
+        if (textWidth(text, FS.value) + 4 <= segmentW) {
+          groupChildren.push(
+            el("text", { x: segmentX + segmentW / 2, y: y + 16, "text-anchor": "middle", "font-size": FS.value, "font-weight": 700, fill: toneOnFill(tones[i]) }, [text]),
+          );
+        }
+        segmentX += segmentW;
+        return;
+      }
       const by = y + i * (barHeight + barGap);
       if (spec.max !== undefined) {
         groupChildren.push(el("rect", { x: labelWidth, y: by, width: barMaxWidth, height: barHeight, rx: 3, fill: NEUTRAL_SOFT, opacity: 0.55 }));

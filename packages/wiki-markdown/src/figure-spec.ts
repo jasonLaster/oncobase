@@ -7,11 +7,14 @@
  * onto the reader's paint path.
  */
 
-export type FigureTone = "benefit" | "benefit-soft" | "cost" | "neutral" | "ink";
+export type FigureTone = "benefit" | "benefit-soft" | "cost" | "cost-soft" | "neutral" | "ink";
 
 export type BarsItem = {
   label: string;
   value: number;
+  /** Interval bounds (e.g. a 95% CI), drawn as a whisker on horizontal bars. */
+  low?: number;
+  high?: number;
   display?: string;
   tone?: FigureTone;
 };
@@ -56,8 +59,10 @@ export type GroupedBarsFigureSpec = {
   unit: string;
   series: GroupedBarsSeries[];
   data: GroupedBarsItem[];
-  /** Fixed scale maximum shared by every bar. Defaults to the largest value. */
+  /** Fixed scale maximum shared by every bar. Defaults to the largest value (or row total when stacked). */
   max?: number;
+  /** Draw each category as one bar whose segments are its series values. */
+  stacked?: boolean;
 };
 
 export type DivergingItem = {
@@ -125,7 +130,7 @@ export type FigureParseResult =
   | { ok: true; spec: FigureSpec }
   | { ok: false; error: string };
 
-const VALID_TONES = new Set<FigureTone>(["benefit", "benefit-soft", "cost", "neutral", "ink"]);
+const VALID_TONES = new Set<FigureTone>(["benefit", "benefit-soft", "cost", "cost-soft", "neutral", "ink"]);
 
 function stripComment(line: string): string {
   let quote: string | null = null;
@@ -440,9 +445,15 @@ export function parseFigureSpec(source: string): FigureParseResult {
       if (!label || value === undefined) {
         return { ok: false, error: "Each bars item needs a label and numeric value." };
       }
+      const low = asNumber(entry.low);
+      const high = asNumber(entry.high);
+      if ((low !== undefined || high !== undefined) && !(low! <= value && value <= high!)) {
+        return { ok: false, error: `"${label}" needs both low and high, with its value between them.` };
+      }
       data.push({
         label,
         value,
+        ...(low !== undefined ? { low, high } : {}),
         display: asString(entry.display)?.trim() || undefined,
         tone: asTone(entry.tone),
       });
@@ -502,6 +513,10 @@ export function parseFigureSpec(source: string): FigureParseResult {
       });
     }
     const max = asNumber(raw.max);
+    const stacked = raw.stacked === true;
+    if (stacked && data.some((item) => item.values.some((v) => v < 0))) {
+      return { ok: false, error: "Stacked bars cannot show negative values." };
+    }
     return {
       ok: true,
       spec: {
@@ -511,6 +526,7 @@ export function parseFigureSpec(source: string): FigureParseResult {
         unit: asString(raw.unit) ?? "",
         series,
         data,
+        ...(stacked ? { stacked } : {}),
         ...(max !== undefined && max > 0 ? { max } : {}),
       },
     };
@@ -591,7 +607,9 @@ export function parseFigureSpec(source: string): FigureParseResult {
 }
 
 export function formatBarValue(item: BarsItem, unit: string): string {
-  return item.display ?? `${item.value}${unit}`;
+  if (item.display) return item.display;
+  const value = `${item.value}${unit}`;
+  return item.low !== undefined ? `${value} (${item.low}–${item.high})` : value;
 }
 
 /** Display text for one grouped bar. */
