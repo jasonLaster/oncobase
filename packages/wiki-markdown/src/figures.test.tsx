@@ -355,4 +355,13 @@ describe("bar intervals", () => {
     expect(parseFigureSpec("type: bars\ndata:\n  - { label: A, value: 5, low: 6, high: 9 }").ok).toBe(false);
     expect(parseFigureSpec("type: bars\ndata:\n  - { label: A, value: 5, high: 9 }").ok).toBe(false);
   });
+
+  test("leave room for a 100% label at the right edge", async () => {
+    const { buildFigureSvgNode } = await import("./figure-svg.ts");
+    const parsed = parseFigureSpec('type: bars\nunit: "%"\nmax: 100\ndata:\n  - { label: A, value: 100 }');
+    if (!parsed.ok) throw new Error(parsed.error);
+    const x = Number(JSON.stringify(buildFigureSvgNode(parsed.spec, { width: 400 })).match(/"x":([\d.]+),"y":\d+,"font-size":12,"font-weight":700/)![1]);
+    // Bold "100%" measures about 33px at 12px in the site font.
+    expect(400 - x).toBeGreaterThanOrEqual(34);
+  });
 });
