@@ -99,7 +99,8 @@ const budgets: Budget[] = [
   // right at the cap; +0.2 KiB gzip. Cap 40,960 -> 41,472.
   // DICOM slice-loaded progress bar utilities pushed Vercel's measurement just
   // over 41,472 B. Cap 41,472 -> 41,728.
-  { label: "eager stylesheet", pattern: /^style-[\w-]+\.css$/, maxGzipBytes: 41_728 },
+  // The chat header (1120e4d46) measured 40.8 KiB, just over 41,728 B.
+  { label: "eager stylesheet", pattern: /^style-[\w-]+\.css$/, maxGzipBytes: 41_984 },
   // UI SDK migration (Phase 3, approved bundle hit): the shell's Tree, Menu,
   // Drawer, Toast and Tooltip wiring lands here, 19,964 -> 21,639 B gzip
   // (main -> branch, same machine). Cap 20,736 -> 22,272 (measured + ~3%).
@@ -111,7 +112,8 @@ const budgets: Budget[] = [
   // Bare `[[file-name]]` links resolve to the one page with that name; the
   // canonical boundary now checks app routes (reader-app-routes) so /tools etc.
   // keep their pages: 22.3 -> 22.5 KiB gzip. Cap 22,912 -> 23,168.
-  { label: "reader paint chunk", pattern: /^WikiViteRoot-[\w-]+\.js$/, maxGzipBytes: 23_168 },
+  // The chat header (1120e4d46) in the shell took this chunk 22.6 -> 23.0 KiB.
+  { label: "reader paint chunk", pattern: /^WikiViteRoot-[\w-]+\.js$/, maxGzipBytes: 23_808 },
   // A1 step 1 moved WikiSync's effects into a plain, unit-tested
   // SyncController: 10,959 -> 11,312 B gzip (raw is smaller; the denser code
   // compresses worse). +256 B; the store pool total is unchanged.
@@ -351,7 +353,9 @@ const storeGzipBudget = 831_000;
 // allowance moves with it. Registering the six routes adds ~0.3 KiB here (routing
 // glue and the marketing WebMCP page list); local pool 4,574.5 KiB after the move:
 // 4,704,000 -> 4,686,000.
-const lazyGzipBudget = 4_686_000;
+// Stacked bars and interval whiskers in the lazy figures chunk; Vercel measured
+// 4,576.3 KiB, 0.1 KiB over: 4,686,000 -> 4,690,000.
+const lazyGzipBudget = 4_690_000;
 // Claims marketing pages: the /claims overview, its five section pages and the
 // shared claims stylesheet chunk. They load only on oncobase.io's /claims routes,
 // never in the reader. Measured 100.0 KiB gzip (102,400 B) locally; the cap keeps

@@ -316,4 +316,43 @@ data:
     expect(react).toContain(">Outside the focus</text>");
     expect(react).toContain('aria-label="Median stain intensity. TROP2: Tumor focus 0.19, Outside the focus 0.15');
   });
+
+  test("stacks series into one bar per category on a shared scale", async () => {
+    const { buildFigureSvgNode } = await import("./figure-svg.ts");
+    const parsed = parseFigureSpec(`
+type: grouped-bars
+stacked: true
+series: [{ label: None, tone: neutral }, { label: Same, tone: cost }, { label: Both, tone: cost-soft }]
+data:
+  - { label: Large, values: [20, 19, 1] }
+  - { label: Small, values: [10, 0, 0] }
+`);
+    if (!parsed.ok) throw new Error(parsed.error);
+    // A label too long for its column on a phone moves above the bar instead of clipping.
+    const long = { ...parsed.spec, data: [{ label: "First had pneumonitis (18)", values: [12, 5, 1] }] } as typeof parsed.spec;
+    expect(JSON.stringify(buildFigureSvgNode(long, { width: 340 }))).not.toContain('"text-anchor":"end"');
+    const svg = JSON.stringify(buildFigureSvgNode(parsed.spec, { width: 400 }));
+    const bars = [...svg.matchAll(/"width":([\d.]+),"height":24/g)].map((m) => Number(m[1]) + 1.5);
+    // Zero values draw nothing; widths are proportional across rows.
+    expect(bars).toHaveLength(4);
+    expect(bars[0]! / bars[3]!).toBeCloseTo(2, 5);
+    expect(bars[1]! / bars[0]!).toBeCloseTo(19 / 20, 5);
+    expect(svg).toContain("--figure-cost-soft");
+    expect(svg).toContain('["19"]');
+    // Too narrow for its label, but still in the table.
+    expect(svg).not.toContain('["1"]');
+    expect(figureTableData(parsed.spec).rows[0]).toEqual(["Large", "20", "19", "1"]);
+    expect(parseFigureSpec("type: grouped-bars\nstacked: true\nseries: [A, B]\ndata:\n  - { label: X, values: [1, -1] }").ok).toBe(false);
+  });
+});
+
+describe("bar intervals", () => {
+  test("draw a whisker, label the bounds and keep the scale wide enough", () => {
+    const md = '```figure\ntype: bars\nunit: "%"\ndata:\n  - { label: Pneumonitis, value: 29, low: 23, high: 36 }\n```';
+    const server = renderWikiMarkdownHtml(md);
+    expect(server).toContain("<path");
+    expect(server).toContain("29% (23–36)");
+    expect(parseFigureSpec("type: bars\ndata:\n  - { label: A, value: 5, low: 6, high: 9 }").ok).toBe(false);
+    expect(parseFigureSpec("type: bars\ndata:\n  - { label: A, value: 5, high: 9 }").ok).toBe(false);
+  });
 });
