@@ -328,6 +328,9 @@ data:
   - { label: Small, values: [10, 0, 0] }
 `);
     if (!parsed.ok) throw new Error(parsed.error);
+    // A label too long for its column on a phone moves above the bar instead of clipping.
+    const long = { ...parsed.spec, data: [{ label: "First had pneumonitis (18)", values: [12, 5, 1] }] } as typeof parsed.spec;
+    expect(JSON.stringify(buildFigureSvgNode(long, { width: 340 }))).not.toContain('"text-anchor":"end"');
     const svg = JSON.stringify(buildFigureSvgNode(parsed.spec, { width: 400 }));
     const bars = [...svg.matchAll(/"width":([\d.]+),"height":24/g)].map((m) => Number(m[1]) + 1.5);
     // Zero values draw nothing; widths are proportional across rows.

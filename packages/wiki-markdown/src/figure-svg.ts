@@ -532,8 +532,8 @@ function buildGroupedBars(spec: GroupedBarsFigureSpec, ariaLabel: string, opts: 
   const valueAllowance = spec.stacked ? 0 : Math.max(...valueLabels.flat().map((v) => textWidth(v, FS.value)), 24) + 10;
   const longestLabel = Math.max(...spec.data.map((d) => textWidth(d.label, FS.label)), 40);
   // Narrow screens: put each category label above its bars instead of in a column.
-  const stacked = longestLabel + valueAllowance + 120 > width;
-  const labelWidth = stacked ? 0 : Math.min(width * 0.36, longestLabel + 12);
+  const stacked = longestLabel + valueAllowance + 120 > width || longestLabel + 12 > width * 0.36;
+  const labelWidth = stacked ? 0 : longestLabel + 12;
   const barMaxWidth = Math.max(60, width - labelWidth - valueAllowance);
   let y = (spec.title ? 26 : 4) + titleExtra(spec.title, width);
 
