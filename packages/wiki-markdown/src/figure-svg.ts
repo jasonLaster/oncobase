@@ -120,7 +120,9 @@ const FS = { title: 12.5, label: 12, value: 12, small: 10.5 } as const;
 
 /** Rough text advance for the figure font (Helvetica/Inter-ish ≈ 0.56em). */
 function textWidth(text: string, fontSize: number): number {
-  return text.length * fontSize * 0.56;
+  // "%" is far wider than the average glyph, enough to clip a bold "100%".
+  const percents = text.split("%").length - 1;
+  return (text.length * 0.56 + percents * 0.5) * fontSize;
 }
 
 function clampWidth(width: number | undefined, natural: number, min = 260): number {
